@@ -165,7 +165,7 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 		objects.push(o)
 	end 'make'
 	for i in 0 upto d.boxes.count() 'fill'
-		let o = objects[i]
+		let o = try objects.get(i) otherwise panic("objects: index out of range")
 		let box = d.boxes.get(i).clone()
 		var at = 0 as Count
 		for k in 0 upto box.count 'words'
@@ -187,8 +187,8 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 			try vm.h.cellR.set(c, value: ref) otherwise panic("Heap.cellR: an index past the end")
 		end 'words'
 	end 'fill'
-	vm.h.constants.insert(d.symbol.clone(), value: objects[d.root])
-	return objects[d.root]
+	vm.h.constants.insert(d.symbol.clone(), value: try objects.get(d.root) otherwise panic("objects: index out of range"))
+	return try objects.get(d.root) otherwise panic("objects: index out of range")
 end 'constantObject'
 
 // constantWordNum is the number a cell of a constant holds: the word itself for a scalar, 0 for a reference.
@@ -206,7 +206,7 @@ function constantWordRef(mutates vm Vm, d ir.Datum, word ir.DatumWord, objects p
 	let o = match word.part 'part'
 		scalar gives 0 as Count
 		text gives literal(vm, text: d.textAt(try word.value as Count otherwise panic("interp: a string of a constant that is not one")))
-		box gives objects[try word.value as Count otherwise panic("interp: a box of a constant that is not one")]
+		box gives (try objects.get(try word.value as Count otherwise panic("interp: a box of a constant that is not one")) otherwise panic("objects: index out of range"))
 	end 'part'
 	return try o as ir.Word otherwise panic("interp: a handle past a word")
 end 'constantWordRef'
@@ -419,7 +419,7 @@ function free(mutates vm Vm, o Count) throws Halt
 	end 'closure'
 	if kind == kindArray 'array'
 		for i in 0 upto vm.h.elementAt(data).count() 'each'
-			let element = vm.h.elementAt(data)[i]
+			let element = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 			try freeCell(vm, c: element)
 		end 'each'
 		vm.h.freeElementPlaces(o)

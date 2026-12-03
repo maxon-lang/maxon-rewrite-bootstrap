@@ -45,8 +45,8 @@ type PageRegions
 	// regionOf is the region whose words hold the address, or none: one given back among them.
 	function regionOf(address ir.Word) returns Option with Count
 		for i in 0 upto bases.count() 'each'
-			let past = try bases[i] + bytes[i] otherwise panic("interp: a region past a word")
-			if address >= bases[i] and address < past then return Option.some(i)
+			let past = try bases.get(i) + (try bytes.get(i) otherwise panic("bytes: index out of range")) otherwise panic("interp: a region past a word")
+			if address >= bases.get(i) and address < past then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'regionOf'
@@ -55,8 +55,8 @@ type PageRegions
 	// the library before it calls.
 	function release(mutates self, base ir.Word)
 		for i in 0 upto bases.count() 'each'
-			if bases[i] == base and held[i] 'this'
-				held[i] = false
+			if bases.get(i) == base and (try held.get(i) otherwise panic("held: index out of range")) 'this'
+				try held.set(i, value: false) otherwise panic("held: index out of range")
 				return
 			end 'this'
 		end 'each'
@@ -66,7 +66,7 @@ type PageRegions
 	function leaked() returns Count
 		var n = 0 as Count
 		for i in 0 upto held.count() 'each'
-			if held[i] then n = try n + 1 otherwise panic("interp: regions past a count")
+			if held.get(i) then n = try n + 1 otherwise panic("interp: regions past a count")
 		end 'each'
 		return n
 	end 'leaked'
@@ -123,13 +123,13 @@ end 'entryPagesRelease'
 
 function entryProfileReadWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try wordPlace(vm, base: argNum(vm, f: f, x: x, i: 0), offset: argNum(vm, f: f, x: x, i: 1))
-	let n = (try vm.pages.words.get(at.region) otherwise panic("PageRegions.words: an index past the end"))[at.index]
+	let n = try (try vm.pages.words.get(at.region) otherwise panic("PageRegions.words: an index past the end")).get(at.index) otherwise panic("element: index out of range")
 	giveNum(vm, x: x, n: n)
 end 'entryProfileReadWord'
 
 function entryProfileWriteWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try wordPlace(vm, base: argNum(vm, f: f, x: x, i: 0), offset: argNum(vm, f: f, x: x, i: 1))
-	vm.pages.wordAt(at.region)[at.index] = argNum(vm, f: f, x: x, i: 2)
+	try vm.pages.wordAt(at.region).set(at.index, value: argNum(vm, f: f, x: x, i: 2)) otherwise panic("wordAt: index out of range")
 end 'entryProfileWriteWord'
 
 // releaseNative runs the release of a box of a record with a native drop that the run frees: a page reservation's region is

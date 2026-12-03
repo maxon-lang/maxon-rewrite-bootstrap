@@ -272,22 +272,22 @@ type Frames
 	function push(mutates self, fnIndex Count, onThread Count, params Count, regs Count, slots Count, frameBoxes Count, dst ir.Word, err ir.Word, call Count) returns Count
 		if free.count() > 0 'reuse'
 			let reused = free.pop()
-			fn[reused] = fnIndex
-			thread[reused] = onThread
-			epoch[reused] = call
-			block[reused] = 0
-			pc[reused] = 0
-			idx[reused] = 0
-			paramBase[reused] = params
-			regBase[reused] = regs
-			slotBase[reused] = slots
-			retDst[reused] = dst
-			retErr[reused] = err
-			boxes[reused].truncate(0)
+			try fn.set(reused, value: fnIndex) otherwise panic("fn: index out of range")
+			try thread.set(reused, value: onThread) otherwise panic("thread: index out of range")
+			try epoch.set(reused, value: call) otherwise panic("epoch: index out of range")
+			try block.set(reused, value: 0) otherwise panic("block: index out of range")
+			try pc.set(reused, value: 0) otherwise panic("pc: index out of range")
+			try idx.set(reused, value: 0) otherwise panic("idx: index out of range")
+			try paramBase.set(reused, value: params) otherwise panic("paramBase: index out of range")
+			try regBase.set(reused, value: regs) otherwise panic("regBase: index out of range")
+			try slotBase.set(reused, value: slots) otherwise panic("slotBase: index out of range")
+			try retDst.set(reused, value: dst) otherwise panic("retDst: index out of range")
+			try retErr.set(reused, value: err) otherwise panic("retErr: index out of range")
+			(try boxes.get(reused) otherwise panic("boxes: index out of range")).truncate(0)
 			for _ in 0 upto frameBoxes 'boxes'
-				boxes[reused].push(0)
+				(try boxes.get(reused) otherwise panic("boxes: index out of range")).push(0)
 			end 'boxes'
-			post[reused] = false
+			try post.set(reused, value: false) otherwise panic("post: index out of range")
 			return reused
 		end 'reuse'
 		let serial = fn.count()
@@ -767,27 +767,27 @@ type Vm
 	end 'paramAt'
 
 	function num(r ir.Reg) returns ir.Word
-		return regN[self.regAt(r)]
+		return try regN.get(self.regAt(r)) otherwise panic("regN: index out of range")
 	end 'num'
 
 	// ref is the object a register holds, or 0.
 	function ref(r ir.Reg) returns Count
-		let word = regR[self.regAt(r)]
+		let word = try regR.get(self.regAt(r)) otherwise panic("regR: index out of range")
 		if word > 0 then return word as Count
 		return 0
 	end 'ref'
 
 	// address is the cell a register has the address of, or 0 for a register that is not an address.
 	function address(r ir.Reg) returns Count
-		let word = regR[self.regAt(r)]
+		let word = try regR.get(self.regAt(r)) otherwise panic("regR: index out of range")
 		if word < 0 then return try (0 - word) as Count otherwise panic("interp: an address past a word")
 		return 0
 	end 'address'
 
 	function setNum(mutates self, r ir.Reg, n ir.Word)
 		let at = self.regAt(r)
-		regN[at] = n
-		regR[at] = 0
+		try regN.set(at, value: n) otherwise panic("regN: index out of range")
+		try regR.set(at, value: 0) otherwise panic("regR: index out of range")
 	end 'setNum'
 
 	// setRecord gives a register a service's record, as rt.service.record and a reserve give it (strands.maxon): the object
@@ -795,20 +795,20 @@ type Vm
 	// compares with the least record.
 	function setRecord(mutates self, r ir.Reg, o Count)
 		let at = self.regAt(r)
-		regN[at] = recordWord
-		regR[at] = try o as ir.Word otherwise panic("interp: a handle past a word")
+		try regN.set(at, value: recordWord) otherwise panic("regN: index out of range")
+		try regR.set(at, value: try o as ir.Word otherwise panic("interp: a handle past a word")) otherwise panic("regR: index out of range")
 	end 'setRecord'
 
 	function setRef(mutates self, r ir.Reg, o Count)
 		let at = self.regAt(r)
-		regN[at] = 0
-		regR[at] = try o as ir.Word otherwise panic("interp: a handle past a word")
+		try regN.set(at, value: 0) otherwise panic("regN: index out of range")
+		try regR.set(at, value: try o as ir.Word otherwise panic("interp: a handle past a word")) otherwise panic("regR: index out of range")
 	end 'setRef'
 
 	function setAddress(mutates self, r ir.Reg, c Count, version Count)
 		let at = self.regAt(r)
-		regN[at] = try version as ir.Word otherwise panic("interp: a version past a word")
-		regR[at] = try 0 - (c as ir.Word) otherwise panic("interp: a handle past a word")
+		try regN.set(at, value: try version as ir.Word otherwise panic("interp: a version past a word")) otherwise panic("regN: index out of range")
+		try regR.set(at, value: try 0 - (c as ir.Word) otherwise panic("interp: a handle past a word")) otherwise panic("regR: index out of range")
 	end 'setAddress'
 
 	// site is where the frame that runs is.

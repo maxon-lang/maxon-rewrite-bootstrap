@@ -413,7 +413,7 @@ function elementCell(mutates vm Vm, arr ir.Reg, index ir.Reg, what String) retur
 	if i >= vm.h.elementAt(data).count() 'outside'
 		throw provenOutside(vm, what: what, index: i, count: vm.h.elementAt(data).count())
 	end 'outside'
-	return vm.h.elementAt(data)[i]
+	return try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 end 'elementCell'
 
 // execElemAddr gives the address of an element, as entryArrayElem does in range, or of a byte of a byte array, as
@@ -443,12 +443,12 @@ function byteCell(mutates vm Vm, b Count, i Count) returns Count
 	while vm.h.byteCellAt(data).count() <= i 'grow'
 		vm.h.byteCellAt(data).push(0)
 	end 'grow'
-	if vm.h.byteCellAt(data)[i] == 0 'first'
+	if (try vm.h.byteCellAt(data).get(i) otherwise panic("byteCellAt: index out of range")) == 0 'first'
 		let c = vm.h.newCell(b)
 		try vm.h.cellIndex.set(c, value: i) otherwise panic("Heap.cellIndex: an index past the end")
-		vm.h.byteCellAt(data)[i] = c
+		try vm.h.byteCellAt(data).set(i, value: c) otherwise panic("byteCellAt: index out of range")
 	end 'first'
-	return vm.h.byteCellAt(data)[i]
+	return try vm.h.byteCellAt(data).get(i) otherwise panic("byteCellAt: index out of range")
 end 'byteCell'
 
 // execElemLoad reads an element, as a LoadAt reads through the address that ElemAddr gives.
@@ -505,7 +505,7 @@ function bufferByte(mutates vm Vm, o Count, i Count) returns Byte throws Halt
 	if i >= vm.h.bufferAt(data).count() 'outside'
 		throw provenOutside(vm, what: "a byte read", index: i, count: vm.h.bufferAt(data).count())
 	end 'outside'
-	return vm.h.bufferAt(data)[i]
+	return try vm.h.bufferAt(data).get(i) otherwise panic("bufferAt: index out of range")
 end 'bufferByte'
 
 function textByte(mutates vm Vm, o Count, i Count) returns Byte throws Halt
@@ -523,7 +523,7 @@ function entryArrayElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let n = vm.h.elementAt(data).count()
 	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "an element address", index: i, count: n)
 	raceStructure(vm, o: a, write: false)
-	let element = vm.h.elementAt(data)[i]
+	let element = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 	giveAddress(vm, x: x, c: element)
 end 'entryArrayElem'
 
@@ -619,7 +619,7 @@ function entryRecsElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		throw outsideAccess(vm, f: f, x: x, what: "an element address", index: i, count: vm.h.elementAt(data).count())
 	end 'outside'
 	raceStructure(vm, o: a, write: false)
-	let element = vm.h.elementAt(data)[i]
+	let element = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 	giveCell(vm, x: x, c: element)
 end 'entryRecsElem'
 
@@ -685,7 +685,7 @@ function entryRecsShrink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if keep < count 'shorter'
 		try restructure(vm, o: a)
 		for i in keep upto count 'above'
-			let element = vm.h.elementAt(data)[i]
+			let element = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 			try dropCell(vm, c: element)
 			vm.h.givePlaceUp(a, c: element)
 		end 'above'
@@ -747,8 +747,8 @@ function shrinkCollection(mutates vm Vm, a Count, keep Count) throws Halt
 	if keep < count 'shorter'
 		try restructure(vm, o: array)
 		for i in keep upto count 'above'
-			if vm.h.refOf(vm.h.elementAt(data)[i]) != 0 then panic("interp: a shrink leaves element {i} owning a value")
-			let element = vm.h.elementAt(data)[i]
+			if vm.h.refOf(try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")) != 0 then panic("interp: a shrink leaves element {i} owning a value")
+			let element = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 			vm.h.givePlaceUp(array, c: element)
 		end 'above'
 		vm.h.elementAt(data).truncate(keep)
@@ -787,7 +787,7 @@ function entryBytesGet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let data = vm.h.oDataAt(b)
 	let n = vm.h.bufferAt(data).count()
 	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "a byte read", index: i, count: n)
-	giveNum(vm, x: x, n: vm.h.bufferAt(data)[i] as ir.Word)
+	giveNum(vm, x: x, n: (try vm.h.bufferAt(data).get(i) otherwise panic("bufferAt: index out of range")) as ir.Word)
 end 'entryBytesGet'
 
 function entryBytesElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -816,7 +816,7 @@ end 'entryBytesSet'
 
 // storeBufferByte writes a byte at an index of the buffer data, which the caller checked is inside it.
 function storeBufferByte(mutates vm Vm, data Count, at Count, value Byte)
-	vm.h.bufferAt(data)[at] = value
+	try vm.h.bufferAt(data).set(at, value: value) otherwise panic("bufferAt: index out of range")
 end 'storeBufferByte'
 
 // entryBytesWriteWord writes the low width bytes of a word over those of a byte array from at on, the least significant
@@ -904,7 +904,7 @@ function entryArrayAppendSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	let cells = copiedCells(vm.h.elementAt(source), start: start, stop: stop)
 	for i in 0 upto count 'elements'
 		let dst = elementPlace(vm, a: a)
-		try copyCell(vm, dst: dst, source: cells[i])
+		try copyCell(vm, dst: dst, source: try cells.get(i) otherwise panic("cells: index out of range"))
 		pushCell(vm, a: a, c: dst)
 	end 'elements'
 end 'entryArrayAppendSpan'
@@ -1015,7 +1015,7 @@ function copyObject(mutates vm Vm, o Count) returns Count throws Halt
 		let out = newArray(vm)
 		for i in 0 upto vm.h.elementAt(data).count() 'elements'
 			let dst = vm.h.newCell(out)
-			let source = vm.h.elementAt(data)[i]
+			let source = try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range")
 			try copyCell(vm, dst: dst, source: source)
 			vm.h.elementAt(vm.h.oDataAt(out)).push(dst)
 		end 'elements'

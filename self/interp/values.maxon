@@ -290,7 +290,7 @@ type Heap
 		oAlloc.push(site)
 		oFreedAt.push(0)
 		if kind == kindFrozen or kind == kindService or kind == kindClosure 'shared'
-			oData[o] = shareds.count()
+			try oData.set(o, value: shareds.count()) otherwise panic("oData: index out of range")
 			shareds.push(SharedData.new())
 		end 'shared'
 		return o
@@ -305,18 +305,18 @@ type Heap
 		for _ in 0 upto words 'each'
 			_ = self.newCell(o)
 		end 'each'
-		shareds[oData[o]].cell = first
-		shareds[oData[o]].owned = owned
-		oSize[o] = words
-		cellN[first + closureFnWord] = try fn as ir.Word otherwise panic("interp: a function past a word")
+		(try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).cell = first
+		(try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).owned = owned
+		try oSize.set(o, value: words) otherwise panic("oSize: index out of range")
+		try cellN.set(first + closureFnWord, value: try fn as ir.Word otherwise panic("interp: a function past a word")) otherwise panic("cellN: index out of range")
 		return o
 	end 'newClosure'
 
 	// newBox makes a record of words, each its own cell.
 	function newBox(mutates self, words Count, site Count) returns Count
 		let o = self.newObject(kindBox, site: site)
-		oData[o] = cellN.count()
-		oSize[o] = words
+		try oData.set(o, value: cellN.count()) otherwise panic("oData: index out of range")
+		try oSize.set(o, value: words) otherwise panic("oSize: index out of range")
 		for _ in 0 upto words 'each'
 			_ = self.newCell(o)
 		end 'each'
@@ -325,14 +325,14 @@ type Heap
 
 	function newString(mutates self, consumes text String, site Count) returns Count
 		let o = self.newObject(kindString, site: site)
-		oData[o] = texts.count()
+		try oData.set(o, value: texts.count()) otherwise panic("oData: index out of range")
 		texts.push(text)
 		return o
 	end 'newString'
 
 	function newBytes(mutates self, consumes buf ByteArray, site Count) returns Count
 		let o = self.newObject(kindBytes, site: site)
-		oData[o] = buffers.count()
+		try oData.set(o, value: buffers.count()) otherwise panic("oData: index out of range")
 		buffers.push(buf)
 		byteCells.push(project.CountList.create(0))
 		return o
@@ -340,7 +340,7 @@ type Heap
 
 	function newArray(mutates self, site Count) returns Count
 		let o = self.newObject(kindArray, site: site)
-		oData[o] = elements.count()
+		try oData.set(o, value: elements.count()) otherwise panic("oData: index out of range")
 		elements.push(project.CountList.create(0))
 		spareCells.push(project.CountList.create(0))
 		return o
@@ -355,63 +355,63 @@ type Heap
 	// elementPlace is a place for an element of the array a, empty: one that the array gave up, one of an array that was
 	// freed, or a new one.
 	function elementPlace(mutates self, a Count) returns Count
-		let data = oData[a]
+		let data = try oData.get(a) otherwise panic("oData: index out of range")
 		var c = 0 as Count
-		if spareCells[data].count() > 0 'spare'
-			c = try spareCells[data].pop() otherwise panic("interp: no spare place")
+		if (try spareCells.get(data) otherwise panic("spareCells: index out of range")).count() > 0 'spare'
+			c = try (try spareCells.get(data) otherwise panic("spareCells: index out of range")).pop() otherwise panic("interp: no spare place")
 		end 'spare' else if freePlaces.count() > 0 'freed'
 			c = freePlaces.pop()
-			cellHolder[c] = a
+			try cellHolder.set(c, value: a) otherwise panic("cellHolder: index out of range")
 		end 'freed' else 'new'
 			return self.newCell(a)
 		end 'new'
-		cellN[c] = 0
-		cellR[c] = 0
-		cellLent[c] = false
-		cellIndex[c] = 0
+		try cellN.set(c, value: 0) otherwise panic("cellN: index out of range")
+		try cellR.set(c, value: 0) otherwise panic("cellR: index out of range")
+		try cellLent.set(c, value: false) otherwise panic("cellLent: index out of range")
+		try cellIndex.set(c, value: 0) otherwise panic("cellIndex: index out of range")
 		return c
 	end 'elementPlace'
 
 	// freeElementPlaces takes the places of the elements of the array a, which was freed and has given up what they held, for the
 	// elements of other arrays.
 	function freeElementPlaces(mutates self, a Count)
-		let data = oData[a]
-		freePlaces.append(elements[data].clone())
-		freePlaces.append(spareCells[data].clone())
-		elements[data] = project.CountList.create(0)
-		spareCells[data] = project.CountList.create(0)
+		let data = try oData.get(a) otherwise panic("oData: index out of range")
+		freePlaces.append((try elements.get(data) otherwise panic("elements: index out of range")).clone())
+		freePlaces.append((try spareCells.get(data) otherwise panic("spareCells: index out of range")).clone())
+		try elements.set(data, value: project.CountList.create(0)) otherwise panic("elements: index out of range")
+		try spareCells.set(data, value: project.CountList.create(0)) otherwise panic("spareCells: index out of range")
 	end 'freeElementPlaces'
 
 	// givePlaceUp takes the place c of an element that the array a no longer has, empty, for its next element.
 	function givePlaceUp(mutates self, a Count, c Count)
-		spareCells[oData[a]].push(c)
+		(try spareCells.get(try oData.get(a) otherwise panic("oData: index out of range")) otherwise panic("spareCells: index out of range")).push(c)
 	end 'givePlaceUp'
 
 	// newSharedBox makes a frozen value or a service with one place for the value it holds.
 	function newSharedBox(mutates self, kind Count, site Count) returns Count
 		let o = self.newObject(kind, site: site)
 		let cell = self.newCell(o)
-		shareds[oData[o]].cell = cell
-		oSize[o] = 1
+		(try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).cell = cell
+		try oSize.set(o, value: 1) otherwise panic("oSize: index out of range")
 		return o
 	end 'newSharedBox'
 
 	function isShared(o Count) returns bool
-		return oKind[o] == kindFrozen or oKind[o] == kindService or oKind[o] == kindClosure
+		return (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindFrozen or (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindService or (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindClosure
 	end 'isShared'
 
 	// field is the cell of a box that an index names: a frozen value and a service have the one, which holds their value, and a
 	// closure's words follow the first.
 	function field(o Count, i Count) returns Count
-		if oKind[o] == kindFrozen or oKind[o] == kindService then return shareds[oData[o]].cell
-		if oKind[o] == kindClosure 'closure'
-			return try shareds[oData[o]].cell + i otherwise panic("interp: a word past memory")
+		if (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindFrozen or (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindService then return (try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).cell
+		if (try oKind.get(o) otherwise panic("oKind: index out of range")) == kindClosure 'closure'
+			return try (try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).cell + i otherwise panic("interp: a word past memory")
 		end 'closure'
-		return try oData[o] + i otherwise panic("interp: a field past memory")
+		return try (try oData.get(o) otherwise panic("oData: index out of range")) + i otherwise panic("interp: a field past memory")
 	end 'field'
 
 	function refOf(c Count) returns Count
-		let r = cellR[c]
+		let r = try cellR.get(c) otherwise panic("cellR: index out of range")
 		if r > 0 then return r as Count
 		return 0
 	end 'refOf'
@@ -420,26 +420,26 @@ type Heap
 	// shared one.
 	function heldBy(o Count, c Count) returns bool
 		if self.isShared(o) then return self.holds(o, c: c)
-		return oOwner[o] == c
+		return (try oOwner.get(o) otherwise panic("oOwner: index out of range")) == c
 	end 'heldBy'
 
 	function holds(o Count, c Count) returns bool
-		let at = oData[o]
-		for holder in shareds[at].holders 'each'
+		let at = try oData.get(o) otherwise panic("oData: index out of range")
+		for holder in (try shareds.get(at) otherwise panic("shareds: index out of range")).holders 'each'
 			if holder == c then return true
 		end 'each'
 		return false
 	end 'holds'
 
 	function addHolder(mutates self, o Count, c Count)
-		if not self.holds(o, c: c) then shareds[oData[o]].holders.push(c)
+		if not self.holds(o, c: c) then (try shareds.get(try oData.get(o) otherwise panic("oData: index out of range")) otherwise panic("shareds: index out of range")).holders.push(c)
 	end 'addHolder'
 
 	function removeHolder(mutates self, o Count, c Count)
-		let at = oData[o]
-		for i in 0 upto shareds[at].holders.count() 'each'
-			if shareds[at].holderAt(i) == c 'found'
-				try shareds[at].holders.remove(i) otherwise ignore
+		let at = try oData.get(o) otherwise panic("oData: index out of range")
+		for i in 0 upto (try shareds.get(at) otherwise panic("shareds: index out of range")).holders.count() 'each'
+			if (try shareds.get(at) otherwise panic("shareds: index out of range")).holderAt(i) == c 'found'
+				try (try shareds.get(at) otherwise panic("shareds: index out of range")).holders.remove(i) otherwise ignore
 				return
 			end 'found'
 		end 'each'
@@ -450,16 +450,16 @@ type Heap
 		var at = o
 		while at != 0 'owners'
 			if at == x then return true
-			let owner = oOwner[at]
+			let owner = try oOwner.get(at) otherwise panic("oOwner: index out of range")
 			if owner == 0 then return false
-			at = cellHolder[owner]
+			at = try cellHolder.get(owner) otherwise panic("cellHolder: index out of range")
 		end 'owners'
 		return false
 	end 'within'
 
 	// inside is whether a cell is part of x.
 	function inside(c Count, x Count) returns bool
-		return cellHolder[c] != 0 and x != 0 and self.within(cellHolder[c], x: x)
+		return (try cellHolder.get(c) otherwise panic("cellHolder: index out of range")) != 0 and x != 0 and self.within(try cellHolder.get(c) otherwise panic("cellHolder: index out of range"), x: x)
 	end 'inside'
 
 	// overlaps is whether two regions can reach the same storage: one is, or lies inside, the other. A region is a cell, with

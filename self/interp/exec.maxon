@@ -203,7 +203,7 @@ function execLoadByteAt(mutates vm Vm, x ir.Instr) throws Halt
 	raceCell(vm, c: c, write: false)
 	let holder = vm.h.cellHolderAt(c)
 	if holder != 0 and vm.h.oKindAt(holder) == kindBytes 'buffer'
-		vm.setNum(x.dst, n: vm.h.bufferAt(vm.h.oDataAt(holder))[vm.h.cellIndexAt(c)] as ir.Word)
+		vm.setNum(x.dst, n: (try vm.h.bufferAt(vm.h.oDataAt(holder)).get(vm.h.cellIndexAt(c)) otherwise panic("bufferAt: index out of range")) as ir.Word)
 		return
 	end 'buffer'
 	copyToReg(vm, dst: x.dst, c: c)
@@ -216,7 +216,9 @@ function execStoreByteAt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	raceCell(vm, c: c, write: true)
 	let holder = vm.h.cellHolderAt(c)
 	if holder != 0 and vm.h.oKindAt(holder) == kindBytes 'buffer'
-		vm.h.bufferAt(vm.h.oDataAt(holder))[vm.h.cellIndexAt(c)] = lowByte(vm.num(ir.storeByteAtSrc(x)))
+		let data = vm.h.oDataAt(holder)
+		let cell = vm.h.cellIndexAt(c)
+		try vm.h.buffers.get(data).set(cell, value: lowByte(vm.num(ir.storeByteAtSrc(x)))) otherwise panic("Heap.buffers: an index past the end")
 		return
 	end 'buffer'
 	try changed(vm, c: c, o: 0)
@@ -364,7 +366,7 @@ end 'execMoveAt'
 
 // argumentConv is how a callee takes its i-th argument, the receiver of a method counting as the first.
 function argumentConv(vm Vm, callee Count, i Count) returns Count
-	return vm.prog.fnConvAt(callee)[i]
+	return try vm.prog.fnConvAt(callee).get(i) otherwise panic("fnConvAt: index out of range")
 end 'argumentConv'
 
 // checkArgument refuses an argument that cannot be used: a value that is gone, or a borrow that is stale.
@@ -485,7 +487,7 @@ end 'execCallValue'
 // execClosure makes a closure of a body of the function that runs: it owns each capture that the body says it owns, which
 // must be in flight, and holds the others as they are, a scalar or a borrow.
 function execClosure(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let body = vm.prog.fnChildrenAt(vm.curFn)[ir.closureBody(f, x: x)]
+	let body = try vm.prog.fnChildrenAt(vm.curFn).get(ir.closureBody(f, x: x)) otherwise panic("fnChildrenAt: index out of range")
 	let start = ir.closureCapturesStart(x)
 	let count = ir.closureCapturesCount(x)
 	let owned = vm.prog.fnCaptureOwnedAt(body).clone()
@@ -494,7 +496,7 @@ function execClosure(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	for i in 0 upto count 'captures'
 		let r = f.argAt(try start + i otherwise panic("interp: a capture past the pool"))
 		let c = vm.h.field(o, i: captureWord(i))
-		if owned[i] 'owned'
+		if (try owned.get(i) otherwise panic("owned: index out of range")) 'owned'
 			try store(vm, f: f, c: c, src: r, what: "the capture of a closure")
 		end 'owned' else 'held'
 			if isManaged(f, r: r) then _ = try live(vm, o: vm.ref(r), what: "a value a closure borrows")
@@ -542,11 +544,11 @@ function execFrameBox(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let src = ir.frameBoxValue(x)
 	if isManaged(f, r: src) then _ = try live(vm, o: vm.ref(src), what: "a value that an interface value borrows")
 	let at = ir.frameBoxBox(x)
-	if vm.fr.boxAt(vm.top)[at] == 0 'first'
+	if (try vm.fr.boxAt(vm.top).get(at) otherwise panic("boxAt: index out of range")) == 0 'first'
 		let made = newBox(vm, words: ir.ifaceBoxBytes / wordBytes)
-		vm.fr.boxAt(vm.top)[at] = made
+		try vm.fr.boxAt(vm.top).set(at, value: made) otherwise panic("boxAt: index out of range")
 	end 'first'
-	let o = vm.fr.boxAt(vm.top)[at]
+	let o = try vm.fr.boxAt(vm.top).get(at) otherwise panic("boxAt: index out of range")
 	try vm.h.cellN.set(vm.h.field(o, i: boxTableWord), value: tableIndex(vm, t: ir.frameBoxTable(f, x: x))) otherwise panic("Heap.cellN: an index past the end")
 	let c = vm.h.field(o, i: boxValueWord)
 	let r = vm.regAt(src)
@@ -561,12 +563,12 @@ end 'execFrameBox'
 // as a frame box does.
 function execFrameArea(mutates vm Vm, x ir.Instr)
 	let at = ir.frameAreaBox(x)
-	if vm.fr.boxAt(vm.top)[at] == 0 'first'
+	if (try vm.fr.boxAt(vm.top).get(at) otherwise panic("boxAt: index out of range")) == 0 'first'
 		let made = newBox(vm, words: ir.frameAreaWords(x))
 		try vm.h.oFrameArea.set(made, value: true) otherwise panic("Heap.oFrameArea: an index past the end")
-		vm.fr.boxAt(vm.top)[at] = made
+		try vm.fr.boxAt(vm.top).set(at, value: made) otherwise panic("boxAt: index out of range")
 	end 'first'
-	let o = vm.fr.boxAt(vm.top)[at]
+	let o = try vm.fr.boxAt(vm.top).get(at) otherwise panic("boxAt: index out of range")
 	vm.setRef(x.dst, o: o)
 end 'execFrameArea'
 
@@ -588,7 +590,7 @@ function execCallWitness(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let count = ir.callWitnessArgsCount(x)
 	let o = try live(vm, o: vm.ref(f.argAt(start)), what: "a call through an interface value")
 	let index = try vm.h.cellNAt(vm.h.field(o, i: boxTableWord)) as Count otherwise panic("interp: an interface value with no table")
-	let callee = vm.prog.tableMethodAt(index)[ir.callWitnessSlot(x)]
+	let callee = try vm.prog.tableMethodAt(index).get(ir.callWitnessSlot(x)) otherwise panic("tableMethodAt: index out of range")
 	var c = vm.h.field(o, i: boxValueWord)
 	let conv = ir.callWitnessRecv(x)
 	// A box that owns a frozen value (ir.witnessTable) lends the method its contents, read as rt.frozen.get reads them, and

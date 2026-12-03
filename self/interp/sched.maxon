@@ -162,7 +162,7 @@ end 'behaviourService'
 
 // addBehaviour makes the row of the behaviour a `when` makes, with what it captured, whose service its caller then adds.
 function addBehaviour(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count throws Halt
-	let body = vm.prog.fnChildrenAt(vm.curFn)[ir.whenBody(f, x: x)]
+	let body = try vm.prog.fnChildrenAt(vm.curFn).get(ir.whenBody(f, x: x)) otherwise panic("fnChildrenAt: index out of range")
 	let capturesStart = ir.whenCapturesStart(x)
 	let capturesCount = ir.whenCapturesCount(x)
 	var capturesN = ir.WordList.create(0)
@@ -264,9 +264,9 @@ end 'FunctionJob'
 // withFunction does a job on the function that a path names: its module, its place among the module's functions, and then the
 // behaviour bodies down to it.
 function withFunction(mutates job J, p ast.Project, modules backend.FunctionLists, paths CountLists, fi Count) uses J where J implements FunctionJob
-	let module = paths[fi][0]
-	let at = paths[fi][1]
-	withNested(job, p: p, f: modules[module][at], path: paths[fi], depth: 2)
+	let module = try paths.get(fi).get(0) otherwise panic("paths: index out of range")
+	let at = try paths.get(fi).get(1) otherwise panic("paths: index out of range")
+	withNested(job, p: p, f: try modules.get(module).get(at) otherwise panic("modules: index out of range"), path: try paths.get(fi) otherwise panic("paths: index out of range"), depth: 2)
 end 'withFunction'
 
 function withNested(mutates job J, p ast.Project, f ir.IrFunction, path project.CountList, depth Count) uses J where J implements FunctionJob
@@ -354,8 +354,8 @@ function beginFrame(mutates vm Vm, t Count) throws Halt
 		vm.argN.push(try vm.h.oVersionAt(svc) as ir.Word otherwise panic("interp: a version past a word"))
 		vm.argR.push(try 0 - (cell as ir.Word) otherwise panic("interp: a handle past a word"))
 		for i in 0 upto vm.behaviours.capturesNAt(b).count() 'captures'
-			vm.argN.push(vm.behaviours.capturesNAt(b)[i])
-			vm.argR.push(vm.behaviours.capturesRAt(b)[i])
+			vm.argN.push(try vm.behaviours.capturesNAt(b).get(i) otherwise panic("capturesNAt: index out of range"))
+			vm.argR.push(try vm.behaviours.capturesRAt(b).get(i) otherwise panic("capturesRAt: index out of range"))
 		end 'captures'
 	end 'behaviour'
 	let body = vm.threadAt(t).name
@@ -464,7 +464,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 		if choice < threadIds.count() 'thread'
 			t = threadIds.get(choice)
 		end 'thread' else 'behaviour'
-			t = beginBehaviour(job.m.vm, b: startable[choice - threadIds.count()])
+			t = beginBehaviour(job.m.vm, b: try startable.get(choice - threadIds.count()) otherwise panic("startable: index out of range"))
 		end 'behaviour'
 		resumeThread(job, p: p, modules: modules, paths: paths, t: t)
 	end 'turns'

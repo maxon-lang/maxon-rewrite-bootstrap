@@ -47,7 +47,7 @@ type Deliveries
 	// pairOf is the pair of a sender and a receiver, made at its first message.
 	function pairOf(mutates self, from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender.get(i) == from and receiver[i] == to then return i
+			if sender.get(i) == from and (try receiver.get(i) otherwise panic("receiver: index out of range")) == to then return i
 		end 'pairs'
 		sender.push(from)
 		receiver.push(to)
@@ -62,21 +62,23 @@ type Deliveries
 	// send counts a message of a pair that behaviour from sent, 0 for a task, and gives its place among the pair's messages,
 	// from 1.
 	function send(mutates self, pair Count, from Count) returns Count
-		sent[pair] = try sent[pair] + 1 otherwise panic("interp: more messages than a word")
-		if from != 0 and from == by[pair] 'again'
-			run[pair] = try run[pair] + 1 otherwise panic("interp: more messages than a word")
+		let oldSent = try sent.get(pair) otherwise panic("sent: index out of range")
+		try sent.set(pair, value: try oldSent + 1 otherwise panic("interp: more messages than a word")) otherwise panic("sent: index out of range")
+		if from != 0 and from == (try by.get(pair) otherwise panic("by: index out of range")) 'again'
+			let oldRun = try run.get(pair) otherwise panic("run: index out of range")
+			try run.set(pair, value: try oldRun + 1 otherwise panic("interp: more messages than a word")) otherwise panic("run: index out of range")
 		end 'again' else 'first'
-			by[pair] = from
-			run[pair] = 1
+			try by.set(pair, value: from) otherwise panic("by: index out of range")
+			try run.set(pair, value: 1) otherwise panic("run: index out of range")
 		end 'first'
-		if run[pair] > most[pair] then most[pair] = run[pair]
-		return sent[pair]
+		if (try run.get(pair) otherwise panic("run: index out of range")) > (try most.get(pair) otherwise panic("most: index out of range")) then try most.set(pair, value: try run.get(pair) otherwise panic("run: index out of range")) otherwise panic("most: index out of range")
+		return try sent.get(pair) otherwise panic("sent: index out of range")
 	end 'send'
 
 	// sendsPerHandler is the most messages one behaviour of a sender sent to a receiver, 0 where it sent none.
 	function sendsPerHandler(from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender.get(i) == from and receiver[i] == to then return most[i]
+			if sender.get(i) == from and (try receiver.get(i) otherwise panic("receiver: index out of range")) == to then return try most.get(i) otherwise panic("most: index out of range")
 		end 'pairs'
 		return 0
 	end 'sendsPerHandler'
@@ -84,8 +86,8 @@ type Deliveries
 	// handle counts the message of a pair at place seq as it is handled, and gives whether it came in its turn: the one after
 	// the last the pair had handled.
 	function handle(mutates self, pair Count, seq Count) returns bool
-		let inTurn = seq == (try handled[pair] + 1 otherwise panic("interp: more messages than a word"))
-		handled[pair] = seq
+		let inTurn = seq == (try (try handled.get(pair) otherwise panic("handled: index out of range")) + 1 otherwise panic("interp: more messages than a word"))
+		try handled.set(pair, value: seq) otherwise panic("handled: index out of range")
 		return inTurn
 	end 'handle'
 
@@ -93,7 +95,7 @@ type Deliveries
 	function sendersOf(to Count) returns project.CountList
 		var out = project.CountList.create(0)
 		for i in 1 upto receiver.count() 'pairs'
-			if receiver.get(i) == to then out.push(sender[i])
+			if receiver.get(i) == to then out.push(try sender.get(i) otherwise panic("sender: index out of range"))
 		end 'pairs'
 		return out
 	end 'sendersOf'
@@ -102,7 +104,7 @@ type Deliveries
 	function receiversOf(from Count) returns project.CountList
 		var out = project.CountList.create(0)
 		for i in 1 upto sender.count() 'pairs'
-			if sender.get(i) == from then out.push(receiver[i])
+			if sender.get(i) == from then out.push(try receiver.get(i) otherwise panic("receiver: index out of range"))
 		end 'pairs'
 		return out
 	end 'receiversOf'
@@ -230,7 +232,8 @@ end 'noteStopped'
 function noteDelivered(mutates vm Vm, b Count, verb String)
 	let pair = vm.behaviours.pairAt(b)
 	if pair == 0 then return
-	vm.behaviours.handled[b] = try vm.behaviours.handledAt(b) + 1 otherwise panic("interp: a count past a word")
+	let handledValue = try vm.behaviours.handledAt(b) + 1 otherwise panic("interp: a count past a word")
+	try vm.behaviours.handled.set(b, value: handledValue) otherwise panic("Behaviours.handled: an index past the end")
 	let what = "message {vm.behaviours.pairSeqAt(b)} of {senderText(vm, key: vm.deliveries.senderAt(pair))} to {objectText(vm, o: vm.deliveries.receiverAt(pair))} (behaviour #{vm.behaviours.seqAt(b)})"
 	if vm.behaviours.handledAt(b) > 1 'again'
 		oracleFails(vm, oracle: oracleOnce, found: "{what} is {verb} after it was handled or dropped")

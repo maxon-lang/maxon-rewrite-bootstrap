@@ -69,14 +69,14 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 	paths.push(project.CountList.create(0))
 	for m in 0 upto modules.count() 'modules'
 		for k in 0 upto modules.get(m).count() 'functions'
-			let decl = modules.get(m)[k].decl
+			let decl = (try modules.get(m).get(k) otherwise panic("modules: index out of range")).decl
 			if prog.fnByFunc.has(decl as Count) then continue 'functions'
 			let fi = prog.symbols.count()
 			var path = project.CountList.create(0)
 			path.push(m)
 			path.push(k)
 			prog.fnByFunc.insert(decl as Count, value: fi)
-			addFunction(prog, paths: paths, p: p, f: modules.get(m)[k], path: path, convs: convsOf(p, decl: decl))
+			addFunction(prog, paths: paths, p: p, f: try modules.get(m).get(k) otherwise panic("modules: index out of range"), path: path, convs: convsOf(p, decl: decl))
 		end 'functions'
 	end 'modules'
 	for m in 0 upto modules.count() 'tableModules'
@@ -98,12 +98,12 @@ function programHashes(prog Program, paths CountLists, modules backend.FunctionL
 	end 'clear'
 	var pending = project.CountList.create(0)
 	pending.push(prog.mainFn)
-	seen[prog.mainFn] = 1
+	try seen.set(prog.mainFn, value: 1) otherwise panic("seen: index out of range")
 	while pending.count() > 0 'walk'
 		let fi = pending.pop()
-		let path = paths[fi].clone()
+		let path = (try paths.get(fi) otherwise panic("paths: index out of range")).clone()
 		if path.count() < 2 then continue 'walk'
-		if reachesHashState(modules[path.get(0)][path.get(1)], prog: prog, seen: seen, pending: pending) then return true
+		if reachesHashState(try modules.get(path.get(0)).get(path.get(1)) otherwise panic("modules: index out of range"), prog: prog, seen: seen, pending: pending) then return true
 	end 'walk'
 	return false
 end 'programHashes'
@@ -141,8 +141,8 @@ end 'reachesHashState'
 function reach(prog Program, decl ast.FuncID, mutates seen project.CountList, mutates pending project.CountList)
 	if not prog.fnByFunc.has(decl as Count) then return
 	let fi = try prog.fnByFunc.get(decl as Count) otherwise panic("interp: a function the walk met has no index")
-	if seen[fi] != 0 then return
-	seen[fi] = 1
+	if (try seen.get(fi) otherwise panic("seen: index out of range")) != 0 then return
+	try seen.set(fi, value: 1) otherwise panic("seen: index out of range")
 	pending.push(fi)
 end 'reach'
 

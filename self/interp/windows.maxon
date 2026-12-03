@@ -27,7 +27,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 	end 'regs'
 	for k in 0 upto f.instrs.count() 'defs'
 		match consumes ir.instrDef(f.instrs.get(k)) 'def'
-			some(dst) then defOf[try dst as Count otherwise panic("interp: a register that does not exist")] = k + 1
+			some(dst) then try defOf.set(try dst as Count otherwise panic("interp: a register that does not exist"), value: k + 1) otherwise panic("defOf: index out of range")
 			none then break
 		end 'def'
 	end 'defs'
@@ -40,9 +40,9 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrAt(k)) as Count) otherwise panic("interp: a call of a function that has no IR")
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
-				if ownsArgument(vm.prog.fnConvAt(callee)[i]) then continue 'args'
+				if ownsArgument(try vm.prog.fnConvAt(callee).get(i) otherwise panic("fnConvAt: index out of range")) then continue 'args'
 				let arg = f.argAt(try argsStart + i otherwise panic("interp: an argument past the pool"))
-				let def = defOf[try arg as Count otherwise panic("interp: a register that does not exist")]
+				let def = try defOf.get(try arg as Count otherwise panic("interp: a register that does not exist")) otherwise panic("defOf: index out of range")
 				if def != 0 'defined'
 					let at = def - 1
 					if borrowsStorage(f.instrAt(at)) 'borrows'
@@ -54,9 +54,9 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 						if info.headAt(at) == 0 'first'
 							try info.head.set(at, value: link) otherwise panic("Info.head: an index past the end")
 						end 'first' else 'later'
-							try info.next.set(try tail[at] - 1 otherwise panic("interp: a chain without a tail"), value: link) otherwise panic("Info.next: an index past the end")
+							try info.next.set(try (try tail.get(at) otherwise panic("tail: index out of range")) - 1 otherwise panic("interp: a chain without a tail"), value: link) otherwise panic("Info.next: an index past the end")
 						end 'later'
-						tail[at] = link
+						try tail.set(at, value: link) otherwise panic("tail: index out of range")
 					end 'borrows'
 				end 'defined'
 			end 'args'
@@ -125,7 +125,7 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 	end 'blocks'
 	var work = project.CountList.create(0)
 	work.push(start)
-	reached[start] = true
+	try reached.set(start, value: true) otherwise panic("reached: index out of range")
 	while work.count() > 0 'walk'
 		let b = work.pop()
 		var next = project.CountList.create(0)
@@ -142,13 +142,13 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 		end 'successors'
 		for i in 0 upto next.count() 'visit'
 			let n = next.get(i)
-			if not reached[n] and n != avoid 'unseen'
-				reached[n] = true
+			if not (try reached.get(n) otherwise panic("reached: index out of range")) and n != avoid 'unseen'
+				try reached.set(n, value: true) otherwise panic("reached: index out of range")
 				work.push(n)
 			end 'unseen'
 		end 'visit'
 	end 'walk'
-	return reached[goal]
+	return try reached.get(goal) otherwise panic("reached: index out of range")
 end 'pathEnters'
 
 // closeWindows closes the windows of the call at index k of the frame that runs, which is about to run.

@@ -67,7 +67,7 @@ function releaseStrand(mutates vm Vm, t Count)
 	if s == 0 or vm.strands.holderAt(s) != t then return
 	var next = 0 as Count
 	if vm.strands.queueAt(s).count() > 0 'waiting'
-		next = vm.strands.queueAt(s)[0]
+		next = try vm.strands.queueAt(s).get(0) otherwise panic("queueAt: index out of range")
 		try vm.strands.queueAt(s).remove(0) otherwise ignore
 	end 'waiting'
 	try vm.strands.holder.set(s, value: next) otherwise panic("Strands.holder: an index past the end")
@@ -109,7 +109,7 @@ function yieldStrand(mutates vm Vm) returns bool
 	let s = vm.threadAt(t).strand
 	vm.yielded = true
 	if s == 0 or vm.strands.queueAt(s).count() == 0 then return false
-	let next = vm.strands.queueAt(s)[0]
+	let next = try vm.strands.queueAt(s).get(0) otherwise panic("queueAt: index out of range")
 	try vm.strands.queueAt(s).remove(0) otherwise ignore
 	vm.strands.queueAt(s).push(t)
 	try vm.strands.holder.set(s, value: next) otherwise panic("Strands.holder: an index past the end")
@@ -397,7 +397,7 @@ end 'entryAsyncHandle'
 
 // elementPromise is the promise an element of an array of them holds, or 0 where a take left the element empty.
 function elementPromise(vm Vm, data Count, i Count) returns Count
-	let p = vm.h.refOf(vm.h.elementAt(data)[i])
+	let p = vm.h.refOf(try vm.h.elementAt(data).get(i) otherwise panic("elementAt: index out of range"))
 	if p != 0 and vm.h.oKindAt(p) != kindPromise 'notPromise'
 		panic("interp: awaitAny of an array that holds {objectText(vm, o: p)}, which is no promise")
 	end 'notPromise'
@@ -1334,7 +1334,7 @@ function dropDeferredReply(mutates vm Vm, row Count)
 	if row == 0 or vm.promises.finishedAt(row) then return
 	try vm.promises.valueN.set(row, value: 0) otherwise panic("Promises.valueN: an index past the end")
 	try vm.promises.valueR.set(row, value: 0) otherwise panic("Promises.valueR: an index past the end")
-	vm.promises.errN[row] = replyStoppedError
+	try vm.promises.errN.set(row, value: replyStoppedError) otherwise panic("Promises.errN: an index past the end")
 	try vm.promises.errR.set(row, value: 0) otherwise panic("Promises.errR: an index past the end")
 	finishPromise(vm, row: row)
 end 'dropDeferredReply'
@@ -1375,7 +1375,7 @@ function coinBehind(mutates vm Vm) returns bool
 end 'coinBehind'
 
 function markOf(vm Vm, b Count) returns Count
-	return ir.bitsOfWord(vm.behaviours.capturesNAt(b)[0])
+	return ir.bitsOfWord(try vm.behaviours.capturesNAt(b).get(0) otherwise panic("capturesNAt: index out of range"))
 end 'markOf'
 
 // stateService is the service whose state the address an entry is given is.
@@ -1469,7 +1469,7 @@ function entryServiceViewMessages(mutates vm Vm, f ir.IrFunction, x ir.Instr) th
 	let view = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
 	let arr = newArray(vm)
 	for i in 0 upto vm.viewAt(view).count() 'messages'
-		let b = vm.viewAt(view)[i]
+		let b = try vm.viewAt(view).get(i) otherwise panic("viewAt: index out of range")
 		let message = try messageBox(vm, b: b)
 		let cell = vm.h.newCell(arr)
 		try vm.h.cellR.set(cell, value: try message as ir.Word otherwise panic("interp: a handle past a word")) otherwise panic("Heap.cellR: an index past the end")
@@ -1493,15 +1493,15 @@ function messageBox(mutates vm Vm, b Count) returns Count throws Halt
 		words = try words + capturedWords(vm, b: b, k: k) otherwise panic("interp: a message past memory")
 	end 'size'
 	let message = vm.h.newBox(words, site: vm.site())
-	try vm.h.cellN.set(vm.h.field(message, i: 0), value: vm.behaviours.capturesNAt(b)[messageCapture]) otherwise panic("Heap.cellN: an index past the end")
+	try vm.h.cellN.set(vm.h.field(message, i: 0), value: try vm.behaviours.capturesNAt(b).get(messageCapture) otherwise panic("capturesNAt: index out of range")) otherwise panic("Heap.cellN: an index past the end")
 	var at = 1 as Count
 	for k in messageCapture + 1 upto past 'args'
 		let c = vm.h.field(message, i: at)
-		let r = vm.behaviours.capturesRAt(b)[k]
+		let r = try vm.behaviours.capturesRAt(b).get(k) otherwise panic("capturesRAt: index out of range")
 		if r > 0 'held'
 			try adopt(vm, c: c, o: r as Count, what: "a view's message")
 		end 'held' else 'word'
-			try vm.h.cellN.set(c, value: vm.behaviours.capturesNAt(b)[k]) otherwise panic("Heap.cellN: an index past the end")
+			try vm.h.cellN.set(c, value: try vm.behaviours.capturesNAt(b).get(k) otherwise panic("capturesNAt: index out of range")) otherwise panic("Heap.cellN: an index past the end")
 			try vm.h.cellR.set(c, value: r) otherwise panic("Heap.cellR: an index past the end")
 		end 'word'
 		at = try at + capturedWords(vm, b: b, k: k) otherwise panic("interp: a message past memory")
@@ -1514,7 +1514,7 @@ end 'messageBox'
 function argumentsPast(vm Vm, b Count) returns Count
 	let n = vm.behaviours.capturesRAt(b).count()
 	if n > messageCapture + 1 'some'
-		let last = vm.behaviours.capturesRAt(b)[n - 1]
+		let last = try vm.behaviours.capturesRAt(b).get(n - 1) otherwise panic("capturesRAt: index out of range")
 		if last > 0 and vm.h.oKindAt(last as Count) == kindPromise then return n - 1
 	end 'some'
 	return n
@@ -1522,7 +1522,7 @@ end 'argumentsPast'
 
 // capturedWords is how many words the capture k of behaviour b takes in a box: two for a String, one for any other value.
 function capturedWords(vm Vm, b Count, k Count) returns Count
-	let r = vm.behaviours.capturesRAt(b)[k]
+	let r = try vm.behaviours.capturesRAt(b).get(k) otherwise panic("capturesRAt: index out of range")
 	if r > 0 and vm.h.oKindAt(r as Count) == kindString then return 2
 	return 1
 end 'capturedWords'
@@ -1574,7 +1574,7 @@ function viewBehaviour(vm Vm, f ir.IrFunction, x ir.Instr) returns Count
 	let view = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
 	let index = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	if index >= vm.viewAt(view).count() then panic("interp: a view's message past its count")
-	return vm.viewAt(view)[index]
+	return try vm.viewAt(view).get(index) otherwise panic("viewAt: index out of range")
 end 'viewBehaviour'
 
 function entryServiceViewMark(mutates vm Vm, f ir.IrFunction, x ir.Instr)
@@ -1582,10 +1582,10 @@ function entryServiceViewMark(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let mark = markOf(vm, b: b)
 	let kept = try mark - mark mod 2 otherwise panic("interp: a mark below its own bit")
 	if argNum(vm, f: f, x: x, i: 2) != 0 'shed'
-		vm.behaviours.capturesNAt(b)[0] = ir.wordOfBits(try kept + 1 otherwise panic("interp: a mark past a word"))
+		try vm.behaviours.capturesNAt(b).set(0, value: ir.wordOfBits(try kept + 1 otherwise panic("interp: a mark past a word"))) otherwise panic("capturesNAt: index out of range")
 		return
 	end 'shed'
-	vm.behaviours.capturesNAt(b)[0] = ir.wordOfBits(kept)
+	try vm.behaviours.capturesNAt(b).set(0, value: ir.wordOfBits(kept)) otherwise panic("capturesNAt: index out of range")
 end 'entryServiceViewMark'
 
 function entryServiceViewMarked(mutates vm Vm, f ir.IrFunction, x ir.Instr)

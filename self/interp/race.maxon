@@ -65,8 +65,8 @@ type Clocks
 		var hi = otherT.get(t).count()
 		while lo < hi 'search'
 			let mid = lo + (hi - lo) / 2
-			let at = otherT.get(t)[mid]
-			if at == u then return otherC[t][mid]
+			let at = try otherT.get(t).get(mid) otherwise panic("otherT: index out of range")
+			if at == u then return try otherC.get(t).get(mid) otherwise panic("otherC: index out of range")
 			if at < u 'above'
 				lo = mid + 1
 			end 'above' else 'below'
@@ -84,12 +84,12 @@ type Clocks
 	// learn raises what t has of u's clock to c.
 	function learn(mutates self, t Count, u Count, c Count)
 		var lo = 0 as Count
-		var hi = otherT[t].count()
+		var hi = (try otherT.get(t) otherwise panic("otherT: index out of range")).count()
 		while lo < hi 'search'
 			let mid = lo + (hi - lo) / 2
-			let at = otherT[t][mid]
+			let at = try otherT.get(t).get(mid) otherwise panic("otherT: index out of range")
 			if at == u 'found'
-				if otherC[t][mid] < c then otherC[t][mid] = c
+				if (try otherC.get(t).get(mid) otherwise panic("otherC: index out of range")) < c then try otherC.get(t).set(mid, value: c) otherwise panic("otherC: index out of range")
 				return
 			end 'found'
 			if at < u 'above'
@@ -98,8 +98,8 @@ type Clocks
 				hi = mid
 			end 'below'
 		end 'search'
-		otherT[t].insert(lo, value: u)
-		otherC[t].insert(lo, value: c)
+		(try otherT.get(t) otherwise panic("otherT: index out of range")).insert(lo, value: u)
+		(try otherC.get(t) otherwise panic("otherC: index out of range")).insert(lo, value: c)
 	end 'learn'
 
 	// fork makes k a thread that parent forked: k has what parent has done so far, and parent's clock moves on, so that
@@ -108,29 +108,32 @@ type Clocks
 		let top = parent if parent > k else k
 		self.ensure(top)
 		let f = self.familyOf(parent)
-		family[k] = f
-		open[f] = try open[f] + 1 otherwise panic("interp: more forks than a word")
-		otherT[k] = otherT[parent].clone()
-		otherC[k] = otherC[parent].clone()
-		let at = clock[parent]
+		try family.set(k, value: f) otherwise panic("family: index out of range")
+		let oldOpen = try open.get(f) otherwise panic("open: index out of range")
+		try open.set(f, value: try oldOpen + 1 otherwise panic("interp: more forks than a word")) otherwise panic("open: index out of range")
+		try otherT.set(k, value: (try otherT.get(parent) otherwise panic("otherT: index out of range")).clone()) otherwise panic("otherT: index out of range")
+		try otherC.set(k, value: (try otherC.get(parent) otherwise panic("otherC: index out of range")).clone()) otherwise panic("otherC: index out of range")
+		let at = try clock.get(parent) otherwise panic("clock: index out of range")
 		self.learn(k, u: parent, c: at)
-		clock[k] = 1
-		clock[parent] = try clock[parent] + 1 otherwise panic("interp: a clock past a word")
+		try clock.set(k, value: 1) otherwise panic("clock: index out of range")
+		let oldClock = try clock.get(parent) otherwise panic("clock: index out of range")
+		try clock.set(parent, value: try oldClock + 1 otherwise panic("interp: a clock past a word")) otherwise panic("clock: index out of range")
 	end 'fork'
 
 	// join gives w what k, which has finished, did.
 	function join(mutates self, w Count, k Count)
 		let top = w if w > k else k
 		self.ensure(top)
-		let ts = otherT[k].clone()
-		let cs = otherC[k].clone()
+		let ts = (try otherT.get(k) otherwise panic("otherT: index out of range")).clone()
+		let cs = (try otherC.get(k) otherwise panic("otherC: index out of range")).clone()
 		for i in 0 upto ts.count() 'others'
-			if ts.get(i) != w then self.learn(w, u: ts.get(i), c: cs[i])
+			if ts.get(i) != w then self.learn(w, u: ts.get(i), c: try cs.get(i) otherwise panic("cs: index out of range"))
 		end 'others'
-		let done = clock[k]
+		let done = try clock.get(k) otherwise panic("clock: index out of range")
 		self.learn(w, u: k, c: done)
 		let f = self.familyOf(k)
-		open[f] = try open[f] - 1 otherwise panic("interp: a join of a family with no fork open")
+		let oldOpen = try open.get(f) otherwise panic("open: index out of range")
+		try open.set(f, value: try oldOpen - 1 otherwise panic("interp: a join of a family with no fork open")) otherwise panic("open: index out of range")
 	end 'join'
 end 'Clocks'
 
@@ -169,16 +172,16 @@ type Shadow
 	function clear(mutates self, at Count)
 		if at >= writeT.count() then return
 		writeT.set(at, value: 0)
-		readT[at] = 0
+		try readT.set(at, value: 0) otherwise panic("readT: index out of range")
 		self.clearReads(at)
 	end 'clear'
 
 	function clearReads(mutates self, at Count)
-		readT[at] = 0
-		let r = reads[at]
+		try readT.set(at, value: 0) otherwise panic("readT: index out of range")
+		let r = try reads.get(at) otherwise panic("reads: index out of range")
 		if r != 0 'list'
-			readsT[r].clear()
-			readsC[r].clear()
+			(try readsT.get(r) otherwise panic("readsT: index out of range")).clear()
+			(try readsC.get(r) otherwise panic("readsC: index out of range")).clear()
 		end 'list'
 	end 'clearReads'
 
@@ -186,23 +189,23 @@ type Shadow
 	function access(mutates self, at Count, t Count, write bool, clocks Clocks) returns Count
 		if at >= writeT.count() then self.ensure(at)
 		let now = clocks.now(t)
-		let w = writeT[at]
+		let w = try writeT.get(at) otherwise panic("writeT: index out of range")
 		// The same thread's access again at the same clock adds nothing to what is known.
-		if w == t and writeC[at] == now then return 0
-		if not write and readT[at] == t and readC[at] == now then return 0
+		if w == t and (try writeC.get(at) otherwise panic("writeC: index out of range")) == now then return 0
+		if not write and (try readT.get(at) otherwise panic("readT: index out of range")) == t and (try readC.get(at) otherwise panic("readC: index out of range")) == now then return 0
 		let f = clocks.familyOf(t)
 		if w != 0 and clocks.familyOf(w) != f 'otherFamily'
 			self.clear(at)
-		end 'otherFamily' else if w != 0 and not clocks.ordered(w, c: writeC[at], t: t) 'writeRaces'
+		end 'otherFamily' else if w != 0 and not clocks.ordered(w, c: try writeC.get(at) otherwise panic("writeC: index out of range"), t: t) 'writeRaces'
 			otherWrote = true
 			return w
 		end 'writeRaces'
-		let r = reads[at]
-		let listed = r != 0 and readsT[r].count() > 0
-		if listed and clocks.familyOf(readsT[r][0]) != f 'otherReaders'
+		let r = try reads.get(at) otherwise panic("reads: index out of range")
+		let listed = r != 0 and (try readsT.get(r) otherwise panic("readsT: index out of range")).count() > 0
+		if listed and clocks.familyOf(try readsT.get(r).get(0) otherwise panic("readsT: index out of range")) != f 'otherReaders'
 			self.clearReads(at)
-		end 'otherReaders' else if not listed and readT[at] != 0 and clocks.familyOf(readT[at]) != f 'otherReader'
-			readT[at] = 0
+		end 'otherReaders' else if not listed and (try readT.get(at) otherwise panic("readT: index out of range")) != 0 and clocks.familyOf(try readT.get(at) otherwise panic("readT: index out of range")) != f 'otherReader'
+			try readT.set(at, value: 0) otherwise panic("readT: index out of range")
 		end 'otherReader'
 		if write 'write'
 			let raced = self.readRacing(at, t: t, clocks: clocks)
@@ -210,8 +213,8 @@ type Shadow
 				otherWrote = false
 				return raced
 			end 'races'
-			writeT[at] = t
-			writeC[at] = now
+			try writeT.set(at, value: t) otherwise panic("writeT: index out of range")
+			try writeC.set(at, value: now) otherwise panic("writeC: index out of range")
 			self.clearReads(at)
 			return 0
 		end 'write'
@@ -221,50 +224,50 @@ type Shadow
 
 	// readRacing is a read since the last write that the write of t now is unordered with, or 0.
 	function readRacing(at Count, t Count, clocks Clocks) returns Count
-		let r = reads[at]
-		if r != 0 and readsT[r].count() > 0 'list'
-			for i in 0 upto readsT[r].count() 'reads'
-				if not clocks.ordered(readsT[r][i], c: readsC[r][i], t: t) then return readsT[r][i]
+		let r = try reads.get(at) otherwise panic("reads: index out of range")
+		if r != 0 and (try readsT.get(r) otherwise panic("readsT: index out of range")).count() > 0 'list'
+			for i in 0 upto (try readsT.get(r) otherwise panic("readsT: index out of range")).count() 'reads'
+				if not clocks.ordered(try readsT.get(r).get(i) otherwise panic("readsT: index out of range"), c: try readsC.get(r).get(i) otherwise panic("readsC: index out of range"), t: t) then return try readsT.get(r).get(i) otherwise panic("readsT: index out of range")
 			end 'reads'
 			return 0
 		end 'list'
-		let u = readT[at]
-		if u != 0 and not clocks.ordered(u, c: readC[at], t: t) then return u
+		let u = try readT.get(at) otherwise panic("readT: index out of range")
+		if u != 0 and not clocks.ordered(u, c: try readC.get(at) otherwise panic("readC: index out of range"), t: t) then return u
 		return 0
 	end 'readRacing'
 
 	// addRead records a read: it replaces the one read before it that it comes after, and joins the list of the reads it is
 	// unordered with.
 	function addRead(mutates self, at Count, t Count, now Count, clocks Clocks)
-		var r = reads[at]
-		if r != 0 and readsT[r].count() > 0 'list'
-			for i in 0 upto readsT[r].count() 'reads'
-				if readsT[r][i] == t 'mine'
-					readsC[r][i] = now
+		var r = try reads.get(at) otherwise panic("reads: index out of range")
+		if r != 0 and (try readsT.get(r) otherwise panic("readsT: index out of range")).count() > 0 'list'
+			for i in 0 upto (try readsT.get(r) otherwise panic("readsT: index out of range")).count() 'reads'
+				if (try readsT.get(r).get(i) otherwise panic("readsT: index out of range")) == t 'mine'
+					try readsC.get(r).set(i, value: now) otherwise panic("readsC: index out of range")
 					return
 				end 'mine'
 			end 'reads'
-			readsT[r].push(t)
-			readsC[r].push(now)
+			(try readsT.get(r) otherwise panic("readsT: index out of range")).push(t)
+			(try readsC.get(r) otherwise panic("readsC: index out of range")).push(now)
 			return
 		end 'list'
-		let u = readT[at]
-		if u == 0 or clocks.ordered(u, c: readC[at], t: t) 'replaces'
-			readT[at] = t
-			readC[at] = now
+		let u = try readT.get(at) otherwise panic("readT: index out of range")
+		if u == 0 or clocks.ordered(u, c: try readC.get(at) otherwise panic("readC: index out of range"), t: t) 'replaces'
+			try readT.set(at, value: t) otherwise panic("readT: index out of range")
+			try readC.set(at, value: now) otherwise panic("readC: index out of range")
 			return
 		end 'replaces'
 		if r == 0 'make'
 			r = readsT.count()
 			readsT.push(project.CountList.create(0))
 			readsC.push(project.CountList.create(0))
-			reads[at] = r
+			try reads.set(at, value: r) otherwise panic("reads: index out of range")
 		end 'make'
-		readsT[r].push(u)
-		readsC[r].push(readC[at])
-		readsT[r].push(t)
-		readsC[r].push(now)
-		readT[at] = 0
+		(try readsT.get(r) otherwise panic("readsT: index out of range")).push(u)
+		(try readsC.get(r) otherwise panic("readsC: index out of range")).push(try readC.get(at) otherwise panic("readC: index out of range"))
+		(try readsT.get(r) otherwise panic("readsT: index out of range")).push(t)
+		(try readsC.get(r) otherwise panic("readsC: index out of range")).push(now)
+		try readT.set(at, value: 0) otherwise panic("readT: index out of range")
 	end 'addRead'
 end 'Shadow'
 

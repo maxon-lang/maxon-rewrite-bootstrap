@@ -734,7 +734,7 @@ test 'a frozen value is freed with its last owner'
 	fns.push(b.ret(zero))
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
-	let out = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "", honoursHashEnvironment: false)
+	let out = run(p, modules: modules, entry: (try modules.get(0).get(0) otherwise panic("modules: index out of range")).decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "", honoursHashEnvironment: false)
 	if out.violations.count() != 0 then panic("{out.violations.get(0)}")
 	if out.frees.count() != 3 or out.frees.get(0) != "frozen value" or out.frees.get(1) != "record" or out.frees.get(2) != "record" 'order'
 		panic("freed {out.frees.count()} values, the first {out.freeAt(0)}")
@@ -926,9 +926,9 @@ test 'a run past its deadline in real time is a timeout'
 	fns.push(b.ret(zero))
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
-	let late = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: 0, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
+	let late = run(p, modules: modules, entry: (try modules.get(0).get(0) otherwise panic("modules: index out of range")).decl, stepLimit: defaultStepLimit, deadlineMs: 0, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
 	if not late.timedOut then panic("a run past its deadline ended after {late.steps} steps")
-	let free = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
+	let free = run(p, modules: modules, entry: (try modules.get(0).get(0) otherwise panic("modules: index out of range")).decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
 	if free.timedOut or free.violations.count() != 0 then panic("a run with no deadline did not end clean")
 end 'a run past its deadline in real time is a timeout'
 

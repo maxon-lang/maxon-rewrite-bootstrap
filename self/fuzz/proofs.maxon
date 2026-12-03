@@ -230,7 +230,7 @@ type ProofGen
 	// listedArray is an array that has an isEmpty: not the fixed one.
 	function listedArray(mutates self) returns Count
 		var at = self.randomArray()
-		while arrays[at].kind == proofFixed 'again'
+		while (try arrays.get(at) otherwise panic("arrays: index out of range")).kind == proofFixed 'again'
 			at = self.randomArray()
 		end 'again'
 		return at
@@ -244,7 +244,7 @@ type ProofGen
 	// countsArray is an array of numbers that has a length: not the fixed one.
 	function countsArray(mutates self) returns Count
 		var at = self.randomArray()
-		while arrays[at].kind != proofCounts 'again'
+		while (try arrays.get(at) otherwise panic("arrays: index out of range")).kind != proofCounts 'again'
 			at = self.randomArray()
 		end 'again'
 		return at
@@ -259,7 +259,7 @@ type ProofGen
 
 	function cursorPlace(mutates self) returns String
 		let at1 = self.pick(cursors.count())
-		return cursors[at1].clone()
+		return (try cursors.get(at1) otherwise panic("cursors: index out of range")).clone()
 	end 'cursorPlace'
 
 	// scalarPlace is a place that a closure copies, which is one that no record holds.
@@ -273,14 +273,14 @@ type ProofGen
 
 	function readPlace(mutates self) returns String
 		let at2 = self.pick(readable.count())
-		return readable[at2].clone()
+		return (try readable.get(at2) otherwise panic("readable: index out of range")).clone()
 	end 'readPlace'
 
 	// focusedCursor is the cursor of the focus when there is one that a statement may change, or any cursor.
 	function focusedCursor(mutates self) returns String
 		if focusPlaces.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let at3 = self.pick(focusPlaces.count())
-			let place = focusPlaces[at3].clone()
+			let place = (try focusPlaces.get(at3) otherwise panic("focusPlaces: index out of range")).clone()
 			if self.isCursor(place) then return place
 		end 'focused'
 		return self.cursorPlace()
@@ -293,7 +293,7 @@ type ProofGen
 		if hasPrefix(place, prefix: "(") then return place.clone()
 		let r = self.pick(100)
 		if r < 70 then return place.clone()
-		let up = arrays[array].kind != proofFixed
+		let up = (try arrays.get(array) otherwise panic("arrays: index out of range")).kind != proofFixed
 		let down = not isWrittenNumber(place)
 		if up and (r < 82 or not down) 'next'
 			if r < 92 then return "({proofHandled("{place} + 1", fallback: "0")})"
@@ -305,9 +305,9 @@ type ProofGen
 
 	// countText is the count of an array, or the count less a small number.
 	function countText(mutates self, array Count) returns String
-		if self.chance(85) then return "{arrays[array].text}.count()"
+		if self.chance(85) then return "{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()"
 		let less = self.pickFrom(1, n: 2)
-		return "({proofHandled("{arrays[array].text}.count() - {less}", fallback: "0")})"
+		return "({proofHandled("{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count() - {less}", fallback: "0")})"
 	end 'countText'
 
 	// boundLocal binds a new local to the count of an array, or to the count less one, and gives its name: the analysis relates
@@ -315,10 +315,10 @@ type ProofGen
 	function boundLocal(mutates self, array Count) returns String
 		let b = self.fresh("b")
 		if self.chance(80) 'count'
-			self.line("{kwLet} {b} = {arrays[array].text}.count()")
+			self.line("{kwLet} {b} = {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()")
 			return b
 		end 'count'
-		let less = "{kwLet} {b} = {proofHandled("{arrays[array].text}.count() - 1", fallback: "0")}"
+		let less = "{kwLet} {b} = {proofHandled("{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count() - 1", fallback: "0")}"
 		self.line(less)
 		return b
 	end 'boundLocal'
@@ -336,7 +336,7 @@ type ProofGen
 			return self.variant(array, place: place)
 		end 'place'
 		if r < 80 'constant'
-			if arrays[array].kind == proofFixed then return "{self.pick(proofFixedCount)}"
+			if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofFixed then return "{self.pick(proofFixedCount)}"
 			return "{self.pick(6)}"
 		end 'constant'
 		let array = self.randomArray()
@@ -347,9 +347,9 @@ type ProofGen
 	function accessTarget(mutates self) returns ProofTarget
 		if focusArrays.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let f = self.pick(focusArrays.count())
-			var array = focusArrays[f]
+			var array = try focusArrays.get(f) otherwise panic("focusArrays: index out of range")
 			if self.chance(20) then array = self.randomArray()
-			let place = focusPlaces[f].clone()
+			let place = (try focusPlaces.get(f) otherwise panic("focusPlaces: index out of range")).clone()
 			return ProofTarget.make(array, index: self.variant(array, place: place))
 		end 'focused'
 		let array = self.randomArray()
@@ -361,7 +361,7 @@ type ProofGen
 	function mutationTarget(mutates self) returns Count
 		if focusArrays.count() > 0 and self.chance(50) 'focused'
 			let at4 = self.pick(focusArrays.count())
-			return focusArrays[at4]
+			return try focusArrays.get(at4) otherwise panic("focusArrays: index out of range")
 		end 'focused'
 		return self.randomArray()
 	end 'mutationTarget'
@@ -374,10 +374,10 @@ type ProofGen
 			var array = self.randomArray()
 			if focusArrays.count() > 0 and self.chance(proofFocusPercent) 'focused'
 				let at5 = self.pick(focusArrays.count())
-				array = focusArrays[at5]
+				array = try focusArrays.get(at5) otherwise panic("focusArrays: index out of range")
 			end 'focused'
 			let place = self.readPlace()
-			let text = arrays[array].text.clone()
+			let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
 			condFocused = true
 			condArray = array
 			condPlace = place.clone()
@@ -402,19 +402,19 @@ type ProofGen
 			if self.chance(35) 'atLeast'
 				let k = self.pickFrom(1, n: 2)
 				condPlace = "{proofLower(k)}"
-				return "{arrays[array].text}.count() >= {k}"
+				return "{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count() >= {k}"
 			end 'atLeast'
-			if self.chance(70) then return "{kwNot} {arrays[array].text}.isEmpty()"
-			return "{arrays[array].text}.isEmpty()"
+			if self.chance(70) then return "{kwNot} {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.isEmpty()"
+			return "{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.isEmpty()"
 		end 'emptiness'
 		if r < 76 'counts'
 			let a = self.randomArray()
 			let b = self.randomArray()
 			let op = self.pick(4)
-			if op == 0 then return "{arrays[a].text}.count() == {arrays[b].text}.count()"
-			if op == 1 then return "{arrays[a].text}.count() != {arrays[b].text}.count()"
-			if op == 2 then return "{arrays[a].text}.count() < {arrays[b].text}.count()"
-			return "{arrays[a].text}.count() > {arrays[b].text}.count()"
+			if op == 0 then return "{(try arrays.get(a) otherwise panic("arrays: index out of range")).text}.count() == {(try arrays.get(b) otherwise panic("arrays: index out of range")).text}.count()"
+			if op == 1 then return "{(try arrays.get(a) otherwise panic("arrays: index out of range")).text}.count() != {(try arrays.get(b) otherwise panic("arrays: index out of range")).text}.count()"
+			if op == 2 then return "{(try arrays.get(a) otherwise panic("arrays: index out of range")).text}.count() < {(try arrays.get(b) otherwise panic("arrays: index out of range")).text}.count()"
+			return "{(try arrays.get(a) otherwise panic("arrays: index out of range")).text}.count() > {(try arrays.get(b) otherwise panic("arrays: index out of range")).text}.count()"
 		end 'counts'
 		if r < 84 'stepped'
 			let array = self.randomArray()
@@ -423,7 +423,7 @@ type ProofGen
 			condFocused = true
 			condArray = array
 			condPlace = step.clone()
-			return "{step} < {arrays[array].text}.count()"
+			return "{step} < {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()"
 		end 'stepped'
 		if r < 92 'constant'
 			let place = self.readPlace()
@@ -480,8 +480,8 @@ type ProofGen
 	// endRead reads the first or the last element of an array that is not the fixed one, or pops it, and mixes it into the
 	// checksum.
 	function endRead(mutates self, array Count)
-		if arrays[array].kind == proofFixed then return
-		let text = arrays[array].text.clone()
+		if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofFixed then return
+		let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
 		let r = self.pick(3)
 		var call = "{text}.first()"
 		if r == 1 'last'
@@ -489,7 +489,7 @@ type ProofGen
 		end 'last' else if r == 2 'pop'
 			call = "{text}.pop()"
 		end 'pop'
-		if arrays[array].kind == proofNames 'names'
+		if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofNames 'names'
 			let v = self.fresh("v")
 			self.line("{kwLet} {v} = {proofHandled(call, fallback: proofNameFallback)}")
 			self.line("acc = mix(acc, v: {v}.byteLength())")
@@ -501,7 +501,7 @@ type ProofGen
 	// endProbe reads an end of the array of the innermost fact, once or twice.
 	function endProbe(mutates self)
 		let top = try focusArrays.count() - 1 otherwise panic("fuzz: a probe of a fact that was never stated")
-		let array = focusArrays[top]
+		let array = try focusArrays.get(top) otherwise panic("focusArrays: index out of range")
 		self.endRead(array)
 		if self.chance(40) then self.endRead(array)
 	end 'endProbe'
@@ -509,8 +509,8 @@ type ProofGen
 	// focusedRead reads the array of the innermost fact at the place it says, as the first use of a guard or a loop would.
 	function focusedRead(mutates self)
 		let top = try focusArrays.count() - 1 otherwise panic("fuzz: a read of a fact that was never stated")
-		let array = focusArrays[top]
-		let place = focusPlaces[top].clone()
+		let array = try focusArrays.get(top) otherwise panic("focusArrays: index out of range")
+		let place = (try focusPlaces.get(top) otherwise panic("focusPlaces: index out of range")).clone()
 		self.readAt(array, index: place)
 	end 'focusedRead'
 
@@ -528,8 +528,8 @@ type ProofGen
 	// at the index: the analysis moves what it knows of the index by as much, and the read is proven only if the fact still holds.
 	function stepProbe(mutates self)
 		let top = try focusArrays.count() - 1 otherwise panic("fuzz: a probe of a fact that was never stated")
-		let array = focusArrays[top]
-		let place = focusPlaces[top].clone()
+		let array = try focusArrays.get(top) otherwise panic("focusArrays: index out of range")
+		let place = (try focusPlaces.get(top) otherwise panic("focusPlaces: index out of range")).clone()
 		if not self.isCursor(place) then return
 		if self.chance(40) 'bound'
 			let b = self.fresh("b")
@@ -553,8 +553,8 @@ type ProofGen
 	// changed the index or the array wherever it was made, and the fact is true afterwards only if nothing it did can matter.
 	function closureProbe(mutates self)
 		let top = try focusArrays.count() - 1 otherwise panic("fuzz: a probe of a fact that was never stated")
-		let array = focusArrays[top]
-		let place = focusPlaces[top].clone()
+		let array = try focusArrays.get(top) otherwise panic("focusArrays: index out of range")
+		let place = (try focusPlaces.get(top) otherwise panic("focusPlaces: index out of range")).clone()
 		let changing = self.focusedEffect(array, place: place)
 		self.writeClosure(changing)
 		self.readAt(array, index: place)
@@ -565,13 +565,13 @@ type ProofGen
 	// the analysis says it is.
 	function probe(mutates self)
 		let top = try focusArrays.count() - 1 otherwise panic("fuzz: a probe of a fact that was never stated")
-		let array = focusArrays[top]
-		let place = focusPlaces[top].clone()
-		if arrays[array].kind == proofFixed then return
+		let array = try focusArrays.get(top) otherwise panic("focusArrays: index out of range")
+		let place = (try focusPlaces.get(top) otherwise panic("focusPlaces: index out of range")).clone()
+		if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofFixed then return
 		var changed = array
 		if self.chance(proofOtherProbePercent) then changed = self.listedArray()
-		let text = arrays[changed].text.clone()
-		let isNames = arrays[changed].kind == proofNames
+		let text = (try arrays.get(changed) otherwise panic("arrays: index out of range")).text.clone()
+		let isNames = (try arrays.get(changed) otherwise panic("arrays: index out of range")).kind == proofNames
 		let r = self.pick(7)
 		if r == 0 'pop'
 			self.line("{kwTry} {text}.pop() {kwOtherwise} {kwIgnore}")
@@ -611,7 +611,7 @@ type ProofGen
 		if containsText(index, needle: " {kwAs} ") then return false
 		var focused = false
 		for f in 0 upto focusArrays.count() 'facts'
-			if focusArrays.get(f) == array and focusPlaces[f] == index then focused = true
+			if focusArrays.get(f) == array and (try focusPlaces.get(f) otherwise panic("focusPlaces: index out of range")) == index then focused = true
 		end 'facts'
 		return focused and self.chance(proofSubscriptPercent)
 	end 'subscripted'
@@ -623,7 +623,7 @@ type ProofGen
 	// proves is still a violation there. It gives the label of the other arm.
 	function subscriptGuardOpen(mutates self, array Count, index String) returns String
 		let label = self.label()
-		self.line("{kwIf} within({index}, count: {arrays[array].text}.count()) {label}")
+		self.line("{kwIf} within({index}, count: {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()) {label}")
 		self.indentMore()
 		return label
 	end 'subscriptGuardOpen'
@@ -644,8 +644,8 @@ type ProofGen
 	function readAt(mutates self, array Count, index String)
 		if self.subscripted(array, index: index) 'subscript'
 			let label = self.subscriptGuardOpen(array, index: index)
-			let text = arrays[array].text.clone()
-			if arrays[array].kind == proofNames 'names'
+			let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
+			if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofNames 'names'
 				self.line("acc = mix(acc, v: {text}[{index}].byteLength())")
 			end 'names' else 'numbers'
 				self.line("acc = mix(acc, v: {text}[{index}])")
@@ -660,8 +660,8 @@ type ProofGen
 
 	// handledRead reads at an index with a handler that gives the fallback where the read fails.
 	function handledRead(mutates self, array Count, index String)
-		let text = arrays[array].text.clone()
-		if arrays[array].kind == proofNames 'names'
+		let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
+		if (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofNames 'names'
 			let v = self.fresh("v")
 			self.line("{kwLet} {v} = {proofHandled("{text}.get({index})", fallback: proofNameFallback)}")
 			self.line("acc = mix(acc, v: {v}.byteLength())")
@@ -680,13 +680,13 @@ type ProofGen
 	function writeStatement(mutates self)
 		let t = self.accessTarget()
 		var value = "{self.pick(50)}"
-		if arrays[t.array].kind == proofNames then value = "\"w\""
+		if (try arrays.get(t.array) otherwise panic("arrays: index out of range")).kind == proofNames then value = "\"w\""
 		self.storeAt(t.array, index: t.index, value: value)
 	end 'writeStatement'
 
 	// storeAt stores the value at an index of an array, by a set with its handler or by a guarded subscript.
 	function storeAt(mutates self, array Count, index String, value String)
-		let text = arrays[array].text.clone()
+		let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
 		let handled = "{kwTry} {text}.set({index}, value: {value}) {kwOtherwise} {kwIgnore}"
 		if self.subscripted(array, index: index) 'subscript'
 			let label = self.subscriptGuardOpen(array, index: index)
@@ -710,7 +710,7 @@ type ProofGen
 	end 'newHolder'
 
 	function mutateCounts(mutates self, at Count)
-		let text = arrays[at].text.clone()
+		let text = (try arrays.get(at) otherwise panic("arrays: index out of range")).text.clone()
 		let r = self.pick(100)
 		if r < 12 'push'
 			let row1 = "{text}.push({self.pick(9)})"
@@ -771,8 +771,8 @@ type ProofGen
 
 	// mutateThroughOwner changes the array by a method of the record that holds it, or by assigning the record.
 	function mutateThroughOwner(mutates self, at Count)
-		let owner = arrays[at].owner.clone()
-		let holds = arrays[at].holds
+		let owner = (try arrays.get(at) otherwise panic("arrays: index out of range")).owner.clone()
+		let holds = (try arrays.get(at) otherwise panic("arrays: index out of range")).holds
 		if holds == proofOwnerOuter 'outer'
 			let row7 = "{owner} = Outer.make({self.newHolder()}, spare: {self.newCounts()})"
 			self.line(row7)
@@ -780,7 +780,7 @@ type ProofGen
 		end 'outer'
 		if holds == proofOwnerNone 'none'
 			let counts = self.newCounts()
-			let row8 = "{arrays[at].text} = {counts}"
+			let row8 = "{(try arrays.get(at) otherwise panic("arrays: index out of range")).text} = {counts}"
 			self.line(row8)
 			return
 		end 'none'
@@ -802,7 +802,7 @@ type ProofGen
 	// Strings in and out of slots, a drain that stops part of the way among them: a read after it that finds a slot empty
 	// is the interpreter's report that one of them left a hole.
 	function mutateNames(mutates self, at Count)
-		let text = arrays[at].text.clone()
+		let text = (try arrays.get(at) otherwise panic("arrays: index out of range")).text.clone()
 		let r = self.pick(8)
 		if r == 5 'truncate'
 			let row13 = "{text}.truncate({self.looseConstantOrPlace()})"
@@ -834,7 +834,7 @@ type ProofGen
 	end 'mutateNames'
 
 	function mutateFixed(mutates self, at Count)
-		let text = arrays[at].text.clone()
+		let text = (try arrays.get(at) otherwise panic("arrays: index out of range")).text.clone()
 		if self.chance(50) 'scribble'
 			self.line("_ = scribble({text})")
 			return
@@ -846,7 +846,7 @@ type ProofGen
 	// mutateStatement changes an array.
 	function mutateStatement(mutates self)
 		let at = self.mutationTarget()
-		let kind = arrays[at].kind
+		let kind = (try arrays.get(at) otherwise panic("arrays: index out of range")).kind
 		if kind == proofCounts 'counts'
 			self.mutateCounts(at)
 			return
@@ -887,10 +887,10 @@ type ProofGen
 		end 'further'
 		let array = self.randomArray()
 		if r < 88 'count'
-			self.line("{place} = {arrays[array].text}.count()")
+			self.line("{place} = {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()")
 			return
 		end 'count'
-		self.line("{place} = {proofHandled("{arrays[array].text}.count() - 1", fallback: "0")}")
+		self.line("{place} = {proofHandled("{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count() - 1", fallback: "0")}")
 	end 'moveStatement'
 
 	// indexEffect is an expression that changes an index and gives a count.
@@ -903,11 +903,11 @@ type ProofGen
 
 	// arrayEffect is an expression that changes an array and gives a count.
 	function arrayEffect(mutates self, at Count) returns String
-		let text = arrays[at].text.clone()
-		if arrays[at].kind == proofFixed then return "scribble({text})"
-		if arrays[at].kind == proofNames then return "shrink(ys)"
-		if (arrays[at].holds == proofOwnerHolder or arrays[at].holds == proofOwnerInner) and self.chance(40) 'method'
-			return "{arrays[at].owner}.cutOne()"
+		let text = (try arrays.get(at) otherwise panic("arrays: index out of range")).text.clone()
+		if (try arrays.get(at) otherwise panic("arrays: index out of range")).kind == proofFixed then return "scribble({text})"
+		if (try arrays.get(at) otherwise panic("arrays: index out of range")).kind == proofNames then return "shrink(ys)"
+		if ((try arrays.get(at) otherwise panic("arrays: index out of range")).holds == proofOwnerHolder or (try arrays.get(at) otherwise panic("arrays: index out of range")).holds == proofOwnerInner) and self.chance(40) 'method'
+			return "{(try arrays.get(at) otherwise panic("arrays: index out of range")).owner}.cutOne()"
 		end 'method'
 		let r = self.pick(5)
 		if r == 0 then return "shrink({text})"
@@ -1043,11 +1043,11 @@ type ProofGen
 			self.line("{kwReturn} acc")
 		end 'leave' else if r == 1 'break'
 			let at6 = self.pick(loops.count())
-			let row22 = "{kwBreak} {loops[at6]}"
+			let row22 = "{kwBreak} {try loops.get(at6) otherwise panic("loops: index out of range")}"
 			self.line(row22)
 		end 'break' else 'continue'
 			let at7 = self.pick(loops.count())
-			let row23 = "{kwContinue} {loops[at7]}"
+			let row23 = "{kwContinue} {try loops.get(at7) otherwise panic("loops: index out of range")}"
 			self.line(row23)
 		end 'continue'
 		self.indentLess()
@@ -1060,9 +1060,9 @@ type ProofGen
 		var array = self.randomArray()
 		if focusArrays.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let at8 = self.pick(focusArrays.count())
-			array = focusArrays[at8]
+			array = try focusArrays.get(at8) otherwise panic("focusArrays: index out of range")
 		end 'focused'
-		var bound = "{arrays[array].text}.count()"
+		var bound = "{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()"
 		let r = self.pick(100)
 		if r >= 50 and r < 62 'less'
 			bound = self.countText(array)
@@ -1109,7 +1109,7 @@ type ProofGen
 	// repeats the loop by a continue after a change that keeps the invariant or one that breaks it: the analysis must prove the
 	// invariant at the continue or refuse it (E3945), whose fix takes the invariant out.
 	function clampMoves(mutates self, array Count, clamp String, loop String)
-		let text = arrays[array].text.clone()
+		let text = (try arrays.get(array) otherwise panic("arrays: index out of range")).text.clone()
 		let label = self.label()
 		let c = self.cond(0)
 		self.line("{kwIf} {c} {label}")
@@ -1117,7 +1117,7 @@ type ProofGen
 		let r = self.pick(100)
 		if r < 35 'lower'
 			self.line("{clamp} = {proofHandled("{clamp} - 1", fallback: "0")}")
-		end 'lower' else if r < 70 or arrays[array].kind == proofFixed 'raise'
+		end 'lower' else if r < 70 or (try arrays.get(array) otherwise panic("arrays: index out of range")).kind == proofFixed 'raise'
 			self.line("{clamp} = {proofHandled("{clamp} + 1", fallback: "0")}")
 		end 'raise' else if r < 85 'pop'
 			self.line("{kwTry} {text}.pop() {kwOtherwise} {kwIgnore}")
@@ -1147,11 +1147,11 @@ type ProofGen
 			place = self.focusedCursor()
 			if focusArrays.count() > 0 and self.chance(proofFocusPercent) 'focused'
 				let at9 = self.pick(focusArrays.count())
-				array = focusArrays[at9]
+				array = try focusArrays.get(at9) otherwise panic("focusArrays: index out of range")
 			end 'focused'
 			let row24 = "{place} = idx({self.pick(3)})"
 			self.line(row24)
-			var bound = "{arrays[array].text}.count()"
+			var bound = "{(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count()"
 			if self.chance(proofClampedPercent) 'clamped'
 				// A bound the body may move, which the analysis forgets at the top of the loop: only the invariant keeps it at most
 				// the count there, so the accesses at the place depend on the invariant holding at every continue.
@@ -1173,7 +1173,7 @@ type ProofGen
 			steps = true
 		end 'stepping' else if kind < 85 'draining'
 			array = self.countsArray()
-			condition = "{kwNot} {arrays[array].text}.isEmpty()"
+			condition = "{kwNot} {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.isEmpty()"
 			place = "0"
 			drains = true
 		end 'draining' else 'any'
@@ -1201,7 +1201,7 @@ type ProofGen
 		if clamp != "" then self.clampMoves(array, clamp: clamp, loop: label)
 		let size = self.blockSize()
 		self.block(proofLower(depth), statements: size)
-		if drains and self.chance(80) then self.line("{kwTry} {arrays[array].text}.pop() {kwOtherwise} {kwIgnore}")
+		if drains and self.chance(80) then self.line("{kwTry} {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.pop() {kwOtherwise} {kwIgnore}")
 		if steps and not stepsFirst and self.chance(85) 'step'
 			self.line("{place} = {proofHandled("{place} + 1", fallback: "0")}")
 		end 'step'
@@ -1218,14 +1218,14 @@ type ProofGen
 		var array = self.listedArray()
 		if focusArrays.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let at12 = self.pick(focusArrays.count())
-			array = focusArrays[at12]
+			array = try focusArrays.get(at12) otherwise panic("focusArrays: index out of range")
 		end 'focused'
 		let low = self.readPlace()
 		let high = self.readPlace()
 		let guarded = self.chance(75)
 		let label = self.label()
 		if guarded 'guard'
-			self.line("{kwIf} {low} < {high} {kwAnd} {high} <= {arrays[array].text}.count() {label}")
+			self.line("{kwIf} {low} < {high} {kwAnd} {high} <= {(try arrays.get(array) otherwise panic("arrays: index out of range")).text}.count() {label}")
 			self.indentMore()
 		end 'guard'
 		let m = self.fresh("mid")
@@ -1243,7 +1243,7 @@ type ProofGen
 		var divisor = self.readPlace()
 		if focusPlaces.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let at10 = self.pick(focusPlaces.count())
-			divisor = focusPlaces[at10].clone()
+			divisor = (try focusPlaces.get(at10) otherwise panic("focusPlaces: index out of range")).clone()
 			if divisor == "0" then divisor = self.readPlace()
 		end 'focused' else if self.chance(40) 'count'
 			let array = self.randomArray()
@@ -1259,7 +1259,7 @@ type ProofGen
 		var place = self.readPlace()
 		if focusPlaces.count() > 0 and self.chance(proofFocusPercent) 'focused'
 			let at11 = self.pick(focusPlaces.count())
-			place = focusPlaces[at11].clone()
+			place = (try focusPlaces.get(at11) otherwise panic("focusPlaces: index out of range")).clone()
 			if containsText(place, needle: " {kwAs} ") then place = self.readPlace()
 		end 'focused'
 		let r = self.fresh("r")

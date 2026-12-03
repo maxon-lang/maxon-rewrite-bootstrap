@@ -79,7 +79,7 @@ type Rand
 			u = u xor (try x shl shiftMid otherwise panic("fuzz: a seed word past 64 bits"))
 			x = seedStep(x)
 			u = u xor x
-			u = u xor cooked[i]
+			u = u xor (try cooked.get(i) otherwise panic("cooked: index out of range"))
 			vec.push(u)
 		end 'fill'
 		return Rand{vec: vec, tap: 0, feed: rngLen - rngTap}
@@ -97,8 +97,8 @@ type Rand
 		end 'wrapFeed' else 'stepFeed'
 			feed = feed - 1
 		end 'stepFeed'
-		let x = wrapAdd(vec[feed], b: vec[tap])
-		vec[feed] = x
+		let x = wrapAdd(try vec.get(feed) otherwise panic("vec: index out of range"), b: try vec.get(tap) otherwise panic("vec: index out of range"))
+		try vec.set(feed, value: x) otherwise panic("vec: index out of range")
 		return x
 	end 'uint64'
 
@@ -170,9 +170,10 @@ type Rand
 		while i > 1 'swaps'
 			i = i - 1
 			let j = self.shuffleN(i + 1)
-			let kept = order[i]
-			order[i] = order[j]
-			order[j] = kept
+			let kept = try order.get(i) otherwise panic("order: index out of range")
+			let orderRead = try order.get(j) otherwise panic("order: index out of range")
+			try order.set(i, value: orderRead) otherwise panic("order: index out of range")
+			try order.set(j, value: kept) otherwise panic("order: index out of range")
 		end 'swaps'
 		return order
 	end 'shuffled'
