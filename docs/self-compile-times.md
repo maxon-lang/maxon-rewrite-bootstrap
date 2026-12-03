@@ -558,6 +558,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | d1e8f27c | minimaxon monitor reads the debug stream's ring, and the spec runner runs the LogTrace tests | 209292 | 1783 | 1817 | 1765 | 8583556 | 815.9 | — | joyces-macbook-pro.local arm64-macos |  | 1143 |
 | 2026-12-03 | c064dbd2 | The coordinator's rulings: the after-cutover entries, a generic service method is no message, no per-allocation trace | 209312 | 1725 | 1737 | 1760 | 8583812 | 815.9 | — | joyces-macbook-pro.local arm64-macos |  | 1141 |
 | 2026-12-03 | f89e5dfe | A service whose state holds a socket implements Ends: the README says so, and the spec tests that hold one are skipped under their own reason | 209313 | 3553 | 3507 | 3551 | 8860277 | 811.6 | 843.7 | eric-pc x64-windows |  | 2457 |
+| 2026-12-03 | 03ac1f10 | A behaviour's record goes through the heap's uncounted doors, so the process totals agree with the calling thread by design | 209342 | 1792 | 1774 | 1760 | 8585348 | 821.2 | — | joyces-macbook-pro.local arm64-macos |  | 1133 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
