@@ -1227,11 +1227,12 @@ function addFilesUnder(dir String, tests bool, includesManual bool, mutates foun
 end 'addFilesUnder'
 
 // projectRootOf is the root of the project that the module at dir is part of: the directory above which no directory holds
-// source, as the modules of a project are the directories under its root that do.
+// source, as the modules of a project are the directories under its root that do, or the directory that holds a project
+// file, which marks the root of its project, so that the source beside the project is never part of it.
 export function projectRootOf(dir String) returns String
 	var root = dir.clone()
 	var above = parentDir(root)
-	while above != root and above != "." and holdsSource(above) 'up'
+	while above != root and above != "." and projectFilesIn(root).count() == 0 and holdsSource(above) 'up'
 		root = above
 		above = parentDir(root)
 	end 'up'
