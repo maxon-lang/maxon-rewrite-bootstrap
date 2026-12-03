@@ -65,6 +65,14 @@ let nothingStartedText = "the process died before this test began, and re-runnin
 
 let couldNotLaunchPrefix = "the test binary could not be launched: "
 
+let leakedTogetherText = "these tests passed, but the process that ran them reported a memory leak, and no single test leaked when run alone; look for a test whose cleanup depends on what another test in the process did"
+
+let testsInProcessPrefix = "tests in that process: "
+
+// leakDetectedExit is the exit code of an executable that counts its allocations and ended with a box live, the runtime's
+// leakExitCode (runtime/output.maxon), which the executable of tests is built to do.
+let leakDetectedExit = 99 as Count
+
 let passMark = "✓"
 
 let failMark = "✗"
@@ -529,6 +537,7 @@ function buildTestBinary(subject TestSubject, groups TestGroups, options Options
 	tests.entry = ast.ProgramEntry.named(maxonTestEntrySymbol)
 	tests.minted = mintedNames(groups)
 	tests.stagedFrom = root.clone()
+	tests.countAllocations = true
 	if buildPath(staged, output: exe, options: tests) != 0 'failed'
 		printError("{commandline.testCommandName}: the tests did not compile — the diagnostics above say why\n")
 		return Option.none
@@ -771,16 +780,22 @@ end 'Observed'
 
 typealias ObservedList = Array with Observed
 
-// Launch is what one start of the executable of tests gave: its standard error and how it ended (0 it ran, 1 its deadline
-// ended it, 2 it could not start, with the reason).
+// Launch is what one start of the executable of tests gave: its standard error, its exit code and how it ended (0 it ran, 1
+// its deadline ended it, 2 it could not start, with the reason).
 type Launch
 	var how as Count
+	var exitCode as Count
 	var stderr as String
 	var problem as String
 
 	static function make(how Count, consumes stderr String, consumes problem String) returns Launch
-		return Launch{how: how, stderr: stderr, problem: problem}
+		return Launch{how: how, exitCode: 0, stderr: stderr, problem: problem}
 	end 'make'
+
+	// leaked is whether the process ran and reported a memory leak by its exit code, maxon's isLeakDetectedExit.
+	function leaked() returns bool
+		return how == 0 and exitCode == leakDetectedExit
+	end 'leaked'
 end 'Launch'
 
 function launchTests(exe String, indices Indices, timeoutMs Count) returns Launch
@@ -794,7 +809,9 @@ function launchTests(exe String, indices Indices, timeoutMs Count) returns Launc
 	let path = try FilePath.from(exe) otherwise return Launch.make(2, stderr: "", problem: "{couldNotLaunchPrefix}{exe} is not a path")
 	try 'run'
 		let out = Subprocess.runWithDeadline(Executable.path(path), arguments: arguments, deadline: WaitDeadline.within(timeoutMs))
-		return Launch.make(0, stderr: out.stderr.clone(), problem: "")
+		var ran = Launch.make(0, stderr: out.stderr.clone(), problem: "")
+		ran.exitCode = out.exitCode() as Count
+		return ran
 	end 'run' otherwise (e) 'failed'
 		match e 'kind'
 			timeout then return Launch.make(1, stderr: "", problem: "")
@@ -932,6 +949,7 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 		let walk = walkStream(launch.stderr)
 		let stray = launch.problem.clone() if launch.how == 2 else joinWith(walk.stray, separator: "\n")
 		var unobserved = Indices.create(0)
+		var settled = UnitResults.create(0)
 		for index in remaining 'expected'
 			var seen = false
 			for o in walk.observed 'observed'
@@ -949,11 +967,13 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 				end 'ended' else 'crashed'
 					result.output = joinWith(o.lines, separator: "\n") if o.lines.count() > 0 else stray.clone()
 				end 'crashed'
-				results.push(result)
+				settled.push(result)
 				break 'observed'
 			end 'observed'
 			if not seen then unobserved.push(index)
 		end 'expected'
+		if launch.leaked() then settled = withProcessFaultAttribution(exe, results: settled, fault: ProcessFault.leaked, timeoutMs: timeoutMs)
+		results.append(settled)
 		if unobserved.count() == remaining.count() 'noProgress'
 			let output = stray.clone() if stray != "" else nothingStartedText
 			for index in unobserved 'each'
@@ -965,6 +985,84 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 	end 'untilAnswered'
 	return results
 end 'executeShard'
+
+// ProcessFault is what a process showed at its end that names no test, maxon's: a memory leak.
+union ProcessFault
+	leaked
+end 'ProcessFault'
+
+// withProcessFaultAttribution traces a fault that the process showed to its test, maxon's: a test that failed keeps its
+// verdict, the only test of the process has the fault, and with more each test that passed is run again alone, the only way to
+// turn a fault of the process into one of a test. When no test shows it alone and every one passed, they fail together: the
+// fault is real, so passing them all would hide it.
+function withProcessFaultAttribution(exe String, results UnitResults, fault ProcessFault, timeoutMs Count) returns UnitResults
+	let onlyCandidate = results.count() == 1
+	var reproducedAlone = false
+	var everyPassed = true
+	var updated = UnitResults.create(0)
+	for result in results 'results'
+		if result.outcome != UnitOutcome.passed 'keepsItsVerdict'
+			everyPassed = false
+			updated.push(result.clone())
+			continue 'results'
+		end 'keepsItsVerdict'
+		if onlyCandidate 'theOnlyTest'
+			updated.push(withFault(result, fault: fault))
+			continue 'results'
+		end 'theOnlyTest'
+		if faultWhenRunAlone(exe, index: result.index, fault: fault, timeoutMs: timeoutMs) 'reproduced'
+			reproducedAlone = true
+			updated.push(withFault(result, fault: fault))
+		end 'reproduced' else 'clean'
+			updated.push(result.clone())
+		end 'clean'
+	end 'results'
+	if reproducedAlone or results.count() <= 1 or not everyPassed then return updated
+	var names = ast.StringList.create(0)
+	for result in results 'names'
+		names.push(result.name.clone())
+	end 'names'
+	let report = "{togetherHeadline(fault)}\n{testsInProcessPrefix}{joinWith(names, separator: ", ")}"
+	var failed = UnitResults.create(0)
+	for result in results 'together'
+		var together = result.clone()
+		together.outcome = togetherOutcome(fault)
+		together.output = report.clone()
+		failed.push(together)
+	end 'together'
+	return failed
+end 'withProcessFaultAttribution'
+
+function togetherOutcome(fault ProcessFault) returns UnitOutcome
+	return match fault 'which'
+		leaked gives UnitOutcome.leaked
+	end 'which'
+end 'togetherOutcome'
+
+function togetherHeadline(fault ProcessFault) returns String
+	return match fault 'which'
+		leaked gives leakedTogetherText
+	end 'which'
+end 'togetherHeadline'
+
+function withFault(result UnitResult, fault ProcessFault) returns UnitResult
+	var faulted = result.clone()
+	match fault 'which'
+		leaked then faulted.outcome = UnitOutcome.leaked
+	end 'which'
+	return faulted
+end 'withFault'
+
+// faultWhenRunAlone is whether the test at index shows the fault in a process of its own: a test that hangs or cannot start
+// alone showed none, and keeps the verdict its file's process gave it.
+function faultWhenRunAlone(exe String, index Count, fault ProcessFault, timeoutMs Count) returns bool
+	var one = Indices.create(0)
+	one.push(index)
+	let launch = launchTests(exe, indices: one, timeoutMs: timeoutMs)
+	return match fault 'which'
+		leaked gives launch.leaked()
+	end 'which'
+end 'faultWhenRunAlone'
 
 // Shard is the tests of one launch: the index of their file among the groups and their indices in the run.
 type Shard
