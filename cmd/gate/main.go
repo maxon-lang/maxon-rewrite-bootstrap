@@ -85,6 +85,9 @@ const usage = `usage:
   gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>...
                                      print the stamp digest of the files at the paths (gate/stamp)
   gate cache <compiler>              hold the build cache to what an uncached build makes (the gate's step cache)
+  gate convertspecs --compiler=<exe> [--advance-source] <maxon specs dir>
+                                     convert maxon's spec tests into specs/ and fix them with the compiler, unless what that reads
+                                     and wrote is as it was when it last ended (gate/specs); gate specs runs it, then the spec tests
   gate selfab [--base=<rev>] [--base-compiler=<exe>] [--runs=N] [--full] [--root=.] [--note=TEXT]
                                      compare the build of self/ by two versions of the compiler, A (a revision, HEAD by default)
                                      and B (the working tree), run by hand on a quiet machine (gate/selfab, README "Tools")
@@ -206,7 +209,7 @@ func gate() {
 		} else {
 			err = stdlib(h, false, args[0])
 		}
-	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand:
+	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand:
 		err = maxonGate(os.Args[1], args...)
 	default:
 		fmt.Fprint(os.Stderr, usage)

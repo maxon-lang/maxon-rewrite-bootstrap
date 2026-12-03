@@ -45,6 +45,9 @@ const (
 	selfArgsCommand      = "selfargs"
 	digestCommand        = "digest"
 	cacheCommand         = "cache"
+	convertSpecsCommand  = "convertspecs"
+	// convertSpecsCompilerFlag names the compiler that gate convertspecs formats and fixes with.
+	convertSpecsCompilerFlag = "--compiler="
 	// fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current.
 	fromSeedFlag = "--from-seed"
 )

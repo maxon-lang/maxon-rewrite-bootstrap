@@ -404,47 +404,14 @@ const recordFlag = "--record"
 // recordCommand is the command that records the spec tests that pass, which the spec step's hint names.
 const recordCommand = "go run ./cmd/gate specs " + recordFlag
 
-// convertSpecsIfStale converts maxon's spec tests and fixes them with the compiler (convertSpecs).
-//
-// The conversion and the fix are skipped when what they read and what they wrote are as they were when they last ended:
-// maxon's spec files, the converter's source, and the compiler that formats and fixes with the runtime and the library it
-// finds beside itself and the skip table, and the specs they wrote, which anything may have edited since. Whatever differs,
-// or if the last conversion did not end, they run, and the stamp is written last.
+// convertSpecsIfStale converts maxon's spec tests and fixes them with the compiler, unless what the conversion and the fix read
+// and wrote are as they were when they last ended (gate convertspecs, gate/specs).
 func convertSpecsIfStale(compiler, maxonSpecs string, advance bool) error {
-	conversionStamp := filepath.Join(binDirName, "specs-conversion.stamp")
-	inputs := []string{maxonSpecs, converterSource, compiler, "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}
-	stampOf := func() (string, string, error) {
-		read, err := pathsDigest(inputs, nil)
-		if err != nil {
-			return "", "", err
-		}
-		written, err := pathsDigest([]string{"specs"}, []string{abs(filepath.Join("specs", "passed.txt"))})
-		if err != nil {
-			return "", "", err
-		}
-		return read, "inputs " + read + "\nspecs " + written, nil
+	args := []string{convertSpecsCompilerFlag + compiler}
+	if advance {
+		args = append(args, advanceSourceFlag)
 	}
-	read, stamp, err := stampOf()
-	if err != nil {
-		return err
-	}
-	if stampHolds(conversionStamp, stamp) {
-		fmt.Printf("specs: conversion and fix skipped, the inputs and the specs are those of the last ones (stamp %s)\n", stampID(stamp))
-		return nil
-	}
-	os.Remove(conversionStamp)
-	if err := convertSpecs(compiler, maxonSpecs, advance); err != nil {
-		return err
-	}
-	// The inputs are read again: a change while the conversion ran leaves it with no stamp.
-	readAfter, after, err := stampOf()
-	if err != nil {
-		return err
-	}
-	if readAfter == read {
-		return os.WriteFile(conversionStamp, []byte(after), 0o644)
-	}
-	return nil
+	return maxonGate(convertSpecsCommand, append(args, maxonSpecs)...)
 }
 
 const (
@@ -459,31 +426,6 @@ const (
 // but the README that describes the directory.
 func convertedSpec(name string) bool {
 	return strings.HasSuffix(name, specFileSuffix) && !strings.EqualFold(name, specsReadmeFile)
-}
-
-// convertSpecs writes specs/ again: maxon's spec files converted, then fixed. The converter refuses a source of other content
-// than specs/SOURCE pins before it deletes anything, unless advance moves the pin (convert/specsource.maxon), and then deletes
-// the spec files it writes, so that one whose tests maxon no longer has does not stay.
-func convertSpecs(compiler, maxonSpecs string, advance bool) error {
-	// The conversion lays out what it writes with the same compiler, whatever the environment names.
-	env := []string{converterCompilerVariable + "=" + compiler}
-	key, err := layoutKey()
-	if err != nil {
-		return err
-	}
-	defer removeStepOutputs(binDirName, layoutScratchDir)
-	converter, err := converterProgram()
-	if err != nil {
-		return err
-	}
-	args := []string{"--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
-	if advance {
-		args = append(args, advanceSourceFlag)
-	}
-	if err := run(env, converter, append(args, maxonSpecs)...); err != nil {
-		return err
-	}
-	return fixSpecs(env, compiler, "specs")
 }
 
 // robocopyFailed is the least exit code of robocopy that says it failed; below it, the code says what it copied.

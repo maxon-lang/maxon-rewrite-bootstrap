@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler>"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir>"
 
 let selfabCommand = "selfab"
 
@@ -31,6 +31,8 @@ let digestCommand = "digest"
 
 let cacheCommand = "cache"
 
+let convertSpecsCommand = "convertspecs"
+
 // fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
@@ -41,7 +43,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand])
+	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand])
 	return all
 end 'commands'
 
@@ -67,6 +69,7 @@ function main() returns ExitCode
 	if command == selfabCommand then return selfab.run(rest)
 	if command == stdlibCommand then return library.run(rest)
 	if command == preemptCommand then return preempt.run(rest)
+	if command == convertSpecsCommand then return specs.run(rest)
 	if command == cachedRebuildCommand then return cachedRebuild(rest)
 	return ended(ran(command, args: rest))
 end 'main'

@@ -80,13 +80,13 @@ func TestNoNameIsOwnedByTwoRowsOfDifferentLives(t *testing.T) {
 func TestEveryPathTheGateWritesIsOwned(t *testing.T) {
 	h := host{target: "x64-windows", exe: ".exe"}
 	kept := []string{
-		h.compiler("minimaxon"), filepath.Join(binDirName, "minimaxon.stamp"), envRunnerPath(), specResults, specStamp, layoutCachePath, fixedSpecsDir,
+		h.compiler("minimaxon"), filepath.Join(binDirName, "minimaxon.stamp"), envRunnerPath(), specResults, specStamp, filepath.Join(binDirName, "specs-layout.cache"), filepath.Join(binDirName, "specs-fixed"),
 		filepath.Join(binDirName, "specs-conversion.stamp"), filepath.Join(binDirName, "minimaxon-arm64-linux"),
 		filepath.Join(binDirName, "minimaxon"), filepath.Join(binDirName, "envrun"),
 	}
 	transient := []string{
 		h.compiler("c0"), h.compiler("c1"), h.compiler("c2"), h.compiler("c3"), filepath.Join(binDirName, "seed-x64-linux"),
-		filepath.Join(binDirName, "seed-arm64-macos"), seedStageDir, layoutScratchDir, layoutCachePath + ".tmp", fixStageDir,
+		filepath.Join(binDirName, "seed-arm64-macos"), seedStageDir, filepath.Join(binDirName, "specs-layout"), filepath.Join(binDirName, "specs-layout.cache.tmp"), filepath.Join(binDirName, "specs-fix-stage"),
 		filepath.Join(binDirName, "selftest-x64-linux"), filepath.Join(binDirName, "selftest-arm64-macos"),
 		filepath.Join(binDirName, "maxon-spec-app-dir-tool.exe"), filepath.Join(binDirName, "selftime-1234"),
 	}
@@ -196,50 +196,6 @@ func TestTheCompilerOfSuitesIsKept(t *testing.T) {
 	t.Setenv(cacheVariable, "bin/cache")
 	if got := binKeeps("build", nil); !slices.Equal(got, []string{"bin/cache"}) {
 		t.Errorf("the build cache's directory is not kept: %v", got)
-	}
-}
-
-// What a regeneration of the specs keeps is one generation: what is kept for a spec file that is gone, and a text or a key
-// with no other half, are removed, and the pair of each spec file that is there is not.
-func TestTheFixCacheKeepsOnlyWhatTheNextRunCanHit(t *testing.T) {
-	saved := fixedSpecsDir
-	fixedSpecsDir = filepath.Join(t.TempDir(), "specs-fixed")
-	t.Cleanup(func() { fixedSpecsDir = saved })
-	writeTree(t, fixedSpecsDir, "a.md", "a.md.key", "b.md", "b.md.key", "gone.md", "gone.md.key", "textonly.md", "keyonly.md.key", "stray/")
-	files := []string{filepath.Join("specs", "a.md"), filepath.Join("specs", "b.md"), filepath.Join("specs", "textonly.md"), filepath.Join("specs", "keyonly.md")}
-	if err := evictUnreachableFixes(files); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := entriesOf(t, fixedSpecsDir), []string{"a.md", "a.md.key", "b.md", "b.md.key"}; !slices.Equal(got, want) {
-		t.Errorf("the cache holds %v, not %v", got, want)
-	}
-}
-
-// keepFix replaces what it kept for the file in place, so a run that changes the compiler leaves one generation of each file.
-func TestAFixKeptAgainReplacesTheOldOne(t *testing.T) {
-	saved := fixedSpecsDir
-	fixedSpecsDir = filepath.Join(t.TempDir(), "specs-fixed")
-	t.Cleanup(func() { fixedSpecsDir = saved })
-	if err := os.MkdirAll(fixedSpecsDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	spec := filepath.Join(t.TempDir(), "a.md")
-	for _, generation := range []string{"first", "second"} {
-		if err := os.WriteFile(spec, []byte("text of the "+generation), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if err := keepFix(spec, "a.md", "key of the "+generation); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got, want := entriesOf(t, fixedSpecsDir), []string{"a.md", "a.md.key"}; !slices.Equal(got, want) {
-		t.Errorf("the cache holds %v, not %v", got, want)
-	}
-	if text, ok := keptFix("a.md", "key of the first"); ok {
-		t.Errorf("the first generation is still reachable: %q", text)
-	}
-	if text, ok := keptFix("a.md", "key of the second"); !ok || string(text) != "text of the second" {
-		t.Errorf("the second generation is not what is kept: %q, %v", text, ok)
 	}
 }
 

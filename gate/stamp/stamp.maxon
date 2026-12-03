@@ -113,3 +113,8 @@ function hexOf(bytes ByteArray, digits String) returns String
 	end 'bytes'
 	return String.from(out)
 end 'hexOf'
+
+// textDigest is the SHA-256 of the text in small hex digits, as Go's hex.EncodeToString of sha256.Sum256 writes it.
+export function textDigest(text String) returns String
+	return lowerHex(sha256(text.toByteArray()))
+end 'textDigest'
