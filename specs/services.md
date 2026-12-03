@@ -18134,7 +18134,7 @@ from its own green thread. A connection some other owner still holds is refused 
 enqueued.
 
 <!-- test: services.a-service-owns-a-moved-tcp-client-and-echoes-on-it -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
+<!-- skip: language difference: a function that holds its receiver borrowed, a message of a service among them, cannot move a field with a destructor out of it (E3900), where maxon's message closes the socket the state holds; only finish, which is given the state whole, ends it (README, Where it differs from Maxon: A value has one owner) -->
 <!-- procs: 1 -->
 The accepted connection is moved into `Echo.create`, so the service is its only owner. The service reads what the
 peer sent on its own green thread and writes it back; the peer, still on `main`'s thread, reads the echo.
@@ -18184,7 +18184,7 @@ hello 5
 ```
 
 <!-- test: services.a-moved-tcp-client-works-on-another-processor -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
+<!-- skip: language difference: a function that holds its receiver borrowed, a message of a service among them, cannot move a field with a destructor out of it (E3900), where maxon's message closes the socket the state holds; only finish, which is given the state whole, ends it (README, Where it differs from Maxon: A value has one owner) -->
 <!-- procs: 4 -->
 The same hand-off with four processors, so the service's green thread can run on another OS thread than the one that
 accepted the connection and registered the socket with the network poller. The poller's registration belongs to the
@@ -18343,7 +18343,7 @@ error E3102: <fragment>:22:31: use of moved value 'socket': its ownership moved 
 ```
 
 <!-- test: services.a-tcp-client-held-at-an-interface-type-crosses-and-echoes -->
-<!-- skip: language difference: a closure writes what it captured only where its function type mutates captures (README, Where it differs from Maxon: Function values) -->
+<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon's conformer drops its socket with the service's state (README, Where it differs from Maxon: a type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
 <!-- procs: 4 -->
 A connection moves into a service whose state holds a conformer of it at an interface type, and the service reads and
 writes the connection through the interface.

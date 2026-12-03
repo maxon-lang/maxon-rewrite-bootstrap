@@ -8895,8 +8895,11 @@ their rule).
   needs `match consumes`, which `fix` writes, taking a `let` parameter that is the subject `consumes` too, where maxon's
   arm takes the payload. An `await` or a `cancel` of a promise held in a field of an owned local moves the promise out
   of the field, as `take(h.s)` moves a `String` out of a `let h`, so no place is written and a `let` field is no
-  refusal (maxon's `E2013`, which empties the slot). The spec tests that use a value after it moved are skipped with
-  that reason.
+  refusal (maxon's `E2013`, which empties the slot). A function that holds its receiver borrowed (a message, a `mutates
+  self` method of a record) cannot move a field that has a destructor out of it (`E3900`: `try client.close()` on the socket
+  a service's state holds), where maxon's function ends it; only a function given the receiver whole (`consumes self`, a
+  service's `finish`) ends it. The spec tests that use a value after it moved, or that end a field of a borrowed receiver,
+  are skipped with that reason.
 - **A function value that borrows does not stand for a type parameter.** maxon's closures hold counted references
   to what they capture, so a generic function may keep any function value; here a closure borrows what it reads
   (see "What a closure captures"), and generic code, checked once, may store, clone or return what it is given at a type
@@ -9514,7 +9517,9 @@ their rule).
   setDefaultListenerSockopts): SO_REUSEADDR before the bind on Linux and macOS, and nothing on Windows, which binds so by
   itself and whose SO_REUSEADDR would let a socket take a port another is listening on; so a server restarted at once gets
   its port back.
-  Not yet: a service whose state holds a socket (who closes it when the service ends is undecided), and the 1M-connection benchmark.
+  A service whose state holds a socket implements `Ends` and closes it in its `finish`, which the compiler requires
+  (`E3956`, "Stops"), where maxon's drop of the state closes it. `finish` may not wait on another party (`E3221`), so a
+  graceful close that waits on the peer is a message the service handles before its shutdown. Not yet: the 1M-connection benchmark.
 - **`TlsError` is a module of its own, `tlserror` (`stdlib/net/tlserror`), with `TlsAlert`, the type of its cases**,
   where maxon's are files of its library's root and of `helpers/tls`: `StreamError` has maxon's case `secure(error
   TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any

@@ -2011,8 +2011,8 @@ debuggee-sampler.md: a-sampled-process-that-does-not-exist-throws-no-such-proces
 debuggee-sampler.md: a-sampled-process-with-a-released-thread-dropped-leaks-nothing
 debuggee-sampler.md: a-stack-window-outlives-a-sampled-process-dropped-without-close
 debuggee-sampler.md: an-adopted-handle-reads-as-empty-once-released
-debugstream-log-events.md: debugstream-log-events.a-unit-demuxes-two-emitters @arm64-macos
-debugstream-log-events.md: debugstream-log-events.attached-answers-true @arm64-macos
+debugstream-log-events.md: debugstream-log-events.a-unit-demuxes-two-emitters @x64-windows,arm64-macos
+debugstream-log-events.md: debugstream-log-events.attached-answers-true @x64-windows,arm64-macos
 debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing
 debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused
 debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing
@@ -2020,7 +2020,7 @@ debugstream-log-events.md: debugstream-log-events.error.event-arity
 debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers
 debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
-debugstream-log-events.md: debugstream-log-events.the-four-events-reach-the-ring @arm64-macos
+debugstream-log-events.md: debugstream-log-events.the-four-events-reach-the-ring @x64-windows,arm64-macos
 debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program
 debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based
 debugstream-name-id.md: debugstream-name-id.error.interpolated-argument
