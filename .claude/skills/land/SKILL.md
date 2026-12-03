@@ -9,7 +9,7 @@ Every agent lands its own work, on every machine. A landing is a fast-forward pu
 `origin/main`. Never force-push, never push a merge commit, never touch `seed/` (a seed renewal goes through the
 coordinating session).
 
-**`go run ./cmd/gate land` does steps 3 to 5 below and is how every agent lands**, so that four agents (three machines and
+**`go run ./cmd/gate land` (gate/'s `land`, `gate/land`, which the Go front builds and runs) does steps 3 to 5 below and is how every agent lands**, so that four agents (three machines and
 the cloud agent) never push a tip on a main it was not checked against: see "The landing queue".
 
 ## The order of a landing
@@ -93,7 +93,7 @@ landing that sat behind another gate does not read as a slow one, and the 15% ga
 is wall time, since it is what other landings wait for. The machine's lock holds every `gate`, `selftime` and `selfab` run and heavy script
 for a whole step, so no other gate runs beside a step; only a process that does not take it (a hand-run `go test`, a build, another tool)
 can slow one, and nothing prints that: when a step is over its recent times with no cause in the landing, look at what else ran on the
-machine before explaining it. A failing step in any round never pushes: the lock is released (on Ctrl-C too) and the command exits 1
+machine before explaining it. A failing step in any round never pushes: the lock is released (an interrupted landing leaves it to go stale) and the command exits 1
 naming the step. It prints a `Landing:` line when it takes the lock, and at the end one line to paste to the coordinating
 session:
 

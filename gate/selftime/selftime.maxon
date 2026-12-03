@@ -14,7 +14,8 @@ let noteFlag = "--note="
 
 let tableFlag = "--table="
 
-// landingFlag has the command end with the words that a landing's line adds and the message of the row's commit, a line each.
+// landingFlag has the command end with the words that a landing's line adds and the message of the row's commit, a line each: what
+// the Go landing of a branch cut before gate land was ported reads, until the cutover.
 let landingFlag = "--landing"
 
 export let landingWordsPrefix = "landing words: "

@@ -70,10 +70,10 @@ test 'the rules choose by the paths'
 		if not chooses(path, step: "benchmarks compile") or not chooses(path, step: suites.hostSkippedStep) then panic("{path}: {chosen(path).joined(separator: ", ")}")
 	end 'frontEnd'
 	if chooses("self/backend/x64.maxon", step: "benchmarks compile") or not chooses("tests/bench/timers.maxon", step: "benchmarks compile") then panic("the benchmarks are misread")
-	for path in suites.words("cmd/gate/landgit.go gate/main.maxon gate/programs/programs.maxon") 'realGit'
+	for path in suites.words("gate/land/git.maxon gate/main.maxon gate/programs/programs.maxon gate/rows/rows.maxon gate/selftime/table.maxon") 'realGit'
 		if not chooses(path, step: "real git tests") then panic("{path} chose no real git tests")
 	end 'realGit'
-	if chooses("cmd/gate/land.go", step: "real git tests") then panic("land.go chose the real git tests")
+	if chooses("gate/check/check.maxon", step: "real git tests") then panic("check.maxon chose the real git tests")
 	let regeneration = chosen("specs/ints.md")
 	var specsAt = 0 as Count
 	var regenerationAt = 0 as Count

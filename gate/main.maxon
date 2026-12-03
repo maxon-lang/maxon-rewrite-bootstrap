@@ -7,11 +7,14 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>] | gate selftime union <base> <ours> <theirs> <out> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args] | gate check [--host-only] [--part=<parts>] [--record-specs=<dir>] [corpus args] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>] | gate selftime union <base> <ours> <theirs> <out> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args] | gate check [--host-only] [--part=<parts>] [--record-specs=<dir>] [corpus args] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>] | gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
 
 let selfabCommand = "selfab"
 
 let selfTimeCommand = "selftime"
+
+// retiredRebuildCommand is the command that the Go selftime of an older branch runs, which the new gate refuses with what to do.
+let retiredRebuildCommand = "cachedrebuild"
 
 let stdlibCommand = "stdlib"
 
@@ -47,6 +50,8 @@ let suitesCommand = "suites"
 
 let checkCommand = "check"
 
+let landCommand = "land"
+
 // fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
@@ -57,7 +62,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, selfTimeCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand, checkCommand])
+	all.append([selfabCommand, selfTimeCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand, checkCommand, landCommand])
 	return all
 end 'commands'
 
@@ -72,6 +77,10 @@ function main() returns ExitCode
 		return exitUsage
 	end 'none'
 	let command = args.get(1).clone()
+	if command == retiredRebuildCommand 'retired'
+		printError("gate: {retiredRebuildCommand} was the Go selftime's, and gate selftime is gate/'s now: rebase the branch onto origin/main and run it again\n")
+		return exitUsage
+	end 'retired'
 	if not commands().contains(command) 'unknown'
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
@@ -84,6 +93,8 @@ function main() returns ExitCode
 	end 'unlowered'
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
 	if command == passedRowsCommand then return ended(ran(command, args: rest))
+	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock.
+	if command == landCommand then return land.run(rest)
 	if command == selfTimeCommand and rest.count() > 0 and rest.get(0) == "union" then return selftime.run(rest)
 	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
 		printError("{error.text()}\n")

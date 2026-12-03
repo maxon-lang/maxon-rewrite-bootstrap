@@ -5,8 +5,8 @@ command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `seed`, `chain`, `suites` and `check`, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
-| `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the Go's layout, go fix and vet, the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), and for a landing's tier runs the steps it names (`--steps=`, `--changed=`) and writes their times for the Go's landing (`--times=`) |
+| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `land`, `seed`, `chain`, `suites` and `check`, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
+| `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the Go's layout, go fix and vet, the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), with the note of main's last decided CI run; `gate land` runs its steps itself (`plannedRun`, `Focused.tier`) |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
 | `compilers/` | the port of `compiler.go`: `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
@@ -17,6 +17,7 @@ command and per helper:
 | `suites/` | the port of `suites.go`, `debuginfo.go`, `hostskipped.go` and `singlelineif.go`: `gate suites <compiler>`, the suites a compiler must pass, in their lanes and phases, the host's lanes and the parts of the gate (`--host-only`, `--part=`), the debug info step (whose programs are the corpus's `tests/check/debug-info-*.maxon`) and the focused gate's own step of the programs the host skips; the Go gate runs it for `gate suites`, and `gate check` and its focused gate run it in their own process |
 | `selftime/` | the port of `selftime*.go` and `buildprocs*.go`: `gate selftime`, the timing of the build of `self/` by the seed, C1 and C2 and of C2's cached rebuild after a touch, the row of `docs/self-compile-times.md` it writes and the watch of this machine's last rows, the check that no other minimaxon build runs beside it (`Process.list`), and `gate selftime union`, which a landing's rebase resolves a conflict in the table with |
 | `rows/` | the union of two sides of a table of rows that people and landings append to, each row where it was |
+| `land/` | the port of `land*.go`, `focused.go`'s note of main's CI and `workclock.go`: `gate land`, the landing of a branch on main, its rounds, the tiers it chooses by what main gained (`tier.maxon`), its git and the resolution of a conflict in a file that a tool merges or a generator writes (`git.maxon`), the landing lock on origin (`lock.maxon`) and the clock of its working time (`clock.maxon`); the focused gate's steps run in this process, through `check.plannedRun` and `check.Focused.tier` |
 | `passedrows/` | the port of `scopedrows.go`: the rows of `specs/passed.txt` and their scopes, the union of two sides of it in conflict (`gate passedrows union`, which the landing's rebase runs) and the count of the scoped rows |
 | `cachetest/` | the port of `cache.go`: `gate cache`, the gate's step that holds the build cache to an uncached build |
 | `preempt/` | the port of `preempt.go`: `gate preempt`, the stress of fast preemption |
@@ -41,7 +42,7 @@ starts (`passedrows`, a merge of text that a landing's rebase runs without the l
 gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`. Every command of `gate/` puts itself at the background priority (`Process.setPriority`, below-normal on Windows and a nice of 10 elsewhere), as the Go gate does and maxon's spec-test runs, so that what it starts inherits it and leaves the machine usable for a foreground job, whether or not the Go started it.
 
 A ported command's Go is deleted in the landing that ports it; Go that a command still in Go shares with a ported one calls
-the ported one (the Go landing runs `gate selftime --landing` and merges a conflict in the table with `gate selftime union`).
+the ported one (`go run ./cmd/gate land` builds gate/ and runs its `land`; `gate selftime --landing` stays for the Go landing of a branch cut before `gate land` was ported, until the cutover).
 
 ## Differences from the Go
 
@@ -57,4 +58,7 @@ the ported one (the Go landing runs `gate selftime --landing` and merges a confl
 - `gate selftime` looks at the machine's processes before and after each of its builds, where the Go looked every half second while they ran:
   the gate waits for one program at a time. Its Commit MB cell is a dash: the library gives a child's peak resident memory and not its
   peak commit.
+- `gate land` refreshes the landing lock between the steps of its checks once it is 5 minutes old, where the Go refreshed it every 5 minutes from a
+  goroutine; an interrupted landing leaves the lock to go stale (15 minutes), where the Go let it go on Ctrl-C; a git command has no time limit of
+  its own; and the landing does not clean `bin/` before each step (the Go front still does, before every other command).
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

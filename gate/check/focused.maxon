@@ -15,23 +15,21 @@ let maxonStdlibFlag = "--maxon-stdlib="
 
 let maxonSpecsVariable = "MAXON_SPECS"
 
-// stepsFlag names the steps a landing's tier runs, joined by commas, and changedFlag a file of the paths that its landing and
-// the commits it was rebased over changed, a line each: the run chooses no steps by its rules, and prints no plan.
+// stepsFlag, changedFlag and timesFlag were how the Go landing ran a tier, and are refused, saying to land again.
 let stepsFlag = "--steps="
 
 let changedFlag = "--changed="
 
-// timesFlag names a file that the run writes its steps' times to, for the Go's landing, which reports them.
 let timesFlag = "--times="
 
-let specsRegenerates = "specs regeneration"
+export let specsRegenerates = "specs regeneration"
 
-let libraryRegeneratesStep = "library regenerates"
+export let libraryRegeneratesStep = "library regenerates"
 
 // specsStep is the suites' spec step, before which the regeneration of the specs runs.
-let specsStep = "specs"
+export let specsStep = "specs"
 
-let specsUnsharedStep = "specs unshared"
+export let specsUnsharedStep = "specs unshared"
 
 // The words of which a test program has one when it runs the scheduler, so that it runs under several worker counts:
 // self/driver/test.maxon's `mentionsConcurrency` takes the same ones.
@@ -250,9 +248,9 @@ function ruleOf(name String) returns Rule
 	if name == "generators" then return Rule.when(generatorChange())
 	// What a Go test reads: Go, and the sources that cmd/gate's tests read from self/, runtime/, stdlib/ and convert/.
 	if name == "Go tests" then return Rule.when(goChange().plus(Trigger.under("self/ runtime/ stdlib/ convert/")))
-	// The real git commands of the landing, the regeneration after a rebase (gate generate and the build of gen/) and the tests
-	// themselves. The rest of the landing's code is tried on a fake of them.
-	if name == "real git tests" then return Rule.when(Trigger.of("cmd/gate/landgit.go, landgit_test.go, landgitregen_test.go, gate/main.maxon", kind: Match.named(suites.words("cmd/gate/landgit.go cmd/gate/landgit_test.go cmd/gate/landgitregen_test.go gate/main.maxon"))).plus(Trigger.under("gate/programs/")))
+	// The landing, its git and its lock, run on repositories of their own, with what a rebase merges by tool (the rows of the tables)
+	// and the regeneration after one (gate generate and the build of gen/).
+	if name == "real git tests" then return Rule.when(Trigger.under("gate/land/ gate/main.maxon gate/programs/ gate/rows/ gate/passedrows/ gate/selftime/table.maxon"))
 	// The tests of gen/ read the generators and their inputs, and the sources whose calls of libSystem functions gen/abi's test
 	// holds to the ABI table's imports.
 	if name == "generators' tests" then return Rule.when(generatorChange().plus(Trigger.under("runtime/ self/backend/ tests/runtime/")))
@@ -277,7 +275,7 @@ union Doing
 	specsRegeneration
 end 'Doing'
 
-type Candidate
+export type Candidate
 	var name as String
 	var doing as Doing
 
@@ -286,7 +284,7 @@ type Candidate
 	end 'make'
 end 'Candidate'
 
-typealias Candidates = Array with Candidate
+export typealias Candidates = Array with Candidate
 
 // Planned is a step that the focused gate runs and why.
 type Planned
@@ -301,7 +299,7 @@ end 'Planned'
 typealias Plan = Array with Planned
 
 // Focused is a run of the focused gate.
-type Focused
+export type Focused
 	var gate as Gate
 	var suite as suites.Suite
 	var maxonSpecs as String
@@ -311,7 +309,7 @@ type Focused
 
 	// make is the run for the paths that changed, which decide whether the spec step runs under the interpreter and whether the
 	// unshared spec step runs every test. The other targets' executables are CI's, and a focused gate asks nothing of WSL.
-	static function make(consumes changed StringArray, maxonSpecs String, maxonStdlib String) returns Focused throws sys.Failure
+	export static function make(consumes changed StringArray, maxonSpecs String, maxonStdlib String) returns Focused throws sys.Failure
 		let interpret = interpretChange().matching(changed).count() > 0
 		let reach = reachChange().matching(changed).count() > 0
 		let host = suites.Host.of(hosts.target(), hostOnly: true, part: "")
@@ -406,7 +404,7 @@ type Focused
 
 	// tier are the candidates of the names, in the order of the candidates, for a landing's tier below the full gate: the
 	// regeneration of specs/ among them only when what changed calls for it.
-	function tier(names StringArray) returns Candidates throws sys.Failure
+	export function tier(names StringArray) returns Candidates throws sys.Failure
 		var wanted = names.clone()
 		if conversionChange().matching(changed).count() == 0 then wanted = without(wanted, name: specsRegenerates)
 		var out = Candidates.create(0)
@@ -421,12 +419,17 @@ type Focused
 	// ran runs the steps, each timed into times, and gives what failed, or "".
 	function ran(steps Candidates, mutates times suites.Times) returns String
 		for c in steps 'steps'
-			let start = sys.now()
-			let failed = times.ended(c.name, start: start, failure: self.failureOf(c))
+			let failed = self.ranOne(c, times: times)
 			if failed != "" then return failed
 		end 'steps'
 		return ""
 	end 'ran'
+
+	// ranOne runs the step, timed into times, and gives what failed, or "".
+	export function ranOne(c Candidate, mutates times suites.Times) returns String
+		let start = sys.now()
+		return times.ended(c.name, start: start, failure: self.failureOf(c))
+	end 'ranOne'
 end 'Focused'
 
 function without(names StringArray, name String) returns StringArray
@@ -443,7 +446,7 @@ function isDirectory(dir String) returns bool
 end 'isDirectory'
 
 // summarize names the first of the paths and counts the rest.
-function summarize(paths StringArray) returns String
+export function summarize(paths StringArray) returns String
 	if paths.count() <= summarized then return paths.joined(separator: ", ")
 	var first = StringArray.create(0)
 	for (i, path) in paths.enumerated() 'first'
@@ -474,12 +477,9 @@ type FocusedOptions
 	var since as String
 	var maxonSpecs as String
 	var maxonStdlib as String
-	var steps as String
-	var changedFile as String
-	var timesFile as String
 
 	static function parse(args StringArray) returns FocusedOptions throws sys.Failure
-		var o = FocusedOptions{since: "", maxonSpecs: try Process.environmentVariable(maxonSpecsVariable) otherwise "", maxonStdlib: try Process.environmentVariable(maxonStdlibVariable) otherwise "", steps: "", changedFile: "", timesFile: ""}
+		var o = FocusedOptions{since: "", maxonSpecs: try Process.environmentVariable(maxonSpecsVariable) otherwise "", maxonStdlib: try Process.environmentVariable(maxonStdlibVariable) otherwise ""}
 		for arg in args 'args'
 			if arg == focusedFlag 'focused'
 				continue 'args'
@@ -489,13 +489,9 @@ type FocusedOptions
 				o.maxonSpecs = flagValue(arg, flag: maxonSpecsFlag)
 			end 'specs' else if arg.startsWith(maxonStdlibFlag) 'stdlib'
 				o.maxonStdlib = flagValue(arg, flag: maxonStdlibFlag)
-			end 'stdlib' else if arg.startsWith(stepsFlag) 'steps'
-				o.steps = flagValue(arg, flag: stepsFlag)
-			end 'steps' else if arg.startsWith(changedFlag) 'changed'
-				o.changedFile = flagValue(arg, flag: changedFlag)
-			end 'changed' else if arg.startsWith(timesFlag) 'times'
-				o.timesFile = flagValue(arg, flag: timesFlag)
-			end 'times' else 'unknown'
+			end 'stdlib' else if arg.startsWith(stepsFlag) or arg.startsWith(changedFlag) or arg.startsWith(timesFlag) 'landing'
+				throw sys.fail("check --focused: {arg} was the Go landing's way to run a tier, and this tree lands with gate/'s own landing, which runs its tiers itself: rebase the branch onto origin/main and land it again with go run ./cmd/gate land")
+			end 'landing' else 'unknown'
 				throw sys.fail("check --focused: no argument \"{arg}\": it takes {sinceFlag}<rev>, {maxonSpecsFlag}<dir> and {maxonStdlibFlag}<dir>")
 			end 'unknown'
 		end 'args'
@@ -503,43 +499,32 @@ type FocusedOptions
 	end 'parse'
 end 'FocusedOptions'
 
-// runFocused is `gate check --focused`: it chooses the steps from the paths that changed, runs them and says how long each took.
-// With stepsFlag it is a landing's tier, which runs the steps it names.
+// runFocused is `gate check --focused`: the note of main's CI, then the steps that the paths that changed call for, each timed.
 export function runFocused(args StringArray) returns ExitCode
-	var times = suites.Times.create()
-	var timesFile = ""
-	let failure = try focusedFailure(args, times: times, timesFile: timesFile) otherwise (error) 'failed'
+	mainCINote()
+	let failure = try focusedFailure(args) otherwise (error) 'failed'
 		print("{error.text()}\n")
 		return 1
 	end 'failed'
-	if timesFile != "" 'times'
-		try sys.writeText(timesFile, text: times.text()) otherwise (error) 'unwritten'
-			print("{error.text()}\n")
-			return 1
-		end 'unwritten'
-	end 'times'
 	if failure == "" then return 0
 	print("{failure}\n")
 	return 1
 end 'runFocused'
 
-// focusedFailure runs the focused gate, and gives what failed, or "", or fails before it runs a step.
-function focusedFailure(args StringArray, mutates times suites.Times, mutates timesFile String) returns String throws sys.Failure
-	let started = sys.now()
-	let o = try FocusedOptions.parse(args)
-	timesFile = o.timesFile.clone()
-	if o.steps != "" 'tier'
-		let changed = sys.lines(try sys.readText(o.changedFile))
-		let run = try Focused.make(changed, maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib)
-		return run.ran(try run.tier(o.steps.split(",")), times: times)
-	end 'tier'
-	var since = o.since.clone()
+// changedRun is the focused gate of the paths changed since the revision (the merge base with origin/main for "", which since is set
+// to).
+export function changedRun(maxonSpecs String, maxonStdlib String, mutates since String) returns Focused throws sys.Failure
 	let changed = try changedPaths(since)
-	let run = try Focused.make(changed.clone(), maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib)
+	return try Focused.make(changed, maxonSpecs: maxonSpecs, maxonStdlib: maxonStdlib)
+end 'changedRun'
+
+// planned chooses the steps of the run, and says what it runs and why, what it does not and what it leaves out; it refuses a run
+// whose steps read a checkout of maxon that is not named.
+export function planned(run Focused, since String) returns Candidates throws sys.Failure
 	var notNeeded = StringArray.create(0)
 	var leftOut = StringArray.create(0)
 	let chosen = run.plan(notNeeded, leftOut: leftOut)
-	print("focused gate on {head()} since {shortRevision(since)}: {changed.count()} changed paths\n")
+	print("focused gate on {head()} since {shortRevision(since)}: {run.changed.count()} changed paths\n")
 	var names = StringArray.create(0)
 	var steps = Candidates.create(0)
 	for p in chosen 'chosen'
@@ -552,11 +537,57 @@ function focusedFailure(args StringArray, mutates times suites.Times, mutates ti
 	end 'skipped'
 	print("left out, as CI runs them: {generalized(leftOut).joined(separator: ", ")}\n")
 	try run.requireMaxon(names)
+	return steps
+end 'planned'
+
+// focusedFailure runs the focused gate, and gives what failed, or "", or fails before it runs a step.
+function focusedFailure(args StringArray) returns String throws sys.Failure
+	let started = sys.now()
+	let o = try FocusedOptions.parse(args)
+	var since = o.since.clone()
+	let run = try changedRun(o.maxonSpecs, maxonStdlib: o.maxonStdlib, since: since)
+	let steps = try planned(run, since: since)
+	var times = suites.Times.create()
 	let failure = run.ran(steps, times: times)
 	times.printSummary(sys.since(started))
 	if failure == "" then print("focused gate passed\n")
 	return failure
 end 'focusedFailure'
+
+// ciRunsRead is how many of main's latest finished runs are looked through for one that decided anything: CI batches pushes, so a
+// run of main is cancelled whenever a newer push replaces it while it waits.
+let ciRunsRead = 100
+
+// mainCINote says what main's last decided CI run ended as (the newest that ended in success or failure: a cancelled run says
+// nothing about main, which is the rule of the workflow's main-status job too), and for a red one that it is a note and not a stop:
+// a landing goes ahead on a red main whose red has a known cause and an owner. A failure to ask is a note too.
+export function mainCINote()
+	var args = StringArray.create(0)
+	args.append(["run", "list", "--workflow", "ci.yml", "--branch", "main", "--event", "push", "--status", "completed", "--limit", "{ciRunsRead}", "--json", "conclusion,headSha,workflowName,url", "--jq", ".[] | [.conclusion, .headSha, .workflowName, .url] | join(\"\\t\")"])
+	let out = try sys.ran("", env: sys.noEnvironment(), name: "gh", args: args) otherwise (error) 'unasked'
+		print("NOTE: main's last decided CI run is not known (gh run list: {error.text()}): look it up before the report\n")
+		return
+	end 'unasked'
+	if not out.succeeded 'failed'
+		print("NOTE: main's last decided CI run is not known (gh run list: {out.ending}: {out.output.trim()}): look it up before the report\n")
+		return
+	end 'failed'
+	let runs = sys.lines(out.standardOutput)
+	for line in runs 'runs'
+		let fields = line.trim().split("\t")
+		if fields.count() < 4 then continue 'runs'
+		let conclusion = fields.get(0)
+		if conclusion != "success" and conclusion != "failure" then continue 'runs'
+		let short = shortRevision(fields.get(1))
+		if conclusion == "success" 'green'
+			print("main's last decided CI run: {short} {conclusion} ({fields.get(2)})\n")
+			return
+		end 'green'
+		print("NOTE: main is red: its last decided CI run is {short} {conclusion} ({fields.get(2)}, {fields.get(3)}); a red main with a known owner does not stop a landing: name what is red and who has it in the report, and hold only if nobody owns it or this change touches what fails\n")
+		return
+	end 'runs'
+	print("NOTE: main's last decided CI run is not known (gh run list: none of the last {runs.count()} finished runs ended in success or failure): look it up before the report\n")
+end 'mainCINote'
 
 // planNameWidth is the width of a step's name in the lines of the plan.
 let planNameWidth = 28
@@ -594,7 +625,7 @@ end 'head'
 let shortRevisionLength = 8
 
 // shortRevision is a commit's name cut to eight digits; a revision that is an expression is left as it is.
-function shortRevision(revision String) returns String
+export function shortRevision(revision String) returns String
 	if revision.byteLength() <= shortRevisionLength then return revision.clone()
 	for c in ["~", "^", "@", ":"] 'expressions'
 		if revision.contains(c) then return revision.clone()

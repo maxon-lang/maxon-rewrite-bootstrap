@@ -41,10 +41,6 @@ let serviceGraphs = "200"
 // natively, which takes seconds where the wide run (fuzz --concurrent --native --count=2000) takes minutes.
 let concurrentSeeds = "40"
 
-// gateProgramVariable carries a build of gate/ to the Go tests that run it (cmd/gate's realgit tests), as the fingerprint of
-// what it was built from and the executable: they take the executable.
-let gateProgramVariable = "MINIMAXON_GATE_PROGRAM"
-
 let cacheVariable = "MINIMAXON_CACHE"
 
 let wslVariable = "WSLENV"
@@ -86,10 +82,8 @@ let specsUnsharedStep = "specs unshared"
 
 let specsUnsharedPrefix = "specs unshared: "
 
-// realGitTag builds the Go test that runs git (cmd/gate/landgit_test.go), and realGitTests selects it.
-let realGitTag = "realgit"
-
-let realGitTests = "^TestLandGit"
+// realGitTests are the tests of the landing that run git (gate/land).
+let realGitTests = "gate/land/landing.manual.maxtest"
 
 // verifyIrFlag is what every corpus of every target, the host's included, is compiled with: it holds the selection and the
 // allocation of every function to their invariants, which a target's native run of a program does not (x64's allocation of
@@ -481,15 +475,10 @@ export type Suite
 		if exe != want then throw sys.fail("envrun: built {exe}, where the runners are given {want}")
 	end 'buildEnvRunner'
 
-	// realGitTests runs the Go test that runs git, given this build of gate/ for the union of specs/passed.txt it runs: on a host
-	// with no seed, as arm64 Linux, it is the only build of gate/ there is.
+	// realGitTests runs the tests of the landing that run git on repositories of their own: they are a manual file of gate/land, which
+	// the gate's tests leave out for their time.
 	function realGitTests() throws sys.Failure
-		let exe = try Process.executablePath() otherwise (e) 'noExe'
-			throw sys.fail("{realGitStep}: this program's path is not known: {e.name}")
-		end 'noExe'
-		var withGate = env.clone()
-		withGate.upsert(gateProgramVariable.clone(), value: "suites {exe.toString()}")
-		_ = try sys.capture("", env: withGate, name: "go", args: words("test -tags={realGitTag} -run {realGitTests} ./cmd/gate"))
+		try self.compile(words("test {realGitTests}"))
 	end 'realGitTests'
 
 	// eachCheckedTarget runs the compiler's command for each target whose branches of the runtime and the library the run checks:
@@ -888,14 +877,27 @@ export type Times
 		return "{failure}\ncheck failed at: {name}"
 	end 'ended'
 
-	// text is the times as a file of them has them, a line `<name>\t<nanoseconds>` each, which the Go's landing reads.
-	export function text() returns String
-		var out = ""
-		for (i, name) in names.enumerated() 'lines'
-			out = "{out}{name}\t{try spans.get(i as Count) otherwise 0}\n"
-		end 'lines'
-		return out
-	end 'text'
+	// addAll keeps the times of another table's steps too.
+	export function addAll(mutates self, other Times)
+		for (i, name) in other.names.enumerated() 'steps'
+			self.add(name, elapsed: try other.spans.get(i as Count) otherwise 0)
+		end 'steps'
+	end 'addAll'
+
+	// landingText is the total of the steps and the two slowest, as the line of a landing gives them.
+	export function landingText() returns String
+		if names.count() == 0 then return "run before the landing, not repeated"
+		var total = 0 as sys.Nanos
+		for span in spans 'total'
+			total = try total + span otherwise total
+		end 'total'
+		var slowest = StringArray.create(0)
+		for i in self.longestFirst() 'slowest'
+			if slowest.count() == summarySlowest then break 'slowest'
+			slowest.push("{try names.get(i) otherwise ""} {minutesText(try spans.get(i) otherwise 0)} min")
+		end 'slowest'
+		return "{minutesText(total)} min, slowest {slowest.joined(separator: " and ")}"
+	end 'landingText'
 
 	// longestFirst are the indices of the steps, the longest first and steps of equal time in the order they ran.
 	function longestFirst() returns Indices

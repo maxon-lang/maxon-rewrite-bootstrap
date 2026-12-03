@@ -416,7 +416,7 @@ lists a rule by its name, and a test holds every rule to a step that exists. Alw
 `rewrite --single-line-if --check self runtime stdlib`, `check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
 (`spec-test specs --require-passed`), the unshared spec step (`specs unshared`, below) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
 merge base with `origin/main` unless given) and in the working tree: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for
-windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them; `cmd/gate/landgit.go` or its test adds `real git tests` (`go test -tags=realgit`, the one test that runs git); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
+windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them; `gate/land/` or what a landing merges and regenerates by (`gate/main.maxon`, `gate/programs/`, `gate/rows/`, `gate/passedrows/`, `gate/selftime/table.maxon`) adds `real git tests` (`gate/land/landing.manual.maxtest`, the tests that run git); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
 `self/driver/skips.tsv`, `self/syntax/Maxon.g4`, `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators,
 which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the behaviours under
 1, 2 and 4 workers; `convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, or what `fix` writes them by (`self/driver/fix*.maxon`,
@@ -488,29 +488,27 @@ default). The seed and C1 build once, and the time of C2 is the best of three bu
 times of the seed, C1 and C2, the size in bytes of C2's code (`.text` of the PE file on Windows, `__text` of the Mach-O file on macOS, the first segment after the headers on Linux), the peaks
 of C2's memory, the host, which is the machine's name and its target (`eric-pc x64-windows`, `coordinator x64-windows`, `cloud x64-linux`), the mark of the watch, and the
 cached rebuild: C2 rebuilding `self/` with a warm build cache after a comment line is added to a source file of `check`, the best of three, in a copy of the tree with a cache of its own
-(`gate/selftouch`, run as `gate cachedrebuild`, which `gate selfab` times its touches with too), which the watch does not read. The machine's name is the
-lowercased hostname (`os.Hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
-which have no peak commit (its cell is `—`); the times are not comparable between machines, not even of one target. A timing is of a quiet
-machine: before its builds, every half second while they run, and after them it lists the machine's processes (`cmd/gate/buildprocs.go`:
-`CreateToolhelp32Snapshot` on Windows, `/proc/*/comm` on Linux, `ps -A -o pid=,ppid=,comm=` on macOS), and when one whose executable's
+(`gate/selftouch`, which `gate selfab` times its touches with too), which the watch does not read. The machine's name is the
+lowercased hostname (`Process.hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the child's peak resident memory as the reap that took it measured it (`MxCollectedOutput.usage`: the peak working set on Windows, the maximum resident set on Linux and macOS); the library gives no peak commit, so that cell is `—`; the times are not comparable between machines, not even of one target. A timing is of a quiet
+machine: before and after each of its builds it lists the machine's processes (`gate/selftime/quiet.maxon`, `Process.list`), and when one whose executable's
 name begins with `minimaxon` is not its own child or theirs (a build run by hand or by a tool that does not take the machine's lock),
 it writes no row and fails naming it, which a landing's `Landed:` line says as `self compile time NOT recorded: another minimaxon build
 ran on this machine ...`. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
 (or `coordinator <target>`). The watch's medians and the one row of a commit are by the whole Host cell, machine and target. The row replaces an earlier row of the same commit and host, and goes where its date puts it
 in the table. The gate lowers its own priority class, as it does for every command, and the build inherits it.
 
-- **The lock** is the branch `land-lock` of origin (`landLockRef` in `cmd/gate/landlock.go`; no CI run starts for it), pointing at a commit made with
+- **The lock** is the branch `land-lock` of origin (`lockRefName` in `gate/land/git.maxon`; no CI run starts for it), pointing at a commit made with
   `git commit-tree` on main's tree, so the checkout does not change, with the message `<machine> <branch> <UTC time>` (the hostname, or `--who`). It is taken
   with `git push --force-with-lease=refs/heads/land-lock: origin <sha>:refs/heads/land-lock`, whose empty lease means only if the branch is absent, which the
-  server decides, so two landings never both hold it. A landing that finds it held prints the holder every 15 s (`landLockPoll`) and waits at most `--wait` (default
-  20 minutes), then exits 1. A lock whose time is older than 15 minutes (`landLockStale`) is stale and anyone may break it, by deleting it with a lease on the
-  commit they saw, saying whose it was; a landing that holds the lock gives it a new time every 5 minutes (`landLockRefresh`), so the last round, whose checks
+  server decides, so two landings never both hold it. A landing that finds it held prints the holder every 15 s (`Timing` in `gate/land/lock.maxon`) and waits at most `--wait` (default
+  20 minutes), then exits 1. A lock whose time is older than 15 minutes is stale and anyone may break it, by deleting it with a lease on the
+  commit they saw, saying whose it was; a landing that holds the lock gives it a new time between the steps of its checks once it is 5 minutes old, so the last round, whose checks
   run longer, is not broken, and a crash is covered by the staleness. A landing takes the lock once in each round, and releases it with a lease on its own commit,
-  always: when the round ends, the command fails or is interrupted (Ctrl-C). Before the push the landing asks origin if the lock is still its own when it was
+  always: when the round ends or the command fails (a landing that is interrupted leaves it to go stale). Before the push the landing asks origin if the lock is still its own when it was
   stopped for longer than the staleness. Where origin refuses to create the branch (an agent that may push only its own branches), the landing says so and goes
   on without the lock; a push that main refuses is then rebased over and tried again in the next round.
 - **The tier** is how much of the gate (b) repeats, from the files of the landing's own commits and of the commits it was rebased over
-  (`classifyLanding` in `cmd/gate/landtier.go`; once a recheck has passed (`landing.checked`) the commits it was rebased over are those gained since that recheck, and the landing's own `stdlib/`, `convert/`, `cmd/gate/` or `gate/` no longer calls for iii by itself), and the landing prints the tier and why. None: main has not moved since the tip was checked, so there is no rebase and no
+  (`classify` in `gate/land/tier.maxon`; once a recheck has passed (`Landing.checked`) the commits it was rebased over are those gained since that recheck, and the landing's own `stdlib/`, `convert/`, `cmd/gate/` or `gate/` no longer calls for iii by itself), and the landing prints the tier and why. None: main has not moved since the tip was checked, so there is no rebase and no
   check. **i**: the two sides share no file and neither touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the library regenerates (`--maxon-stdlib`, skipped with a
   printed line when none is named) and the Go tests, on a compiler built from the seed. **ii**: both sides touch `self/` or `runtime/` and share no file (or, after a passed recheck, the landing touches `self/`, `runtime/` or `stdlib/` and the commits gained since touch `self/` or `runtime/`): tier i, the
   compiler built and the corpus. **ii+regenerated**: the sides share no hand-written file, and share files that a generator or the regeneration of `specs/` writes (below):
@@ -519,26 +517,24 @@ in the table. The gate lowers its own priority class, as it does for every comma
   (amended, and the files are printed), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the
   full focused gate, whose generators and regeneration of `specs/` write those files again too (a union of scoped rows that every recording host holds is rewritten without its suffix, for one): what they changed
   is put into the tip's commit the same way, and any other tracked file the checks left changed stops the landing, so nothing is pushed after a failing step. A common `README.md` that merged cleanly does not count as common. The steps of the tiers below iii are chosen by name from the gate's own lists
-  (`tierStepNames`), and a test holds each name to a step. The report gives the highest tier a landing ran.
-- **The files that are written again** (`resolutionOf`, `regeneratedFile` in `cmd/gate/landregen.go`) are no common file for the tier, and a rebase's conflict in them
-  is resolved by tool instead of ending the landing. They are, by what the gate's own steps write: a file with `_gen.` in its name (`isGeneratedFile`, the rule of the check of
+  (`Tier.stepNames`), run by `check.Focused.tier`, which refuses a name that is no step. The report gives the highest tier a landing ran.
+- **The files that are written again** (`resolutionOf`, `regeneratedFile` in `gate/land/tier.maxon`) are no common file for the tier, and a rebase's conflict in them
+  is resolved by tool instead of ending the landing. They are, by what the gate's own steps write: a file with `_gen.` in its name (`check.isGenerated`, the rule of the check of
   the generators, of `generatorChange` and of the landing: `gate generate` writes them), `specs/passed.txt` and the converted `specs/*.md` but the
-  README (`specsOutput`, with `convertedSpec`, the rule by which `gate specs` deletes and writes `specs/`), and `self/driver/skips.tsv`, the table that every
+  README (`specsOutput`, the rule by which `gate specs` deletes and writes `specs/`), and `self/driver/skips.tsv`, the table that every
   landing appends rows to, whose generated file is `skips_gen.maxon`. A conflict in a `_gen.` file or a spec file takes main's copy for the regeneration to overwrite,
-  and one in `specs/passed.txt` or `skips.tsv` is the union of the rows of the two sides (`gate passedrows union`, `unionRows`): every row that either added, none that either deleted; the list
+  and one in `specs/passed.txt` or `skips.tsv` is the union of the rows of the two sides (`passedrows.union`, `rows.union`): every row that either added, none that either deleted; the list
   of passes is sorted again as the spec runner sorts it (by test), a test both sides hold having the union of their scopes (README "Tests", scoped rows), and the skip table keeps each side's rows where they were, the landing's after main's where both appended. A
   rebase that resolved a conflict regenerates whatever its tier. A conflict in any other file (`specs/SOURCE`, `specs/README.md`, a generator's input) aborts the
   rebase and names the files that conflicted.
 - **The retry**: a push that origin refuses because main moved (a session without the lock) ends the round, and the next round rebases over the new main; the last
   round tries a refused push once more, and a second refusal ends the landing.
 - **`--dry-run`** is how to try it on the real origin: it takes and releases the lock once and pushes nothing to main.
-- **The tests** run the landing's logic on a fake of its git (`landRepo` in `cmd/gate/landgit.go`, `fakeRepo` in `landfake_test.go`), with an injected clock, so that
-  they start no process and open no file (`go test` logs every file a test touches and checks the log again at each run). One test (`landgit_test.go`, built only with
-  the tag `realgit`) runs the real git commands on a bare repository and a clone, to hold them to what the fake assumes: an empty lease does not create a ref that
-  exists, a delete by a lease that is not the ref's is refused, a push to a main that moved is refused, a rebase over a file both sides changed is aborted and names it,
-  a rebase whose commits conflict in the list of passes, the skip table and a generated file is resolved and continued over two commits, what the regeneration wrote
-  is put into the tip's commit, and the lock's holder, the squash and the reads that choose the tier answer as the fake does. The gate's step `real git tests` (`go test -tags=realgit`) runs it in
-  every full gate and in CI, and in the focused gate when `cmd/gate/landgit.go` or the test changed.
+- **The tests** of the landing's choices (the tier, the resolutions, the arguments) are `gate/land/land.maxtest`, and `gate/land/landing.manual.maxtest` runs whole
+  landings with real git on a bare repository as origin, a checkout that lands and another that pushes to main meanwhile, the checks scripted: a clean
+  landing, a main moved by a row of the self compile times (tier none) and by the compiler (tier ii), a conflict in a generated file written again, a lock that
+  another holds, and a failing step that pushes nothing and lets the lock go. The gate's step `real git tests` runs that file in every full gate and in CI,
+  and in the focused gate when `gate/land/` or what it merges and regenerates by changed.
 
 The suites (`gate/suites`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
 and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run), `debug-info` (the debug info), `specs`, the

@@ -8,7 +8,7 @@
 let usage = "usage: gate check [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
 
 // compilerFromSeedStep is the step that builds bin/minimaxon, which every part of the gate needs.
-let compilerFromSeedStep = "compiler from the seed"
+export let compilerFromSeedStep = "compiler from the seed"
 
 let libraryStep = "library regenerates"
 
@@ -193,7 +193,7 @@ function trackedGo() returns sys.Files throws sys.Failure
 end 'trackedGo'
 
 // isGenerated is whether a file, by its name, is one that a generator writes.
-function isGenerated(name String) returns bool
+export function isGenerated(name String) returns bool
 	return name.contains(generatedMarker)
 end 'isGenerated'
 

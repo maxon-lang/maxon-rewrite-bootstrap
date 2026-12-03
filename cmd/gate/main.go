@@ -29,7 +29,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 
 	"minimaxon/internal/heavylock"
@@ -129,9 +128,9 @@ func gate() {
 		fail(fmt.Errorf("%s: %s has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")", os.Args[1], h.target))
 	}
 	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock
-	// (land.go).
+	// (gate/land), which takes it for each.
 	if os.Args[1] != landCommand {
-		release, err := heavylock.HoldObserved(gateClock.waiter(waitMachine))
+		release, err := heavylock.Hold()
 		if err != nil {
 			fail(err)
 		}
@@ -140,13 +139,9 @@ func gate() {
 	}
 	switch os.Args[1] {
 	case "check":
-		if slices.Contains(args, focusedFlag) {
-			err = focusedGate(args)
-			break
-		}
 		err = maxonGate(checkCommand, args...)
 	case landCommand:
-		err = land(h, args)
+		err = maxonGate(landCommand, fromLaunchDirFlags(args, messageFileFlag, maxonSpecsFlag, maxonStdlibFlag)...)
 	case suitesCommand:
 		// A host with no seed (arm64 Linux) builds gate/ with the compiler whose suites it runs.
 		if compiler := suitesCompiler(args); gateBuilder == "" && compiler != "" {
@@ -165,6 +160,35 @@ func gate() {
 		fmt.Println(err)
 		code = 1
 	}
+}
+
+// launchDir is the directory the gate was started in, which a path in its arguments is relative to: the gate itself runs in the
+// repository's root.
+var launchDir string
+
+// The flags whose paths are made absolute from launchDir before gate/ is given them.
+const (
+	treeFlag        = "--tree="
+	tableFlag       = "--table="
+	messageFileFlag = "--message-file="
+	maxonSpecsFlag  = "--maxon-specs="
+	maxonStdlibFlag = "--maxon-stdlib="
+	landCommand     = "land"
+)
+
+// fromLaunchDirFlags is the arguments with the paths of the flags made absolute from where the gate was started, since gate/ runs
+// in the repository's root.
+func fromLaunchDirFlags(args []string, flags ...string) []string {
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		for _, f := range flags {
+			if after, ok := strings.CutPrefix(a, f); ok && after != "" && !filepath.IsAbs(after) {
+				a = f + filepath.Join(launchDir, after)
+			}
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 // code is what the gate exits with, once main has let the machine's lock go.
@@ -233,7 +257,7 @@ func (h host) compiler(name string) string {
 // run runs a command with the gate's standard streams, its standard input empty: a program that reads it would otherwise
 // wait until a deadline ends it.
 func run(env []string, name string, args ...string) error {
-	cmd := exec.Command(resolved(name), args...)
+	cmd := exec.Command(name, args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = append(os.Environ(), env...)
@@ -245,7 +269,7 @@ func run(env []string, name string, args ...string) error {
 
 // output runs a command and gives what it wrote to both streams, and whether it exited 0.
 func output(env []string, dir string, name string, args ...string) (string, error) {
-	cmd := exec.Command(resolved(name), args...)
+	cmd := exec.Command(name, args...)
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out
