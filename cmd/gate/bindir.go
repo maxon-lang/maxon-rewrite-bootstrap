@@ -46,6 +46,7 @@ var binOwners = []binOwner{
 	{[]string{converterSource, converterSource + ".exe", converterSource + ".stamp"}, "gate/programs: convert/, built when what it is built from changed, and the stamp of what that was", keptByOwner},
 	{[]string{generatorsSource, generatorsSource + ".exe", generatorsSource + ".stamp"}, "gate/programs: gen/, the generators written in Maxon, built when what they are built from changed, and the stamp of what that was", keptByOwner},
 	{[]string{gateSource, gateSource + ".exe"}, "maxongate.go: gate/, the gate written in Maxon, built by the seed in each run of a command of it", keptByOwner},
+	{[]string{sampleSource, sampleSource + ".exe"}, "sample/: the profiler, which a profile builds by hand (the write-self skill)", keptByOwner},
 	{[]string{"spec-results.txt", "spec-results.stamp"}, "gate/specs (specRun): the results of the last full spec run and what they follow", keptByOwner},
 	{[]string{"specs-conversion.stamp"}, "gate/specs: what the last conversion of specs/ read and wrote", keptByOwner},
 	{[]string{"specs-fixed"}, "gate/specs: what fix made of each spec file, one generation of it, replaced in place", keptByOwner},

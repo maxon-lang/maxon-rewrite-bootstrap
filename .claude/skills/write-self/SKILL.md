@@ -97,7 +97,8 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 ## Speed: what the first profile found
 
 `bin\minimaxon.exe check self` took 134 s until three things were fixed (now 1.3 s). Profile before guessing:
-`.\bin\minimaxon.exe build self --output=bin\prof.exe --emit-map`, then `go run ./cmd/sample bin\prof.exe check self`.
+`.\bin\minimaxon.exe build sample --output=bin\sample.exe` (once), `.\bin\minimaxon.exe build self --output=bin\prof.exe --emit-map`,
+then `.\bin\sample.exe bin\prof.exe check self` (`-threads` for every worker, `-focus TEXT` for the callers of a function).
 
 - Never write `try ... otherwise <fallback>` inside a hash or mixing function: the fallback becomes the hash of nearly
   every key. Keep the operands 32-bit so a product cannot overflow, as maxon's stdlib does.

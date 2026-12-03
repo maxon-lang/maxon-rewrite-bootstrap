@@ -216,7 +216,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"TMPDIR unset", func() error { return compilesWithoutTmpdir(r.h, r.compiler) }}, "checks"},
 		{step{"unwritable output", func() error { return refusesUnwritableOutput(r.compiler) }}, "checks"},
 		{step{"layout", func() error {
-			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource, envRunnerSource, fuzzShardsSource)
+			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource, envRunnerSource, fuzzShardsSource, sampleSource)
 		}}, "checks"},
 		{step{singleLineIfStep, func() error { return singleLineIfsAreWritten(r.h, r.compiler) }}, "checks"},
 		// Every program the generator writes that the checker accepts must run clean under the interpreter: a violation is a
@@ -404,6 +404,9 @@ const envRunnerSource = "envrun"
 // fuzzShardsSource is the program that runs fuzz over a range of seeds in shards, which the nightly fuzz workflow runs
 // (.github/workflows/nightly-fuzz.yml).
 const fuzzShardsSource = "fuzzshards"
+
+// sampleSource is the profiler (sample/), which a profile builds by hand (README, "Tools").
+const sampleSource = "sample"
 
 // nightlyFuzzStep is the step that builds fuzzshards/: not named for fuzz, whose steps are the gate's fuzz part.
 const nightlyFuzzStep = "nightly fuzz runner"
