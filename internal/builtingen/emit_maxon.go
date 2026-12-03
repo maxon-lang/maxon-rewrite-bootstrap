@@ -32,6 +32,58 @@ func maxonConv(conv string) string {
 type maxonBody struct {
 	sb   strings.Builder
 	temp int
+	rows []string
+}
+
+// cut ends a row: the lines written since the last cut, with the temporaries they bind and use, which a part of the
+// function (writeParts) holds whole.
+func (m *maxonBody) cut() {
+	if m.sb.Len() > 0 {
+		m.rows = append(m.rows, m.sb.String())
+		m.sb.Reset()
+	}
+}
+
+// partLines is the most lines of rows that one part of a generated function holds: the backend's time on a function grows
+// faster than its length, so a table of thousands of rows in one function cost up to 4.7 times the backend's average time
+// per instruction, and parts of this size cost what functions of an ordinary size do.
+const partLines = 160
+
+// rowParts groups rows, in order, into parts of at most partLines lines; a row longer than that is a part of its own.
+func rowParts(rows []string) [][]string {
+	var parts [][]string
+	var part []string
+	lines := 0
+	for _, r := range rows {
+		n := strings.Count(r, "\n")
+		if lines > 0 && lines+n > partLines {
+			parts = append(parts, part)
+			part, lines = nil, 0
+		}
+		part = append(part, r)
+		lines += n
+	}
+	if len(part) > 0 {
+		parts = append(parts, part)
+	}
+	return parts
+}
+
+// splitRows is the body of a function of rows and the functions of its parts: where the rows fill more than one part, the
+// body calls the parts, name+"Part"+i, in order with args, and each part takes params and holds its rows; where they fit
+// one, the body is the rows and there are no parts.
+func splitRows(name, params, args string, rows []string) (body, parts string) {
+	groups := rowParts(rows)
+	if len(groups) <= 1 {
+		return strings.Join(rows, ""), ""
+	}
+	var calls, defs strings.Builder
+	for i, group := range groups {
+		part := fmt.Sprintf("%sPart%d", name, i)
+		fmt.Fprintf(&calls, "\t%s(%s)\n", part, args)
+		fmt.Fprintf(&defs, "\n// %s is part %d of the rows of %s (partLines).\nfunction %s(%s)\n%send '%s'\n", part, i, name, part, params, strings.Join(group, ""), part)
+	}
+	return calls.String(), defs.String()
 }
 
 func (m *maxonBody) line(format string, args ...any) {
@@ -246,6 +298,7 @@ func emitMaxon(t table) string {
 
 	types := &maxonBody{}
 	for _, bt := range builtinTypes {
+		types.cut()
 		names := types.strings(bt.Params)
 		kind := bt.Kind
 		if kind == "" {
@@ -254,17 +307,20 @@ func emitMaxon(t table) string {
 		types.line("%s = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtin%s, name: %q, paramNames: %s)", maxonOwner(bt.Key), kind, bt.Name, names)
 	}
 	for _, r := range recordTypes {
+		types.cut()
 		names := types.strings(r.Params)
 		types.line("%s = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: %q, paramNames: %s)", maxonOwner(r.Key), r.Name, names)
 	}
 	// A record's field may be of a union, so every union is registered before a field is added, and its cases after.
 	for _, u := range unionTypes {
+		types.cut()
 		names := types.strings(u.Params)
 		types.line("%s = registerUnionType(tt, reads: reads, std: std, typeMap: typeMap, name: %q, paramNames: %s)", maxonOwner(u.Key), u.Name, names)
 	}
 	for _, r := range recordTypes {
 		owner := fn{Owner: r.Key}
 		for _, s := range r.Fields {
+			types.cut()
 			f := parseField(s)
 			ty := types.ty(owner, "", f.ty)
 			types.line("addRecordField(tt, reads: reads, owner: %s, name: %q, ty: %s, isVar: %v, exported: %v)", maxonOwner(r.Key), f.name, ty, f.isVar, !f.private)
@@ -273,6 +329,7 @@ func emitMaxon(t table) string {
 	for _, u := range unionTypes {
 		owner := fn{Owner: u.Key}
 		for _, c := range u.Cases {
+			types.cut()
 			payload := "CaseFieldList.create(0)"
 			if len(c.Payload) > 0 {
 				fields := make([]string, len(c.Payload))
@@ -292,6 +349,7 @@ func emitMaxon(t table) string {
 		}
 	}
 	for _, e := range enumTypes {
+		types.cut()
 		var cases []string
 		for _, c := range e.Cases {
 			cases = append(cases, c.Name)
@@ -300,14 +358,17 @@ func emitMaxon(t table) string {
 		types.line("b.%s = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: %q, cases: %s)", maxonField(e.Key, false), e.Name, names)
 	}
 	for _, c := range slices.Concat(capabilities, markers) {
+		types.cut()
 		types.line("b.%s = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: %q)", maxonField(c, false), c)
 	}
 	for _, r := range recordTypes {
 		for _, iface := range r.Implements {
+			types.cut()
 			types.line("conformBuiltin(tt, t: %s, iface: b.%s)", maxonOwner(r.Key), maxonField(iface, false))
 		}
 	}
 	for _, a := range typeAliases {
+		types.cut()
 		ty := types.ty(fn{}, "", parseType(a.Type))
 		if a.Brand != "" {
 			types.line("b.%s = registerStdInstanceAlias(std, typeMap: typeMap, name: %q, ty: %s)", a.Brand, a.Name, ty)
@@ -315,19 +376,28 @@ func emitMaxon(t table) string {
 		}
 		types.line("_ = registerStdInstanceAlias(std, typeMap: typeMap, name: %q, ty: %s)", a.Name, ty)
 	}
-	sb.WriteString("\nfunction declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)\n")
-	sb.WriteString(types.sb.String())
+	types.cut()
+	typesParams := "mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap"
+	typesBody, typesParts := splitRows("declareBuiltinTypes", typesParams, "tt, reads: reads, std: std, b: b, typeMap: typeMap", types.rows)
+	fmt.Fprintf(&sb, "\nfunction declareBuiltinTypes(%s)\n", typesParams)
+	sb.WriteString(typesBody)
 	sb.WriteString("end 'declareBuiltinTypes'\n")
+	sb.WriteString(typesParts)
 
+	groupParams := "mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap"
+	groupArgs := "tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap"
 	for _, g := range groups {
 		body := &maxonBody{}
 		for _, f := range byGroup[g] {
 			emitMaxonFunction(body, f)
+			body.cut()
 		}
 		name := maxonGroupFunction(g)
-		fmt.Fprintf(&sb, "\nfunction %s(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)\n", name)
-		sb.WriteString(body.sb.String())
+		groupBody, groupParts := splitRows(name, groupParams, groupArgs, body.rows)
+		fmt.Fprintf(&sb, "\nfunction %s(%s)\n", name, groupParams)
+		sb.WriteString(groupBody)
 		fmt.Fprintf(&sb, "end '%s'\n", name)
+		sb.WriteString(groupParts)
 	}
 	return sb.String()
 }
@@ -648,10 +718,15 @@ func emitMaxonRt(t table) string {
 		fmt.Fprintf(&sb, "\tif r == Rt.rt%s 'rt%s'\n\t\treturn %q\n\tend 'rt%s'\n", e.Name, e.Name, e.Symbol, e.Name)
 	}
 	sb.WriteString("\tpanic(\"ir: rtNone has no text\")\nend 'rtText'\n\n// rtTexts are the texts of every symbol, which a test of the IR checks the symbols it names against.\nexport function rtTexts() returns ast.StringList\n\tvar texts = ast.StringList.create(0)\n")
+	var texts []string
 	for _, e := range entries {
-		fmt.Fprintf(&sb, "\ttexts.push(%q)\n", e.Symbol)
+		texts = append(texts, fmt.Sprintf("\ttexts.push(%q)\n", e.Symbol))
 	}
-	sb.WriteString("\treturn texts\nend 'rtTexts'\n\n// rtCode is the number an instruction holds a symbol as.\nexport function rtCode(r Rt) returns Count\n")
+	textsBody, textsParts := splitRows("rtTexts", "mutates texts ast.StringList", "texts", texts)
+	sb.WriteString(textsBody)
+	sb.WriteString("\treturn texts\nend 'rtTexts'\n")
+	sb.WriteString(textsParts)
+	sb.WriteString("\n// rtCode is the number an instruction holds a symbol as.\nexport function rtCode(r Rt) returns Count\n")
 	for i, e := range entries {
 		fmt.Fprintf(&sb, "\tif r == Rt.rt%s 'rt%s'\n\t\treturn %d\n\tend 'rt%s'\n", e.Name, e.Name, i+1, e.Name)
 	}
@@ -722,18 +797,24 @@ func emitMaxonRtFunctions(sb *strings.Builder, t table) {
 	sb.WriteString("\tstatic function make(entry Rt, consumes name String, consumes params RtParamList, result ast.TypeID) returns RtFunction\n\t\treturn RtFunction{entry: entry, name: name, params: params, result: result}\n\tend 'make'\nend 'RtFunction'\n\n")
 	sb.WriteString("export typealias RtFunctionList = Array with RtFunction\n\n")
 	sb.WriteString("// rtFunctions are the functions of the runtime's source that define entries, in the table's order.\nexport function rtFunctions(b ast.Builtins) returns RtFunctionList\n\tvar fns = RtFunctionList.create(0)\n")
+	var rows []string
 	for i, r := range t.rtFuncs {
+		var row strings.Builder
 		binding := "var"
 		if len(r.params) == 0 {
 			binding = "let"
 		}
-		fmt.Fprintf(sb, "\t%s params%d = RtParamList.create(0)\n", binding, i)
+		fmt.Fprintf(&row, "\t%s params%d = RtParamList.create(0)\n", binding, i)
 		for _, p := range r.params {
-			fmt.Fprintf(sb, "\tparams%d.push(RtParam.make(ast.%s, name: %q, ty: %s))\n", i, maxonConv(p.conv), p.name, primOf(p.ty.name).Maxon)
+			fmt.Fprintf(&row, "\tparams%d.push(RtParam.make(ast.%s, name: %q, ty: %s))\n", i, maxonConv(p.conv), p.name, primOf(p.ty.name).Maxon)
 		}
-		fmt.Fprintf(sb, "\tfns.push(RtFunction.make(Rt.rt%s, name: %q, params: params%d, result: %s))\n", r.entry.Name, r.name, i, primOf(r.result.name).Maxon)
+		fmt.Fprintf(&row, "\tfns.push(RtFunction.make(Rt.rt%s, name: %q, params: params%d, result: %s))\n", r.entry.Name, r.name, i, primOf(r.result.name).Maxon)
+		rows = append(rows, row.String())
 	}
+	fnsBody, fnsParts := splitRows("rtFunctions", "b ast.Builtins, mutates fns RtFunctionList", "b, fns: fns", rows)
+	sb.WriteString(fnsBody)
 	sb.WriteString("\treturn fns\nend 'rtFunctions'\n")
+	sb.WriteString(fnsParts)
 	sb.WriteString("\n// rtGivesString is whether the function that defines an entry returns a String, which a call of it gives in a\n// register of that kind.\nexport function rtGivesString(r Rt) returns bool\n\treturn match r 'entry'\n")
 	gives := map[string]bool{}
 	for _, r := range t.rtFuncs {

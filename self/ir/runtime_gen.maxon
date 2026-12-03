@@ -1386,6 +1386,14 @@ end 'rtText'
 // rtTexts are the texts of every symbol, which a test of the IR checks the symbols it names against.
 export function rtTexts() returns ast.StringList
 	var texts = ast.StringList.create(0)
+	rtTextsPart0(texts)
+	rtTextsPart1(texts)
+	rtTextsPart2(texts)
+	return texts
+end 'rtTexts'
+
+// rtTextsPart0 is part 0 of the rows of rtTexts (partLines).
+function rtTextsPart0(mutates texts ast.StringList)
 	texts.push("rt.entry")
 	texts.push("rt.alloc")
 	texts.push("rt.free")
@@ -1546,6 +1554,10 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.trust.rootsLoad")
 	texts.push("rt.trust.rootsFind")
 	texts.push("rt.trust.verifyChain")
+end 'rtTextsPart0'
+
+// rtTextsPart1 is part 1 of the rows of rtTexts (partLines).
+function rtTextsPart1(mutates texts ast.StringList)
 	texts.push("rt.chacha.xorRangeSpans")
 	texts.push("rt.bytes.readWord")
 	texts.push("rt.bytes.appendWord")
@@ -1706,6 +1718,10 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.trace.request")
 	texts.push("rt.trace.read")
 	texts.push("rt.trace.await")
+end 'rtTextsPart1'
+
+// rtTextsPart2 is part 2 of the rows of rtTexts (partLines).
+function rtTextsPart2(mutates texts ast.StringList)
 	texts.push("rt.trace.threadSignal")
 	texts.push("rt.shm.create")
 	texts.push("rt.shm.adopt")
@@ -1842,8 +1858,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.os.stdoutWantsColor")
 	texts.push("rt.ucd.byteAt")
 	texts.push("rt.ucd.i64At")
-	return texts
-end 'rtTexts'
+end 'rtTextsPart2'
 
 // rtCode is the number an instruction holds a symbol as.
 export function rtCode(r Rt) returns Count
@@ -3320,6 +3335,22 @@ export typealias RtFunctionList = Array with RtFunction
 // rtFunctions are the functions of the runtime's source that define entries, in the table's order.
 export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	var fns = RtFunctionList.create(0)
+	rtFunctionsPart0(b, fns: fns)
+	rtFunctionsPart1(b, fns: fns)
+	rtFunctionsPart2(b, fns: fns)
+	rtFunctionsPart3(b, fns: fns)
+	rtFunctionsPart4(b, fns: fns)
+	rtFunctionsPart5(b, fns: fns)
+	rtFunctionsPart6(b, fns: fns)
+	rtFunctionsPart7(b, fns: fns)
+	rtFunctionsPart8(b, fns: fns)
+	rtFunctionsPart9(b, fns: fns)
+	rtFunctionsPart10(b, fns: fns)
+	return fns
+end 'rtFunctions'
+
+// rtFunctionsPart0 is part 0 of the rows of rtFunctions (partLines).
+function rtFunctionsPart0(b ast.Builtins, mutates fns RtFunctionList)
 	var params0 = RtParamList.create(0)
 	params0.push(RtParam.make(ast.Convention.convLet, name: "bytes", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtAlloc, name: "alloc", params: params0, result: b.countTy))
@@ -3477,6 +3508,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params39.push(RtParam.make(ast.Convention.convLet, name: "text", ty: b.stringTy))
 	params39.push(RtParam.make(ast.Convention.convLet, name: "bytePos", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtStrGraphemeIndex, name: "stringGraphemeIndex", params: params39, result: b.countTy))
+end 'rtFunctionsPart0'
+
+// rtFunctionsPart1 is part 1 of the rows of rtFunctions (partLines).
+function rtFunctionsPart1(b ast.Builtins, mutates fns RtFunctionList)
 	var params40 = RtParamList.create(0)
 	params40.push(RtParam.make(ast.Convention.convLet, name: "text", ty: b.stringTy))
 	params40.push(RtParam.make(ast.Convention.convLet, name: "from", ty: b.countTy))
@@ -3632,6 +3667,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	fns.push(RtFunction.make(Rt.rtSleep, name: "sleepMs", params: params85, result: b.voidTy))
 	let params86 = RtParamList.create(0)
 	fns.push(RtFunction.make(Rt.rtYield, name: "schedYield", params: params86, result: b.voidTy))
+end 'rtFunctionsPart1'
+
+// rtFunctionsPart2 is part 2 of the rows of rtFunctions (partLines).
+function rtFunctionsPart2(b ast.Builtins, mutates fns RtFunctionList)
 	var params87 = RtParamList.create(0)
 	params87.push(RtParam.make(ast.Convention.convLet, name: "chunk", ty: b.countTy))
 	params87.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
@@ -3786,6 +3825,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params121.push(RtParam.make(ast.Convention.convLet, name: "additionalAt", ty: b.countTy))
 	params121.push(RtParam.make(ast.Convention.convLet, name: "additionalCount", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtAesGcmSealRangeSpans, name: "aesGcmSealRangeSpans", params: params121, result: b.voidTy))
+end 'rtFunctionsPart2'
+
+// rtFunctionsPart3 is part 3 of the rows of rtFunctions (partLines).
+function rtFunctionsPart3(b ast.Builtins, mutates fns RtFunctionList)
 	var params122 = RtParamList.create(0)
 	params122.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
 	params122.push(RtParam.make(ast.Convention.convLet, name: "from", ty: b.countTy))
@@ -3943,6 +3986,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params156.push(RtParam.make(ast.Convention.convLet, name: "record", ty: b.countTy))
 	params156.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtServicePostedHold, name: "servicePostedHold", params: params156, result: b.countTy))
+end 'rtFunctionsPart3'
+
+// rtFunctionsPart4 is part 4 of the rows of rtFunctions (partLines).
+function rtFunctionsPart4(b ast.Builtins, mutates fns RtFunctionList)
 	var params157 = RtParamList.create(0)
 	params157.push(RtParam.make(ast.Convention.convLet, name: "state", ty: b.countTy))
 	params157.push(RtParam.make(ast.Convention.convLet, name: "horizon", ty: b.countTy))
@@ -4102,6 +4149,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params202.push(RtParam.make(ast.Convention.convLet, name: "array", ty: b.countTy))
 	params202.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtStrsElem, name: "stringsElem", params: params202, result: b.countTy))
+end 'rtFunctionsPart4'
+
+// rtFunctionsPart5 is part 5 of the rows of rtFunctions (partLines).
+function rtFunctionsPart5(b ast.Builtins, mutates fns RtFunctionList)
 	var params203 = RtParamList.create(0)
 	params203.push(RtParam.make(ast.Convention.convLet, name: "array", ty: b.countTy))
 	params203.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
@@ -4261,6 +4312,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	var params245 = RtParamList.create(0)
 	params245.push(RtParam.make(ast.Convention.convLet, name: "pid", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtOsProcessIsAlive, name: "osProcessIsAlive", params: params245, result: b.boolTy))
+end 'rtFunctionsPart5'
+
+// rtFunctionsPart6 is part 6 of the rows of rtFunctions (partLines).
+function rtFunctionsPart6(b ast.Builtins, mutates fns RtFunctionList)
 	let params246 = RtParamList.create(0)
 	fns.push(RtFunction.make(Rt.rtOsProcessNamespace, name: "osProcessNamespace", params: params246, result: b.countTy))
 	var params247 = RtParamList.create(0)
@@ -4418,6 +4473,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params282.push(RtParam.make(ast.Convention.convLet, name: "a3", ty: b.countTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "a4", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtPortWriteMemory, name: "portWriteMemory", params: params282, result: b.countTy))
+end 'rtFunctionsPart6'
+
+// rtFunctionsPart7 is part 7 of the rows of rtFunctions (partLines).
+function rtFunctionsPart7(b ast.Builtins, mutates fns RtFunctionList)
 	var params283 = RtParamList.create(0)
 	params283.push(RtParam.make(ast.Convention.convLet, name: "a0", ty: b.countTy))
 	params283.push(RtParam.make(ast.Convention.convLet, name: "a1", ty: b.countTy))
@@ -4573,6 +4632,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params326.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
 	params326.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtOsReadBinary, name: "osReadBinary", params: params326, result: b.countTy))
+end 'rtFunctionsPart7'
+
+// rtFunctionsPart8 is part 8 of the rows of rtFunctions (partLines).
+function rtFunctionsPart8(b ast.Builtins, mutates fns RtFunctionList)
 	var params327 = RtParamList.create(0)
 	params327.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
 	params327.push(RtParam.make(ast.Convention.convLet, name: "content", ty: b.stringTy))
@@ -4731,6 +4794,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params359.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
 	params359.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtSocketSendFile, name: "socketSendFile", params: params359, result: b.countTy))
+end 'rtFunctionsPart8'
+
+// rtFunctionsPart9 is part 9 of the rows of rtFunctions (partLines).
+function rtFunctionsPart9(b ast.Builtins, mutates fns RtFunctionList)
 	var params360 = RtParamList.create(0)
 	params360.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
 	params360.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
@@ -4889,6 +4956,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params390.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params390.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtSubprocessWaitCollect, name: "subprocessWaitCollect", params: params390, result: b.countTy))
+end 'rtFunctionsPart9'
+
+// rtFunctionsPart10 is part 10 of the rows of rtFunctions (partLines).
+function rtFunctionsPart10(b ast.Builtins, mutates fns RtFunctionList)
 	var params391 = RtParamList.create(0)
 	params391.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusKind, name: "subprocessResultStatusKind", params: params391, result: b.countTy))
@@ -5032,8 +5103,7 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	var params432 = RtParamList.create(0)
 	params432.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params432, result: b.countTy))
-	return fns
-end 'rtFunctions'
+end 'rtFunctionsPart10'
 
 // rtGivesString is whether the function that defines an entry returns a String, which a call of it gives in a
 // register of that kind.
