@@ -569,6 +569,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | da58537a | The machine's name as a built-in: __Builtins.hostname over rt.os.hostname, as Go's os.Hostname finds it | 209619 | 3594 | 3525 | 3555 | 8874933 | 814.3 | 845.0 | eric-pc x64-windows |  | 2427 |
 | 2026-12-03 | 61a12c85 | envrun is a Maxon program, envrun/, which the gate builds with the compiler of the run in place of go build ./cmd/envrun | 209619 | 2636 | 2582 | 2572 | 8874933 | 823.3 | 854.5 | desky x64-windows |  | 1768 |
 | 2026-12-03 | 50138b82 | FileLock: an advisory lock of a whole file that every process sees, as Go's filelock takes one | 209744 | 2607 | 2613 | 2570 | 8879285 | 830.9 | 861.8 | desky x64-windows |  | 1793 |
+| 2026-12-03 | f454da23 | A child's resource use as built-ins: the reap measures it, __Builtins.subprocessResultUsage and subprocessChildUsage read it | 209818 | 3602 | 3699 | 3569 | 8881845 | 826.0 | 854.8 | eric-pc x64-windows |  | 2444 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
