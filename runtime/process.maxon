@@ -16,8 +16,9 @@
 // The host keeps the descendants findable: Windows in a job that nothing the process starts may leave, and Linux by making the
 // process the subreaper of its orphans. macOS has neither, and an end there finds the descendants whose parents it finds, from
 // this process down, and the orphans launchd adopted from a child the process started, by the parent's unique id the kernel
-// keeps (maxon's ledger); an orphan further below, whose parent the process did not start, is not found (maxon's macOS finds
-// it by the variable in its environment too: README, "Where it differs from Maxon"). An end lists the descendants, stops
+// keeps (maxon's ledger), and an orphan further below, whose parent the process did not start, by the variable in its
+// environment, `MAXON_TRACK_DESCENDANTS=D<pid>` of this process, which the tracking writes for every process below it to
+// inherit, as maxon's sweep finds it (an Apple platform binary aside, whose environment the kernel hides). An end lists the descendants, stops
 // each as it is found so that it starts no other, lists again until a list finds no new one, then kills them newest first and
 // waits until each has ended, at most descendantEndBoundMs after the kills.
 
@@ -57,7 +58,8 @@ let trackOff = 0 as Count
 // The tracking's record, kept for the life of the process: the code of the gate (0 where no token armed it), the copy of the
 // token and its length, and the host's part: Windows' job; on Linux the ids of the children the process started (on macOS
 // their unique ids), their count and room, the lock that a start and a reap of the orphans take for a moment each (reapAdoptedOrphans), and how many starts are
-// on their way, between the moment a start counts itself and the moment it records its child.
+// on their way, between the moment a start counts itself and the moment it records its child; and on macOS the entry of the
+// tracking's variable that every process below this one inherits (hostSeal), which an end looks for in an orphan's environment.
 let trackGateOffset = 0 as Count
 
 let trackTokenOffset = 8 as Count
@@ -74,7 +76,9 @@ let trackHostLockOffset = 48 as Count
 
 let trackHostStartingOffset = 56 as Count
 
-let trackRecordBytes = 64 as Count
+let trackNeedleOffset = 64 as Count
+
+let trackRecordBytes = 72 as Count
 
 let unlocked = 0 as Count
 
@@ -404,11 +408,6 @@ end 'foundReport'
 		return token
 	end 'armedToken'
 
-	// hostSeal turns the token's mark into the inert one, in place in the environment's vector, which a child is started with.
-	function hostSeal(tracking Count, armed bool)
-		if armed then __Raw.storeByte(trackValue(), offset: 0, value: inertMark)
-	end 'hostSeal'
-
 	// The words of a process that hostListProcesses lists: its id, its parent's, its group's, set where it has ended, and set
 	// where it leads a session, as a detached child does.
 	let listedPidOffset = 0 as Count
@@ -542,6 +541,11 @@ end 'foundReport'
 #endif
 
 #if os(Linux)
+	// hostSeal turns the token's mark into the inert one, in place in the environment's vector, which a child is started with.
+	function hostSeal(tracking Count, armed bool)
+		if armed then __Raw.storeByte(trackValue(), offset: 0, value: inertMark)
+	end 'hostSeal'
+
 	// prSetChildSubreaper is prctl's PR_SET_CHILD_SUBREAPER: the orphans of the process's descendants are its children then,
 	// in place of init's, so a walk of its children finds them.
 	let prSetChildSubreaper = 36 as Count
@@ -1084,6 +1088,92 @@ end 'foundReport'
 	function reapAdoptedOrphans()
 	end 'reapAdoptedOrphans'
 
+	// hostSeal writes the tracking's variable as maxon's macOS arm does (mrt_darwin_descendants_track), whether a token armed it
+	// or the program tracks always: `MAXON_TRACK_DESCENDANTS=D<pid>`, inert, which every process this one starts inherits with
+	// the environment, so a nested tracker's descendants carry that tracker's own. It is the entry an end looks for in the
+	// environment of an orphan that launchd adopted (carriesNeedle). The token was copied before (armedToken).
+	function hostSeal(tracking Count, armed bool)
+		let text = "{trackVariable}=D{osProcessId()}"
+		let length = __Raw.stringLength(text)
+		let entry = keep(__Raw.wrappingAdd(length, right: 1))
+		copyBytes(__Raw.stringBytes(text), target: entry, count: length)
+		__Raw.storeWord(tracking, offset: trackNeedleOffset, value: entry)
+		let slot = environmentSlot(trackVariable)
+		if slot != 0 'set'
+			__Raw.storeWord(slot, offset: 0, value: entry)
+			return
+		end 'set'
+		withEnvironmentEntry(entry)
+	end 'hostSeal'
+
+	// withEnvironmentEntry makes the words the process started with hold one more entry of its environment, last: a kept copy
+	// of the count, the arguments and the environment with the entry before the environment's null, which processStart gives
+	// from then on, as setenv adds a variable to environ. It runs once, before main, while no other thread reads the words.
+	function withEnvironmentEntry(entry Count)
+		let first = __Raw.wrappingAdd(startWord(0), right: 2)
+		var entries = 0 as Count
+		while startWord(__Raw.wrappingAdd(first, right: entries)) != 0 'entries'
+			entries = __Raw.wrappingAdd(entries, right: 1)
+		end 'entries'
+		let held = entriesBytes(__Raw.wrappingAdd(first, right: entries), each: wordBytes)
+		let words = keep(__Raw.wrappingAdd(held, right: 2 * wordBytes))
+		copyBytes(processStart(), target: words, count: held)
+		__Raw.storeWord(words, offset: held, value: entry)
+		__Raw.storeRelease(__Raw.processStartAddress(), offset: 0, value: words)
+	end 'withEnvironmentEntry'
+
+	// KERN_PROCARGS2, the sysctl that gives a process's argument count, its executable's path, its arguments and its
+	// environment, each zero-terminated, as maxon's sweep reads them, into a buffer of procArgsBytes, the system's ARG_MAX.
+	let ctlKern = 1 as Count
+
+	let kernProcArgs2 = 49 as Count
+
+	let procArgsBytes = 1048576 as Count
+
+	let procArgsMibWords = 3 as Count
+
+	// carriesNeedle is whether the environment of a process holds the entry of the tracking's variable that this process wrote
+	// (hostSeal), as an entry of its own: a process below this one, whose parent the process did not start. A process whose
+	// arguments the system does not give, another user's or an Apple platform binary's, does not hold it.
+	function carriesNeedle(tracking Count, pid Count, buffer Count) returns bool
+		let needle = __Raw.loadWord(tracking, offset: trackNeedleOffset)
+		if needle == 0 then return false
+		let needleLength = __Raw.wrappingAdd(cLength(needle), right: 1)
+		let size = procArgsOf(pid, buffer: buffer)
+		if size < needleLength then return false
+		let last = size - needleLength
+		var position = 0 as Count
+		while position <= last 'positions'
+			if position == 0 or __Raw.loadByte(buffer, offset: position - 1) == terminatorByte 'entryStart'
+				if bytesEqual(__Raw.wrappingAdd(buffer, right: position), other: needle, count: needleLength) then return true
+			end 'entryStart'
+			position = __Raw.wrappingAdd(position, right: 1)
+		end 'positions'
+		return false
+	end 'carriesNeedle'
+
+	// procArgsOf reads the KERN_PROCARGS2 of a process into a buffer of procArgsBytes and gives how many bytes it read, or 0
+	// where the system did not give them.
+	function procArgsOf(pid Count, buffer Count) returns Count
+		let mib = alloc(procArgsMibWords * 4)
+		__Raw.storeWord32(mib, offset: 0, value: ctlKern)
+		__Raw.storeWord32(mib, offset: 4, value: kernProcArgs2)
+		__Raw.storeWord32(mib, offset: 8, value: pid)
+		var size = procArgsBytes
+		let read = intResult(__Raw.callImport6("sysctl", arg1: mib, arg2: procArgsMibWords, arg3: buffer, arg4: __Raw.addressOf(size), arg5: 0, arg6: 0)) == 0
+		free(mib)
+		if not read then return 0
+		return size
+	end 'procArgsOf'
+
+	// bytesEqual is whether a number of bytes at two addresses are the same.
+	function bytesEqual(address Count, other Count, count Count) returns bool
+		for i in 0 upto count 'bytes'
+			if __Raw.loadByte(address, offset: i) != __Raw.loadByte(other, offset: i) then return false
+		end 'bytes'
+		return true
+	end 'bytesEqual'
+
 	// confirmStopped waits until a process it stopped is stopped, or has ended, a bounded number of looks.
 	function confirmStopped(pid Count, greenThread bool)
 		for _ in 0 upto stopConfirmRounds 'looks'
@@ -1094,8 +1184,8 @@ end 'foundReport'
 	end 'confirmStopped'
 
 	// adoptRound lists every process and adds to the list each live one whose parent the list holds, or whose parent is launchd
-	// and was a child the process started (orphanOfStarted), stopped, its stop confirmed, and gives the list. An orphan whose
-	// parent the process did not start itself, with every process between them ended before the end looked, is not found.
+	// and was a child the process started (orphanOfStarted) or whose environment holds the tracking's entry (carriesNeedle),
+	// stopped, its stop confirmed, and gives the list.
 	function adoptRound(tracking Count, found Count, greenThread bool, unlistedAddress Count) returns Count
 		var count = 0 as Count
 		let block = allProcesses(__Raw.addressOf(count))
@@ -1103,6 +1193,7 @@ end 'foundReport'
 			__Raw.storeWord(unlistedAddress, offset: 0, value: set)
 			return found
 		end 'unlisted'
+		let args = alloc(procArgsBytes)
 		var list = found
 		for i in 0 upto count 'processes'
 			let info = kinfoAt(block, index: i)
@@ -1111,13 +1202,14 @@ end 'foundReport'
 				continue 'processes'
 			end 'notOne'
 			let parent = __Raw.loadWord32(info, offset: kinfoParentOffset)
-			if foundHas(list, pid: parent) or (parent == launchdPid and orphanOfStarted(tracking, pid: pid)) 'descendant'
+			if foundHas(list, pid: parent) or (parent == launchdPid and (orphanOfStarted(tracking, pid: pid) or carriesNeedle(tracking, pid: pid, buffer: args))) 'descendant'
 				_ = signalProcess(pid, signal: stopSignal)
 				confirmStopped(pid, greenThread: greenThread)
 				let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
 				list = foundPush(list, pid: pid, name: name, nameLength: cLengthWithin(name, most: kinfoCommBytes))
 			end 'descendant'
 		end 'processes'
+		free(args)
 		free(block)
 		return list
 	end 'adoptRound'
