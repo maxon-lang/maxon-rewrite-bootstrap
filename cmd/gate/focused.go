@@ -161,7 +161,7 @@ const libraryOnlyWhy = "the specs' conversion never reads its tables, only the l
 var generatorInputs = []string{
 	"self/diag/codes.tsv", "self/diag/messages.tsv", "self/driver/skips.tsv", "self/syntax/Maxon.g4",
 	"runtime/hashfold.maxon", "runtime/textops.maxon", "stdlib/files.txt", "self/backend/targets.tsv",
-	"self/backend/x64.tsv", "self/backend/arm64.tsv", "self/ir/ops.tsv",
+	"self/backend/x64.tsv", "self/backend/arm64.tsv", "self/ir/ops.tsv", "self/ir/commutative.tsv",
 }
 
 // focusRule says when the focused gate runs a step: always, or when a changed path is one of the trigger's.

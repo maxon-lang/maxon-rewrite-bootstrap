@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -600,10 +601,40 @@ func wholes(o irtable.Op) []*term {
 	return out
 }
 
-// commutative are the cases of the operations whose two register operands can be swapped.
-var commutative = map[string][]string{
-	"Bin": {"Add", "Mul", "And", "Or", "Xor"},
-	"Cmp": {"Eq", "Ne"},
+// commutativePath is the table of the cases of the IR's operations whose two register operands can be swapped, from the
+// repository's root.
+const commutativePath = "self/ir/commutative.tsv"
+
+// commutative are the cases of the operations whose two register operands can be swapped, by operation, the rows of
+// self/ir/commutative.tsv.
+var commutative = readCommutative()
+
+// readCommutative reads the commutes rows of the table, and panics on a row it cannot read, as gen/rule refuses it.
+func readCommutative() map[string][]string {
+	src, err := os.ReadFile("../../" + commutativePath)
+	if err != nil {
+		panic(err)
+	}
+	out := map[string][]string{}
+	for n, line := range strings.Split(string(src), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		cols := strings.Split(line, "\t")
+		if cols[0] != "commutes" {
+			panic(fmt.Sprintf("%s:%d: %s is no kind of row", commutativePath, n+1, cols[0]))
+		}
+		if len(cols) != 3 {
+			panic(fmt.Sprintf("%s:%d: a %s row has 3 columns, found %d", commutativePath, n+1, cols[0], len(cols)))
+		}
+		var cases []string
+		if cols[2] != "-" {
+			cases = strings.Fields(cols[2])
+		}
+		out[cols[1]] = append(out[cols[1]], cases...)
+	}
+	return out
 }
 
 // variants are the patterns that t and every swap of the operands of its commutative operations make.

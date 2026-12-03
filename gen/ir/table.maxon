@@ -1,7 +1,7 @@
 // The table of IR operations, self/ir/ops.tsv (its header says what each kind of row holds): the effects, the enums and
 // what their cases compute, the flags, and each operation with its operands.
 
-let tablePath = "self/ir/ops.tsv"
+export let tablePath = "self/ir/ops.tsv"
 
 // noneCell is a cell that holds nothing.
 let noneCell = "-"
@@ -30,7 +30,7 @@ let termKind = "term"
 let operandKind = "operand"
 
 // Kind is what an operand is, which says how it is read, written, printed and encoded.
-enum Kind
+export enum Kind
 	reg
 	regs
 	moreRegs
@@ -68,7 +68,7 @@ function kindAt(i Count) returns Kind
 end 'kindAt'
 
 // Result is what an operation gives.
-enum Result
+export enum Result
 	none
 	value
 	optional
@@ -152,13 +152,13 @@ type CaseEval
 end 'CaseEval'
 
 // Operand is one operand of an operation, of the table's line line.
-type Operand
-	var name as String
-	var kind as Kind
-	var field as String
+export type Operand
+	export var name as String
+	export var kind as Kind
+	export var field as String
 	var count as String
-	var enumName as String
-	var flag as String
+	export var enumName as String
+	export var flag as String
 	var text as String
 	var line as Count
 
@@ -167,15 +167,15 @@ type Operand
 	end 'make'
 end 'Operand'
 
-typealias Operands = Array with Operand
+export typealias Operands = Array with Operand
 
 // Op is an operation, an instruction or a terminator when term is set, of the table's line line.
-type Op
-	var name as String
-	var term as bool
+export type Op
+	export var name as String
+	export var term as bool
 	var doc as String
-	var result as Result
-	var operands as Operands
+	export var result as Result
+	export var operands as Operands
 	var effects as StringArray
 	var text as String
 	var eval as Eval
@@ -186,12 +186,12 @@ type Op
 	end 'make'
 end 'Op'
 
-typealias Ops = Array with Op
+export typealias Ops = Array with Op
 
 // EnumCase is a value of an enum: its name after the prefix, how the printer writes it, and what it computes.
-type EnumCase
-	var name as String
-	var text as String
+export type EnumCase
+	export var name as String
+	export var text as String
 	var eval as CaseEval
 	var line as Count
 
@@ -200,14 +200,14 @@ type EnumCase
 	end 'make'
 end 'EnumCase'
 
-typealias EnumCases = Array with EnumCase
+export typealias EnumCases = Array with EnumCase
 
 // Enum is a small closed set an operand names, held in sub.
-type Enum
-	var name as String
-	var prefix as String
+export type Enum
+	export var name as String
+	export var prefix as String
 	var doc as String
-	var cases as EnumCases
+	export var cases as EnumCases
 	var line as Count
 
 	static function make(consumes name String, consumes prefix String, consumes doc String, line Count) returns Enum
@@ -215,7 +215,7 @@ type Enum
 	end 'make'
 end 'Enum'
 
-typealias Enums = Array with Enum
+export typealias Enums = Array with Enum
 
 // Flag is a bit of a record's flags.
 type Flag
@@ -230,9 +230,9 @@ end 'Flag'
 typealias Flags = Array with Flag
 
 // Table is every row of the table.
-type Table
-	var ops as Ops
-	var enums as Enums
+export type Table
+	export var ops as Ops
+	export var enums as Enums
 	var flags as Flags
 	var termFlags as Flags
 	var effects as StringArray
@@ -254,7 +254,7 @@ function columnsOf(kind String) returns Count
 end 'columnsOf'
 
 // parseTable reads the table's text.
-function parseTable(src String) returns Table throws Problem
+export function parseTable(src String) returns Table throws Problem
 	var t = Table.make()
 	for row in tsv.rows(src) 'rows'
 		try readRow(t, row: row)

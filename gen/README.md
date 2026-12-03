@@ -14,7 +14,8 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `x64/` | the port of `internal/x64gen`: the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction); the VEX twins and their 256-bit counterparts are derived from the legacy rows, as the Go derived them |
 | `arm64/` | the port of `internal/arm64gen`: the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction); the helpers and the ladder are text, as the Go's were |
 | `machine/` | the port of `internal/machinegen`: the instruction sets that `x64/` and `arm64/` read and check from their tables (`instructionSet`, as `isa/` describes one) and the register files of `self/backend/targets.tsv` to `self/backend/machine_gen.maxon` (what the machine IR asks of every form by FormID, and each architecture's register file and named forms) |
-| `isa/` | an instruction set as `machine/` sees it, the port of `internal/isa`'s `Form` and `Named`: what the machine IR asks of each form, and the forms of the `named` rows by their roles |
+| `rule/` | the port of `internal/rulegen`, proved against it while both exist: the rewrite rules (`internal/rulegen/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
+| `isa/` | an instruction set as `machine/` and `rule/` see it, the port of `internal/isa`: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
@@ -106,6 +107,10 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   and `internal/arm64gen/arm64table`, which give internal/rulegen the instruction sets. `internal/irtable` reads
   `self/ir/ops.tsv` for `internal/rulegen`, which checks the rewrite rules against the IR's operations. The TSV is the one source;
   `gen/target` checks it, and the Go reader panics on a row it cannot read.
+
+- **rulegen's commutative cases**, the cases of the IR's operations whose two register operands can be swapped (a Go map
+  literal), are `self/ir/commutative.tsv`, beside the IR table they describe: `commutes <operation> <cases>`. The rule
+  language's own words (its keywords, the names of the selector's context, which operand kinds a pattern can read) stay code.
 
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step

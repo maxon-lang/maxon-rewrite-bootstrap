@@ -1,5 +1,7 @@
-// An instruction set as the generator of the machine IR's tables (machine/) sees it, which x64/ and arm64/ give from their
-// tables: what the machine IR asks of each form, and the forms the target-neutral passes write or recognize themselves.
+// An instruction set as the generators of the machine IR's tables (machine/) and of instruction selection (rule/) see it,
+// which x64/ and arm64/ give from their tables: what the machine IR asks of each form, the forms the target-neutral passes
+// write or recognize themselves, the forms and choices a selection rule may name with the roles of their parameters, and
+// the general registers a rule names a fixed register by.
 
 // RegMask is a set of registers of a target's register file, a bit per number.
 export typealias RegMask = bits(64)
@@ -72,15 +74,74 @@ export type Named
 	end 'form'
 end 'Named'
 
+// Role is what instruction selection gives a parameter of a form's encoder: a register of the machine instruction, or one
+// of its other fields.
+export enum Role
+	// def is a register the form writes and does not read: the machine instruction's definition.
+	def
+	// reuse is a register a two-address form reads and writes: the definition reuses it.
+	reuse
+	// use is a register the form reads, the base of a memory operand among them.
+	use
+	// disp is the displacement of a memory operand.
+	disp
+	// rip is a field relative to the instruction that refers to a symbol, data or an import.
+	rip
+	// rel is a branch's or a call's relative field, which refers to an edge or a symbol.
+	rel
+	cond
+	imm
+end 'Role'
+
+// ShapeParam is one parameter of an encoder: its name, its role, the field of the machine instruction that holds a register
+// (a, b or c), whether that register is a vector one, and the Maxon type of a displacement or an immediate.
+export type ShapeParam
+	export var name as String
+	export var role as Role
+	export var letter as String
+	export var vector as bool
+	export var ty as String
+
+	export static function make(consumes name String, role Role, consumes letter String, vector bool, consumes ty String) returns ShapeParam
+		return ShapeParam{name: name, role: role, letter: letter, vector: vector, ty: ty}
+	end 'make'
+end 'ShapeParam'
+
+export typealias ShapeParams = Array with ShapeParam
+
+// Shape is what an instruction selection rule may name, by the name its table gives it: a form, or a choice, whose form a
+// generated choose function picks by the value of its immediate. form is the case of the form enum, or for a choice the
+// name its choose function is named after; the parameters are in the encoder's order, which is the order a rule gives them.
+export type Shape
+	export var name as String
+	export var form as String
+	export var choice as bool
+	export var params as ShapeParams
+
+	export static function make(consumes name String, consumes form String, choice bool, consumes params ShapeParams) returns Shape
+		return Shape{name: name, form: form, choice: choice, params: params}
+	end 'make'
+end 'Shape'
+
+export typealias Shapes = Array with Shape
+
 // InstructionSet is one instruction set: its name, the case of ast.TargetArch, the FormID of its first form, its forms in
-// the order of its form enum, and its named forms.
+// the order of its form enum, its named forms, the shapes of its forms and then of its choices, and its general registers.
 export type InstructionSet
 	export var name as String
 	export var formBase as Count
 	export var forms as Forms
 	export var named as Named
+	export var shapes as Shapes
+	export var registers as StringArray
 
 	export static function make(consumes name String, formBase Count, consumes forms Forms, consumes named Named) returns InstructionSet
-		return InstructionSet{name: name, formBase: formBase, forms: forms, named: named}
+		return InstructionSet{name: name, formBase: formBase, forms: forms, named: named, shapes: Shapes.create(0), registers: StringArray.create(0)}
 	end 'make'
+
+	// typeName is the name of a Maxon type of the instruction set's: its name, capitalized, before what it is ("X64" +
+	// "Form").
+	export function typeName(what String) returns String
+		return "{output.upperFirst(name)}{what}"
+	end 'typeName'
 end 'InstructionSet'

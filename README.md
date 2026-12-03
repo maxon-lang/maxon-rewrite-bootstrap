@@ -1401,7 +1401,7 @@ pairs `ldp` and `stp` at an offset, pre-index and post-index, `madd` and `msub` 
 code writes: it has an encoder and is no case of `Arm64Form`. `encodeArm64MovImm` (and its steps, `arm64LadderInverted`, `arm64LadderSkips`, `arm64LadderFirst`) sets a register to any word in the fewest
 `movz` or `movn` and `movk`; it is the encoder of `MovRegWord`, the one form of more than one word, which the machine IR holds
 as one instruction that makes its result from its immediate alone, so the allocator writes it again before a use rather than
-spill it. arm64's forms are the FormIDs from 256. `go test ./internal/arm64gen/...` encodes every form at
+spill it. arm64's forms are the FormIDs from 512. `go test ./internal/arm64gen/...` encodes every form at
 the registers 0, 1, 30 and `sp`, the limits of each field and every condition with a reference encoder (whose logical
 immediates are found by trying every element, run and rotation) and compares the words with
 `internal/arm64gen/arm64table/testdata/assembler.golden`, which the Go toolchain's arm64 assembler wrote
