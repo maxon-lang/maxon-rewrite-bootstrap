@@ -134,7 +134,7 @@ Where this document was open, minimaxon does the following. Hylo's rules decide 
   cannot be dropped must be ended explicitly: forgetting it at the end of a scope, over an assignment or in a discard
   is `E3919`, and only the type's own destructors take it apart (`E3922`). This is the compile-time form of Vale's
   linear types, and it lets a value that must be closed (a transaction, a socket) travel through the same moves as
-  any other. The README's "Capabilities and destructors" has the rules.
+  any other. The README's "Ownership" (Destructors) and "Generics" (Copyable and Droppable) have the rules.
 - **Receivers.** An instance method is `function m(self…)` with no marker for a `let` receiver, `mutates self` for a
   mutable one and `consumes self` for one that consumes the value. The region keywords the grammar had (`mutable`,
   `immutable`, `isolated`, `consuming`) are gone.
