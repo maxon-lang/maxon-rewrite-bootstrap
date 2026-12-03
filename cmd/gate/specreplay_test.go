@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -103,7 +106,7 @@ func TestSpecRunRunsAgainAListedTestThatWasLost(t *testing.T) {
 		}
 	}
 	runner := &fakeSpecRunner{tests: []string{specPasses, specListed, specUnlisted}, fresh: func(test string) bool { return test == specPasses }}
-	tools := specProcesses{buildEnvRunner: func() error { return nil }, run: runner.run}
+	tools := specProcesses{buildEnvRunner: func() error { return nil }, run: runner.run, digest: contentDigest}
 	specs := func() (string, string, error) {
 		return specRunWith(tools, filepath.Join("bin", "minimaxon.exe"), false, "--require-passed")
 	}
@@ -142,4 +145,25 @@ func TestSpecRunRunsAgainAListedTestThatWasLost(t *testing.T) {
 	if _, _, err := specs(); err == nil || isFile(specStamp) || isFile(specResults) {
 		t.Fatalf("a crash keeps no results: error %v", err)
 	}
+}
+
+// contentDigest stands for the stamp digest (gate/stamp) in a test that has no gate/ to ask: the SHA-256 of every file's path and
+// content below the paths, without those excluded, so that it changes where the inputs do.
+func contentDigest(paths, exclude []string) (string, error) {
+	h := sha256.New()
+	for _, path := range paths {
+		err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || slices.Contains(exclude, abs(p)) {
+				return err
+			}
+			data, err := os.ReadFile(p)
+			fmt.Fprintf(h, "%s %d ", p, len(data))
+			h.Write(data)
+			return err
+		})
+		if err != nil {
+			return "", err
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }

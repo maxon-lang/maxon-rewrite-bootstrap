@@ -832,12 +832,12 @@ var specStampEnvironment = []string{"MAXON_MAX_PROCS", "MAXON_HASH_SEED", "MAXON
 // runner and finds the runtime and the library beside itself, the spec files (the conversion's skips are lines of them),
 // the skip table the conversion reads, the sources that every test is compiled with, and the environment. The list of the
 // tests that passed is read again by every run, which is why it is left out.
-func specStampOf(compiler string, flags []string) (string, error) {
-	compilerSum, err := fileDigest(compiler)
+func specStampOf(tools specProcesses, compiler string, flags []string) (string, error) {
+	compilerSum, err := tools.digest([]string{compiler}, nil)
 	if err != nil {
 		return "", err
 	}
-	inputs, err := pathsDigest([]string{"specs", "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}, []string{abs(filepath.Join("specs", "passed.txt"))})
+	inputs, err := tools.digest([]string{"specs", "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}, []string{abs(filepath.Join("specs", "passed.txt"))})
 	if err != nil {
 		return "", err
 	}
@@ -853,11 +853,14 @@ func specStampOf(compiler string, flags []string) (string, error) {
 type specProcesses struct {
 	buildEnvRunner func() error
 	run            func(dir, compiler string, args ...string) (string, error)
+	// digest is the stamp digest of files (pathsDigest).
+	digest func(paths, exclude []string) (string, error)
 }
 
 var gateSpecProcesses = specProcesses{
 	buildEnvRunner: buildEnvRunner,
 	run:            func(dir, compiler string, args ...string) (string, error) { return output(nil, dir, compiler, args...) },
+	digest:         pathsDigest,
 }
 
 // exitCoder is what an error of a command that ran and exited with a code is (*exec.ExitError).
@@ -921,7 +924,7 @@ func specRunWith(tools specProcesses, compiler string, interpret bool, classifyi
 		runFlags = []string{specInterpretFlag}
 	}
 	classifying = append(classifying, "--env-runner="+abs(envRunnerPath()))
-	stamp, err := specStampOf(compiler, runFlags)
+	stamp, err := specStampOf(tools, compiler, runFlags)
 	if err != nil {
 		return "", "", err
 	}
@@ -940,7 +943,7 @@ func specRunWith(tools specProcesses, compiler string, interpret bool, classifyi
 		out, err := tools.run(dir, compiler, slices.Concat(args, []string{specReplayFlag + abs(specResults)})...)
 		if code, ran := exitCodeOf(err); !ran || code != replayRefusedCode {
 			replayed := fmt.Sprintf("replayed: the results of the run that stamp %s was written for, kept in %s, but for the tests of specs/passed.txt that did not pass, which ran again", stampID(stamp), specResults)
-			return out, replayed, keepSpecResults(compiler, runFlags, stamp, err)
+			return out, replayed, keepSpecResults(tools, compiler, runFlags, stamp, err)
 		}
 		fmt.Println("the kept results are not of these tests, so every test runs")
 	}
@@ -950,17 +953,17 @@ func specRunWith(tools specProcesses, compiler string, interpret bool, classifyi
 		return "", "", err
 	}
 	out, runErr := tools.run(dir, compiler, args...)
-	return out, "", keepSpecResults(compiler, runFlags, stamp, runErr)
+	return out, "", keepSpecResults(tools, compiler, runFlags, stamp, runErr)
 }
 
 // keepSpecResults keeps the results that a run of the spec tests wrote under the stamp it began with, when it ended and
 // nothing it depends on changed while it ran, and gives runErr, or the error of keeping them. A run ends with the runner's code
 // 0 (all as required) or 1 (a test did not pass); another code is a crash or a refusal. The results of a run that ended hold
 // the tests that failed, and the next run runs them again (specRun).
-func keepSpecResults(compiler string, runFlags []string, stamp string, runErr error) error {
+func keepSpecResults(tools specProcesses, compiler string, runFlags []string, stamp string, runErr error) error {
 	code, ran := exitCodeOf(runErr)
 	ended := ran && (code == 0 || code == 1)
-	if after, err := specStampOf(compiler, runFlags); ended && err == nil && after == stamp && isFile(specResults) {
+	if after, err := specStampOf(tools, compiler, runFlags); ended && err == nil && after == stamp && isFile(specResults) {
 		if err := os.WriteFile(specStamp, []byte(stamp), 0o644); err != nil {
 			return err
 		}
