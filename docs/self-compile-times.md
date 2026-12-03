@@ -555,6 +555,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 2528e22c | Timestamp is a record of seconds and nanoseconds, File.setTimes sets a file's times, and the seeds are renewed for it | 208735 | 3584 | 3576 | 3548 | 8828853 | 801.2 | 830.3 | eric-pc x64-windows | C2 +6.1%, ms per 1000 lines +3.9%, Cached +3.5% | 2427 |
 | 2026-12-03 | 3cc80921 | runtime: a traced child spawn works on Windows, as maxon's | 208735 | 3570 | 3484 | 3501 | 8828853 | 802.0 | 831.2 | eric-pc x64-windows | C2 +3.6% | 2428 |
 | 2026-12-03 | 01ecca08 | Build maxon's open range patterns, terminal try handlers, discard parameters, shebang and spanning byte strings | 208865 | 2561 | 2587 | 2534 | 8836213 | 824.1 | 855.0 | desky x64-windows |  | 1771 |
+| 2026-12-03 | d1e8f27c | minimaxon monitor reads the debug stream's ring, and the spec runner runs the LogTrace tests | 209292 | 1783 | 1817 | 1765 | 8583556 | 815.9 | — | joyces-macbook-pro.local arm64-macos |  | 1143 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
