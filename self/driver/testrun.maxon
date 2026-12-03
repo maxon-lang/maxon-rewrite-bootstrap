@@ -36,6 +36,10 @@ let testSelectBracket = "|"
 
 let protocolWrapper = "@@maxon-test@@"
 
+// testExecutableStem is the name, but for the target's extension, of the executable that 	est builds of a project's tests,
+// maxon's.
+let testExecutableStem = "maxon-test"
+
 let protocolSeparator = "\u001f"
 
 let protocolSeparatorInSource = "\\u001f"
@@ -575,7 +579,7 @@ function buildTestBinary(subject TestSubject, groups TestGroups, options Options
 		_ = refuseTestRun(problem.unwrap())
 		return Option.none
 	end 'refused'
-	let exe = project.joinPath(buildRoot, name: "{project.testExecutableStem}{executableExtension(options.target)}")
+	let exe = project.joinPath(buildRoot, name: "{testExecutableStem}{executableExtension(options.target)}")
 	let root = project.absolutePath(project.projectRootOf(base))
 	var under = stagedAt(staged, relative: relativeUnder(project.absolutePath(base), root: root))
 	if subject.isFile() then under = project.joinPath(under, name: project.lastComponent(subject.file))

@@ -1579,11 +1579,11 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	let cacheDir = specCacheDirectory(directory)
 	var host = SharedRuntime.none()
 	if corpus.target.name() != hostTarget().name() 'foreign'
-		host = prepareCachedRuntime(hostTarget(), cacheDir: cacheDir, sharesLibrary: false, keepsLowered: false)
+		host = prepareCachedRuntime(hostTarget(), cacheDir: cacheDir, sharesLibrary: false, keepsLowered: false, home: corpus.home)
 	end 'foreign'
 	let target = corpus.target.clone()
 	let sharesLibrary = options.sharesLibraryFor(jobs.count()) and not corpus.verifiesIr
-	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
+	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets, home: corpus.home), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
 end 'runSpecs'
 
 // sharedLibraryFromTests is how many tests a run names from which it compiles the standard library once for all of them
@@ -1821,7 +1821,7 @@ let hostFailsReason = "does not compile as its blocks say for the host either"
 // header line, or the files of a multi-file block. An executable is made at exe when there is no error; verifies checks
 // the IR and the allocation of every function (--verify-ir).
 function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, source String, sections SourceSections, verifies bool, preemptsFast bool, keepsLowered bool, mutates errs diag.ErrorList) returns CompiledProgram
-	var options = testOptions()
+	var options = testOptions(shared.p.home)
 	options.verifyIr = verifies
 	options.preemptsFast = preemptsFast
 	options.stagesInLibrary = stagedInLibrary(test)

@@ -16,7 +16,7 @@ function findingsOfProgram(text String) returns diag.ErrorList
 	var errs = diag.ErrorList.create(0)
 	var files = project.SourceFiles.create(0)
 	files.push(fixtureFile(project.joinPath(fixtureProgram, name: "main.maxon"), text: text))
-	var options = Options.new()
+	var options = Options.new(ast.Home.none())
 	options.reportsOwners = true
 	var p = projectFor(options)
 	project.discoverFilesInto(p, rootPath: fixtureProgram, files: files, errs: errs)

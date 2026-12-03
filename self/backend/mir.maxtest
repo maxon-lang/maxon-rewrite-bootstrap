@@ -293,7 +293,7 @@ end 'testMachineForms'
 
 test 'machine ir'
 	testMachineForms()
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let arithmetic = addFunction(p, name: "main", errTy: ast.noType)
 	runMir(p, fns: oneMir(mirArithmetic(ast.funcLinkName(p, fid: arithmetic))), entry: arithmetic, name: "minimaxon_mir_arithmetic.exe", expectedCode: 42)

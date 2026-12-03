@@ -3,7 +3,7 @@
 let libraryOfTheCheckout = "stdlib"
 
 function loadProjectAt(path String, mutates errs diag.ErrorList) returns ast.Project
-	var p = match consumes project.loadProject(path, errs: errs) 'pr'
+	var p = match consumes project.loadProject(path, home: ast.Home.none(), errs: errs) 'pr'
 		some(pv) gives pv
 		none panic("{path}: cannot be loaded")
 	end 'pr'
@@ -49,7 +49,7 @@ end 'bodies'
 
 // loadTestFiles is the project of the files, which are given as a path and its text, held in memory in one directory.
 function loadTestFiles(files project.SourceFiles, mutates errs diag.ErrorList) returns ast.Project
-	var p = ast.Project.new("<project>")
+	var p = ast.Project.new("<project>", home: ast.Home.none())
 	project.loadFilesInto(p, rootPath: "<project>", files: files, errs: errs)
 	return p
 end 'loadTestFiles'

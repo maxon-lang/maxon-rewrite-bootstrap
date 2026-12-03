@@ -81,7 +81,7 @@ function directoryTests(dir String, target String, options Options, flags TestFl
 end 'directoryTests'
 
 function describedTests(consumes step projectfile.Step, options Options, flags TestFlags) returns ExitCode
-	return match consumes describedThroughSteps(step) 'step'
+	return match consumes describedThroughSteps(step, home: options.home) 'step'
 		run(_) panic("test: the steps of a project file ended at a run")
 		resolved(described) gives walkedTests(projectfile.sourceOf(described), options: options, flags: flags)
 		ended(_) gives usageExitCode

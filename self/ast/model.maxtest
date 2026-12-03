@@ -16,7 +16,7 @@ test 'i 128'
 end 'i 128'
 
 test 'ast model'
-	var proj = Project.new("self")
+	var proj = Project.new("self", home: Home.none())
 	if proj.stdlib.decls.count() < 20 then panic("expected >= 20 stdlib decls")
 	var args = TypeIDList.create(0)
 	args.push(proj.builtins.countTy)

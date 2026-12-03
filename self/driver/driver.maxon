@@ -106,9 +106,12 @@ type Options
 	// defines are the defines of the build, in order, a described build's before the command line's, so that a later one of a
 	// name wins (bindDefines).
 	var defines as projectfile.Defines
+	// home is where the compiler's runtime, library and own source are (ast.Home), which every project of the compile holds.
+	var home as ast.Home
 
-	static function new() returns Options
-		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, minted: ast.StringList.create(0), stagedFrom: "", compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
+	// new is the options of a compile by the compiler whose home is home, the one the driver found when it started (run).
+	static function new(consumes home ast.Home) returns Options
+		return Options{home: home, defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, minted: ast.StringList.create(0), stagedFrom: "", compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -122,7 +125,7 @@ end 'Options'
 // word execute, or commandline.programArgumentsMark, is a program's. A line with an option that the command does not take, or
 // that no command takes, is refused before anything runs (commandline.refusesCommandLine).
 export function run(args Array with String) returns ExitCode
-	var options = Options.new()
+	var options = Options.new(project.findHome())
 	var command = ""
 	var words = StringArray.create(0)
 	var seen = StringArray.create(0)
@@ -223,11 +226,11 @@ export function run(args Array with String) returns ExitCode
 	if command == commandline.specTestCommandName then return testCommand(rest, given: options, mode: TestMode.specs)
 	if command == commandline.testCommandName then return testCommand(rest, given: options, mode: TestMode.projectTests)
 	if command == commandline.selftestCommandName then return selftestCommand(rest, given: options)
-	if command == commandline.fuzzCommandName then return fuzzCommand(rest)
-	if command == commandline.rewriteCommandName then return rewriteCommand(rest)
-	if command == commandline.fixCommandName then return fixCommand(rest)
-	if command == commandline.qualifyCommandName then return qualifyCommand(rest)
-	if command == commandline.renameCommandName then return renameCommand(rest)
+	if command == commandline.fuzzCommandName then return fuzzCommand(rest, home: options.home)
+	if command == commandline.rewriteCommandName then return rewriteCommand(rest, home: options.home)
+	if command == commandline.fixCommandName then return fixCommand(rest, home: options.home)
+	if command == commandline.qualifyCommandName then return qualifyCommand(rest, home: options.home)
+	if command == commandline.renameCommandName then return renameCommand(rest, home: options.home)
 	if command == commandline.ircountCommandName then return irCountCommand(rest)
 	if command == commandline.cacheCommandName then return cacheCommand(rest)
 	if command == commandline.debugCommandName then return debugCommand(rest)
@@ -244,7 +247,7 @@ export function run(args Array with String) returns ExitCode
 	if command == commandline.checkCommandName then return buildPath(path, output: "", options: options)
 	if command == commandline.executeCommandName then return executeProgram(path, arguments: wordsFrom(rest, first: 2), options: options)
 	if command == commandline.fmtCommandName then return formatCommand(rest)
-	if command == commandline.interpCommandName then return interpCommand(rest, honoursHashEnvironment: options.honoursHashEnvironment)
+	if command == commandline.interpCommandName then return interpCommand(rest, honoursHashEnvironment: options.honoursHashEnvironment, home: options.home)
 	panic("driver: the command {command} has no dispatch")
 end 'run'
 
@@ -273,7 +276,7 @@ end 'buildCommand'
 // buildThroughSteps compiles and runs the program of each run of a project file until one describes the build, and builds it
 // to output, the executable that --output= names or "".
 function buildThroughSteps(consumes step projectfile.Step, output String, options Options) returns ExitCode
-	return match consumes describedThroughSteps(step) 'step'
+	return match consumes describedThroughSteps(step, home: options.home) 'step'
 		run(_) panic("driver: the steps of a project file ended at a run")
 		resolved(described) gives buildDescribed(described, output: output, options: options)
 		ended(code) gives code
@@ -281,18 +284,18 @@ function buildThroughSteps(consumes step projectfile.Step, output String, option
 end 'buildThroughSteps'
 
 // describedThroughSteps compiles and runs the program of each run of a project file until one describes a build or the runs end.
-function describedThroughSteps(consumes step projectfile.Step) returns projectfile.Step
+function describedThroughSteps(consumes step projectfile.Step, home ast.Home) returns projectfile.Step
 	return match consumes step 'step'
-		run(request) gives describedThroughSteps(stepAfterRunner(request))
+		run(request) gives describedThroughSteps(stepAfterRunner(request, home: home), home: home)
 		resolved(described) gives projectfile.Step.resolved(described)
 		ended(code) gives projectfile.Step.ended(code)
 	end 'step'
 end 'describedThroughSteps'
 
 // stepAfterRunner compiles the program of the run, with its target as the function it starts in, and runs it.
-function stepAfterRunner(request projectfile.RunRequest) returns projectfile.Step
+function stepAfterRunner(request projectfile.RunRequest, home ast.Home) returns projectfile.Step
 	let runner = projectfile.runnerPath(request, extension: executableExtension(hostTarget()))
-	var options = Options.new()
+	var options = Options.new(home.clone())
 	options.entry = ast.ProgramEntry.ofProjectFile(request.entry.clone())
 	options.keepsRunning = true
 	if buildPath(request.manifest, output: runner, options: withCache(options)) != 0 then return projectfile.unbuiltRunner(request)
@@ -428,11 +431,6 @@ function temporaryExecutable(path String, suffix String) returns String
 	end 'back'
 	return ast.temporaryPath("minimaxon-execute-{Process.id()}-{name.sliceBytes(at, endPos: name.byteLength())}")
 end 'temporaryExecutable'
-
-// checkPath runs the front end over the project at path and prints its diagnostics.
-export function checkPath(path String) returns ExitCode
-	return compilePath(path, output: "", options: Options.new())
-end 'checkPath'
 
 function report(mutates errs diag.ErrorList) returns ExitCode
 	diag.sortErrors(errs)

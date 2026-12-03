@@ -1,5 +1,5 @@
 test 'shape clash'
-	var p = Project.new("self")
+	var p = Project.new("self", home: Home.none())
 	var counts = TypeIDList.create(0)
 	counts.push(p.builtins.countTy)
 	var ms = lendProject(p)

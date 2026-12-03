@@ -669,7 +669,7 @@ function hallCallsExpected() returns ExitCode
 end 'hallCallsExpected'
 
 test 'colouring'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	testColourLoops(p)
 	testColourCalls(p)

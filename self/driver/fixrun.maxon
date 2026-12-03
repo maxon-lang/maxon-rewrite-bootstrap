@@ -51,9 +51,11 @@ type FixBench
 	var scratch as Scratch
 	var window as Count
 	var board as FixBoard.handle
+	// home is where the compiler's runtime and library are, which every program of the run is checked with (ast.Home).
+	var home as ast.Home
 
-	static function make(consumes shared SharedRuntimes, consumes libraries FixLibraries, consumes skips CodeSkips, consumes files FixFiles, consumes jobs FixJobs, checkOnly bool, consumes unit String, consumes scratch Scratch, window Count, consumes board FixBoard.handle) returns FixBench
-		return FixBench{shared: shared, libraries: libraries, skips: skips, files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board}
+	static function make(consumes home ast.Home, consumes shared SharedRuntimes, consumes libraries FixLibraries, consumes skips CodeSkips, consumes files FixFiles, consumes jobs FixJobs, checkOnly bool, consumes unit String, consumes scratch Scratch, window Count, consumes board FixBoard.handle) returns FixBench
+		return FixBench{home: home, shared: shared, libraries: libraries, skips: skips, files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board}
 	end 'make'
 end 'FixBench'
 
@@ -193,7 +195,7 @@ end 'FixBoard'
 // runFixes fixes the programs and the tests of the spec files at paths, in their order, on the lanes of a parallel loop, and
 // gives the code the process exits with, which the last result the board took in left, once every lane and the board have
 // ended.
-function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
+function runFixes(paths ast.StringList, checkOnly bool, home ast.Home) returns ExitCode
 	var files = FixFiles.create(0)
 	var jobs = FixJobs.create(0)
 	var unit = "programs"
@@ -221,7 +223,7 @@ function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 	window = try runWorkers() * testsPerWorker otherwise panic("fix: more workers than memory")
 	let scratch = Scratch.make("fix", suffix: executableExtension(hostTarget()))
 	let board = spawn FixBoard.create(jobs.count(), scratch: scratch.clone())
-	let bench = freeze(FixBench.make(prepareSharedRuntimes(needed), libraries: prepareFixLibraries(checked), skips: codeSkipTable(), files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board.handle))
+	let bench = freeze(FixBench.make(home.clone(), shared: prepareSharedRuntimes(needed, home: home), libraries: prepareFixLibraries(checked, home: home), skips: codeSkipTable(), files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board.handle))
 	try board.start(share(bench)) otherwise panic("fix: the board ended before the run")
 	parallel _ in 0 upto window 'lanes'
 		runFixLane(bench)
@@ -260,8 +262,8 @@ end 'settleFix'
 // fixJob is what the job at index comes to.
 function fixJob(bench frozen with FixBench, index Count) returns FixResult
 	return match (try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'job'
-		spec(value) gives fixSpecTestAt(bench.shared, libraries: bench.libraries, exe: bench.scratch.executableAt(index), skips: bench.skips, display: (try bench.files.get(value.file) otherwise panic("files: index out of range")).display, text: (try bench.files.get(value.file) otherwise panic("files: index out of range")).text, test: value.test, checkOnly: bench.checkOnly)
-		program(path) gives fixProgramAt(path, libraries: bench.libraries, checkOnly: bench.checkOnly)
+		spec(value) gives fixSpecTestAt(bench.shared, libraries: bench.libraries, home: bench.home, exe: bench.scratch.executableAt(index), skips: bench.skips, display: (try bench.files.get(value.file) otherwise panic("files: index out of range")).display, text: (try bench.files.get(value.file) otherwise panic("files: index out of range")).text, test: value.test, checkOnly: bench.checkOnly)
+		program(path) gives fixProgramAt(path, libraries: bench.libraries, checkOnly: bench.checkOnly, home: bench.home)
 	end 'job'
 end 'fixJob'
 
@@ -283,19 +285,19 @@ end 'markFixTargets'
 // fixSpecText is what a run of fix makes of the tests of one spec file, display naming it, whose text is text, fixed one after
 // another (runFixes fixes them on the lanes of a parallel loop): the edits of the text, what it said and its tally. exe is
 // where a compile of a test may make its executable.
-function fixSpecText(display String, text String, exe String) returns FixResult
+function fixSpecText(display String, text String, exe String, home ast.Home) returns FixResult
 	let tests = parseSpec(text)
 	var needed = noTargetFlags()
 	var checked = noTargetFlags()
 	for test in tests 'targets'
 		markFixTargets(needed, checked: checked, test: test)
 	end 'targets'
-	let shared = prepareSharedRuntimes(needed)
-	let libraries = prepareFixLibraries(checked)
+	let shared = prepareSharedRuntimes(needed, home: home)
+	let libraries = prepareFixLibraries(checked, home: home)
 	let skips = codeSkipTable()
 	var all = FixResult.new()
 	for test in tests 'tests'
-		var result = fixSpecTestAt(shared, libraries: libraries, exe: exe, skips: skips, display: display, text: text, test: test, checkOnly: false)
+		var result = fixSpecTestAt(shared, libraries: libraries, home: home, exe: exe, skips: skips, display: display, text: text, test: test, checkOnly: false)
 		all.say(result.out)
 		all.tally.add(result.tally)
 		for edit in result.edits 'edits'

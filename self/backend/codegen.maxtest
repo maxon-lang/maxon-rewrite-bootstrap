@@ -447,7 +447,7 @@ function rawMain(decl ast.FuncID, target ast.Target) returns ir.IrFunction
 end 'rawMain'
 
 test 'codegen'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let mainId = addFunction(p, name: "main", errTy: ast.noType)
 	runIr(p, fns: ir.oneFunction(arithmeticMain(mainId)), entry: mainId, count: false, name: "minimaxon_cg_arithmetic.exe", expectedCode: 42, expectedOutput: "")
@@ -512,7 +512,7 @@ end 'codeSize'
 // An element at a constant index is read at the access's own displacement: its constant is moved to no register, so the
 // read is as long as the read of a word at that offset of a box.
 test 'an element at a constant index is a displacement'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let element = addFunction(p, name: "element", errTy: ast.noType)
 	let field = addFunction(p, name: "field", errTy: ast.noType)
@@ -537,7 +537,7 @@ end 'displacedReader'
 // An element read at an index plus a constant is one instruction on x64, whose indexed mode has a displacement: the read is
 // the read at the index with the displacement's one byte more, where an add of the index first would be four.
 test 'an element read at a displaced index is one x64 instruction'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	p.target = ast.Target.linuxX64()
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let plain = addFunction(p, name: "plain", errTy: ast.noType)
@@ -550,7 +550,7 @@ end 'an element read at a displaced index is one x64 instruction'
 // arm64's register-offset load takes no displacement beside the index, so a read at the index plus a constant is the read at
 // the index and the one add of the constant before it.
 test 'an element read at a displaced index is the read and one add on arm64'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	p.target = ast.Target.make(ast.TargetArch.arm64, system: ast.TargetSystem.linux)
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let plain = addFunction(p, name: "plain", errTy: ast.noType)
@@ -584,7 +584,7 @@ end 'swappedReader'
 // The four bytes that a 32-bit load read, swapped as 32 bits, are one swap of the low half and no shift: the code is shorter
 // than that of the swap of the whole word brought down by 32.
 test 'a swap of 32 bits is shorter than a swap of the word and a shift'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let half = addFunction(p, name: "half", errTy: ast.noType)
 	let whole = addFunction(p, name: "whole", errTy: ast.noType)
@@ -660,7 +660,7 @@ end 'vexCount'
 // A function at level avx2 turns by rorx, shifts by shlx, shrx and sarx, and clears by andn, where the baseline's turns by rol,
 // shifts by cl and clears by not and and: the same function at the baseline level has none of the five.
 test 'a function at level avx2 takes BMI2 instructions'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	p.target = ast.Target.linuxX64()
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let high = addFunction(p, name: "high", errTy: ast.noType)

@@ -54,8 +54,8 @@ end 'ProjectQualifications'
 
 // projectQualifications finds the qualifications of the project's files, by file. It leaves the errors that kept it from
 // finding them in errs.
-function projectQualifications(dir String, mutates errs diag.ErrorList) returns ProjectQualifications
-	var p = ast.Project.new("")
+function projectQualifications(dir String, home ast.Home, mutates errs diag.ErrorList) returns ProjectQualifications
+	var p = ast.Project.new("", home: home.clone())
 	if not project.loadProjectInto(p, rootPath: dir, errs: errs) 'loaded'
 		ast.locateAllErrors(p.modules, errs: errs)
 		return ProjectQualifications.new()
@@ -135,7 +135,7 @@ function applyQualifications(file String, items Qualifications) returns bool
 end 'applyQualifications'
 
 // qualifyCommand is the qualify command: rest holds its name and the projects.
-function qualifyCommand(rest StringArray) returns ExitCode
+function qualifyCommand(rest StringArray, home ast.Home) returns ExitCode
 	if rest.count() < 2 'usage'
 		printError(usage(commandline.qualifyCommandName))
 		return usageExitCode
@@ -145,7 +145,7 @@ function qualifyCommand(rest StringArray) returns ExitCode
 	var unplaced = 0 as Count
 	for d in 1 upto rest.count() 'projects'
 		var errs = diag.ErrorList.create(0)
-		let found = projectQualifications(rest.get(d), errs: errs)
+		let found = projectQualifications(rest.get(d), home: home, errs: errs)
 		if errs.count() > 0 'skipped'
 			print("skipped  {rest.get(d)}: {errs.get(0).format()}\n")
 			continue 'projects'

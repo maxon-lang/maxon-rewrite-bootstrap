@@ -1,10 +1,5 @@
 // The test runner: minimaxon's `test` command, which compiles and runs the corpus in this process.
 
-let testsDirName = "tests"
-
-// specsDirName is the directory of maxon's spec tests, which spec-test runs when it is named no path, as maxon's does.
-let specsDirName = "specs"
-
 // TestMode is which of the runners' commands a run is.
 enum TestMode
 	corpus
@@ -503,9 +498,11 @@ type CorpusOptions
 	var workingDirectory as String
 	// includesNetwork runs the spec tests that reach a real external host (commandline.networkFlag), which a run leaves out by default.
 	var includesNetwork as bool
+	// home is where the compiler's runtime and library are, which every program of the run is compiled with (ast.Home).
+	var home as ast.Home
 
-	static function new() returns CorpusOptions
-		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, preemptsFast: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory, includesNetwork: false}
+	static function new(consumes home ast.Home) returns CorpusOptions
+		return CorpusOptions{home: home, verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, preemptsFast: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory, includesNetwork: false}
 	end 'new'
 end 'CorpusOptions'
 
@@ -523,7 +520,7 @@ end 'CorpusOptions'
 function testCommand(rest StringArray, given Options, mode TestMode) returns ExitCode
 	if mode == TestMode.projectTests then return projectTestCommand(rest, given: given)
 	var options = SpecOptions.new()
-	var corpus = CorpusOptions.new()
+	var corpus = CorpusOptions.new(given.home.clone())
 	var corpusFlags = false
 	var resultsFlagged = false
 	var resultsPathless = false
@@ -634,7 +631,7 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 		end 'positional'
 	end 'arguments'
 	if mode == TestMode.specs and not hasPath 'nearest'
-		let nearest = project.nearestDirectory(specsDirName)
+		let nearest = given.home.specs.clone()
 		if not nearest.isSome() 'none'
 			printError("{commandline.specTestCommandName}: no directory of spec tests: name one, or run the compiler from a checkout that has specs\n")
 			return usageExitCode
@@ -708,7 +705,7 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	// A compile-only run starts no executable, so a target that nothing here runs may be compiled for.
 	if runner.isSome() then corpus.runner = runner.unwrap()
 	if hasPath then return runTests(path, options: corpus, width: width)
-	return match consumes project.nearestDirectory(testsDirName) 'nearest'
+	return match consumes given.home.tests.clone() 'nearest'
 		some(dir) gives runTests(dir, options: corpus, width: width)
 		none gives usageError()
 	end 'nearest'
@@ -754,7 +751,7 @@ end 'filesWithin'
 function corpusRootAtOrAbove(start String) returns Option with String
 	var dir = start.clone()
 	while true 'up'
-		if project.lastComponent(dir) == testsDirName then return Option.some(dir)
+		if project.lastComponent(dir) == project.testsDirName then return Option.some(dir)
 		let parent = project.parentDir(dir)
 		if parent == dir or parent == "." then return Option.none
 		dir = parent
@@ -774,7 +771,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 	if single 'single'
 		let holder = corpusRootOf(given)
 		if not holder.isSome() 'none'
-			printError("test: {given} is under no directory called {testsDirName}\n")
+			printError("test: {given} is under no directory called {project.testsDirName}\n")
 			return usageExitCode
 		end 'none'
 		root = holder.unwrap()
@@ -821,21 +818,21 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 		end 'copies'
 	end 'tests'
 	let tests = jobs.count()
-	return runJobs(prepareSharedRuntime(options.target), host: SharedRuntime.none(), jobs: jobs, files: SpecFiles.create(0), corpus: options.clone(), verbose: options.verbose, scratch: Scratch.make("test", suffix: executableExtension(options.target)), width: width, tally: Tally.corpus(CorpusTally.make(tests, slowest: options.slowest, copies: options.copies)))
+	return runJobs(prepareSharedRuntime(options.target, home: options.home), host: SharedRuntime.none(), jobs: jobs, files: SpecFiles.create(0), corpus: options.clone(), verbose: options.verbose, scratch: Scratch.make("test", suffix: executableExtension(options.target)), width: width, tally: Tally.corpus(CorpusTally.make(tests, slowest: options.slowest, copies: options.copies)))
 end 'runTests'
 
 // prepareSharedRuntime is the runtime of the target that every compile of a run of tests links with, checked and compiled
 // once. It panics when the runtime does not compile, since no test could then say anything about the program it compiles.
-function prepareSharedRuntime(target ast.Target) returns SharedRuntime
-	return prepareCachedRuntime(target, cacheDir: "", sharesLibrary: false, keepsLowered: false)
+function prepareSharedRuntime(target ast.Target, home ast.Home) returns SharedRuntime
+	return prepareCachedRuntime(target, cacheDir: "", sharesLibrary: false, keepsLowered: false, home: home)
 end 'prepareSharedRuntime'
 
 // prepareCachedRuntime is prepareSharedRuntime for programs compiled with the build cache at cacheDir, or with none when it is
 // empty: the compiler's digest, which every key holds, is read once for the run. With sharesLibrary the standard library is
 // compiled once too, for the programs whose options ask for it, with its IR as the interpreter runs it where keepsLowered.
-function prepareCachedRuntime(target ast.Target, cacheDir String, sharesLibrary bool, keepsLowered bool) returns SharedRuntime
+function prepareCachedRuntime(target ast.Target, cacheDir String, sharesLibrary bool, keepsLowered bool, home ast.Home) returns SharedRuntime
 	var errs = diag.ErrorList.create(0)
-	var options = testOptions()
+	var options = testOptions(home)
 	options.target = target.clone()
 	if cacheDir != "" 'cached'
 		options.cacheDir = cacheDir.clone()
@@ -851,16 +848,16 @@ end 'prepareCachedRuntime'
 
 // testOptions are the options every test is compiled with: the executables count their live heap boxes, so that a test
 // that leaks fails, and honour MAXON_HASH_SEED and MAXON_HASH_TIER, as every program a runner builds does.
-function testOptions() returns Options
-	var options = Options.new()
+function testOptions(home ast.Home) returns Options
+	var options = Options.new(home.clone())
 	options.countAllocations = true
 	options.honoursHashEnvironment = true
 	return options
 end 'testOptions'
 
 // interpretedTestOptions are testOptions for a test that the interpreter runs too, on the IR as lowered.
-function interpretedTestOptions() returns Options
-	var options = testOptions()
+function interpretedTestOptions(home ast.Home) returns Options
+	var options = testOptions(home)
 	options.keepsLowered = true
 	return options
 end 'interpretedTestOptions'
@@ -869,7 +866,7 @@ end 'interpretedTestOptions'
 // an error the generate stage raises gets it. What it lowered is kept for the interpreter, which runs it as the executable
 // is made from it.
 function compileForTest(shared SharedRuntime, file String, output String, inLibrary bool, verifies bool, preemptsFast bool, keepsIr bool, mutates errs diag.ErrorList) returns CompiledProgram
-	var options = interpretedTestOptions()
+	var options = interpretedTestOptions(shared.p.home)
 	options.verifyIr = verifies
 	options.preemptsFast = preemptsFast
 	options.keepsIrText = keepsIr
@@ -913,9 +910,9 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 		let stem = job.file.sliceBytes(0, endPos: try job.file.byteLength() - fixCaseExtension.byteLength() otherwise 0 as Count)
 		if job.file.endsWith(specFixCaseExtension) 'spec'
 			if options.target.name() != hostTarget().name() then return Staged.done(Finished.make(TestResult.unsupported("a spec file's fix case runs the host's fix: {hostTarget().name()}, not {options.target.name()}")))
-			return Staged.done(Finished.make(runSpecFixTest(job.file, expected: "{stem}{fixedExtension}", exe: exe)))
+			return Staged.done(Finished.make(runSpecFixTest(job.file, expected: "{stem}{fixedExtension}", exe: exe, home: shared.p.home)))
 		end 'spec'
-		return Staged.done(Finished.make(runFixTest(job.file, expected: "{stem}{fixedExtension}")))
+		return Staged.done(Finished.make(runFixTest(job.file, expected: "{stem}{fixedExtension}", home: shared.p.home)))
 	end 'fix'
 	if job.expect.buildCase 'build'
 		if options.target.name() != hostTarget().name() then return Staged.done(Finished.make(TestResult.unsupported("a build case runs the host's build: {hostTarget().name()}, not {options.target.name()}")))
@@ -924,7 +921,7 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 	var errs = diag.ErrorList.create(0)
 	var compiled as CompiledProgram
 	if job.expect.runtimeTier 'runtimeTier'
-		var runtimeOptions = interpretedTestOptions()
+		var runtimeOptions = interpretedTestOptions(shared.p.home)
 		runtimeOptions.target = options.target.clone()
 		runtimeOptions.verifyIr = options.verifiesIr
 		runtimeOptions.keepsIrText = holdsIrClaims(job.expect, target: options.target)
@@ -1284,15 +1281,15 @@ end 'checkNativeExit'
 
 // runSpecFixTest is whether a run of fix over the spec file at file makes the text of the file at expected, and a second run
 // over that changes nothing: one run reaches the fixpoint. exe is where a compile of a test may make its executable.
-function runSpecFixTest(file String, expected String, exe String) returns TestResult
+function runSpecFixTest(file String, expected String, exe String, home ast.Home) returns TestResult
 	let text = withoutCarriageReturns(readText(file), loneToo: false)
 	let wanted = withoutCarriageReturns(readText(expected), loneToo: false)
 	let display = project.lastComponent(expected.sliceBytes(0, endPos: try expected.byteLength() - fixedExtension.byteLength() otherwise 0 as Count)).clone()
-	let first = fixSpecText(display, text: text, exe: exe)
+	let first = fixSpecText(display, text: text, exe: exe, home: home)
 	print(first.out)
 	let once = syntax.applyEdits(text, edits: first.edits)
 	if once != wanted then return TestResult.failed("fixed, it is not {expected}: {firstDifference(wanted, actual: once)}")
-	let second = fixSpecText(display, text: once, exe: exe)
+	let second = fixSpecText(display, text: once, exe: exe, home: home)
 	_ = discarded(exe)
 	let twice = syntax.applyEdits(once, edits: second.edits)
 	if twice != once then return TestResult.failed("fixed again, it changes: {firstDifference(once, actual: twice)}")
@@ -1301,19 +1298,19 @@ end 'runSpecFixTest'
 
 // runFixTest is whether the fix command makes of the program at file a program that checks clean and is the text of the file
 // at expected. A file of `// --- file:` sections is a project, which both files hold as a spec test's block does.
-function runFixTest(file String, expected String) returns TestResult
+function runFixTest(file String, expected String, home ast.Home) returns TestResult
 	let text = withoutCarriageReturns(readText(file), loneToo: false)
 	let wanted = withoutCarriageReturns(readText(expected), loneToo: false)
 	let sections = splitSections(text)
 	if sections.count() > 0 'project'
 		var root = projectRoot.clone()
 		if hasPrefix(text, prefix: libraryCaseLine) 'library'
-			match consumes project.libraryDirectory() 'found'
+			match consumes home.library.clone() 'found'
 				some(dir) then root = dir
 				none then return TestResult.failed("a fix case of the library needs the library's directory beside the compiler")
 			end 'found'
 		end 'library'
-		var prog = FixProgram.make(root.clone(), name: file.clone(), single: false, files: sectionFilesIn(root, sections: sections), candidates: ast.knownTargets())
+		var prog = FixProgram.make(root.clone(), name: file.clone(), single: false, files: sectionFilesIn(root, sections: sections), candidates: ast.knownTargets(), home: home.clone())
 		let code = specCaseCode(text)
 		prog.qualifies = code.isSome() and spansDirectories(prog.files)
 		let leaving = match code 'leaving'
@@ -1324,7 +1321,7 @@ function runFixTest(file String, expected String) returns TestResult
 		print(built.said)
 		return fixedResult(built, expected: expected, leaves: leaving, wanted: withoutFinalNewline(wanted), actual: withoutFinalNewline(fixedBlock(text, sections: sections, outcome: built)))
 	end 'project'
-	let outcome = fixSource(file, text: text)
+	let outcome = fixSource(file, text: text, home: home)
 	print(outcome.said)
 	return fixedResult(outcome, expected: expected, leaves: "", wanted: wanted, actual: outcome.fileAt(0).text)
 end 'runFixTest'

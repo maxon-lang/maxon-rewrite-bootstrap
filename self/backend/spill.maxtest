@@ -710,7 +710,7 @@ function testSpillFixedRegisters(mutates p ast.Project)
 end 'testSpillFixedRegisters'
 
 test 'spilling'
-	var p = ast.Project.new("self")
+	var p = ast.Project.new("self", home: ast.Home.none())
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	testSpillFits(p)
 	testSpillIdleAcrossLoop(p)

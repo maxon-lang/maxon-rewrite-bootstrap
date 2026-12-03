@@ -1,5 +1,5 @@
 test 'a directory of the corpus is a part of the corpus'
-	let tests = project.joinPath("checkout", name: testsDirName)
+	let tests = project.joinPath("checkout", name: project.testsDirName)
 	let modules = project.joinPath(tests, name: modulesDir)
 	let bench = project.joinPath(tests, name: benchDir)
 	let ofCase = project.joinPath(modules, name: "a-case")

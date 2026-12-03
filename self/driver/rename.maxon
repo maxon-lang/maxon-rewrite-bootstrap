@@ -878,9 +878,11 @@ type Renamer
 	var index as EditSlotLists
 	var fileIndex as table.StringMap with Count
 	var missed as Count
+	// home is where the compiler's runtime and library are, which every program it checks is compiled with (ast.Home).
+	var home as ast.Home
 
-	static function new(consumes rules RenameRules) returns Renamer
-		return Renamer{rules: rules, files: ast.StringList.create(0), edits: RenameEditLists.create(0), index: EditSlotLists.create(0), fileIndex: table.StringMap.new(), missed: 0 as Count}
+	static function new(consumes rules RenameRules, consumes home ast.Home) returns Renamer
+		return Renamer{home: home, rules: rules, files: ast.StringList.create(0), edits: RenameEditLists.create(0), index: EditSlotLists.create(0), fileIndex: table.StringMap.new(), missed: 0 as Count}
 	end 'new'
 
 	// store keeps the edit of a file; an edit at the offset of an earlier one replaces it.
@@ -991,7 +993,7 @@ end 'textOfModule'
 // the one of a case, is the source that stands in for it.
 function checkProgram(mutates r Renamer, path String, virtualText String, segments Segments, mapped bool)
 	var errs = diag.ErrorList.create(0)
-	var p = ast.Project.new("")
+	var p = ast.Project.new("", home: r.home.clone())
 	if mapped 'case'
 		project.loadSourceInto(p, path: path, text: virtualText, errs: errs)
 	end 'case' else 'program'
@@ -1148,7 +1150,7 @@ function splitPreludes(list String, mutates preludes ast.StringList)
 end 'splitPreludes'
 
 // renameCommand is the rename command: rest holds its name, then the rules, the flags and the programs.
-function renameCommand(rest StringArray) returns ExitCode
+function renameCommand(rest StringArray, home ast.Home) returns ExitCode
 	var ruleTexts = ast.StringList.create(0)
 	var preludes = ast.StringList.create(0)
 	var programs = ast.StringList.create(0)
@@ -1178,7 +1180,7 @@ function renameCommand(rest StringArray) returns ExitCode
 		printError(usage(commandline.renameCommandName))
 		return usageExitCode
 	end 'usage'
-	var r = Renamer.new(rules)
+	var r = Renamer.new(rules, home: home.clone())
 	for i in 0 upto programs.count() 'programs'
 		if not renameProgram(r, path: programs.get(i), preludes: preludes) then return diagnosticsExitCode
 	end 'programs'

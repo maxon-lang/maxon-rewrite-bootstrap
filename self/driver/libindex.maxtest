@@ -75,7 +75,7 @@ end 'wordSetOf'
 
 test 'the scan of the library finds every word that its parse declares'
 	var errs = diag.ErrorList.create(0)
-	var p = match consumes project.loadProject("tests/run/generics.maxon", errs: errs) 'pr'
+	var p = match consumes project.loadProject("tests/run/generics.maxon", home: ast.Home.none(), errs: errs) 'pr'
 		some(pv) gives pv
 		none panic("tests/run/generics.maxon cannot be loaded")
 	end 'pr'
@@ -159,7 +159,7 @@ end 'compileWithFixtureLibrary'
 // compileWithLibrary is the errors of a compile, with no build cache, of the program and the library that the files hold.
 function compileWithLibrary(files project.SourceFiles) returns diag.ErrorList
 	var errs = diag.ErrorList.create(0)
-	let options = Options.new()
+	let options = Options.new(ast.Home.none())
 	var p = projectFor(options)
 	project.discoverFilesInto(p, rootPath: fixtureProgram, files: files, errs: errs)
 	project.addLibraryFiles(p, dir: fixtureLibrary, files: files, errs: errs)
@@ -228,7 +228,7 @@ end 'a library module reaches the module whose extension adds the static member 
 // in memory, parses, in the project's order.
 function reachedLibraryOf(files project.SourceFiles) returns String
 	var errs = diag.ErrorList.create(0)
-	let options = Options.new()
+	let options = Options.new(ast.Home.none())
 	var p = projectFor(options)
 	project.discoverFilesInto(p, rootPath: fixtureProgram, files: files, errs: errs)
 	project.addLibraryFiles(p, dir: libraryOfTheCheckout, files: project.SourceFiles.create(0), errs: errs)

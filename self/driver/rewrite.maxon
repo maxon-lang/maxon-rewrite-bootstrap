@@ -36,7 +36,7 @@ function splitRename(text String) returns Option with Rename
 end 'splitRename'
 
 // rewriteCommand is the rewrite command: rest holds its name, --keyword=old=new and the paths.
-function rewriteCommand(rest StringArray) returns ExitCode
+function rewriteCommand(rest StringArray, home ast.Home) returns ExitCode
 	if holdsCheckFlag(rest) and (rest.count() < 2 or rest.get(1) != commandline.singleLineIfFlag) then return usageFailure()
 	if rest.count() >= 3 and (rest.get(1) == commandline.servicesFlag or rest.get(1) == commandline.ownersFlag) 'rooted'
 		var roots = ast.StringList.create(0)
@@ -45,8 +45,8 @@ function rewriteCommand(rest StringArray) returns ExitCode
 			if at >= 2 then roots.push(argument.clone())
 			at = increment(at)
 		end 'roots'
-		if rest.get(1) == commandline.ownersFlag then return rewriteOwners(roots)
-		return rewriteServices(roots)
+		if rest.get(1) == commandline.ownersFlag then return rewriteOwners(roots, home: home)
+		return rewriteServices(roots, home: home)
 	end 'rooted'
 	if rest.count() >= 3 and rest.get(1) == commandline.attributesFlag 'attributes'
 		var paths = ast.StringList.create(0)
@@ -479,9 +479,9 @@ end 'isLibraryProgram'
 
 // collectSpawns checks the program at path, a file or a project's directory, as far as the checker goes, and adds the type of
 // each spawn in its modules to found. The library's modules belong to the program that is the library itself.
-function collectSpawns(mutates found ServiceRewrite, path String)
+function collectSpawns(mutates found ServiceRewrite, path String, home ast.Home)
 	var errs = diag.ErrorList.create(0)
-	var p = ast.Project.new("")
+	var p = ast.Project.new("", home: home.clone())
 	if not project.loadProjectInto(p, rootPath: path, errs: errs) or p.modules.count() == 0 'unloaded'
 		print("unloaded  {path}\n")
 		return
@@ -544,7 +544,7 @@ end 'firstComponentUnder'
 // spawns, by the fixes of the owner analysis (check.fixKindOwnerEnds, check.fixKindOwnerBinding), and lists what it finds
 // and cannot end: a value that holds an owner, a field of an owned value or a service's state. A program that expects a
 // diagnostic is left as it is: what it is about comes first, and an owner it leaves unended adds a diagnostic after it.
-function rewriteOwners(roots ast.StringList) returns ExitCode
+function rewriteOwners(roots ast.StringList, home ast.Home) returns ExitCode
 	var programs = ast.StringList.create(0)
 	for root in roots 'roots'
 		if not serviceProgramsOf(root, programs: programs) then return diagnosticsExitCode
@@ -556,7 +556,7 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 		if not mentionsSpawn(program) or programMentions(program, needle: expectsErrorText) then continue 'programs'
 		let tier = corpusTierOf(program)
 		checked = increment(checked)
-		let prog = ownersProgramAt(program, tier: tier)
+		let prog = ownersProgramAt(program, tier: tier, home: home)
 		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 		print(outcome.said)
 		for i in 0 upto outcome.files.count() 'files'
@@ -566,7 +566,7 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 				print("written  {outcome.files.get(i).path}\n")
 			end 'changed'
 		end 'files'
-		let left = ownersProgramAt(program, tier: tier)
+		let left = ownersProgramAt(program, tier: tier, home: home)
 		let errs = checkFixing(left, libraries: noFixLibraries())
 		for e in errs 'left'
 			print("unended  {e.format()}\n")
@@ -578,8 +578,8 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 end 'rewriteOwners'
 
 // ownersProgramAt is the program at path, checked in the tier of the corpus that holds it, with the owner analysis reported.
-function ownersProgramAt(path String, tier String) returns FixProgram
-	var prog = programAt(path)
+function ownersProgramAt(path String, tier String, home ast.Home) returns FixProgram
+	var prog = programAt(path, home: home)
 	prog.endsOwners = true
 	prog.inLibrary = tier == libraryTierDir
 	prog.inRuntime = tier == runtimeTierDir
@@ -667,14 +667,14 @@ end 'writeServices'
 
 // rewriteServices is `rewrite --services`: it checks every program under the roots, takes the type of each `spawn` in them, and
 // writes `service` for the `type` of each one that is declared in a file under the roots, and reports the rest.
-function rewriteServices(roots ast.StringList) returns ExitCode
+function rewriteServices(roots ast.StringList, home ast.Home) returns ExitCode
 	var programs = ast.StringList.create(0)
 	for root in roots 'roots'
 		if not serviceProgramsOf(root, programs: programs) then return diagnosticsExitCode
 	end 'roots'
 	var found = ServiceRewrite.new()
 	for program in programs 'programs'
-		if mentionsSpawn(program) then collectSpawns(found, path: program)
+		if mentionsSpawn(program) then collectSpawns(found, path: program, home: home)
 	end 'programs'
 	var files = ast.StringList.create(0)
 	for target in found.targets 'files'
