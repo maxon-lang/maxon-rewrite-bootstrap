@@ -8,6 +8,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `main.maxon` | `gen` runs every generator; `gen <name> [arguments]` runs one |
 | `diag/` | the port of `internal/diaggen`: `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
+| `target/` | the port of `internal/targetgen` but for the machine IR's tables: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
