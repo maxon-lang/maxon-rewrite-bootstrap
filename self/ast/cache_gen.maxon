@@ -2588,6 +2588,7 @@ function storeTypeEntry(mutates w table.CacheWriter, v TypeEntry)
 	w.flag(v.mayBorrow)
 	w.word64(v.family as Word64)
 	w.flag(v.refused)
+	w.flag(v.threadBound)
 end 'storeTypeEntry'
 
 extension TypeEntry
@@ -2629,7 +2630,8 @@ extension TypeEntry
 		let theMayBorrow = r.flag()
 		let theFamily = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theRefused = r.flag()
-		return TypeEntry{id: theId, kind: theKind, name: theName, inferred: theInferred, minVal: theMinVal, maxVal: theMaxVal, bitsWidth: theBitsWidth, hasDecl: theHasDecl, decl: theDecl, isNoncopyable: theIsNoncopyable, isService: theIsService, statesPreconditions: theStatesPreconditions, requiresService: theRequiresService, origin: theOrigin, declaring: theDeclaring, typeParams: theTypeParams, typeArgs: theTypeArgs, conforms: theConforms, bounds: theBounds, fields: theFields, cases: theCases, hasExplicitRaw: theHasExplicitRaw, rawKind: theRawKind, methods: theMethods, sigs: theSigs, boundIface: theBoundIface, dropFunc: theDropFunc, selfParam: theSelfParam, paramConvs: theParamConvs, isTuple: theIsTuple, mutatesCaptures: theMutatesCaptures, isBrand: theIsBrand, brandKey: theBrandKey, supertype: theSupertype, mayBorrow: theMayBorrow, family: theFamily, refused: theRefused}
+		let theThreadBound = r.flag()
+		return TypeEntry{id: theId, kind: theKind, name: theName, inferred: theInferred, minVal: theMinVal, maxVal: theMaxVal, bitsWidth: theBitsWidth, hasDecl: theHasDecl, decl: theDecl, isNoncopyable: theIsNoncopyable, isService: theIsService, statesPreconditions: theStatesPreconditions, requiresService: theRequiresService, origin: theOrigin, declaring: theDeclaring, typeParams: theTypeParams, typeArgs: theTypeArgs, conforms: theConforms, bounds: theBounds, fields: theFields, cases: theCases, hasExplicitRaw: theHasExplicitRaw, rawKind: theRawKind, methods: theMethods, sigs: theSigs, boundIface: theBoundIface, dropFunc: theDropFunc, selfParam: theSelfParam, paramConvs: theParamConvs, isTuple: theIsTuple, mutatesCaptures: theMutatesCaptures, isBrand: theIsBrand, brandKey: theBrandKey, supertype: theSupertype, mayBorrow: theMayBorrow, family: theFamily, refused: theRefused, threadBound: theThreadBound}
 	end 'cacheLoad'
 end 'TypeEntry'
 

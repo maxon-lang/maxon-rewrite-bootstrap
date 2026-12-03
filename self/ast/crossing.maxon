@@ -162,6 +162,91 @@ function partsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Type
 	return false
 end 'partsHoldKind'
 
+// threadBound is why a value of the type t is bound to the green thread that made it, or "" when it is not: it is or holds a
+// record the library marks (TypeEntry.threadBound, libraryThreadBound), through the parts holdsReply looks through. Such a value
+// is refused wherever it would reach another green thread, where any other OS handle is refused only at a send: an argument of
+// an async call, whose coroutine is a green thread of its own, and a capture of a closure, which a coroutine or the iterations
+// of a parallel loop may call. A record whose fields differ by target is bound only on the targets where it holds one.
+export function threadBound(mutates tt TypeSlot, reads TypeTable, t TypeID) returns String
+	var visiting = TypeIDList.create(0)
+	return threadBoundWithin(tt, reads: reads, t: t, visiting: visiting)
+end 'threadBound'
+
+function threadBoundWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns String
+	if t == noType or holdsTypeID(visiting, t: t) then return ""
+	visiting.push(t)
+	return match typeKind(tt, reads: reads, t: t) 'k'
+		record gives recordThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		unionTy gives partsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		builtinArray gives argsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		builtinGroups gives argsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		builtinFrozen gives argsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		builtinPromise gives argsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+		builtinReply gives ""
+		builtinOwner gives ""
+		builtinService gives ""
+		builtinCursor gives ""
+		builtinView gives ""
+		builtinSlotKey gives ""
+		builtinLogSink gives ""
+		builtinVector128 gives ""
+		builtinVector256 gives ""
+		typeParam gives ""
+		invalid gives ""
+		primBool gives ""
+		primString gives ""
+		primCharacter gives ""
+		primCString gives ""
+		primVoid gives ""
+		primNever gives ""
+		intRange gives ""
+		constInt gives ""
+		floatRange gives ""
+		constFloat gives ""
+		enumTy gives ""
+		interfaceTy gives ""
+		funcTy gives ""
+	end 'k'
+end 'threadBoundWithin'
+
+// recordThreadBound is why a record is bound: it is a marked one, whose tie is the library's words, or else one of its parts is.
+function recordThreadBound(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns String
+	let origin = originOf(tt, reads: reads, t: t)
+	if typeEntry(tt, reads: reads, t: origin).threadBound 'bound'
+		match consumes libraryThreadBound(typeEntry(tt, reads: reads, t: origin).name.clone()) 'tie'
+			some(tie) then return "its graph reaches '{typeName(tt, reads: reads, t: t)}', {tie}"
+			none then panic("ast: a record marked bound to its green thread has no tie in the table")
+		end 'tie'
+	end 'bound'
+	return partsThreadBound(tt, reads: reads, t: t, visiting: visiting)
+end 'recordThreadBound'
+
+function partsThreadBound(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns String
+	let orig = originOf(tt, reads: reads, t: t)
+	for fi in 0 upto typeEntry(tt, reads: reads, t: orig).fields.count() 'fields'
+		let field = fieldType(tt, reads: reads, owner: t, index: fi)
+		let why = threadBoundWithin(tt, reads: reads, t: field, visiting: visiting)
+		if why != "" then return why
+	end 'fields'
+	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
+		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
+			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
+			let why = threadBoundWithin(tt, reads: reads, t: payload, visiting: visiting)
+			if why != "" then return why
+		end 'payload'
+	end 'cases'
+	return ""
+end 'partsThreadBound'
+
+function argsThreadBound(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns String
+	let args = typeArgsOf(tt, reads: reads, t: t)
+	for i in 0 upto args.count() 'each'
+		let why = threadBoundWithin(tt, reads: reads, t: args.get(i), visiting: visiting)
+		if why != "" then return why
+	end 'each'
+	return ""
+end 'argsThreadBound'
+
 function holdsTypeID(ts TypeIDList, t TypeID) returns bool
 	for i in 0 upto ts.count() 'each'
 		if ts.get(i) == t then return true

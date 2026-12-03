@@ -80,6 +80,13 @@ function requireStartable(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		return false
 	end 'float'
 	if not requireAsyncTakesNoReply(c, p: p, ms: ms, node: e, target: info.fn, errs: errs) then return false
+	for i in 0 upto info.paramSpecs.count() 'bound'
+		let why = ast.threadBound(ms.types, reads: p.types, t: info.paramSpecs.get(i).ty)
+		if why != "" 'threadBound'
+			failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: "`async {name}(…)` gives the parameter '{info.paramSpecs.get(i).name}' a '{nameOfType(p, ms: ms, t: info.paramSpecs.get(i).ty)}', which is bound to the green thread that made it: {why}; a coroutine is a green thread of its own, so keep the value on this one and pass the coroutine what it needs from it", errs: errs)
+			return false
+		end 'threadBound'
+	end 'bound'
 	for i in 0 upto info.paramSpecs.count() 'owned'
 		let conv = info.paramSpecs.get(i).conv
 		let promise = ast.isPromiseType(ms.types, reads: p.types, t: info.paramSpecs.get(i).ty)

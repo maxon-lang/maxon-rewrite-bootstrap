@@ -103,6 +103,21 @@ var rawLibraryTypes = []struct {
 	{"__ManagedPin", "stdlib/system/machinepin/managedPin.maxon", []string{"acquire", "token", "surrender", "release"}, rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}, true},
 }
 
+// threadBoundTypes are the types the library declares whose value is bound to the green thread that made it: that green thread
+// alone may end it, so a value that is or holds one is refused wherever it would reach another green thread, a service, a
+// coroutine and a closure among them (E3217, ast.threadBoundWithin). maxon refuses the first and ends in a fatal error at run
+// time for the others. Every one of them is an OS handle too (OsHandle), which the sends refuse already. File is the library's
+// file that declares the type, and Tie says what binds a value of it, for the refusal to name: a type declared for one system
+// alone says that system, since a type that holds it there (a SampledProcess on Linux) is bound only where it holds it.
+var threadBoundTypes = []struct {
+	Name string
+	File string
+	Tie  string
+}{
+	{"__ManagedPin", "stdlib/system/machinepin/managedPin.maxon", "a machine pin is lifted only by the green thread that took it"},
+	{"SeizedThreads", "stdlib/system/sampler/Sampler.maxon", "on Linux the sampler's table of seized threads, which ptrace answers only on the OS thread that seized them and whose close unpins the green thread that opened the sampled process"},
+}
+
 // libraryNativeDrops are the types of rawLibraryTypes whose drop the compiler emits as maxon's does: their last owner's drop
 // releases what they hold, as an array's drop frees its buffer, where every other type of the library that holds an OS
 // resource has a destructor and no drop. Each is a record whose first word is 0 once it holds nothing (its release writes the

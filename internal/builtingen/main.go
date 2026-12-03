@@ -287,6 +287,7 @@ func load() table {
 	}
 	t.rtFuncs = loadRuntimeFunctions()
 	checkRawLibraryTypes()
+	checkThreadBoundTypes()
 	checkNativeDrops()
 	return t
 }
@@ -922,6 +923,21 @@ func checkNativeDrops() {
 		}
 		if !slices.ContainsFunc(entries, func(e entry) bool { return e.Name == d.Entry && e.Role == roleInternal }) {
 			fail("the native drop of %s names %s, which is no internal entry", d.Name, d.Entry)
+		}
+	}
+}
+
+// checkThreadBoundTypes holds each of threadBoundTypes to a declaration of its type in its library file, so that the mark names
+// a type the library has.
+func checkThreadBoundTypes() {
+	for _, r := range threadBoundTypes {
+		data, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(r.File)))
+		if err != nil {
+			fail("the library file %s of %s: %v", r.File, r.Name, err)
+		}
+		declares := regexp.MustCompile(`(?m)^\s*(?:public |export )?type ` + regexp.QuoteMeta(r.Name) + `\b`)
+		if !declares.Match(data) {
+			fail("%s declares no type %s, which threadBoundTypes marks", r.File, r.Name)
 		}
 	}
 }

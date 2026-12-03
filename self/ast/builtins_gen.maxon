@@ -3847,6 +3847,14 @@ export function libraryOsHandle(name String) returns bool
 	return false
 end 'libraryOsHandle'
 
+// libraryThreadBound is what binds a value of the type the library declares by the name to the green thread that made it, or
+// none for a type that is not bound (threadBoundTypes): ast.threadBoundWithin's one rule.
+export function libraryThreadBound(name String) returns Option with String
+	if name == "__ManagedPin" then return Option.some("a machine pin is lifted only by the green thread that took it")
+	if name == "SeizedThreads" then return Option.some("on Linux the sampler's table of seized threads, which ptrace answers only on the OS thread that seized them and whose close unpins the green thread that opened the sampled process")
+	return Option.none
+end 'libraryThreadBound'
+
 // rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or
 // none for a name that is no such type.
 export function rawAbsentTypeSurface(name String) returns Option with RawSurface

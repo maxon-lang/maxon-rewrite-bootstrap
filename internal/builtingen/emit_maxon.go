@@ -521,6 +521,12 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		}
 	}
 	sb.WriteString("\treturn false\nend 'libraryOsHandle'\n\n")
+	sb.WriteString("// libraryThreadBound is what binds a value of the type the library declares by the name to the green thread that made it, or\n// none for a type that is not bound (threadBoundTypes): ast.threadBoundWithin's one rule.\n")
+	sb.WriteString("export function libraryThreadBound(name String) returns Option with String\n")
+	for _, r := range threadBoundTypes {
+		fmt.Fprintf(sb, "\tif name == %q then return Option.some(%q)\n", r.Name, r.Tie)
+	}
+	sb.WriteString("\treturn Option.none\nend 'libraryThreadBound'\n\n")
 	sb.WriteString("// rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or\n// none for a name that is no such type.\n")
 	sb.WriteString("export function rawAbsentTypeSurface(name String) returns Option with RawSurface\n")
 	for _, r := range rawAbsentTypes {

@@ -6550,7 +6550,9 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   (`__ManagedPages`, `__ManagedHandle`) are not linear: their last owner's drop releases them, as maxon's does, because their
   release cannot fail (a file's close reports what the system says). On Linux the sampler's handle is its seized table, whose
   release detaches the threads it holds, kills the process of one it cannot detach (with a line on standard error) and lifts
-  the MachinePin its table took over by token, as maxon's does.
+  the MachinePin its table took over by token, as maxon's does. That table is bound to the green thread that opened it, so no
+  send, coroutine or closure takes a value that holds it (`E3217`, see "Where it differs from Maxon"), and its drop runs on
+  that green thread.
 - **A shared segment is not linear either.** `SharedSegment` (`stdlib/system/sharedmemory`, maxon's `SharedMemory.maxon`)
   is a noncopyable record whose `close()` is a write (`mutates self`) and idempotent, as maxon's is: it unmaps the view,
   closes the handle and, for the segment that published the name, withdraws it, and `readWord`, `writeWord` and `copyOut`
@@ -8180,6 +8182,16 @@ their rule).
   containers a coroutine that has not started may start while the drop waits for one before it that has. A value
   that holds a promise is not put in an interface value (`E3919`), where maxon walks its conformers at the doors that
   share it.
+- **A value bound to its green thread reaches no other, a coroutine's and a closure's included.** A type the library marks as
+  bound to the green thread that made it (builtingen's `threadBoundTypes`: `__ManagedPin`, so a `MachinePin`, and on Linux the
+  sampler's table of seized threads, `SeizedThreads`, so a `SampledProcess` there) is refused (`E3217`), where it or a value that
+  holds it would be an argument of an `async` call, at a `let` parameter or a `consumes` one, or a capture of a closure, which a
+  coroutine or a parallel loop's iterations may call (`ast.threadBound`; the closure's type says nothing of what it captured).
+  maxon compiles these and ends in its run-time fatal error, when the coroutine lifts the pin or closes the table from a green
+  thread that did not take it. Every other OS handle (pages, a port, a trace, a `SampledProcess` on macOS and Windows) passes an
+  async call and a closure as maxon's does, and is refused only where maxon's walk refuses it, at a send. The mark follows the
+  type's fields per target: a `SampledProcess` holds the seized table on Linux alone, so a program that lends one to a coroutine
+  compiles for macOS and Windows and is refused for Linux, with words that name the Linux table.
 - **A promise leaves an array only by a door that removes it.** maxon moves a promise out of an array slot at run time
   (an await of `ps[i]`, or of the variable of a `for` over the array), leaving the slot empty, and aborts with 118 at a
   second take of one slot; minimaxon has no run-time take: a promise leaves an array by `pop`, `remove`, `swapRemove` or
@@ -8230,7 +8242,9 @@ their rule).
   maxon's unmarked one is in its directory's subtree. A pin is an OS handle, which belongs to the
   green thread that took it, so a value that reaches one does not cross to another thread: a message parameter, a factory
   parameter, a reply, and a value held in a record, a union, an array or at an interface type are `E3217` (a `freeze` of one is
-  `E3171`), as maxon's walk refuses what reaches a handle of its compiler-owned set. The rule is `ast.unsendable`'s alone, which
+  `E3171`), as maxon's walk refuses what reaches a handle of its compiler-owned set; it is bound to its green thread too, so an
+  `async` argument and a closure's capture of one are `E3217` (`ast.threadBound`, see "Where it differs from Maxon"). The rule
+  of the sends is `ast.unsendable`'s alone, which
   reads the `OsHandle` column of `rawLibraryTypes` in `internal/builtingen/table.go` (set for `__ManagedPin`, and for the
   debugger's and sampler's `__ManagedPages` and `__ManagedHandle`, so a `ProcessTrace`, a `DebugPort` or a `SampledProcess` stays
   with its green thread too: maxon refuses a file and a directory as well, and lets a socket move; see the note below). Its token is the green thread that took the pin

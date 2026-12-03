@@ -702,6 +702,7 @@ function allocRecordShell(mutates ms ast.ModuleState, p ast.Project, ref ast.Dec
 	e.decl = ref.clone()
 	e.isNoncopyable = td.isNoncopyable
 	e.isService = td.isService
+	e.threadBound = ast.isLibraryModule(p, modID: ref.module) and ast.libraryThreadBound(td.name.clone()).isSome()
 	let tid = ast.allocShell(ms.types, module: ref.module, e: e, completer: ast.Phase.declare)
 	allocShellTypeParams(ms, p: p, modID: ref.module, tid: tid, tps: td.typeParams, errs: errs)
 	ast.setDeclType(ms, ref: ref, t: tid)
