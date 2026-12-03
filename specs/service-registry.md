@@ -704,7 +704,7 @@ typealias Integer = int(i64.min to i64.max)
 <!-- test: a-program-default-wins-over-a-stdlib-default -->
 <!-- skip: language difference: maxon's program-wide registry (a top-level default declaration) is dropped: a program passes its services' handles explicitly (README, Where it differs from Maxon: there is no program-wide registry) -->
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias TonePitch = int(i64.min to i64.max)
 
 public interface Tone

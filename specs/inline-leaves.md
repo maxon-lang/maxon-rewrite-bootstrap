@@ -770,6 +770,7 @@ end 'main'
 ```
 
 <!-- test: error.a-body-that-asks-to-be-spliced-where-it-may-not-be-is-refused -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 <!-- positions: moved -->
 ⛔⛔ **THE ROW OVERRIDES WHAT INLINING IS WORTH AND NEVER WHAT IT WOULD BREAK, AND THIS IS THE CASE THAT
 HOLDS THE SECOND HALF.** `__probe_unowned` is compiler-owned scaffolding and `probeUnowned` is not, so
@@ -799,7 +800,7 @@ function __probe_unowned(seed ExitCode) returns ExitCode
 	__Raw.splicedAtEverySite()
 	return seed + 1
 end '__probe_unowned'
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 export function probeUnowned(seed ExitCode) returns ExitCode
 	return __probe_unowned(seed)
 end 'probeUnowned'
@@ -813,6 +814,7 @@ error E3158: <fragment>:3:10: '__probe_unowned' declares '__Raw.splicedAtEverySi
 ```
 
 <!-- test: error.a-cycle-of-bodies-that-ask-to-be-spliced-is-refused -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 <!-- positions: moved -->
 ⛔⛔ **THE ROW BUYS ONE CASCADE — A BODY DECLARING IT MAY CALL ANOTHER — AND A CYCLE IS WHERE THAT
 CASCADE HAS NO END.** Splicing any member of one would nest a body inside itself, so no member can be
@@ -840,7 +842,7 @@ end '__probe_cycle_b'
 function __probe_cycle_entry(seed ExitCode) returns ExitCode
 	return __probe_cycle_a(seed as MachineWord) as ExitCode
 end '__probe_cycle_entry'
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 export function probeCycle(seed ExitCode) returns ExitCode
 	return __probe_cycle_entry(seed)
 end 'probeCycle'
@@ -854,6 +856,7 @@ error E3158: <fragment>:9:10: '__probe_cycle_b' declares '__Raw.splicedAtEverySi
 ```
 
 <!-- test: error.a-body-holding-an-op-the-splice-cannot-copy-is-refused -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 <!-- positions: moved -->
 ⛔ **THE THIRD CORRECTNESS RULE THE ROW DOES NOT LIFT: the dialect's own `isUnsupportedInInlineBody`.**
 `__Raw.scratch` lowers to a `stackRecordAddr`, which names a slot of the function that OWNS it — copied
@@ -872,7 +875,7 @@ end '__probe_unhonourable'
 function __probe_unhonourable_entry(seed ExitCode) returns ExitCode
 	return __probe_unhonourable(seed as MachineWord) as ExitCode
 end '__probe_unhonourable_entry'
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 export function probeUnhonourable(seed ExitCode) returns ExitCode
 	return __probe_unhonourable_entry(seed)
 end 'probeUnhonourable'
@@ -886,6 +889,7 @@ error E3158: <fragment>:3:10: '__probe_unhonourable' declares '__Raw.splicedAtEv
 ```
 
 <!-- test: a-body-that-asks-to-be-spliced-may-try-another-that-does -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 A `tryCall` is a site the splice rewrites, so a throwing body declaring the row may `try` another: the
 edge is spliced away callees-first like a plain call's, and the thrown case still reaches the caller.
 Each body has two sites, so the called-once rule does not collapse the pair ahead of the leaf rule.
@@ -918,7 +922,7 @@ function __probe_checked_entry(seed Count) returns ExitCode
 	end 'disagree'
 	return first as ExitCode
 end '__probe_checked_entry'
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 export function probeChecked(seed Count) returns ExitCode
 	return __probe_checked_entry(seed)
 end 'probeChecked'

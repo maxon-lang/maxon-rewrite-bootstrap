@@ -1270,10 +1270,11 @@ error E4006: <fragment>:7:35: Type 'stdlib.Range' has no method named 'nosuch'
 ```
 
 <!-- test: stdlib-user-shadows.a-library-file-names-a-library-type-by-its-qualified-name -->
+<!-- skip: language difference: maxon's library root is one module of several files, which here are files of the core and of other modules, and the root holds no file, so a declaration of one is named qualified from another and stdlib.X names the root's own declaration, which it has none of (README, Where it differs from Maxon: The standard library's modules sit in group directories) -->
 A library file reaches another library type through `stdlib.Range`, the spelling an author file writes, and
 the call resolves to the library's `Range` exactly as the bare name would.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public function overlayProbe() returns Count
 	let bound = stdlib.Range.create(1, finish: 4)
 	return bound.map(function(x) gives x * 2).count()
@@ -1304,7 +1305,7 @@ end 'main'
 A library file names the library's `Count` alias as `stdlib.Count` in a signature, and the program's own `Count`
 type leaves that signature the library's: the program's literal argument reaches it and its answer casts back.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public function overlayCount(n stdlib.Count) returns stdlib.Count
 	return n
 end 'overlayCount'
@@ -1322,7 +1323,7 @@ type Count
 end 'Count'
 
 function main() returns ExitCode
-	return (overlayCount(3) as ExitCode) + Count.make().offset()
+	return try (overlayCount(3) as ExitCode) + Count.make().offset() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

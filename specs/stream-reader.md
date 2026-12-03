@@ -974,9 +974,10 @@ lines=1000 last=line 999
 ```
 
 <!-- test: a-reader-named-only-as-an-element-type-reads-through-its-source -->
+<!-- skip: language difference: a ByteSource's readSome takes mutates self here, so maxon's source whose readSome writes its receiver without it does not implement the interface (README, Where it differs from Maxon: `stdlib/system/stream/Stream.maxon` and `stdlib/system/console/Console.maxon` are minimaxon's own) -->
 The user's program names `StreamReader with ZBytes` only as an array's element type: the readers come from a library factory and the source's `readSome` is reached only through `readLine` on each element. Each reader answers its one line, then `ended`.
 ```maxon
-// --- stdlib-overlay: Stream.maxon
+// --- stdlib-overlay: system/stream/Stream.maxon
 public type ZBytes implements ByteSource
 	var left as Count
 

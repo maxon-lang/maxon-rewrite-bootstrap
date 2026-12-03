@@ -1028,14 +1028,14 @@ still named by a file of its directory: that is a fact of the source, and E3219 
 
 <!-- test: an-unmarked-library-function-named-by-a-sibling-file-the-program-never-reaches -->
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 function overlayShared() returns OverlayCount
 	return 7
 end 'overlayShared'
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 public function overlayCaller() returns OverlayCount
 	return overlayShared()
 end 'overlayCaller'
@@ -1051,12 +1051,12 @@ end 'main'
 
 <!-- test: an-unmarked-library-constant-named-by-a-sibling-file-the-program-never-reaches -->
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 let overlayShared = 5 as OverlayCount
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 public function overlayCaller() returns OverlayCount
 	return overlayShared
 end 'overlayCaller'
@@ -1071,17 +1071,19 @@ end 'main'
 ```
 
 <!-- test: error.an-unmarked-library-function-no-sibling-file-names -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- positions: moved -->
 The negative control: the declaration is the same, and no other library file spells its name, so the
 audit says what it says of any unmarked declaration nothing in its directory names.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 function overlayShared() returns OverlayCount
 	return 7
 end 'overlayShared'
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 public function overlayCaller() returns OverlayCount
 	return 8
 end 'overlayCaller'
@@ -1096,17 +1098,18 @@ error E3219: <fragment>:5:10: unused function: 'overlayShared' is not exported a
 ```
 
 <!-- test: an-unmarked-library-function-named-by-a-never-instantiated-template-in-a-built-file -->
+<!-- skip: language difference: maxon's library root is one module of several files, which here are files of the core and of other modules, and the root holds no file, so a declaration of one is named qualified from another and stdlib.X names the root's own declaration, which it has none of (README, Where it differs from Maxon: The standard library's modules sit in group directories) -->
 The reader's file is built here (`main` calls into it), so it is the template, not the file, whose body
 no op exists for: `overlayTemplate` is never instantiated.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 function overlayShared() returns OverlayCount
 	return 7
 end 'overlayShared'
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 public function overlayCaller() returns OverlayCount
 	return 1
 end 'overlayCaller'
@@ -1129,14 +1132,14 @@ end 'main'
 The sibling's only mention sits in a `#if` branch no target takes, so no op and no token of the active
 stream holds it.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 function overlayShared() returns OverlayCount
 	return 7
 end 'overlayShared'
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 #if testing(true)
 	public function overlayCaller() returns OverlayCount
 		return overlayShared()
@@ -1153,17 +1156,18 @@ end 'main'
 ```
 
 <!-- test: error.an-unmarked-library-function-no-excluded-branch-names -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The negative control: the excluded branch exists and does not spell the name.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias OverlayCount = int(0 to 1000)
 
 function overlayShared() returns OverlayCount
 	return 7
 end 'overlayShared'
 
-// --- stdlib-overlay: Math.maxon
+// --- stdlib-overlay: math/Math.maxon
 #if testing(true)
 	public function overlayCaller() returns OverlayCount
 		return 8

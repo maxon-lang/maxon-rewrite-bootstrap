@@ -4469,9 +4469,10 @@ error E3017: <fragment>:11:10: Type 'int' does not satisfy constraint 'Comparabl
 ```
 
 <!-- test: error.an-interface-the-library-keeps-private-cannot-be-implemented -->
+<!-- positions: moved -->
 A library interface without `public` is hidden from author code, exactly as a library type is.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 interface OverlayPrivateProtocol
 	function poke() returns bool
 end 'OverlayPrivateProtocol'
@@ -4494,7 +4495,7 @@ error E3008: <fragment>:7:21: type 'OverlayPrivateProtocol' is not exported
 <!-- positions: moved -->
 An unmarked library interface is visible inside its own directory of the library and nowhere else.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 interface OverlayModuleProtocol
 	function poke() returns bool
 end 'OverlayModuleProtocol'
@@ -4562,10 +4563,11 @@ x
 ```
 
 <!-- test: error.a-hidden-literal-init-head-is-refused-at-top-level -->
+<!-- positions: moved -->
 A library type without `public` that initializes from a string literal, constructed at the top level of an
 author's file.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 type OverlayPrivateTag implements InitableFromStringLiteral
 	export let text as String
 
@@ -4668,9 +4670,10 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-enum-case-is-refused-at-top-level -->
+<!-- positions: moved -->
 A library enum without `public`, its case named as a top-level constant in an author's file.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 enum OverlayPrivateMode
 	first
 	second
@@ -4711,9 +4714,10 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-union-case-construction-is-refused-at-top-level -->
+<!-- positions: moved -->
 A library union without `public`, its payload case constructed by a top-level constant in an author's file.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 union OverlayPrivateOp
 	add(n Byte)
 	nop
@@ -4754,9 +4758,10 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-payload-free-union-case-is-refused-at-top-level -->
+<!-- positions: moved -->
 The payload-free case of a library union without `public`, named by a top-level constant in an author's file.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 union OverlayPrivateOp
 	add(n Byte)
 	nop
@@ -4796,10 +4801,11 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-factory-type-is-refused-at-top-level -->
+<!-- positions: moved -->
 A library type without `public` whose factory is `public`, called by a top-level constant in an author's file:
 the type is named, and naming it is what its tier refuses.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 type OverlayPrivateThing
 	export let size as Byte
 

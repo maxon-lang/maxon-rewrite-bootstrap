@@ -17977,12 +17977,13 @@ end 'main'
 ```
 
 <!-- test: a-library-spawn-outside-a-default-starts-no-service-while-no-reached-body-spawns-it -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart (README, Where it differs from Maxon: HeapStats reads only what the heap counts) -->
 <!-- tier: stdlib -->
 A library function whose body writes `spawn Probe.create()` makes `Probe` a service only in a program that
 reaches that body. `main` never calls `startProbe`, so the program carries no scheduler and its raw
 allocation count is zero, exactly as a program that declares no library spawn at all.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias ProbeCount = int(i64.min to i64.max)
 
 public service Probe
@@ -18016,11 +18017,12 @@ end 'main'
 ```
 
 <!-- test: a-library-spawn-outside-a-default-starts-its-service-in-a-program-that-reaches-it -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, which maxon's library section here does not write and the conversion's fix does not add to a section of the library (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- tier: stdlib -->
 The same library function, called: the reached body spawns `Probe`, so the program is a service program and
 `startProbe` gets its answer from the running service.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias ProbeCount = int(i64.min to i64.max)
 
 public service Probe
@@ -18058,7 +18060,7 @@ A library body that spawns reaches the green-thread substrate exactly as a `spaw
 target with none the call that crosses into it is refused with `E3104` at its own span, naming the entry the
 spawn lowers to. The scheduler install is never reached.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias ProbeCount = int(i64.min to i64.max)
 
 public service Probe
@@ -18095,7 +18097,7 @@ error E3104: <fragment>:25:10: 'startProbe' lowers to the runtime entry '__cown_
 A library body that sends a message to a service it was handed reaches the substrate the same way, so the call
 into it is refused with `E3104` naming the reply cell the awaited send mints, beside the `spawn` the program itself writes.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public typealias ProbeCount = int(i64.min to i64.max)
 
 public service Probe

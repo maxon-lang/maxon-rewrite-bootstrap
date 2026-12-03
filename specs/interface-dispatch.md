@@ -3727,7 +3727,7 @@ The same route with the interface and the enum both in the standard library: the
 
 <!-- test: witness-impl-of-a-library-enum-named-only-by-a-global-initializer -->
 ```maxon
-// --- stdlib-overlay: Console.maxon
+// --- stdlib-overlay: system/console/Console.maxon
 public interface ZNamed
 	function name() returns String
 end 'ZNamed'
@@ -3743,7 +3743,7 @@ end 'ZColor'
 type Holder
 	export let named as ZNamed
 
-	static function create(named ZNamed) returns Self
+	static function create(consumes named ZNamed) returns Self
 		return Self{named: named}
 	end 'create'
 end 'Holder'

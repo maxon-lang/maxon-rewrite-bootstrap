@@ -267,7 +267,8 @@ type SpecConverter
 			if not isSectionMarker(line) then continue 'lines'
 			let section = sectionOf(run, body: slicedTexts(body, start: start, stop: i as Count), firstLine: try firstLine + start otherwise panic("out of range"), source: source)
 			block.append(section)
-			block.push(line.clone())
+			let marker = markerHere(line)
+			block.push(marker)
 			source = namesSource(line)
 			start = try i + 1 otherwise panic("out of range")
 		end 'lines'
@@ -275,6 +276,20 @@ type SpecConverter
 		block.append(last)
 		if not sameLayout(body, converted: block) then moved = true
 	end 'convertBlock'
+
+	// markerHere is a section's marker line with the file it names as this library lays it out: a `// --- stdlib-overlay:`
+	// names a file of maxon's library (overlayTargets), and one with no file here skips the test.
+	function markerHere(mutates self, line String) returns String
+		if not line.startsWith(overlayMarker) then return line.clone()
+		let named = trimSpace(bytesFrom(line, start: overlayMarker.byteLength()))
+		for row in overlayTargets() 'targets'
+			let pair = row.split(" ")
+			let here = try pair.get(1) otherwise panic("convert: an overlay target names no file here")
+			if (try pair.get(0) otherwise panic("convert: an overlay target names no file of maxon's")) == named then return "{overlayMarker} {here}"
+		end 'targets'
+		kinds.push(unmappedOverlayWarning)
+		return line.clone()
+	end 'markerHere'
 
 	// sectionOf is one section of a block converted, or as it is when the file it is is not Maxon source.
 	function sectionOf(mutates self, mutates run Run, body StringArray, firstLine Count, source bool) returns StringArray
@@ -489,8 +504,30 @@ function fragmentLines(text String, mutates into Counts)
 end 'fragmentLines'
 
 function isSectionMarker(line String) returns bool
-	return line.startsWith("// --- file:") or line.startsWith("// --- stdlib-overlay:") or line.startsWith("// --- runtime-file:")
+	return line.startsWith("// --- file:") or line.startsWith(overlayMarker) or line.startsWith("// --- runtime-file:")
 end 'isSectionMarker'
+
+// overlayMarker starts the line of a section that maxon's runner writes at the top of a file of its library for the length of
+// the test, as minimaxon's does (self/driver/spectiers.maxon).
+let overlayMarker = "// --- stdlib-overlay:"
+
+// overlayTargets are the files of maxon's library that a spec test overlays, each followed by the file of this library that holds what
+// it holds (stdlib/files.txt; the console and the stream are this library's own). maxon's Builtins.maxon is the file of its
+// library's root, whose public names every program sees: here that is the core, which the root's files would be in (README,
+// Where it differs from Maxon: The standard library's modules sit in group directories), and a section written above one of
+// its files is a declaration of the core as one above another would be.
+function overlayTargets() returns StringArray
+	var rows = StringArray.create(0)
+	rows.push("Builtins.maxon core/Interfaces.maxon")
+	rows.push("Console.maxon system/console/Console.maxon")
+	rows.push("Math.maxon math/Math.maxon")
+	rows.push("Stream.maxon system/stream/Stream.maxon")
+	rows.push("helpers/hashtable/slotScan.maxon _helpers/slotScan.maxon")
+	rows.push("helpers/string/hash.maxon core/StringHash.maxon")
+	return rows
+end 'overlayTargets'
+
+let unmappedOverlayWarning = "language difference: the test writes a section into a file of maxon's library that this library does not have (README, Where it differs from Maxon: The standard library's modules sit in group directories)"
 
 // namesSource is whether the file a section marker names holds Maxon source, a `.maxon` or `.maxtest` file. Any other file
 // of a test (a `.maxonignore`) is data that no compile reads as source, so it is copied as it is.

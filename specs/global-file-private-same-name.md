@@ -549,16 +549,17 @@ end 'main'
 ```
 
 <!-- test: two-library-directories-each-read-their-own-unmarked-scalar-let-of-one-name -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 The library root and `helpers/string/` each declare an unmarked `Limit`, and each directory's public function
 reads its own: the nearer declaration is the one a bare read in `helpers/string/` means.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 let Limit = 7
 
 public function overlayLimitA() returns Count
 	return Limit
 end 'overlayLimitA'
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 let Limit = 900
 
 public function overlayLimitB() returns Count
@@ -581,13 +582,13 @@ end 'main'
 `helpers/string/` and `helpers/hashtable/` each declare an unmarked `Limit`; neither directory contains the other,
 so no file can name both, and each public function reads its own directory's.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 let Limit = 7
 
 public function overlayLimitA() returns Count
 	return Limit
 end 'overlayLimitA'
-// --- stdlib-overlay: helpers/hashtable/slotScan.maxon
+// --- stdlib-overlay: _helpers/slotScan.maxon
 let Limit = 900
 
 public function overlayLimitB() returns Count
@@ -607,15 +608,16 @@ end 'main'
 ```
 
 <!-- test: two-library-directories-each-read-their-own-unmarked-managed-let-of-one-name -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 The same shape with a managed binding, which owns a `.data` slot per directory rather than inlining.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 let Tagline = "alpha"
 
 public function overlayTaglineA() returns String
 	return Tagline
 end 'overlayTaglineA'
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 let Tagline = "be"
 
 public function overlayTaglineB() returns String
@@ -637,13 +639,13 @@ alpha be
 <!-- test: two-sibling-library-directories-each-read-their-own-unmarked-managed-let-of-one-name -->
 The managed binding in two sibling library directories.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 let Tagline = "alpha"
 
 public function overlayTaglineA() returns String
 	return Tagline
 end 'overlayTaglineA'
-// --- stdlib-overlay: helpers/hashtable/slotScan.maxon
+// --- stdlib-overlay: _helpers/slotScan.maxon
 let Tagline = "be"
 
 public function overlayTaglineB() returns String

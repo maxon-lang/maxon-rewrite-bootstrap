@@ -465,7 +465,7 @@ reaches, in the order its source writes them. The calls cross a function boundar
 the body itself, and the entry the earlier call reaches (`__thread_cpu_ticks`) sorts after the later one's
 (`__proc_pid`), so the answer is not the least name.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public function ticksArePositive() returns bool
 	return Clock.threadCpuTicks() > 0
 end 'ticksArePositive'
@@ -498,7 +498,7 @@ error E3104: <fragment>:19:5: 'bothArePositive' lowers to the runtime entry '__t
 <!-- unsupported-targets: x64-windows, x64-linux, arm64-macos, arm64-linux -->
 The same body with its two call lines swapped: the entry the now-earlier call reaches is the one blamed.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public function ticksArePositive() returns bool
 	return Clock.threadCpuTicks() > 0
 end 'ticksArePositive'
@@ -536,7 +536,7 @@ functions that hold them (`userSide`, `main`) are blamed for the same entry, the
 `__thread_cpu_ticks`. The farther one's `__proc_pid` sorts before it by name, so a choice that fell to the
 name would split the two answers.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public interface Source
 	function nearest() returns bool
 	function farthest() returns bool
@@ -599,7 +599,7 @@ than its named one. A caller that reaches `Kind.deepest` through a witness edge 
 strength, and the nearer one decides: `__thread_cpu_ticks`, though `__proc_pid` sorts first by name. The
 library caller (`driveKind`) and the program's own functions (`userSide`, `main`) agree.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public interface Deep
 	function deepest() returns bool
 end 'Deep'
@@ -664,7 +664,7 @@ value it returns. Both claims have the same strength. Counted from the call, the
 `Dear.probe`) is two, so the credit's decides. The library caller `driveDear`, which holds the same credit
 in its own body, and the program's call agree on `__thread_cpu_ticks`, and the call is reported once.
 ```maxon
-// --- stdlib-overlay: Builtins.maxon
+// --- stdlib-overlay: core/Interfaces.maxon
 public interface Probe
 	function probe() returns bool
 end 'Probe'

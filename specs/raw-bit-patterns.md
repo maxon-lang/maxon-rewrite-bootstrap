@@ -494,6 +494,7 @@ end 'main'
 ```
 
 <!-- test: a-compiler-minted-machine-word-reaches-an-unsigned-quantity-unguarded -->
+<!-- skip: language difference: the runtime is written on a __Raw of minimaxon's own and is a module whose names are always qualified, where maxon's runtime tier has a row for each OS operation, MachineWord, a scratch area and its own refusals of managed values and of visible declarations (E3153, E3154) (README, Where it differs from Maxon: The runtime's source is written on a `__Raw` of minimaxon's own) -->
 ### A word the COMPILER minted crosses the same door as one the SOURCE named
 `bits(64) as int(0 to u64.max)` is free, and the case above pins it for a word a program declared. This
 case asks it of the other kind of word: one no source line gave a type to, minted by the compiler as the

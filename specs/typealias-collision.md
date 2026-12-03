@@ -880,9 +880,9 @@ error E3063: app/<fragment>:9:15: Ambiguous type name 'Score': more than one vis
 Two unmarked aliases of one name in two library directories neither of which contains the other: no file can
 name both, so neither is a duplicate of the other.
 ```maxon
-// --- stdlib-overlay: helpers/string/hash.maxon
+// --- stdlib-overlay: core/StringHash.maxon
 typealias OverlayLocalWidth = int(0 to 7)
-// --- stdlib-overlay: helpers/hashtable/slotScan.maxon
+// --- stdlib-overlay: _helpers/slotScan.maxon
 typealias OverlayLocalWidth = int(0 to 9)
 // --- file: main.maxon
 function main() returns ExitCode

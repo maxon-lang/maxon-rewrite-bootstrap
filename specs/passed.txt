@@ -1216,7 +1216,7 @@ builtins-mm-counters.md: builtins-mm-counters.live-returns-to-its-floor
 builtins-mm-counters.md: builtins-mm-counters.process-alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.process-alloc-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.process-free-total-arity-checked
-builtins-mm-counters.md: builtins-mm-counters.process-totals-agree-with-the-calling-thread-while-it-is-the-only-one @arm64-macos
+builtins-mm-counters.md: builtins-mm-counters.process-totals-agree-with-the-calling-thread-while-it-is-the-only-one
 builtins-mm-counters.md: builtins-mm-counters.process-totals-only-rise-while-another-thread-allocates
 builtins-mm-counters.md: builtins-mm-counters.thread-alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.thread-alloc-total-arity-checked
@@ -4278,6 +4278,8 @@ global-file-private-same-name.md: exported-globals-of-one-name-in-two-directorie
 global-file-private-same-name.md: global-file-private-same-name.error.two-files-of-one-directory-each-declare-a-private-helper-of-one-name
 global-file-private-same-name.md: global-file-private-same-name.two-directories-each-declare-a-private-helper-of-one-name
 global-file-private-same-name.md: global-file-private-same-name.two-private-helpers-of-one-name-in-two-directories-returning-different-managed-types
+global-file-private-same-name.md: two-sibling-library-directories-each-read-their-own-unmarked-managed-let-of-one-name @x64-windows,x64-linux
+global-file-private-same-name.md: two-sibling-library-directories-each-read-their-own-unmarked-scalar-let-of-one-name @x64-windows,x64-linux
 grapheme-clusters.md: grapheme-boundary-ascii
 grapheme-clusters.md: grapheme-boundary-combining-accent
 grapheme-clusters.md: grapheme-boundary-combining-iteration
@@ -4726,6 +4728,7 @@ interface-dispatch.md: literal-conformer-widened-to-an-owning-existential
 interface-dispatch.md: match-expression-returning-two-conformers-through-the-declared-interface
 interface-dispatch.md: scalar-conformer-stored-directly-in-an-interface-field
 interface-dispatch.md: witness-conformer-with-a-managed-field-reaching-no-stdlib
+interface-dispatch.md: witness-impl-of-a-library-enum-named-only-by-a-global-initializer @x64-windows,x64-linux
 interface-dispatch.md: witness-impl-of-an-enum-named-only-by-a-global-initializer
 interface-dispatch.md: witness-impl-reaching-stdlib-of-an-enum-named-only-by-a-global-initializer
 interface-dispatch.md: witness-impl-reaching-stdlib-through-a-dispatched-constraint
@@ -8438,6 +8441,7 @@ runtime-park-waits.md: runtime-park-waits.error.a-message-returning-an-inline-fu
 runtime-park-waits.md: runtime-park-waits.error.a-message-that-quiesces-is-refused
 runtime-park-waits.md: runtime-park-waits.error.a-spawn-factory-that-quiesces-is-refused
 runtime-source-tier.md: raw-intrinsic-refused-outside-the-runtime-tier
+runtime-source-tier.md: runtime-file-may-declare-a-reserved-name @x64-windows,x64-linux
 safety.md: divide-by-zero
 safety.md: divide-by-zero-expression-form
 safety.md: error.divide-by-a-folded-mod-of-minus-one
@@ -9217,6 +9221,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-field-of-a-value-of-the-moved-decl
 stdlib-user-shadows.md: stdlib-user-shadows.a-generic-function-binds-the-librarys-byte-in-a-file-declaring-its-own
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-export
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-type
+stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-names-a-shadowed-library-alias-by-its-qualified-name @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-calls-the-librarys-function-past-an-authors-extension-method-of-that-name
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-static-extension-method-of-the-same-signature
@@ -10536,7 +10541,12 @@ type-name-collision.md: declared-type-owning-a-string-named-like-an-array-instan
 type-name-collision.md: enum-named-like-a-compiled-instance-name
 type-name-collision.md: error.a-generic-alias-beside-a-type-of-its-name-refuses-another-alias-of-its-instance
 type-name-collision.md: error.a-hidden-directory-qualified-alias-is-refused-as-a-top-level-cast-target
+type-name-collision.md: error.a-hidden-enum-case-is-refused-at-top-level @x64-windows,x64-linux
+type-name-collision.md: error.a-hidden-factory-type-is-refused-at-top-level @x64-windows,x64-linux
+type-name-collision.md: error.a-hidden-literal-init-head-is-refused-at-top-level @x64-windows,x64-linux
+type-name-collision.md: error.a-hidden-payload-free-union-case-is-refused-at-top-level @x64-windows,x64-linux
 type-name-collision.md: error.a-hidden-qualified-construction-head-is-refused-at-top-level
+type-name-collision.md: error.a-hidden-union-case-construction-is-refused-at-top-level @x64-windows,x64-linux
 type-name-collision.md: error.a-member-beside-the-librarys-enum-is-refused-on-the-authors-alias-at-top-level
 type-name-collision.md: error.a-member-beside-the-librarys-payload-carrying-union-is-refused-on-the-authors-alias-at-top-level
 type-name-collision.md: error.a-member-beside-the-librarys-type-is-refused-on-the-authors-alias
@@ -10551,6 +10561,8 @@ type-name-collision.md: error.a-service-throws-the-alias-its-own-directory-decla
 type-name-collision.md: error.a-struct-of-a-name-a-private-alias-also-holds-is-not-offered-a-cast
 type-name-collision.md: error.a-throws-clause-naming-a-type-the-library-keeps-private-is-refused
 type-name-collision.md: error.a-top-level-cast-to-a-directory-qualified-alias-checks-its-range
+type-name-collision.md: error.an-interface-the-library-keeps-private-cannot-be-implemented @x64-windows,x64-linux
+type-name-collision.md: error.an-unmarked-library-interface-cannot-constrain-an-author-function @x64-windows,x64-linux
 type-name-collision.md: error.an-unmarked-type-named-bare-outside-its-subtree-is-refused
 type-name-collision.md: error.an-unmarked-type-named-through-its-directory-as-a-call-base-is-refused
 type-name-collision.md: error.an-unmarked-type-named-through-its-directory-in-a-signature-is-refused
@@ -10599,6 +10611,7 @@ typealias-collision.md: exported-typealias-collision-qualified
 typealias-collision.md: exported-typealias-no-collision-bare-works
 typealias-collision.md: generic-tuple-and-nominal-names-are-named-by-their-directory
 typealias-collision.md: project-export-shadows-stdlib-export
+typealias-collision.md: two-unmarked-library-aliases-no-reader-can-both-name-coexist @x64-windows,x64-linux
 typealias-collision.md: two-unmarked-typealiases-in-two-directories-do-not-collide
 typealias-file-scope.md: a-caller-writes-its-own-generic-alias-beside-an-exported-one
 typealias-file-scope.md: a-cast-between-two-same-range-declarations-converts
@@ -10847,6 +10860,9 @@ unused-export.md: a-type-named-only-in-another-files-const-initializer-is-a-refe
 unused-export.md: an-export-named-only-by-a-generic-function-nothing-instantiates
 unused-export.md: an-unmarked-function-named-only-by-a-generic-function-nothing-instantiates
 unused-export.md: an-unmarked-function-named-only-in-an-inactive-branch
+unused-export.md: an-unmarked-library-constant-named-by-a-sibling-file-the-program-never-reaches @x64-windows,x64-linux
+unused-export.md: an-unmarked-library-function-named-by-a-sibling-file-the-program-never-reaches @x64-windows,x64-linux
+unused-export.md: an-unmarked-library-function-named-only-in-an-excluded-branch-of-a-sibling @x64-windows,x64-linux
 unused-export.md: cross-file-alias-in-a-signature-is-a-reference
 unused-export.md: cross-file-constant-chain-is-a-reference
 unused-export.md: cross-file-constant-read-is-a-reference

@@ -1012,11 +1012,10 @@ function isFixable(test SpecTest, text String) returns bool
 	return isFixableBlock(test, text: text) and not expectsCompileError(test)
 end 'isFixable'
 
-// isFixableBlock is whether fix may change the block of a spec test: one that the conversion did not skip, and whose block
-// is the program alone.
+// isFixableBlock is whether fix may change the block of a spec test: one that the conversion did not skip. Of a block that
+// stages a library or runtime of its own it changes the program's files alone (fixedBlock).
 function isFixableBlock(test SpecTest, text String) returns bool
-	if test.skips.count() > 0 or not test.hasSource or test.sourceStart >= test.sourceFinish then return false
-	return not sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish))
+	return test.skips.count() == 0 and test.hasSource and test.sourceStart < test.sourceFinish
 end 'isFixableBlock'
 
 // expectsTrap is whether what the test expects on stderr is a panic, which a trap of maxon's prints.
@@ -1155,6 +1154,22 @@ let maxTestPasses = 8 as Count
 // would find: a pass chooses how to fix a test by what the runner's compile of it reports, and a test whose fixes made its
 // expected error the first one, stopping there, is one that the next pass mends around that error (fixAroundExpected).
 function fixSpecTestAt(shared SharedRuntimes, libraries FixLibraries, home ast.Home, exe String, skips CodeSkips, display String, text String, test SpecTest, checkOnly bool) returns FixResult
+	let staged = stagedSections(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish))
+	if staged.count() == 0 or test.skips.count() > 0 then return fixSpecTestPasses(shared, libraries: libraries, home: home, exe: exe, skips: skips, display: display, text: text, test: test, checkOnly: checkOnly)
+	// The program of a test that stages a library of its own is checked against that library, which no shared one is; the
+	// runner's compile of it, which fixing asks for too, stages its own beside exe (compileSpecSource).
+	let tiers = StagedTiers.stage(home, sections: staged, root: tiersRootOf("{exe}{fixTiersMark}"))
+	let result = fixSpecTestPasses(shared, libraries: noFixLibraries(), home: tiers.home, exe: exe, skips: skips, display: display, text: text, test: test, checkOnly: checkOnly)
+	removeTree(tiers.root)
+	return result
+end 'fixSpecTestAt'
+
+// fixTiersMark tells the tiers that fixing a test stages from those that the runner's compile of it stages beside the same
+// executable.
+let fixTiersMark = ".fix"
+
+// fixSpecTestPasses is fixSpecTestAt's passes of fixing the test against the library of home, or of libraries where they hold it.
+function fixSpecTestPasses(shared SharedRuntimes, libraries FixLibraries, home ast.Home, exe String, skips CodeSkips, display String, text String, test SpecTest, checkOnly bool) returns FixResult
 	var result = FixResult.new()
 	var current = text.clone()
 	var at = test.clone()
@@ -1175,7 +1190,7 @@ function fixSpecTestAt(shared SharedRuntimes, libraries FixLibraries, home ast.H
 	if checkOnly and result.tally.changed > 0 then result.say("would fix  {display}: {test.name}\n")
 	if current != text then result.edits.push(changedRange(text, changed: current, from: test.markerEnd))
 	return result
-end 'fixSpecTestAt'
+end 'fixSpecTestPasses'
 
 // specTestAt is the test of a spec file's text whose marker's line ends at markerEnd, which the edits of fixing a test, all
 // after its marker, leave where it was.

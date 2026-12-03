@@ -753,7 +753,7 @@ end 'runTargets'
 
 // skipReasonFor is why the runner does not run a test's program for a target, or nothing when it runs it: the conversion's
 // skip, a directive or a block that needs more than this compiler has yet (or an environment the runner cannot set, unless
-// setsEnvironment, or a real external host, unless includesNetwork), or a source that stages maxon's own library.
+// setsEnvironment, or a real external host, unless includesNetwork).
 function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool, includesNetwork bool) returns Option with String
 	if test.skips.count() > 0 then return Option.some(test.skips.get(0).clone())
 	let onTarget = targetSkip(test, target: target)
@@ -766,27 +766,8 @@ function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnviro
 		let reason = fenceSkip(test.fences.get(i))
 		if reason.isSome() then return reason
 	end 'fences'
-	if test.hasSource and sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)) 'overlay'
-		return Option.some("stages a stdlib or runtime overlay")
-	end 'overlay'
 	return Option.none
 end 'skipReasonFor'
-
-// sourceHasOverlay is whether a block has a line that stages a private copy of maxon's stdlib or runtime.
-function sourceHasOverlay(source String) returns bool
-	var at = 0 as Count
-	let n = source.byteLength()
-	while at < n 'lines'
-		if matchesAt(source, at: at, needle: overlaySectionPrefix) or matchesAt(source, at: at, needle: runtimeSectionPrefix) 'overlay'
-			return true
-		end 'overlay'
-		while at < n and source.byteAt(at) != newlineByte 'skip'
-			at = offsetBy(at, by: 1)
-		end 'skip'
-		at = offsetBy(at, by: 1)
-	end 'lines'
-	return false
-end 'sourceHasOverlay'
 
 // resultFence is the block of the test with that name, the one qualified for the target when there is one and the
 // unqualified one otherwise.
@@ -814,34 +795,63 @@ function fenceText(test SpecTest, text String, base String, target ast.Target) r
 	return Option.some(text.sliceBytes(found.start, endPos: found.finish).clone())
 end 'fenceText'
 
-// SourceSection is one file of a multi-file block: its name, its text, where the text is in the block, and the number that
-// its lines are counted from in the merged block that the expectations were written against.
+// SectionKind is what a section of a multi-file block is: a file of the program (`// --- file:`), text that maxon's runner
+// writes at the top of a file of the library (`// --- stdlib-overlay:`), or a file it adds to the runtime
+// (`// --- runtime-file:`), the last two staged in a library or runtime of the test's own (spectiers.maxon).
+enum SectionKind
+	file
+	libraryOverlay
+	runtimeFile
+end 'SectionKind'
+
+// SourceSection is one file of a multi-file block: what it is, its name, its text, where the text is in the block, and the
+// number that its lines are counted from in the merged block that the expectations were written against.
 type SourceSection
+	var kind as SectionKind
 	var name as String
 	var text as String
 	var start as Count
 	var lineOffset as Count
 
-	static function make(consumes name String, consumes text String, start Count, lineOffset Count) returns SourceSection
-		return SourceSection{name: name, text: text, start: start, lineOffset: lineOffset}
+	static function make(kind SectionKind, consumes name String, consumes text String, start Count, lineOffset Count) returns SourceSection
+		return SourceSection{kind: kind, name: name, text: text, start: start, lineOffset: lineOffset}
 	end 'make'
 end 'SourceSection'
 
 // sectionOf is the section of the block that is the text from start until finish, trimmed.
-function sectionOf(name String, source String, start Count, finish Count, lineOffset Count) returns SourceSection
+function sectionOf(kind SectionKind, name String, source String, start Count, finish Count, lineOffset Count) returns SourceSection
 	let raw = source.sliceBytes(start, endPos: finish)
 	let leading = try raw.byteLength() - trimLeft(raw).byteLength() otherwise 0 as Count
-	return SourceSection.make(name.clone(), text: trimSpace(raw).clone(), start: offsetBy(start, by: leading), lineOffset: lineOffset)
+	return SourceSection.make(kind, name: name.clone(), text: trimSpace(raw).clone(), start: offsetBy(start, by: leading), lineOffset: lineOffset)
 end 'sectionOf'
 
 typealias SourceSections = Array with SourceSection
 
-// splitSections is the files of a block that has `// --- file:` lines; it has none for a block of one file. The text above
-// the first marker belongs to no file, and a section is trimmed. The offset of a file is the line of its marker, counted from
-// 1, and the line of the header that maxon's fragment has.
+// splitSections is the files of the program of a block that has `// --- file:` lines; it has none for a block of one file.
 function splitSections(source String) returns SourceSections
+	return sectionsOfKind(source, staged: false)
+end 'splitSections'
+
+// stagedSections are the sections of a block that the runner stages in a library or runtime of the test's own.
+function stagedSections(source String) returns SourceSections
+	return sectionsOfKind(source, staged: true)
+end 'stagedSections'
+
+function sectionsOfKind(source String, staged bool) returns SourceSections
+	var kept = SourceSections.create(0)
+	for section in markedSections(source) 'sections'
+		if (section.kind != SectionKind.file) == staged then kept.push(section.clone())
+	end 'sections'
+	return kept
+end 'sectionsOfKind'
+
+// markedSections is the sections of a block, each from its marker line to the next marker or the end. The text above the first
+// marker belongs to no section, and a section is trimmed. The offset of a section is the line of its marker, counted from 1,
+// and the line of the header that maxon's fragment has.
+function markedSections(source String) returns SourceSections
 	var sections = SourceSections.create(0)
 	var haveMarker = false
+	var kind = SectionKind.file
 	var name = ""
 	var bodyStart = 0 as Count
 	var offset = 0 as Count
@@ -853,12 +863,14 @@ function splitSections(source String) returns SourceSections
 		while lineEnd < n and source.byteAt(lineEnd) != newlineByte 'scan'
 			lineEnd = offsetBy(lineEnd, by: 1)
 		end 'scan'
-		if matchesAt(source, at: at, needle: fileSectionPrefix) 'marker'
+		let marked = markerAt(source, at: at)
+		if marked.isSome() 'marker'
 			if haveMarker 'flush'
-				sections.push(sectionOf(name, source: source, start: bodyStart, finish: at, lineOffset: offset))
+				sections.push(sectionOf(kind, name: name, source: source, start: bodyStart, finish: at, lineOffset: offset))
 			end 'flush'
 			haveMarker = true
-			name = trimSpace(source.sliceBytes(offsetBy(at, by: fileSectionPrefix.byteLength()), endPos: lineEnd)).clone()
+			kind = marked.unwrap()
+			name = trimSpace(source.sliceBytes(offsetBy(at, by: markerPrefix(kind).byteLength()), endPos: lineEnd)).clone()
 			bodyStart = offsetBy(lineEnd, by: 1)
 			offset = offsetBy(line, by: 2)
 		end 'marker'
@@ -866,10 +878,27 @@ function splitSections(source String) returns SourceSections
 		at = offsetBy(lineEnd, by: 1)
 	end 'lines'
 	if haveMarker 'last'
-		sections.push(sectionOf(name, source: source, start: minCount(bodyStart, b: n), finish: n, lineOffset: offset))
+		sections.push(sectionOf(kind, name: name, source: source, start: minCount(bodyStart, b: n), finish: n, lineOffset: offset))
 	end 'last'
 	return sections
-end 'splitSections'
+end 'markedSections'
+
+// markerAt is the kind of the section whose marker line starts at at, or nothing where no marker does.
+function markerAt(source String, at Count) returns Option with SectionKind
+	if matchesAt(source, at: at, needle: fileSectionPrefix) then return Option.some(SectionKind.file)
+	if matchesAt(source, at: at, needle: overlaySectionPrefix) then return Option.some(SectionKind.libraryOverlay)
+	if matchesAt(source, at: at, needle: runtimeSectionPrefix) then return Option.some(SectionKind.runtimeFile)
+	return Option.none
+end 'markerAt'
+
+// markerPrefix is what the marker line of a section of the kind starts with.
+function markerPrefix(kind SectionKind) returns String
+	return match kind 'kind'
+		file gives fileSectionPrefix
+		libraryOverlay gives overlaySectionPrefix
+		runtimeFile gives runtimeSectionPrefix
+	end 'kind'
+end 'markerPrefix'
 
 // sectionFiles is the files of a multi-file test as the compiler loads them from memory, at the paths they would have in a
 // directory called projectRoot.
@@ -1833,8 +1862,22 @@ let hostFailsReason = "does not compile as its blocks say for the host either"
 
 // compileSpecSource compiles the maxon block of a test, split into sections, as the runner does: a fragment under maxon's
 // header line, or the files of a multi-file block. An executable is made at exe when there is no error; verifies checks
-// the IR and the allocation of every function (--verify-ir).
+// the IR and the allocation of every function (--verify-ir). A block with library or runtime sections is compiled against a
+// library or runtime of its own, staged beside exe for the length of the compile (StagedTiers).
 function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, source String, sections SourceSections, verifies bool, preemptsFast bool, keepsLowered bool, mutates errs diag.ErrorList) returns CompiledProgram
+	let staged = stagedSections(source)
+	if staged.count() == 0 then return compileOnRuntime(shared, exe: exe, test: test, source: source, sections: sections, verifies: verifies, preemptsFast: preemptsFast, keepsLowered: keepsLowered, errs: errs)
+	let tiers = StagedTiers.stage(shared.p.home, sections: staged, root: tiersRootOf(exe))
+	let onTiers = tiers.runtimeFrom(shared, errs: errs)
+	var compiled = CompiledProgram.nothing()
+	if errs.count() == 0 then compiled = compileOnRuntime(onTiers, exe: exe, test: test, source: source, sections: sections, verifies: verifies, preemptsFast: preemptsFast, keepsLowered: keepsLowered, errs: errs)
+	tiers.relocateErrors(errs)
+	removeTree(tiers.root)
+	return compiled
+end 'compileSpecSource'
+
+// compileOnRuntime is compileSpecSource's compile of the program on the runtime and library of shared.
+function compileOnRuntime(shared SharedRuntime, exe String, test SpecTest, source String, sections SourceSections, verifies bool, preemptsFast bool, keepsLowered bool, mutates errs diag.ErrorList) returns CompiledProgram
 	var options = testOptions(shared.p.home)
 	options.verifyIr = verifies
 	options.preemptsFast = preemptsFast
@@ -1844,10 +1887,10 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	options.keepsLowered = keepsLowered
 	options.debugStream = tracesLog(test)
 	// A program is compiled on the run's library (SharedRuntime) when the library's modules are what every program has: none
-	// that stages a library or runtime of its own (the runner skips them, and sourceHasOverlay says it again), none that
-	// writes debug info, whose spans the library was not compiled with, and none whose IR is verified, which is of every
-	// module; one that the interpreter runs needs the library's IR as well (SharedRuntime.keepsLibraryFunctions).
-	let onLibrary = shared.sharesLibrary and not options.debugInfo and not options.debugStream and not verifies and not sourceHasOverlay(source) and (shared.keepsLibraryFunctions or not keepsLowered)
+	// that writes debug info, whose spans the library was not compiled with, and none whose IR is verified, which is of every
+	// module; one that the interpreter runs needs the library's IR as well (SharedRuntime.keepsLibraryFunctions). A runtime of
+	// a test's own tiers shares no library (StagedTiers.runtimeFrom).
+	let onLibrary = shared.sharesLibrary and not options.debugInfo and not options.debugStream and not verifies and (shared.keepsLibraryFunctions or not keepsLowered)
 	if onLibrary 'shared'
 		options.sharesLibrary = true
 	end 'shared' else if not options.debugInfo and not keepsLowered 'cached'
@@ -1866,7 +1909,7 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	if not keepsLowered then return CompiledProgram.linkedOnly(compiled.generated.drivesOtherProcesses)
 	if options.sharesLibrary then return shared.withLibraryFunctions(compiled)
 	return compiled
-end 'compileSpecSource'
+end 'compileOnRuntime'
 
 // resignInPlace signs the executable at exe again with the get-task-allow entitlement, which macOS asks of a process whose
 // task another one takes with task_for_pid: a program that drives another process (Generated.drivesOtherProcesses), which a
