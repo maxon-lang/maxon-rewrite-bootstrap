@@ -7,11 +7,11 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args] | gate check [--host-only] [--part=<parts>] [--record-specs=<dir>] [corpus args] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>] | gate selftime union <base> <ours> <theirs> <out> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args] | gate check [--host-only] [--part=<parts>] [--record-specs=<dir>] [corpus args] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
 
 let selfabCommand = "selfab"
 
-let cachedRebuildCommand = "cachedrebuild"
+let selfTimeCommand = "selftime"
 
 let stdlibCommand = "stdlib"
 
@@ -57,7 +57,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand, checkCommand])
+	all.append([selfabCommand, selfTimeCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand, checkCommand])
 	return all
 end 'commands'
 
@@ -84,6 +84,7 @@ function main() returns ExitCode
 	end 'unlowered'
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
 	if command == passedRowsCommand then return ended(ran(command, args: rest))
+	if command == selfTimeCommand and rest.count() > 0 and rest.get(0) == "union" then return selftime.run(rest)
 	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
 		printError("{error.text()}\n")
 		return exitFailed
@@ -101,7 +102,7 @@ function dispatched(command String, rest StringArray) returns ExitCode
 	if command == convertSpecsCommand then return specs.run(rest)
 	if command == specsCommand then return specs.runSpecs(rest)
 	if command == specStepCommand then return specs.runStep(rest)
-	if command == cachedRebuildCommand then return cachedRebuild(rest)
+	if command == selfTimeCommand then return selftime.run(rest)
 	if command == seedCommand then return seed.run(rest)
 	if command == chainCommand then return seed.runChain(rest)
 	if command == suitesCommand then return suites.run(rest)
@@ -200,51 +201,3 @@ function digest(args StringArray) returns String throws sys.Failure
 	if paths.count() == 0 then throw sys.fail(usage)
 	return try stamp.pathsDigest(paths, omit: stamp.Omitted.make(files, suffixes: suffixes))
 end 'digest'
-
-// cachedRebuild is the best time of the compiler rebuilding self/ of the tree with a warm build cache after the module's source
-// is touched, runs times, in a copy of the tree (selftouch): it says each run, and last the best in nanoseconds, `best <ns>`,
-// which gate selftime reads (cmd/gate/selftime.go).
-function cachedRebuild(args StringArray) returns ExitCode
-	if args.count() != 4 'usage'
-		printError("{usage}\n")
-		return exitUsage
-	end 'usage'
-	let tree = args.get(0).clone()
-	let compiler = args.get(1).clone()
-	let module = args.get(2).clone()
-	let runs = try Count.fromString(args.get(3)) otherwise 0
-	if runs < 1 'noRuns'
-		printError("{usage}\n")
-		return exitUsage
-	end 'noRuns'
-	var modules = StringArray.create(0)
-	modules.push(module.clone())
-	var log = ""
-	var copied = try selftouch.Copy.make(tree, compiler: compiler, modules: modules) otherwise (error) 'uncopied'
-		printError("{error.text()}\n")
-		return exitFailed
-	end 'uncopied'
-	let best = try timedRebuilds(copied, module: module, runs: runs, log: log) otherwise (error) 'failed'
-		copied.remove()
-		printError("{error.text()}\n{log}")
-		return exitFailed
-	end 'failed'
-	copied.remove()
-	print("best {best}\n")
-	return exitOK
-end 'cachedRebuild'
-
-let nanosPerMilli = 1000000
-
-// timedRebuilds builds the copy once, which fills its cache, then touches its first module runs times, says each rebuild and
-// gives the fastest.
-function timedRebuilds(mutates copied selftouch.Copy, module String, runs Count, mutates log String) returns sys.Nanos throws sys.Failure
-	_ = try copied.build(log)
-	var best = 0 as sys.Nanos
-	for run in 1 upto try runs + 1 otherwise panic("gate: too many runs") 'runs'
-		let rebuilt = try copied.touch(0, log: log)
-		print("C2 rebuilds self/ with its cache after a touch of {module} in {rebuilt / nanosPerMilli} ms (run {run} of {runs})\n")
-		if run == 1 or rebuilt < best then best = rebuilt
-	end 'runs'
-	return best
-end 'timedRebuilds'

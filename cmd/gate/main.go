@@ -154,7 +154,7 @@ func gate() {
 		}
 		err = maxonGate(suitesCommand, args...)
 	case selfTimeCommand:
-		err = selfTimeMain(h, args)
+		err = maxonGate(selfTimeCommand, fromLaunchDirFlags(args, treeFlag, tableFlag)...)
 	case stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, seedCommand:
 		err = maxonGate(os.Args[1], args...)
 	default:

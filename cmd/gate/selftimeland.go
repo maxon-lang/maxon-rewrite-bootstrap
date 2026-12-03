@@ -7,22 +7,81 @@ import (
 )
 
 // The timing of the build of self/ at a landing. A landing whose commits change the compiler or its runtime (callsForSelfTime) builds
-// self/ on the commit it has pushed, with `gate selftime`'s measurement, and puts the row on main by a commit of its own that
-// changes only the table (selftime.go, selftimerows.go). Both come after the push: the build runs under the machine's lock of the heavy
-// commands and not under the landing lock, so no other machine waits for it, and the row's commit takes the landing lock for a
+// self/ on the commit it has pushed, with `gate selftime` (gate/selftime), which writes the row into the table, and puts the row on
+// main by a commit of its own that changes only the table. Both come after the push: the build runs under the machine's lock of the
+// heavy commands and not under the landing lock, so no other machine waits for it, and the row's commit takes the landing lock for a
 // fetch, a rebase over what main gained since, and a push, and needs no gate, since it changes no file that a gate reads.
-//
-// The row is pushed at once and not carried by the next landing's tip. A row carried by the next landing waits for a landing
-// that may come from another machine, whose checkout has none of this one's rows to carry, and it joins that landing's tip so that
-// the table changes in every landing and conflicts in each. Pushed at once, the row is on main when the landing ends, and the next
-// landings see main move by a change of the table alone, which calls for no check (classifyLanding).
 
-// selfTimer is what a landing times the build of self/ with, which a test replaces.
+const (
+	// selfTimesPath is the file of the rows, with slashes as git names it.
+	selfTimesPath = "docs/self-compile-times.md"
+	treeFlag      = "--tree="
+	tableFlag     = "--table="
+	// landingFlag has gate selftime end with the words the landing's line adds and the message of the row's commit.
+	landingFlag          = "--landing"
+	landingWordsPrefix   = "landing words: "
+	landingMessagePrefix = "landing message: "
+)
+
+// isSelfTimes is whether the path (with slashes) is the table of the rows.
+func isSelfTimes(path string) bool { return path == selfTimesPath }
+
+// selfTimeTrigger is what a landing changes to have the build of self/ on its commit timed: the compiler and its runtime, but not the
+// skip table, whose rows say which spec tests run and change no code of the compiler.
+var selfTimeTrigger = except(under("self/", "runtime/"), "a row of the skip table changes no code of the compiler", skipTable)
+
+// callsForSelfTime is whether the files that a landing changes call for a timing of the build.
+func callsForSelfTime(changed []string) bool { return len(matching(changed, selfTimeTrigger)) > 0 }
+
+// fromLaunchDirFlags is the arguments with the paths of the flags made absolute from where the gate was started, since gate/ runs
+// in the repository's root.
+func fromLaunchDirFlags(args []string, flags ...string) []string {
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		for _, f := range flags {
+			if strings.HasPrefix(a, f) {
+				a = f + fromLaunchDir(strings.TrimPrefix(a, f))
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// selfTimeResult is what a timing gives the landing: the words its line adds, and the message of the row's commit.
+type selfTimeResult struct{ words, message string }
+
+// selfTimer is what a landing times the build of self/ with, which a test replaces: it builds self/ on the checkout's tip under the
+// machine's lock of the heavy commands, times it and writes the row into the table.
 type selfTimer struct {
-	// measure builds self/ on the checkout's tip under the machine's lock of the heavy commands, and times it.
-	measure func(ctx context.Context) (selfTimeRecord, error)
-	// record writes the record's row into the table of the checkout, marks the record by the watch and tells it.
-	record func(record *selfTimeRecord) (selfTimeWatch, error)
+	measure func(ctx context.Context) (selfTimeResult, error)
+}
+
+// selfTimeByGate is the timer of gate/: `gate selftime --landing`, whose last lines are the words and the message.
+func selfTimeByGate() (selfTimeResult, error) {
+	gate, err := gateProgram()
+	if err != nil {
+		return selfTimeResult{}, err
+	}
+	said, err := output(nil, "", gate, selfTimeCommand, landingFlag)
+	lines := strings.Split(strings.TrimRight(strings.ReplaceAll(said, "\r\n", "\n"), "\n"), "\n")
+	if err != nil {
+		return selfTimeResult{}, fmt.Errorf("%s (%w)", lines[len(lines)-1], err)
+	}
+	var result selfTimeResult
+	for _, line := range lines {
+		if words, ok := strings.CutPrefix(line, landingWordsPrefix); ok {
+			result.words = words
+		} else if message, ok := strings.CutPrefix(line, landingMessagePrefix); ok {
+			result.message = message
+		} else {
+			fmt.Println(line)
+		}
+	}
+	if result.message == "" {
+		return result, fmt.Errorf("gate %s %s: no line %q", selfTimeCommand, landingFlag, landingMessagePrefix)
+	}
+	return result, nil
 }
 
 // selfTimePushAttempts is how many times the row's commit is pushed: a second time after main moved between the fetch and the push.
@@ -38,37 +97,27 @@ func (l *landing) timeSelfBuild(ctx context.Context, subject string) string {
 	// The timing waits for the machine's lock of the heavy commands and builds five times, which is minutes after the push; a reader
 	// of the output that stops at the push is told that the line it wants follows.
 	l.say("Timing the build of self/ on the pushed commit: the Landed line follows, with the row or why there is none")
-	record, err := l.measure(ctx)
+	result, err := l.measure(ctx)
 	if err != nil {
 		return "; self compile time NOT recorded: " + firstLine(err)
 	}
-	watch, err := l.selfTime.record(&record)
-	if err != nil {
-		return "; self compile time NOT recorded, the table is not written: " + firstLine(err)
-	}
-	words := fmt.Sprintf("; self compile C2 %d ms on %s (%.1f ms per 1000 lines of self/)", record.c2.Milliseconds(), record.host, record.millisPerThousandLines())
-	if text := watch.text(); text != "" {
-		words += "; " + text
-	}
-	message := fmt.Sprintf("Self compile time of %s: C2 %d ms on %s", record.commit, record.c2.Milliseconds(), record.host)
-	if err := l.git.commitSelfTimes(ctx, message); err != nil {
-		return words + "; its row is NOT committed: " + firstLine(err)
+	if err := l.git.commitSelfTimes(ctx, result.message); err != nil {
+		return result.words + "; its row is NOT committed: " + firstLine(err)
 	}
 	if err := l.pushSelfTimeRow(ctx, subject); err != nil {
-		return words + "; its row is committed here and NOT on main: " + firstLine(err)
+		return result.words + "; its row is committed here and NOT on main: " + firstLine(err)
 	}
-	return words + "; its row is on main"
+	return result.words + "; its row is on main"
 }
 
 // measure is the timer's measurement, which ends when the landing is interrupted and when it panics, so that the Landed line is
-// printed with the reason. Waiting for the machine's lock does not stop for an interrupt (a Windows mutex has no wait that does),
-// and a measurement that was given up on is left to the end of the command.
-func (l *landing) measure(ctx context.Context) (selfTimeRecord, error) {
+// printed with the reason.
+func (l *landing) measure(ctx context.Context) (selfTimeResult, error) {
 	if err := ctx.Err(); err != nil {
-		return selfTimeRecord{}, fmt.Errorf("the landing was interrupted before the timing started: %w", err)
+		return selfTimeResult{}, fmt.Errorf("the landing was interrupted before the timing started: %w", err)
 	}
 	type measured struct {
-		record selfTimeRecord
+		result selfTimeResult
 		err    error
 	}
 	done := make(chan measured, 1)
@@ -78,14 +127,14 @@ func (l *landing) measure(ctx context.Context) (selfTimeRecord, error) {
 				done <- measured{err: fmt.Errorf("the timing panicked: %v", p)}
 			}
 		}()
-		record, err := l.selfTime.measure(ctx)
-		done <- measured{record, err}
+		result, err := l.selfTime.measure(ctx)
+		done <- measured{result, err}
 	}()
 	select {
 	case m := <-done:
-		return m.record, m.err
+		return m.result, m.err
 	case <-ctx.Done():
-		return selfTimeRecord{}, fmt.Errorf("the landing was interrupted during the timing: %w", ctx.Err())
+		return selfTimeResult{}, fmt.Errorf("the landing was interrupted during the timing: %w", ctx.Err())
 	}
 }
 
@@ -133,4 +182,14 @@ func (l *landing) pushSelfTimeRow(ctx context.Context, subject string) error {
 			return fmt.Errorf("the push of the row: %w", err)
 		}
 	}
+}
+
+// unionSelfTimeRows merges the two sides of the table that both changed from base: the rows that either side added and none that a
+// side deleted, in the order of the dates of the commits, one for each commit and machine (gate selftime union, gate/selftime).
+var unionSelfTimeRows = func(base, ours, theirs string) (string, error) {
+	gate, err := gateProgram()
+	if err != nil {
+		return "", err
+	}
+	return unionBy(gate, []string{selfTimeCommand, "union"}, base, ours, theirs)
 }

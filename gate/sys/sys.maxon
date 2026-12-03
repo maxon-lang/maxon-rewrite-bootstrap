@@ -25,13 +25,15 @@ export type Ran
 	export var succeeded as bool
 	export var ending as String
 	export var status as TerminationStatus
+	// peakResident is the most memory the program held resident at once, in bytes, 0 where the system does not say.
+	export var peakResident as Count
 
-	static function make(consumes output String, consumes standardOutput String, status TerminationStatus) returns Ran
+	static function make(consumes output String, consumes standardOutput String, status TerminationStatus, peakResident Count) returns Ran
 		let ending = match status 'status'
 			exited(code) gives "exit status {code}"
 			signalled(signal) gives "signal {signal}"
 		end 'status'
-		return Ran{output: output, standardOutput: standardOutput, succeeded: status.isSuccess(), ending: ending, status: status.clone()}
+		return Ran{output: output, standardOutput: standardOutput, succeeded: status.isSuccess(), ending: ending, status: status.clone(), peakResident: peakResident}
 	end 'make'
 
 	// exitedWith is whether the program exited with the code.
@@ -88,7 +90,13 @@ export function ranWithInput(dir String, env EnvMap, name String, args StringArr
 	let out = try config.run() otherwise (e) 'unstarted'
 		throw fail("{commandText(name, args: args)}: {e.displayReason()}")
 	end 'unstarted'
-	return Ran.make("{out.stdout}{out.stderr}", standardOutput: out.stdout.clone(), status: out.status)
+	let peak = match out.usage.peakResident 'peak'
+		value(bytes) gives bytes as Count
+		unsupported gives 0
+		denied gives 0
+		ended gives 0
+	end 'peak'
+	return Ran.make("{out.stdout}{out.stderr}", standardOutput: out.stdout.clone(), status: out.status, peakResident: peak)
 end 'ranWithInput'
 
 // execute runs the program as ran does, with what it wrote on the gate's standard error, and fails when it does.

@@ -5,7 +5,7 @@ command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column, `seed`, `chain`, `suites` and `check`, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
+| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `seed`, `chain`, `suites` and `check`, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
 | `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the Go's layout, go fix and vet, the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), and for a landing's tier runs the steps it names (`--steps=`, `--changed=`) and writes their times for the Go's landing (`--times=`) |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
@@ -15,6 +15,8 @@ command and per helper:
 | `specs/` | the port of the conversion of the specs (`convertSpecsIfStale` of `specsconvert.go`, `convertSpecs`), `fixcache.go` and `layoutkey.go`: `gate convertspecs`, maxon's spec tests converted into `specs/` and fixed, skipped while what it reads and wrote is as it was, fix's cache of each file's fixed text by its key, and the layout key of the converter's cache, which the prelude of a recording run of the suites runs before the spec tests; and the port of the runs of the spec tests (`run.maxon`, of `specRun`, `specsRequired`, `recordSpecs`, `regenerateSpecs` and `specslinux.go`): `gate specs [--advance-source \| --summary] <maxon specs dir>` (the regeneration, `--summary` the focused gate's step), `gate specs --record`, and `gate specstep`, the gate's spec step, each run replayed from the kept results when their stamp holds, and on Windows the run under WSL of the rows scoped without `x64-linux` |
 | `seed/` | the port of `seed.go`: `gate seed [--staged \| --from=<rev>]`, the renewal of the three seeds (`seed.ps1`, `seed/README.md`), which refuses a new seed that cannot check `gate/`, and `gate chain`, the gate's step `compiler reproduces itself`; a tree of a revision is staged from the tar archive that `git archive` writes |
 | `suites/` | the port of `suites.go`, `debuginfo.go`, `hostskipped.go` and `singlelineif.go`: `gate suites <compiler>`, the suites a compiler must pass, in their lanes and phases, the host's lanes and the parts of the gate (`--host-only`, `--part=`), the debug info step (whose programs are the corpus's `tests/check/debug-info-*.maxon`) and the focused gate's own step of the programs the host skips; the Go gate runs it for `gate suites`, and `gate check` and its focused gate run it in their own process |
+| `selftime/` | the port of `selftime*.go` and `buildprocs*.go`: `gate selftime`, the timing of the build of `self/` by the seed, C1 and C2 and of C2's cached rebuild after a touch, the row of `docs/self-compile-times.md` it writes and the watch of this machine's last rows, the check that no other minimaxon build runs beside it (`Process.list`), and `gate selftime union`, which a landing's rebase resolves a conflict in the table with |
+| `rows/` | the union of two sides of a table of rows that people and landings append to, each row where it was |
 | `passedrows/` | the port of `scopedrows.go`: the rows of `specs/passed.txt` and their scopes, the union of two sides of it in conflict (`gate passedrows union`, which the landing's rebase runs) and the count of the scoped rows |
 | `cachetest/` | the port of `cache.go`: `gate cache`, the gate's step that holds the build cache to an uncached build |
 | `preempt/` | the port of `preempt.go`: `gate preempt`, the stress of fast preemption |
@@ -39,7 +41,7 @@ starts (`passedrows`, a merge of text that a landing's rebase runs without the l
 gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`. Every command of `gate/` puts itself at the background priority (`Process.setPriority`, below-normal on Windows and a nice of 10 elsewhere), as the Go gate does and maxon's spec-test runs, so that what it starts inherits it and leaves the machine usable for a foreground job, whether or not the Go started it.
 
 A ported command's Go is deleted in the landing that ports it; Go that a command still in Go shares with a ported one calls
-the ported one (`gate selftime` runs `gate cachedrebuild` for the cached rebuild).
+the ported one (the Go landing runs `gate selftime --landing` and merges a conflict in the table with `gate selftime union`).
 
 ## Differences from the Go
 
@@ -52,4 +54,7 @@ the ported one (`gate selftime` runs `gate cachedrebuild` for the cached rebuild
   inputs are as they were builds nothing; the Go built it once in each run, the build cache making that cheap.
 - A spec run's output is the runner's standard output followed by its standard error, where the Go read the two as they were
   written, interleaved; the lines the gate reads from it (the counts, `LOST`, `NEW`, `DROPPED`) are on standard output.
+- `gate selftime` looks at the machine's processes before and after each of its builds, where the Go looked every half second while they ran:
+  the gate waits for one program at a time. Its Commit MB cell is a dash: the library gives a child's peak resident memory and not its
+  peak commit.
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

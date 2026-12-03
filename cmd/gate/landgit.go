@@ -391,17 +391,18 @@ var passedRowsUnion = func(base, ours, theirs string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return passedRowsUnionBy(gate, base, ours, theirs)
+	return unionBy(gate, []string{passedRowsCommand, "union"}, base, ours, theirs)
 }
 
-// passedRowsUnionBy is passedRowsUnion by the build of gate/ at gate.
-func passedRowsUnionBy(gate, base, ours, theirs string) (string, error) {
+// unionBy merges the three sides with the command of the build of gate/ at gate, which reads them from files and writes the merge to
+// the last.
+func unionBy(gate string, command []string, base, ours, theirs string) (string, error) {
 	dir, err := os.MkdirTemp("", "minimaxon-passed-")
 	if err != nil {
 		return "", err
 	}
 	defer os.RemoveAll(dir)
-	args := []string{passedRowsCommand, "union"}
+	args := slices.Clone(command)
 	for i, text := range []string{base, ours, theirs} {
 		path := filepath.Join(dir, strconv.Itoa(i))
 		if err := os.WriteFile(path, []byte(text), resolvedFileMode); err != nil {

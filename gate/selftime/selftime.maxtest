@@ -1,0 +1,197 @@
+typealias Records = Array with Record
+
+let tableHead = "# Self compile times\n\n| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch | Cached ms |\n|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|\n"
+
+let tableTail = "\nNotes after the table.\n"
+
+let millis = 1000000
+
+function nanos(ms Count) returns sys.Nanos
+	return try (try ms * millis otherwise panic("too long")) as sys.Nanos otherwise panic("too long")
+end 'nanos'
+
+function recordOf(host String, date String, commit String, lines Count, c2 Count, cached Count) returns Record
+	var r = Record.empty()
+	r.date = date.clone()
+	r.commit = commit.clone()
+	r.note = "note {commit}"
+	r.host = host.clone()
+	r.lines = lines
+	r.seed = 1000 * millis
+	r.c1 = 1500 * millis
+	r.c2 = nanos(c2)
+	r.textBytes = 4000000
+	r.peakResident = 524288000
+	r.cached = nanos(cached)
+	return r
+end 'recordOf'
+
+let coordinator = "coordinator x64-windows"
+
+let pc = "eric-pc x64-windows"
+
+function flat(c2 Count) returns Record
+	return recordOf(coordinator, date: "2026-11-01", commit: "aaaa{c2}", lines: 190000, c2: c2, cached: 0)
+end 'flat'
+
+// tableOf is a table with the records' rows, each of its own commit.
+function tableOf(history Records) returns String
+	var text = tableHead.clone()
+	for (i, r) in history.enumerated() 'rows'
+		var each = r.clone()
+		each.commit = "c{i}"
+		text = "{text}{each.row()}\n"
+	end 'rows'
+	return "{text}{tableTail}"
+end 'tableOf'
+
+function watched(record Record, history Records) returns Watch
+	let rows = try readRows(tableOf(history)) otherwise (error) 'unread'
+		panic("the table is not read: {error.text()}")
+	end 'unread'
+	return watchRecord(rows, record: record)
+end 'watched'
+
+function repeated(r Record, times Count) returns Records
+	var out = Records.create(0)
+	for _ in 0 upto times 'times'
+		out.push(r.clone())
+	end 'times'
+	return out
+end 'repeated'
+
+test 'a row has every cell, the host and the watch among them, and a dash for what was not measured'
+	var r = recordOf(pc, date: "2026-12-01", commit: "abcdef12", lines: 190000, c2: 2500, cached: 600)
+	r.peakCommit = 0
+	r.watch = "C2 +4.0%"
+	let want = "| 2026-12-01 | abcdef12 | note abcdef12 | 190000 | 1000 | 1500 | 2500 | 4000000 | 500.0 | — | eric-pc x64-windows | C2 +4.0% | 600 |"
+	if r.row() != want then panic("the row is\n{r.row()}\nwant\n{want}")
+end 'a row has every cell, the host and the watch among them, and a dash for what was not measured'
+
+test 'a note with a bar or a line end is one cell'
+	var r = flat(2000)
+	r.note = "a | b\nc"
+	if not r.row().contains("| a / b c |") then panic("the note's cell is in {r.row()}")
+end 'a note with a bar or a line end is one cell'
+
+function expectRow(line String, host String, c2 FullRangeFloat)
+	let row = parseRow(line)
+	if not row.isSome() then panic("{line} is not read")
+	let read = row.unwrap()
+	if read.host != host or read.c2 != c2 or read.cached != 0.0 then panic("{line} is read as {read.host} {read.c2}")
+end 'expectRow'
+
+test 'old rows are read as the coordinator machines'
+	let old = "| 2026-10-01 | abc1234 | old | 150000 | 900 | 1200 | 1800 |"
+	let targetOnly = "| 2026-10-02 | abc1235 | old | 150000 | 900 | 1200 | 1800 | — | — | — | x64-linux | |"
+	expectRow(old, host: coordinator, c2: 1800.0)
+	expectRow(targetOnly, host: "coordinator x64-linux", c2: 1800.0)
+	if parseRow("| Date | Commit |").isSome() then panic("a row with no C2 cell is read")
+end 'old rows are read as the coordinator machines'
+
+test 'a row goes in the order of the dates and replaces the row of its commit and machine'
+	var later = flat(2000)
+	later.date = "2026-11-03"
+	later.commit = "later000"
+	var earlier = flat(2100)
+	earlier.date = "2026-11-02"
+	earlier.commit = "early000"
+	let text = "{tableHead}{later.row()}\n{tableTail}"
+	let inserted = try insertRow(text, record: earlier) otherwise panic("not inserted")
+	if inserted != "{tableHead}{earlier.row()}\n{later.row()}\n{tableTail}" then panic("inserted as\n{inserted}")
+	var again = earlier.clone()
+	again.c2 = nanos(2200)
+	let replaced = try insertRow(inserted, record: again) otherwise panic("not replaced")
+	if replaced != "{tableHead}{again.row()}\n{later.row()}\n{tableTail}" then panic("replaced as\n{replaced}")
+	var otherMachine = again.clone()
+	otherMachine.host = pc.clone()
+	let both = try insertRow(replaced, record: otherMachine) otherwise panic("not inserted")
+	if not both.contains(again.row()) or not both.contains(otherMachine.row()) then panic("a machine's row took another's place:\n{both}")
+end 'a row goes in the order of the dates and replaces the row of its commit and machine'
+
+test 'a file without the table is refused'
+	_ = try insertRow("no table\n", record: flat(2000)) otherwise return
+	panic("a row went into a file with no table")
+end 'a file without the table is refused'
+
+test 'the union of two sides keeps the rows of both in the order of the dates, main first on a day'
+	var base = flat(2000)
+	base.date = "2026-11-01"
+	base.commit = "base0000"
+	var ours = flat(2100)
+	ours.date = "2026-11-02"
+	ours.commit = "ours0000"
+	var theirs = flat(2200)
+	theirs.date = "2026-11-02"
+	theirs.commit = "thrs0000"
+	theirs.host = pc.clone()
+	let merged = try union("{tableHead}{base.row()}\n{tableTail}", ours: "{tableHead}{base.row()}\n{ours.row()}\n{tableTail}", theirs: "{tableHead}{base.row()}\n{theirs.row()}\n{tableTail}") otherwise panic("not merged")
+	let want = "{tableHead}{base.row()}\n{ours.row()}\n{theirs.row()}\n{tableTail}"
+	if merged != want then panic("merged as\n{merged}\nwant\n{want}")
+end 'the union of two sides keeps the rows of both in the order of the dates, main first on a day'
+
+test 'a C2 time more than three percent over the median of the last five rows is marked'
+	let over = watched(flat(2070), history: repeated(flat(2000), times: 5))
+	if over.cell != "C2 +3.5%, ms per 1000 lines +3.5%" then panic("the cell is \"{over.cell}\"")
+	if over.words != "WATCH: C2 took 2070 ms, 3.5% over the median 2000 ms; C2 took 10.9 ms per 1000 lines of self/, 3.5% over the median 10.5 of the 5 rows of about this many lines (medians of the last 5 rows of coordinator x64-windows, over 3% is marked)" then panic("the words are {over.words}")
+	let under = watched(flat(2050), history: repeated(flat(2000), times: 5))
+	if under.marked() or under.text() != "" then panic("2.5% over is marked: {under.words}")
+end 'a C2 time more than three percent over the median of the last five rows is marked'
+
+test 'the watch says nothing with fewer than three rows of the machine, and other machines rows are not counted'
+	if watched(flat(9000), history: repeated(flat(1000), times: 2)).marked() then panic("two rows marked a row")
+	var history = repeated(recordOf(pc, date: "2026-11-01", commit: "x", lines: 190000, c2: 1000, cached: 0), times: 5)
+	history.append(repeated(flat(2000), times: 2))
+	if watched(flat(2500), history: history).marked() then panic("another machine's rows were counted")
+end 'the watch says nothing with fewer than three rows of the machine, and other machines rows are not counted'
+
+test 'only the last five rows of the machine count'
+	var history = repeated(flat(1000), times: 5)
+	history.append(repeated(flat(2000), times: 5))
+	if watched(flat(2050), history: history).marked() then panic("the older rows were counted")
+end 'only the last five rows of the machine count'
+
+test 'a time per thousand lines that rose is marked while the time did not, and a changed line count skips it'
+	let smaller = watched(flat(2000), history: repeated(recordOf(coordinator, date: "2026-11-01", commit: "x", lines: 195000, c2: 1950, cached: 0), times: 5))
+	if smaller.cell != "ms per 1000 lines +5.3%" then panic("the cell is \"{smaller.cell}\"")
+	let changed = watched(flat(2000), history: repeated(recordOf(coordinator, date: "2026-11-01", commit: "x", lines: 150000, c2: 2000, cached: 0), times: 5))
+	if changed.marked() or changed.text() != "line count changed, per-line watch skipped" then panic("the watch says \"{changed.text()}\"")
+end 'a time per thousand lines that rose is marked while the time did not, and a changed line count skips it'
+
+test 'a cached rebuild more than three percent over the median of the rows that have one is marked'
+	var history = repeated(recordOf(coordinator, date: "2026-11-01", commit: "x", lines: 190000, c2: 2000, cached: 500), times: 3)
+	history.push(flat(2000))
+	let w = watched(recordOf(coordinator, date: "2026-11-02", commit: "y", lines: 190000, c2: 2000, cached: 520), history: history)
+	if w.cell != "Cached +4.0%" then panic("the cell is \"{w.cell}\"")
+	if not w.words.contains("the cached rebuild after a touch took 520 ms, 4.0% over the median 500 ms") then panic("the words are {w.words}")
+end 'a cached rebuild more than three percent over the median of the rows that have one is marked'
+
+test 'the machine is the lowercased hostname unless the variable names it'
+	if (try machine("", hostname: "DESKY") otherwise panic("refused")) != "desky" then panic("the hostname is not lowercased")
+	if (try machine("My Cloud|Box", hostname: "desky") otherwise panic("refused")) != "my-cloud-box" then panic("the variable is not made a name")
+	_ = try machine("", hostname: "  ") otherwise return
+	panic("an empty name is taken")
+end 'the machine is the lowercased hostname unless the variable names it'
+
+test 'the compiler and its runtime call for a timing, the skip table and the rest do not'
+	var changed = StringArray.create(0)
+	changed.append(["self/driver/skips.tsv", "specs/passed.txt", "cmd/gate/land.go", "stdlib/a.maxon", "docs/x.md"])
+	if callsForTiming(changed) then panic("a change of no code of the compiler calls for a timing")
+	changed.push("runtime/sched.maxon")
+	if not callsForTiming(changed) then panic("a change of the runtime does not call for a timing")
+end 'the compiler and its runtime call for a timing, the skip table and the rest do not'
+
+test 'the lines that are not blank are counted'
+	if countNonBlankLines("a\n\n  \n\tb\nc") != 3 then panic("counted {countNonBlankLines("a\n\n  \n\tb\nc")}")
+end 'the lines that are not blank are counted'
+
+test 'a foreign build is a compiler that the timing did not start'
+	var procs = Processes.create(0)
+	procs.push(Running.make(100, parent: 1, name: "gate.exe"))
+	procs.push(Running.make(101, parent: 100, name: "minimaxon.exe"))
+	procs.push(Running.make(102, parent: 101, name: "C:\\x\\Minimaxon-x64-linux"))
+	procs.push(Running.make(200, parent: 1, name: "bin/minimaxon"))
+	procs.push(Running.make(300, parent: 1, name: "go.exe"))
+	let found = foreignBuilds(procs, own: 100)
+	if found.count() != 1 or found.get(0).pid != 200 then panic("found {found.count()} foreign builds")
+end 'a foreign build is a compiler that the timing did not start'

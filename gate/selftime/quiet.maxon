@@ -1,0 +1,88 @@
+// A timing of the build of self/ is a figure of a quiet machine. The machine's lock of the heavy commands keeps every gate, selftime
+// and selfab run apart, but a build started by hand or by a tool that does not take the lock (an agent's stress loop) takes cores from
+// the timed builds, and its row would read as a slower compiler. So the timing looks at the machine's processes before and after each
+// of its builds, and records nothing when a minimaxon build that is not its own runs beside it.
+
+// compilerProcessPrefix begins the name of every executable of the compiler: minimaxon.exe, the seeds minimaxon-x64-linux and
+// minimaxon-arm64-macos, and bin/minimaxon.
+let compilerProcessPrefix = "minimaxon"
+
+// Running is a process of the machine: its id, its parent's and the name of its executable, which may be a path.
+export type Running
+	export var pid as Count
+	export var parent as Count
+	export var name as String
+
+	export static function make(pid Count, parent Count, name String) returns Running
+		return Running{pid: pid, parent: parent, name: name.clone()}
+	end 'make'
+
+	// baseName is the name of the executable's file.
+	function baseName() returns String
+		let parts = name.replace("\\", with: "/").split("/")
+		if parts.count() == 0 then return ""
+		return parts.get(parts.count() - 1).clone()
+	end 'baseName'
+
+	// isCompiler is whether the process runs an executable of the compiler, by the name of its file.
+	function isCompiler() returns bool
+		return self.baseName().toLower().startsWith(compilerProcessPrefix)
+	end 'isCompiler'
+end 'Running'
+
+export typealias Processes = Array with Running
+
+typealias Parents = Map with Count, Count
+
+// foreignBuilds are the processes of the compiler among procs that the process own did not start, by its children or theirs.
+export function foreignBuilds(procs Processes, own Count) returns Processes
+	var parents = Parents.create()
+	for p in procs 'parents'
+		parents.upsert(p.pid, value: p.parent)
+	end 'parents'
+	var found = Processes.create(0)
+	for p in procs 'procs'
+		if p.pid != own and p.isCompiler() and not descendsFrom(p.pid, ancestor: own, parents: parents) then found.push(p.clone())
+	end 'procs'
+	return found
+end 'foreignBuilds'
+
+// descendsFrom is whether the process pid has ancestor among its parents. A parent's id may have been reused by a process started
+// later, which can make a cycle, so the walk stops at a process it has seen.
+function descendsFrom(pid Count, ancestor Count, parents Parents) returns bool
+	var seen = Parents.create()
+	seen.upsert(pid, value: 0)
+	var at = pid
+	while true 'walk'
+		if not parents.contains(at) then return false
+		let parent = try parents.get(at) otherwise return false
+		if parent == 0 or seen.contains(parent) then return false
+		if parent == ancestor then return true
+		seen.upsert(parent, value: 0)
+		at = parent
+	end 'walk'
+	return false
+end 'descendsFrom'
+
+// machineProcesses are the processes of the machine as the system lists them.
+function machineProcesses() returns Processes throws sys.Failure
+	let listed = try Process.list() otherwise (e) 'unlisted'
+		throw sys.fail("cannot list the machine's processes to see that no other minimaxon build runs: {e.name}")
+	end 'unlisted'
+	var procs = Processes.create(0)
+	for entry in listed 'entries'
+		procs.push(Running.make(entry.pid as Count, parent: entry.parent as Count, name: entry.name))
+	end 'entries'
+	return procs
+end 'machineProcesses'
+
+// requireQuietMachine fails naming the minimaxon builds running on the machine that this process did not start.
+export function requireQuietMachine() throws sys.Failure
+	let found = foreignBuilds(try machineProcesses(), own: Process.id() as Count)
+	if found.count() == 0 then return
+	var names = StringArray.create(0)
+	for p in found 'found'
+		names.push("{p.baseName()} (pid {p.pid})")
+	end 'found'
+	throw sys.fail("another minimaxon build ran on this machine beside the timing, so no figure is written: {names.joined(separator: ", ")}")
+end 'requireQuietMachine'

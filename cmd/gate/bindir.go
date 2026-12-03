@@ -59,7 +59,7 @@ var binOwners = []binOwner{
 	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "convert/: the snippets written for fmt, and the cache while it is being written", perStep},
 	{[]string{"specs-fix-stage"}, "gate/specs: the spec files that go through fix together", perStep},
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},
-	{[]string{"selftime-*"}, "selftime.go: the compilers of a timing run", perStep},
+	{[]string{"selftime-*"}, "gate/selftime: the compilers of a timing run", perStep},
 	{[]string{"selfab-c1", "selfab-c1.exe", "selfab-out*"}, "gate/selfab: the compiler of each version that selfab compares, and what it builds", perStep},
 	{[]string{"preempt-fast", "preempt-fast.exe"}, "gate/preempt: the compiler built with --fast-preemption", perStep},
 }

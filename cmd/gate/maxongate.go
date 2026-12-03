@@ -34,18 +34,18 @@ const gateTestStep = "gate's tests"
 
 // The commands of gate/ that this gate runs (gate/main.maxon).
 const (
-	selfabCommand        = "selfab"
-	cachedRebuildCommand = "cachedrebuild"
-	buildCommand         = "build"
-	stdlibCommand        = "stdlib"
-	compilerCommand      = "compiler"
-	generateCommand      = "generate"
-	preemptCommand       = "preempt"
-	programCommand       = "program"
-	selfArgsCommand      = "selfargs"
-	digestCommand        = "digest"
-	cacheCommand         = "cache"
-	convertSpecsCommand  = "convertspecs"
+	selfabCommand       = "selfab"
+	selfTimeCommand     = "selftime"
+	buildCommand        = "build"
+	stdlibCommand       = "stdlib"
+	compilerCommand     = "compiler"
+	generateCommand     = "generate"
+	preemptCommand      = "preempt"
+	programCommand      = "program"
+	selfArgsCommand     = "selfargs"
+	digestCommand       = "digest"
+	cacheCommand        = "cache"
+	convertSpecsCommand = "convertspecs"
 	// specsCommand regenerates specs/ and records the list of the tests that pass (`gate specs [--advance-source] <dir>`), records
 	// it from specs/ as they are (`--record`), or is the focused gate's regeneration (`--summary`).
 	specsCommand = "specs"
@@ -145,32 +145,4 @@ func maxonGate(command string, args ...string) error {
 		return err
 	}
 	return run(nil, gate, append([]string{command}, args...)...)
-}
-
-// maxonGateOutput runs a command of the gate written in Maxon and gives the lines it wrote to standard output, failing with
-// what it wrote when it fails.
-func maxonGateOutput(command string, args ...string) ([]string, error) {
-	gate, err := gateProgram()
-	if err != nil {
-		return nil, err
-	}
-	out, err := output(nil, "", gate, append([]string{command}, args...)...)
-	if err != nil {
-		return nil, fmt.Errorf("%s%w", out, err)
-	}
-	return strings.Split(strings.TrimRight(strings.ReplaceAll(out, "\r\n", "\n"), "\n"), "\n"), nil
-}
-
-// lastLine is the last line a command of gate/ wrote, which is what it answers.
-func lastLine(lines []string) string {
-	if len(lines) == 0 {
-		return ""
-	}
-	return lines[len(lines)-1]
-}
-
-// selfBuildArgs are the arguments that have the compiler build self/ to the executable at path, with the flags every build of
-// the compiler takes and then extra (gate selfargs, gate/compilers).
-func selfBuildArgs(compiler, path string, extra ...string) ([]string, error) {
-	return maxonGateOutput(selfArgsCommand, append([]string{compiler, path}, extra...)...)
 }

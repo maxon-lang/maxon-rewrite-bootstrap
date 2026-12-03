@@ -200,14 +200,13 @@ func land(h host, args []string) error {
 		})
 	}
 	l.selfTime = &selfTimer{
-		measure: func(ctx context.Context) (record selfTimeRecord, err error) {
+		measure: func(ctx context.Context) (result selfTimeResult, err error) {
 			err = l.withMachine(func() (err error) {
-				record, err = measureSelfTime(ctx, h, selfTimeOptions{tree: ".", commit: landHead}, l.out)
+				result, err = selfTimeByGate()
 				return err
 			})
-			return record, err
+			return result, err
 		},
-		record: func(record *selfTimeRecord) (selfTimeWatch, error) { return recordSelfTime(selfTimesPath, record) },
 	}
 	return l.run(ctx)
 }
