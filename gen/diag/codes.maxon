@@ -95,14 +95,14 @@ end 'parseCodes'
 function isConstantName(text String) returns bool
 	let after = constantPrefix.byteLength()
 	if not text.startsWith(constantPrefix) or text.byteLength() == after then return false
-	return isUpper(text.byteAt(after)) and isAlphanumericFrom(text, start: after)
+	return ascii.isUpper(text.byteAt(after)) and isAlphanumericFrom(text, start: after)
 end 'isConstantName'
 
 // isCode is whether text is E and four digits.
 function isCode(text String) returns bool
 	if text.byteLength() != codeDigits + 1 or not text.startsWith(codeLetter) then return false
 	for i in 1 upto text.byteLength() 'digits'
-		if not isDigit(text.byteAt(i)) then return false
+		if not ascii.isDigit(text.byteAt(i)) then return false
 	end 'digits'
 	return true
 end 'isCode'
@@ -110,41 +110,17 @@ end 'isCode'
 // isLowerName is whether text is a lower-case letter and ASCII letters and digits: a name of maxon's registry, of a function
 // or of a parameter.
 function isLowerName(text String) returns bool
-	return text != "" and isLower(text.byteAt(0)) and isAlphanumericFrom(text, start: 0)
+	return text != "" and ascii.isLower(text.byteAt(0)) and isAlphanumericFrom(text, start: 0)
 end 'isLowerName'
 
 // isAlphanumericFrom is whether every byte of text from start on is an ASCII letter or digit.
 function isAlphanumericFrom(text String, start Count) returns bool
 	for i in start upto text.byteLength() 'each'
 		let c = text.byteAt(i)
-		if not isUpper(c) and not isLower(c) and not isDigit(c) then return false
+		if not ascii.isUpper(c) and not ascii.isLower(c) and not ascii.isDigit(c) then return false
 	end 'each'
 	return true
 end 'isAlphanumericFrom'
-
-let digitZero = 48 as Byte
-
-let digitNine = 57 as Byte
-
-let upperA = 65 as Byte
-
-let upperZ = 90 as Byte
-
-let lowerA = 97 as Byte
-
-let lowerZ = 122 as Byte
-
-function isDigit(c Byte) returns bool
-	return c >= digitZero and c <= digitNine
-end 'isDigit'
-
-function isUpper(c Byte) returns bool
-	return c >= upperA and c <= upperZ
-end 'isUpper'
-
-function isLower(c Byte) returns bool
-	return c >= lowerA and c <= lowerZ
-end 'isLower'
 
 function emitCodes(rows CodeRows) returns String
 	var b = "// {codesNote}\n"

@@ -16,8 +16,9 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `machine/` | the port of `internal/machinegen`: the instruction sets that `x64/` and `arm64/` read and check from their tables (`instructionSet`, as `isa/` describes one) and the register files of `self/backend/targets.tsv` to `self/backend/machine_gen.maxon` (what the machine IR asks of every form by FormID, and each architecture's register file and named forms) |
 | `rule/` | the port of `internal/rulegen`, proved against it while both exist: the rewrite rules (`internal/rulegen/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
 | `isa/` | an instruction set as `machine/` and `rule/` see it, the port of `internal/isa`: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
-| `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon` |
+| `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
+| `ascii/` | the classification of ASCII over bytes (`isDigit`, `isUpper`, `isLower`) |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
 Every generator runs from the repository's root and names its files from there.
@@ -52,8 +53,8 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - A `try ... otherwise (error)` handler is a block, so wrapping one error type in another takes three lines a call
   (`readTables`).
 - `for c in text` gives a `String` a grapheme and the library's `Ascii` takes a `Character`, so the classification of ASCII
-  names is over bytes (`isDigit`, `isUpper`, `isLower` in `diag/codes.maxon`); maxon's library has no such predicates, so
-  they stay here, proposed as an addition to the library.
+  names is over bytes (`isDigit`, `isUpper`, `isLower` in `ascii/`, which `diag/` and `abi/` share); maxon's library has no
+  such predicates, so they stay here, proposed as an addition to the library.
 - The Go's regular expressions became short predicates; there is no regular expression library.
 - A record is built only inside its own type's functions (`E3076`), so each row's type reads its own row (`Os.fromRow`,
   `Convention.fromRow` in `target/table.maxon`); a record that refers to another holds it, or its name, rather than an index,
@@ -118,7 +119,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
   outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
-  `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, builtingen, cachegen,
+  `internal/lineif` stays until the last Go generator that writes Maxon is ported: builtingen, cachegen,
   rulegen and textgen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers

@@ -339,7 +339,7 @@ function readForm(row tsv.Row) returns Form throws Problem
 	let m = row.column(5)
 	if m == "/r" 'operands'
 		f.modrm = ModRm.operands
-	end 'operands' else if m.byteLength() == 2 and m.byteAt(0) == slashByte and isDigit(m.byteAt(1)) 'digit'
+	end 'operands' else if m.byteLength() == 2 and m.byteAt(0) == slashByte and ascii.isDigit(m.byteAt(1)) 'digit'
 		f.modrm = ModRm.digit
 		f.digit = try (m.byteAt(1) - zeroByte) as Count otherwise panic("x64: a digit below 0")
 	end 'digit' else if m != tsv.noneCell 'unknown'
@@ -479,12 +479,6 @@ end 'readOperand'
 let slashByte = 47 as Byte
 
 let zeroByte = 48 as Byte
-
-let nineByte = 57 as Byte
-
-function isDigit(c Byte) returns bool
-	return c >= zeroByte and c <= nineByte
-end 'isDigit'
 
 // number is a cell's integer: decimal, or hexadecimal after 0x, with an optional minus sign.
 function number(cell String, line Count) returns FullRangeInt throws Problem

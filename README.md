@@ -305,7 +305,7 @@ with the list of the targets and exit code 1, as maxon's is. The default is the 
 none. The target picks the branches of every `#if` of the compile, the runtime's among them (see "The runtime"), and is part of
 the key of every module in the build cache. Code generation is one IR for every target, and on each architecture one
 selection and one internal convention; what differs is stated in tables (the target table `self/backend/targets.tsv`, its target model and systems,
-`internal/abigen`'s imports and Linux numbers, the arm64 kernel's among them) and behind one choice per place. The target
+the ABI table `self/backend/abi.tsv`'s imports and Linux numbers, the arm64 kernel's among them) and behind one choice per place. The target
 model is generated (`self/ast/targets_gen.maxon`): an `ast.Target` is an architecture (`ast.TargetArch`: x64 and arm64) on a
 system (`ast.TargetSystem`: Windows, Linux and macOS), each system with its format of executable (`imageFormatOf`: PE, ELF, Mach-O), the way its programs
 reach it (`systemReach`: imports or system calls, each refused by the backend on a system that reaches it the other way),
@@ -341,9 +341,9 @@ with `/` (`nativeSeparator` of `self/project`); its build cache is in maxon's ca
 `--target=arm64-macos` builds an arm64 macOS executable. Apple's system calls are not a stable interface, so every call of
 the system is one of a libSystem function: the runtime's macOS source (`macos.maxon`, `macos_green.maxon`,
 `macos_subprocess.maxon`, all of it in `#if os(macOS)`, beside the Linux files they mirror) calls them by
-`__Raw.callImportN("name", ...)`, the C name, and the entry stub by `arm64CallImport`. `internal/abigen` lists the functions
+`__Raw.callImportN("name", ...)`, the C name, and the entry stub by `arm64CallImport`. The ABI table (`self/backend/abi.tsv`) lists the functions
 a macOS executable may call (`macosImports`, each variadic one with the words it fixes: `open`'s mode goes on the stack, as
-Apple's AAPCS64 passes every variadic argument) and macOS's numbers and layouts (`macos.go`: the flags, `struct stat`,
+Apple's AAPCS64 passes every variadic argument) and macOS's numbers and layouts (its macOS rows: the flags, `struct stat`,
 `struct dirent`, the errno values, `struct sigaction` of libSystem's wrapper, `stack_t`, `siginfo_t`, the `ucontext_t` whose
 `uc_mcontext` points at the registers, `struct kevent`, the sizes of the pthread objects). A call is `adrp`/`ldr` of its
 `__got` slot and `blr`; the link binds only the functions its live code calls, numbered in the order of `macosImports`
@@ -1227,7 +1227,7 @@ tests`, and a Go generator's own tests in `Go tests`.
 | `gen/target` | `self/backend/targets.tsv`, the target table, whose header says what each kind of row holds: each operating system (an `os` row: its name, its format of executable, its reach, its executable suffix, its path separator and the variables of its directories), which `ast.TargetSystem` has a case for whether or not a target runs it; the parts of the library a system lacks (`facility`, none now); each processor (`target`: whether instruction selection is written for it, its stack alignment and its reserved registers), its register file (`registers`, by class in the order of their numbers), named lists of its registers (`list`, which a convention names as `@name`), the systems it runs (`system`: the thread's read of its context there, and whether the backend compiles for it, so that a system held pending has its declarations written and `knownTargets` leaves it out), and its conventions (`convention`: the internal one, and each system's host convention and, for a system whose programs call the kernel themselves, its system call convention): argument registers in order, result, error flag, a system call's number, callee-saved and caller-saved, checked to split the register file; arm64 (maxon's register roles and internal convention, AAPCS64 hosts, Apple's passing every variadic argument on the stack) on Linux and on macOS. A target that is not compiled (none now) has its declarations written and no architecture of the target model names it until instruction selection is written for it (its instruction set is to be added to `gen/machine` beside the others); `x64table` and `arm64table` take their registers from it through `internal/target`, the Go reader of the table | `self/ast/targets_gen.maxon` (`TargetArch`, `TargetSystem`, `ImageFormat`, `SystemReach`, what each system is asked, `knownTargets`); `self/backend/regs_x64_gen.maxon` (`x64Reserved`, `x64InternalArg`, `x64InternalResult`, `x64InternalError`, `x64InternalCalleeSaved`, the `x64WindowsHost...` ones for Win64, the `x64LinuxHost...` ones for System V and the `x64LinuxSyscall...` ones for a Linux system call, `x64Host...(system)` and `x64Syscall...(system)` by the system compiled for, `x64ThreadContext`, `x64FirstVector`, `x64RegisterFileSize`, `x64StackAlignment`, and `...VariadicOnStack` of each convention); `self/backend/regs_arm64_gen.maxon`, the same of arm64 |
 | `gen/machine` (ported from `internal/machinegen`) | the instruction tables, `self/backend/x64.tsv` and `arm64.tsv` (their forms and their `named` rows, the forms the target-neutral passes write), and the register files of the target table | `self/backend/machine_gen.maxon` (`MCond`, the constraints of every form by FormID, each architecture's register file and the forms the target-neutral passes write: `jumpForm`, `exclusiveOrForm`, `classMoveForm`) |
 | `internal/rulegen` | `internal/rulegen/generic.rules`, `internal/rulegen/pressure.rules` and the selection rules of each instruction set of `internal/machines` (`x64.rules`, `arm64.rules`), checked against the IR table and a selection rule against its instruction set through `internal/isa` | `self/opt/rewrite_gen.maxon`, `self/backend/lower_x64_gen.maxon`, `self/backend/lower_arm64_gen.maxon` |
-| `internal/abigen` | `internal/abigen/table.go`, `internal/abigen/linux.go` (the Linux x64 kernel's system call numbers, flags and record layouts that the runtime's Linux source and the Linux entry stub pass, and where the arm64 kernel's differ, its own: the runtime's file has them under `#if arch(arm64)`, and the backend's by their names after `arm64`), `internal/abigen/imports.go` (the library a PE imports from, and the libSystem functions a macOS executable may call, with the words each variadic one fixes; a test checks that every libSystem name the runtime and the entry stub call is listed. A PE needs no list: its import table holds the DLL functions its live code calls, which the link collects from the calls' names) | `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon`, `self/backend/imports_gen.maxon` (`rtDll`, `macosImports` and the variadic ones) |
+| `gen/abi` | `self/backend/abi.tsv`, the ABI table, whose header says what each kind of row holds: the named numbers (a `const` row: its value, in words or plain, the files that get it, and for a Linux row the arm64 kernel's value or its lack of the call: the runtime's file has those under `#if arch(arm64)`, and the backend's by their names after `arm64`), the arm64 kernel's calls x64's lacks (`arm64`), the event entry's words on Windows and elsewhere (`entry`), and the libSystem functions a macOS executable may call, with the words each variadic one fixes (`import`; a test of `gen/abi` checks that every libSystem name the runtime and the entry stub call by a literal is listed. A PE needs no list: its import table holds the DLL functions its live code calls, which the link collects from the calls' names) | `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon`, `self/backend/imports_gen.maxon` (`rtDll`, `macosImports` and the variadic ones) |
 | `internal/textgen` | `internal/textgen/ucd/*.txt` (Unicode 16.0.0) | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not) |
 | `internal/cachegen` | the `type`, `union`, `enum` and `typealias` declarations of `table`, `ast`, `ir`, `opt` and `check` themselves, from the types the build cache stores of a module's checked state (`ast.TypeSlot`, `FuncSlot`, `ModuleTables`, `Tree`, `Typing`, `ir.IrFunction`, `opt.Leaves`, `check.ModuleChecked`) through every type their fields reach; a field of a type it cannot store fails generation, naming it | `self/<module>/cache_gen.maxon` of each of those modules: `store<T>` and, for a record, a `cacheLoad` that an extension adds (only a record's own methods make one), for a union or an array `load<T>` |
 
@@ -1294,7 +1294,7 @@ failure block may also fail) and the template the printer writes it by, plus the
 and `Term` records, a constructor and a getter per operand (`binLeft(x)`), the printer (`instrText`, `termText`) and the
 visitors. The pools and the texts of a function's parts stay hand-written (`self/ir/function.maxon`).
 
-**The ABI layouts** (what a box of each kind holds, at which offset) have one table, `internal/abigen/table.go`, so the
+**The ABI layouts** (what a box of each kind holds, at which offset) have one table, `self/backend/abi.tsv`, so the
 runtime, the backend and the lowering cannot disagree. Each row is a name, its value and which of the files below get it:
 
 | File | Holds |
@@ -2919,7 +2919,7 @@ Dropping an owner (`drop`, `dropslot`, `dropat` of a `frozen with T`) lowers the
 it holds when the count reaches 0. A scalar can be held (`frozen with T` with `T` a scalar in an instance of a generic).
 
 **Native.** `rt.frozen.freeze` is a function of `runtime/frozen.maxon`: one allocation and the stores of the header and the
-value, whatever the value holds (layouts `frozen*Offset` of `internal/abigen`). `rt.frozen.get` is written in place by the
+value, whatever the value holds (layouts `frozen*Offset` of `self/backend/abi.tsv`). `rt.frozen.get` is written in place by the
 backend, a load of the box's value that leaves the count alone, so a read or a borrow through a frozen value costs nothing
 more. `rt.share` (and the copy routine of `frozen with T` and of a function type, `backend.copyShared`) adds 1 to the count
 with one `lock xadd`. The drop routine of `frozen with T` (`backend.dropFrozen`) subtracts 1 with one `lock xadd`, and the
@@ -2938,7 +2938,7 @@ nothing, and nothing waits for it. Its name is the enclosing function's with `$w
 are made (`ast.behaviourName`).
 
 The instruction allocates the behaviour's **record** (`backend.emitWhen`; layouts `behaviour*Offset` and `request*Offset`
-of `internal/abigen`): a link for the run queue, `run` (the address of the body's thunk) and a request slot
+of `self/backend/abi.tsv`): a link for the run queue, `run` (the address of the body's thunk) and a request slot
 `{service, next, owner}` that the runtime fills in, then the service's record and the captures, a word each, which move
 into the record. It hands the record to `rt.service.acquire` (`runtime/mailbox.maxon`): the slot is
 exchanged into the service's `tail`, and the behaviour is runnable at once when the service was idle, or else
@@ -2953,7 +2953,7 @@ services run in parallel.
 
 A function value is one word, the address of a **closure**: a box of a count of the values that share it, the address of
 the code to call, the address of the routine that drops what it owns (0 for none), and then what it captured, a word each
-(`internal/abigen`'s `closure*Offset` rows). A function named as a value is a closure too, with nothing captured and nothing
+(`self/backend/abi.tsv`'s `closure*Offset` rows). A function named as a value is a closure too, with nothing captured and nothing
 to drop: one representation means a call through any value is the same indirect call, at the price of an allocation where
 a function is named as a value; a static, immortal box for it would save that and is not built.
 
@@ -2981,7 +2981,7 @@ is immutable, so a copy of it may reach another thread, as the argument of a mes
 ### Interface values in the IR
 
 An interface value is one word, the address of a box of two words: the address of a **table** and the value, a word as any
-value is (`internal/abigen`'s `iface*` rows). The table belongs to the concrete type, the interface and the module of the
+value is (`self/backend/abi.tsv`'s `iface*` rows). The table belongs to the concrete type, the interface and the module of the
 conformance the value was boxed with, so its link name says all three (`table export::Square as shapes::Shape by
 export`), and it is static code in the image: an entry of a word for each of the routine that drops the value, the one
 that copies it (where the interface extends `Copyable`), the one that names its type, and then each method the
@@ -3865,7 +3865,7 @@ the stub and the String routines (see "The ASCII bit"), which then passes the ex
 that exits with the leak report and 99 when
 a box is live, and gives the code back otherwise. Behaviour, exit codes and messages are maxon's runtime's.
 
-**Threads.** Each thread keeps its context, a record of `contextBytes` (`abigen`), in one thread-local slot. Before
+**Threads.** Each thread keeps its context, a record of `contextBytes` (`self/backend/abi.tsv`), in one thread-local slot. Before
 `main` the stub takes it with `TlsAlloc` into `g.tlsSlot`, panics when it is not one of the TEB's 64 inline slots (as
 maxon's `emitRequireTebTlsSlot` does, `TLS_OUT_OF_INDEXES` included), keeps its offset in the TEB's slot array in
 `g.tlsOffset`, and stores the main thread's context, the global `g.mainContext`, with `TlsSetValue`; a program without
@@ -3873,7 +3873,7 @@ the scheduler needs it too, since the heap is the thread's. Then it calls `rt.ru
 scheduler"). A thread the runtime makes starts at `rt.threadStart`, which `CreateThread` calls by Win64 with the thread's
 context: it saves the registers Win64 keeps that the internal convention does not (`rsi`, `rdi`) and the one it holds
 the context in (`rbx`), keeps the fault handler's stack (`SetThreadStackGuarantee`), stores the
-context with `TlsSetValue` and calls the runtime's `workerMain` with it. `abigen` also has the layouts of a frozen
+context with `TlsSetValue` and calls the runtime's `workerMain` with it. The ABI table also has the layouts of a frozen
 value's box, a service's record, a behaviour's record with its request slot, the scheduler's record, a processor, a green thread's
 record, a pooled stack and a thread's block.
 
@@ -3998,7 +3998,7 @@ so the code at `run` must have released and freed what the behaviour holds by th
   waits on it. An event entry (Go's pollDesc) is a user event's (`eventUserNew`, signalled from any thread) or a handle's
   (`eventRegister`): an fd or a HANDLE registered once, edge-triggered for reading and writing on Linux and macOS, and on
   Windows with an OVERLAPPED of its own for each, an operation that completes at once posting nothing (so the entry is 128 bytes on
-  Windows, where it holds the two OVERLAPPEDs, and 64 on Linux and macOS, one cache line: `internal/abigen/entry.go`; entries are made a
+  Windows, where it holds the two OVERLAPPEDs, and 64 on Linux and macOS, one cache line: the `entry` rows of `self/backend/abi.tsv`; entries are made a
   page of the page heap at a time, so each is aligned to its size and shares no line with a record of another kind), or a process's
   (`eventProcessNew`), ready once a child the caller started has exited: its pidfd (`pidfd_open`, Linux 5.3) registered as a
   handle on Linux, a kqueue `EVFILT_PROC` with `NOTE_EXIT` on macOS, and on Windows a job object that holds the child alone
@@ -4174,7 +4174,7 @@ descriptor of its element's size and layout, and only a thin typed wrapper is pe
 **Layouts.** `runtime/layout_gen.maxon` holds, as named constants, the layouts that the compiler's code and the runtime
 share: the word, the string box (its length at 0, its bytes at 8), the array and byte array box (its length, its
 capacity and the address of its buffer, with a buffer of 8-byte words or of bytes), the first capacities and the empty
-box. A generator (`internal/abigen`, plain Go, see "Generated code") writes it, and `self/backend`'s and `self/ir`'s layout
+box. A generator (`gen/abi`, see "Generated code") writes it, and `self/backend`'s and `self/ir`'s layout
 constants, from one table, so the runtime and the backend cannot disagree. The array entries
 (`runtime/arrays.maxon`, `bytes.maxon`) are thin functions over one set of routines that take the size of an element
 as a word (`collectionReserve`, `collectionExtend`, `collectionOpenGap`, `collectionCloseGap`): collections take a layout

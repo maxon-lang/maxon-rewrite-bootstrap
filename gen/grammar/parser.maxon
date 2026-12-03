@@ -1286,7 +1286,7 @@ end 'emitMaxonParser'
 let idStackPrefix = "ids_"
 
 function parseFunc(g Grammar, rule Count) returns String
-	return "parse{capitalize(g.rule(rule).name)}"
+	return "parse{output.upperFirst(g.rule(rule).name)}"
 end 'parseFunc'
 
 function param(name String, typ String) returns String

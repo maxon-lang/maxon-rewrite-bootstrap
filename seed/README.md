@@ -43,7 +43,7 @@ feature from the next commit on.
 ## A change of a layout the seeds bake in
 
 A few layouts are shared between the code a compiler makes and the runtime that code links, and are baked into the seed's
-code generator: a String's two words are one (`internal/abigen`'s String rows, `runtime/inline.maxon`). A change of such a
+code generator: a String's two words are one (`self/backend/abi.tsv`'s String rows, `runtime/inline.maxon`). A change of such a
 layout cannot land as an ordinary change, nor as the two commits of a language feature: the seed can compile neither the new
 runtime, which reads the words through intrinsics the seed does not know, nor code that agrees with it. It lands as one commit
 that carries the change and the seeds renewed for it, by a staged renewal, run on x64 Windows before the change is

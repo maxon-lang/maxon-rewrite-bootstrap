@@ -135,10 +135,6 @@ type Model
 	end 'addField'
 end 'Model'
 
-function capitalize(s String) returns String
-	return "{s.sliceBytes(0, endPos: 1).toUpper()}{s.sliceBytes(1, endPos: s.byteLength())}"
-end 'capitalize'
-
 function lowerFirst(s String) returns String
 	return "{s.sliceBytes(0, endPos: 1).toLower()}{s.sliceBytes(1, endPos: s.byteLength())}"
 end 'lowerFirst'
@@ -355,7 +351,7 @@ end 'collectKeywords'
 function buildSets(mutates m Model) throws Problem
 	for r in 0 upto m.g.rules.count() 'rules'
 		if m.ruleKind(r) != RuleKind.set then continue 'rules'
-		m.ruleSets.push(RuleSet.make(capitalize(m.g.rule(r).name), rule: r))
+		m.ruleSets.push(RuleSet.make(output.upperFirst(m.g.rule(r).name), rule: r))
 		try m.setOfRule.set(r, value: m.ruleSets.count() - 1) otherwise panic("grammargen: no rule {r}")
 	end 'rules'
 	for s in 0 upto m.ruleSets.count() 'sets'
@@ -397,7 +393,7 @@ function buildNodes(mutates m Model) throws Problem
 		let k = m.ruleKind(r)
 		if k == RuleKind.node 'node'
 			if m.g.rule(r).builds != "" then continue 'rules'
-			let name = capitalize(m.g.rule(r).name)
+			let name = output.upperFirst(m.g.rule(r).name)
 			let line = m.g.rule(r).line
 			let n = nodeFor(m, name: name, line: line)
 			let alts = m.g.rule(r).alts.clone()
@@ -549,7 +545,7 @@ function buildFields(mutates m Model, node Count) throws Problem
 	for id in elemsUnder(m.g, alts: m.node(node).alts) 'elems'
 		let label = m.g.elem(id).label.clone()
 		if label == "" then continue 'elems'
-		let name = capitalize(label)
+		let name = output.upperFirst(label)
 		if hasBaseField(m, node: node, name: name) then continue 'elems'
 		var t = try labelType(m, elem: id)
 		var init = ""
@@ -586,7 +582,7 @@ end 'buildFields'
 
 // fieldOf is the field a label assigns, on the node or inherited from its set's base.
 function fieldOf(m Model, node Count, label String, line Count) returns Count throws Problem
-	let name = capitalize(label)
+	let name = output.upperFirst(label)
 	for f in m.node(node).fields 'fields'
 		if m.field(f).name == name then return f
 	end 'fields'

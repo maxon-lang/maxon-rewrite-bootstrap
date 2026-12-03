@@ -110,8 +110,8 @@ var (
 	// hostSkippedChange is what the compile of the programs that the host does not run reads: the front end, the lowering and
 	// those programs.
 	hostSkippedChange = either(frontEndChange, loweringChange, hostSkippedTest)
-	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads', internal/abigen's and cmd/gate's
-	// tests read from self/, runtime/, stdlib/ and convert/ (a stage rule of self/ is a Go test, and the reach of the converter's
+	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads' and cmd/gate's tests read from
+	// self/, runtime/, stdlib/ and convert/ (a stage rule of self/ is a Go test, and the reach of the converter's
 	// tables is one of cmd/gate's).
 	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/", "convert/"))
 	goChange      = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
@@ -147,6 +147,9 @@ var (
 	generatorChange = either(under("internal/", generatorsSource+"/"), trigger{about: "a generator's input or a *_gen.* file", matches: func(path string) bool {
 		return slices.Contains(generatorInputs, path) || isGeneratedFile(path)
 	}})
+	// generatorsTestChange is what the tests of gen/ read: the generators and their inputs, and the sources whose calls of
+	// libSystem functions gen/abi's test holds to the ABI table's imports.
+	generatorsTestChange = either(generatorChange, under("runtime/", "self/backend/", "tests/runtime/"))
 )
 
 // libraryOnlyTables is the file that builtingen writes from the table of built-ins, whose test of a name (isBuiltinName)
@@ -189,7 +192,7 @@ var focusedRules = map[string]focusRule{
 	singleLineIfStep:             always,
 	"self":                       always,
 	"converter":                  always,
-	generatorsTestStep:           when(generatorChange),
+	generatorsTestStep:           when(generatorsTestChange),
 	"runtime":                    always,
 	"stdlib":                     always,
 	"selftest":                   always,

@@ -61,7 +61,7 @@ end 'checkRegistry'
 
 // isRegistryName is whether text is the name of a case: a letter and ASCII letters and digits.
 function isRegistryName(text String) returns bool
-	return text != "" and (isUpper(text.byteAt(0)) or isLower(text.byteAt(0))) and isAlphanumericFrom(text, start: 0)
+	return text != "" and (ascii.isUpper(text.byteAt(0)) or ascii.isLower(text.byteAt(0))) and isAlphanumericFrom(text, start: 0)
 end 'isRegistryName'
 
 // isRegistryValue is whether text is the value of a case: a code in quotes.

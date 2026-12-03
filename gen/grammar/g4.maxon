@@ -182,16 +182,16 @@ function plusOne(n Count) returns Count
 end 'plusOne'
 
 function isIdentStart(c Byte) returns bool
-	return c == underscoreByte or (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z')
+	return c == underscoreByte or ascii.isLower(c) or ascii.isUpper(c)
 end 'isIdentStart'
 
 function isIdentPart(c Byte) returns bool
-	return isIdentStart(c) or (c >= '0' and c <= '9')
+	return isIdentStart(c) or ascii.isDigit(c)
 end 'isIdentPart'
 
 // isUpper is whether text starts with an ASCII capital.
 function isUpper(text String) returns bool
-	return text != "" and text.byteAt(0) >= 'A' and text.byteAt(0) <= 'Z'
+	return text != "" and ascii.isUpper(text.byteAt(0))
 end 'isUpper'
 
 function unescape(c Byte) returns Byte

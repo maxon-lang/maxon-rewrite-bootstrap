@@ -4,7 +4,7 @@
 // word: the behaviours waiting on a service are a chain of their request slots (an MCS queue), the newest at the service's
 // tail. A behaviour runs when it is at the head of the chain, and it holds the service until its thunk releases it.
 //
-// The record the compiled code makes (layout rows in internal/abigen): the run queue's link, run, one request slot
+// The record the compiled code makes (layout rows in self/backend/abi.tsv): the run queue's link, run, one request slot
 // {service, next, owner}, the service, then the captures. The compiled code fills in run, the service and the captures;
 // the acquire fills in the slot, so the protocol does not depend on the allocator giving zeroed
 // memory.

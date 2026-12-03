@@ -225,7 +225,7 @@ export union TableError implements Error
 	export function text() returns String
 		return match self 'error'
 			kind(line, kind) gives "{tablePath}:{line}: {output.quoted(kind)} is no kind of row: write const, arm64, entry or import"
-			columns(line, kind, want, found) gives "{tablePath}:{line}: a {kind} row has {want} tab-separated columns, found {found}"
+			columns(line, kind, want, found) gives "{tablePath}:{line}: {article(kind)} {kind} row has {want} tab-separated columns, found {found}"
 			word(line, word, want) gives "{tablePath}:{line}: {output.quoted(word)} is neither {want}"
 			number(line, text) gives "{tablePath}:{line}: {output.quoted(text)} is not a number"
 			twice(line, name) gives "{tablePath}:{line}: {name} is declared twice"
@@ -233,6 +233,14 @@ export union TableError implements Error
 		end 'error'
 	end 'text'
 end 'TableError'
+
+// article is the indefinite article of a word, by its first letter.
+function article(word String) returns String
+	for vowel in ["a", "e", "i", "o", "u"] 'vowels'
+		if word.startsWith(vowel) then return "an"
+	end 'vowels'
+	return "a"
+end 'article'
 
 // choice is whether a cell is the first of two words rather than the second.
 function choice(row tsv.Row, at Count, first String, second String) returns bool throws TableError
