@@ -51,7 +51,7 @@ end 'readsLazy'
 function refusesLazyRequirement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, m ast.FuncSig, specs ast.ParamSpecList, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto specs.count() 'params'
 		if specs.get(i).has(ast.ParamFlag.lazy) 'lazy'
-			failAt(c, p: p, ms: ms, node: m.params[i].id, code: diag.errLazyRequirement, msg: "the requirement '{m.name}' has the lazy parameter '{specs.get(i).name}', but a call through an interface has no body to copy at the call: take the parameter without 'lazy'", errs: errs)
+			failAt(c, p: p, ms: ms, node: m.paramAt(i).id, code: diag.errLazyRequirement, msg: "the requirement '{m.name}' has the lazy parameter '{specs.get(i).name}', but a call through an interface has no body to copy at the call: take the parameter without 'lazy'", errs: errs)
 			return true
 		end 'lazy'
 	end 'params'

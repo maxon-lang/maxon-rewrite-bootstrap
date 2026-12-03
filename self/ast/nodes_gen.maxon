@@ -237,6 +237,18 @@ export type FuncDecl
 	export static function make(id NodeID) returns FuncDecl
 		return FuncDecl{id: id, name: "", visibility: "", isAnnotated: false, annotation: "", policyOfSelf: false, policyField: "", policy: 0 as NodeID, isStatic: false, receiver: "", params: ParamList.create(0), typeParams: TypeParamList.create(0), resultMode: "", returnsRef: 0 as NodeID, throwsRef: 0 as NodeID, whereList: ConstraintList.create(0), body: 0 as diag.U32, endRef: 0 as NodeID, testName: ""}
 	end 'make'
+
+	export function paramAt(at Count) returns borrowed Param
+		return try params.get(at) otherwise panic("FuncDecl.params: an index past the end")
+	end 'paramAt'
+
+	export function typeParamAt(at Count) returns borrowed TypeParam
+		return try typeParams.get(at) otherwise panic("FuncDecl.typeParams: an index past the end")
+	end 'typeParamAt'
+
+	export function whereAt(at Count) returns borrowed Constraint
+		return try whereList.get(at) otherwise panic("FuncDecl.whereList: an index past the end")
+	end 'whereAt'
 end 'FuncDecl'
 
 export typealias FuncDeclList = Array with FuncDecl
@@ -299,6 +311,30 @@ export type TypeDecl
 	export static function make(id NodeID) returns TypeDecl
 		return TypeDecl{id: id, name: "", visibility: "", isService: false, isNoncopyable: false, typeParams: TypeParamList.create(0), conforms: 0 as diag.U32, whereList: ConstraintList.create(0), aliases: AliasDeclList.create(0), fields: FieldDeclList.create(0), statics: ConstDeclList.create(0), methods: FuncDeclList.create(0), endRef: 0 as NodeID}
 	end 'make'
+
+	export function typeParamAt(at Count) returns borrowed TypeParam
+		return try typeParams.get(at) otherwise panic("TypeDecl.typeParams: an index past the end")
+	end 'typeParamAt'
+
+	export function whereAt(at Count) returns borrowed Constraint
+		return try whereList.get(at) otherwise panic("TypeDecl.whereList: an index past the end")
+	end 'whereAt'
+
+	export function aliasAt(at Count) returns borrowed AliasDecl
+		return try aliases.get(at) otherwise panic("TypeDecl.aliases: an index past the end")
+	end 'aliasAt'
+
+	export function fieldAt(at Count) returns borrowed FieldDecl
+		return try fields.get(at) otherwise panic("TypeDecl.fields: an index past the end")
+	end 'fieldAt'
+
+	export function staticAt(at Count) returns borrowed ConstDecl
+		return try statics.get(at) otherwise panic("TypeDecl.statics: an index past the end")
+	end 'staticAt'
+
+	export function methodAt(at Count) returns borrowed FuncDecl
+		return try methods.get(at) otherwise panic("TypeDecl.methods: an index past the end")
+	end 'methodAt'
 end 'TypeDecl'
 
 export typealias TypeDeclList = Array with TypeDecl
@@ -341,6 +377,22 @@ export type ExtensionDecl
 	export static function make(id NodeID) returns ExtensionDecl
 		return ExtensionDecl{id: id, visibility: "", isInt: false, target: 0 as NodeID, conforms: 0 as diag.U32, whereList: ConstraintList.create(0), aliases: AliasDeclList.create(0), statics: ConstDeclList.create(0), methods: FuncDeclList.create(0), endRef: 0 as NodeID}
 	end 'make'
+
+	export function whereAt(at Count) returns borrowed Constraint
+		return try whereList.get(at) otherwise panic("ExtensionDecl.whereList: an index past the end")
+	end 'whereAt'
+
+	export function aliasAt(at Count) returns borrowed AliasDecl
+		return try aliases.get(at) otherwise panic("ExtensionDecl.aliases: an index past the end")
+	end 'aliasAt'
+
+	export function staticAt(at Count) returns borrowed ConstDecl
+		return try statics.get(at) otherwise panic("ExtensionDecl.statics: an index past the end")
+	end 'staticAt'
+
+	export function methodAt(at Count) returns borrowed FuncDecl
+		return try methods.get(at) otherwise panic("ExtensionDecl.methods: an index past the end")
+	end 'methodAt'
 end 'ExtensionDecl'
 
 export typealias ExtensionDeclList = Array with ExtensionDecl
@@ -362,6 +414,18 @@ export type EnumDecl
 	export static function make(id NodeID) returns EnumDecl
 		return EnumDecl{id: id, name: "", visibility: "", conforms: 0 as diag.U32, cases: EnumCaseDeclList.create(0), statics: ConstDeclList.create(0), methods: FuncDeclList.create(0), endRef: 0 as NodeID}
 	end 'make'
+
+	export function caseAt(at Count) returns borrowed EnumCaseDecl
+		return try cases.get(at) otherwise panic("EnumDecl.cases: an index past the end")
+	end 'caseAt'
+
+	export function staticAt(at Count) returns borrowed ConstDecl
+		return try statics.get(at) otherwise panic("EnumDecl.statics: an index past the end")
+	end 'staticAt'
+
+	export function methodAt(at Count) returns borrowed FuncDecl
+		return try methods.get(at) otherwise panic("EnumDecl.methods: an index past the end")
+	end 'methodAt'
 end 'EnumDecl'
 
 export typealias EnumDeclList = Array with EnumDecl
@@ -402,6 +466,26 @@ export type UnionDecl
 	export static function make(id NodeID) returns UnionDecl
 		return UnionDecl{id: id, name: "", visibility: "", isNoncopyable: false, typeParams: TypeParamList.create(0), conforms: 0 as diag.U32, whereList: ConstraintList.create(0), cases: UnionCaseDeclList.create(0), statics: ConstDeclList.create(0), methods: FuncDeclList.create(0), endRef: 0 as NodeID}
 	end 'make'
+
+	export function typeParamAt(at Count) returns borrowed TypeParam
+		return try typeParams.get(at) otherwise panic("UnionDecl.typeParams: an index past the end")
+	end 'typeParamAt'
+
+	export function whereAt(at Count) returns borrowed Constraint
+		return try whereList.get(at) otherwise panic("UnionDecl.whereList: an index past the end")
+	end 'whereAt'
+
+	export function caseAt(at Count) returns borrowed UnionCaseDecl
+		return try cases.get(at) otherwise panic("UnionDecl.cases: an index past the end")
+	end 'caseAt'
+
+	export function staticAt(at Count) returns borrowed ConstDecl
+		return try statics.get(at) otherwise panic("UnionDecl.statics: an index past the end")
+	end 'staticAt'
+
+	export function methodAt(at Count) returns borrowed FuncDecl
+		return try methods.get(at) otherwise panic("UnionDecl.methods: an index past the end")
+	end 'methodAt'
 end 'UnionDecl'
 
 export typealias UnionDeclList = Array with UnionDecl
@@ -419,6 +503,10 @@ export type UnionCaseDecl
 	export static function make(id NodeID) returns UnionCaseDecl
 		return UnionCaseDecl{id: id, name: "", fields: ParamList.create(0), raw: 0 as NodeID}
 	end 'make'
+
+	export function fieldAt(at Count) returns borrowed Param
+		return try fields.get(at) otherwise panic("UnionCaseDecl.fields: an index past the end")
+	end 'fieldAt'
 end 'UnionCaseDecl'
 
 export typealias UnionCaseDeclList = Array with UnionCaseDecl
@@ -674,6 +762,22 @@ export type InterfaceDecl
 	export static function make(id NodeID) returns InterfaceDecl
 		return InterfaceDecl{id: id, name: "", visibility: "", typeParams: TypeParamList.create(0), parents: 0 as diag.U32, whereList: ConstraintList.create(0), requiresService: false, aliases: AliasDeclList.create(0), methods: FuncSigList.create(0), endRef: 0 as NodeID}
 	end 'make'
+
+	export function typeParamAt(at Count) returns borrowed TypeParam
+		return try typeParams.get(at) otherwise panic("InterfaceDecl.typeParams: an index past the end")
+	end 'typeParamAt'
+
+	export function whereAt(at Count) returns borrowed Constraint
+		return try whereList.get(at) otherwise panic("InterfaceDecl.whereList: an index past the end")
+	end 'whereAt'
+
+	export function aliasAt(at Count) returns borrowed AliasDecl
+		return try aliases.get(at) otherwise panic("InterfaceDecl.aliases: an index past the end")
+	end 'aliasAt'
+
+	export function methodAt(at Count) returns borrowed FuncSig
+		return try methods.get(at) otherwise panic("InterfaceDecl.methods: an index past the end")
+	end 'methodAt'
 end 'InterfaceDecl'
 
 export typealias InterfaceDeclList = Array with InterfaceDecl
@@ -696,6 +800,10 @@ export type FuncSig
 	export static function make(id NodeID) returns FuncSig
 		return FuncSig{id: id, isStatic: false, name: "", receiver: "", params: ParamList.create(0), resultMode: "", returnsRef: 0 as NodeID, throwsRef: 0 as NodeID, requiresList: 0 as diag.U32}
 	end 'make'
+
+	export function paramAt(at Count) returns borrowed Param
+		return try params.get(at) otherwise panic("FuncSig.params: an index past the end")
+	end 'paramAt'
 end 'FuncSig'
 
 export typealias FuncSigList = Array with FuncSig

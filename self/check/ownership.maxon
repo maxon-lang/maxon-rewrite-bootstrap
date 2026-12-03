@@ -803,7 +803,7 @@ function checkIfListed(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	if not isDeclared.has(fid as Count) then return
 	var sites = ast.NodeIDList.create(0)
 	for i in 0 upto f.params.count() 'params'
-		sites.push(f.params[i].id)
+		sites.push(f.params.get(i).id)
 	end 'params'
 	checkParamValues(o, p: p, ms: ms, f: f)
 	checkFunctionOwn(o, p: p, ms: ms, fid: fid, body: f.body, paramSites: sites)

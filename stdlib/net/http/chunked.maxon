@@ -135,7 +135,8 @@ end 'dropFraming'
 function moveDown(mutates bytes ByteArray, from Count, to Count, count Count)
 	if from == to then return
 	for i in 0 upto count 'each'
-		try bytes.set(try to + i otherwise panic("out of range"), value: try bytes.get(try from + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")) otherwise panic("bytes: index out of range")
+		let moved = try bytes.get(try from + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")
+		try bytes.set(try to + i otherwise panic("out of range"), value: moved) otherwise panic("bytes: index out of range")
 	end 'each'
 end 'moveDown'
 

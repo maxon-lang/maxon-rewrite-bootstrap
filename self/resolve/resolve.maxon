@@ -1635,7 +1635,7 @@ function resolveFuncDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	pushScope(r)
 	r.fields = cloneBoolStrMap(fieldNames)
 	for i in 0 upto f.params.count() 'pNames'
-		bindLocalName(r, name: f.params[i].name.clone())
+		bindLocalName(r, name: f.params.get(i).name.clone())
 	end 'pNames'
 	if hasReceiver then bindLocalName(r, name: ast.receiverName)
 	resolveBlock(r, p: p, ms: ms, listRef: f.body, errs: errs)
@@ -1719,27 +1719,27 @@ function resolveTypeDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	resolveConforms(r, p: p, s: s, conforms: td.conforms, errs: errs)
 	var fNames = BoolStrMap.new()
 	for i in 0 upto td.fields.count() 'flds'
-		fNames.insert(td.fields[i].name.clone(), value: true)
-		let tRef = td.fields[i].typeRef
+		fNames.insert(td.fields.get(i).name.clone(), value: true)
+		let tRef = td.fields.get(i).typeRef
 		if tRef != 0 'ht'
-			let fTier = narrower(s.tier, b: ast.visibilityOf(td.fields[i].visibility))
-			let fs = Surface.make(fTier, noun: "field", name: "{td.name}.{td.fields[i].name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
+			let fTier = narrower(s.tier, b: ast.visibilityOf(td.fields.get(i).visibility))
+			let fs = Surface.make(fTier, noun: "field", name: "{td.name}.{td.fields.get(i).name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
 			signatureType(r, p: p, s: fs, position: "in its type", tr: tRef, errs: errs)
 		end 'ht'
-		let dExpr = td.fields[i].defaultRef
+		let dExpr = td.fields.get(i).defaultRef
 		if dExpr != 0 then resolveStandaloneExpr(r, p: p, ms: ms, e: dExpr, errs: errs)
 	end 'flds'
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto td.methods.count() 'meths'
-		var surface = methodSurface(r, owner: td.name, m: td.methods[i])
-		if td.isService and not td.methods[i].isStatic 'message'
+		var surface = methodSurface(r, owner: td.name, m: td.methods.get(i))
+		if td.isService and not td.methods.get(i).isStatic 'message'
 			// A message is as visible as its service and no more, as maxon holds it (E3167).
 			surface.tier = narrower(surface.tier, b: s.tier)
 		end 'message'
-		if td.methods[i].isStatic 'st'
-			resolveFuncDecl(r, p: p, ms: ms, f: td.methods[i].clone(), s: surface, fieldNames: emptyFields, hasReceiver: false, errs: errs)
+		if td.methods.get(i).isStatic 'st'
+			resolveFuncDecl(r, p: p, ms: ms, f: td.methods.get(i).clone(), s: surface, fieldNames: emptyFields, hasReceiver: false, errs: errs)
 		end 'st' else 'inst'
-			resolveFuncDecl(r, p: p, ms: ms, f: td.methods[i].clone(), s: surface, fieldNames: fNames, hasReceiver: true, errs: errs)
+			resolveFuncDecl(r, p: p, ms: ms, f: td.methods.get(i).clone(), s: surface, fieldNames: fNames, hasReceiver: true, errs: errs)
 		end 'inst'
 	end 'meths'
 	r.members = ast.DeclRefIndex.new()
@@ -1778,11 +1778,11 @@ function resolveEnumDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	checkEnd(r, label: ed.name, endNode: ed.endRef, errs: errs)
 	resolveConforms(r, p: p, s: s, conforms: ed.conforms, errs: errs)
 	for i in 0 upto ed.cases.count() 'cs'
-		resolveRawValue(r, p: p, ms: ms, raw: ed.cases[i].raw, errs: errs)
+		resolveRawValue(r, p: p, ms: ms, raw: ed.cases.get(i).raw, errs: errs)
 		// A record that backs the cases is handed out by rawValue, so it is held to the enum's surface.
-		if ed.cases[i].raw != 0 and r.tree.kindOf(ed.cases[i].raw) == ast.NodeKind.structLitExpr 'record'
+		if ed.cases.get(i).raw != 0 and r.tree.kindOf(ed.cases.get(i).raw) == ast.NodeKind.structLitExpr 'record'
 			var boundSlot as Count
-			if r.res.decls.find(ed.cases[i].raw as Count, slot: boundSlot) 'foundBound'
+			if r.res.decls.find(ed.cases.get(i).raw as Count, slot: boundSlot) 'foundBound'
 				let ref = r.res.decls.valueAt(boundSlot).clone()
 				holdRefToSurface(r, p: p, s: s, position: "in its backing record", ref: ref, errs: errs)
 			end 'foundBound'
@@ -1792,8 +1792,8 @@ function resolveEnumDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	resolveNestedAliases(r, p: p, ms: ms, owner: ed.name, aliases: ast.AliasDeclList.create(0), statics: ed.statics, s: s, errs: errs)
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto ed.methods.count() 'meths'
-		let surface = methodSurface(r, owner: ed.name, m: ed.methods[i])
-		resolveFuncDecl(r, p: p, ms: ms, f: ed.methods[i].clone(), s: surface, fieldNames: emptyFields, hasReceiver: not ed.methods[i].isStatic, errs: errs)
+		let surface = methodSurface(r, owner: ed.name, m: ed.methods.get(i))
+		resolveFuncDecl(r, p: p, ms: ms, f: ed.methods.get(i).clone(), s: surface, fieldNames: emptyFields, hasReceiver: not ed.methods.get(i).isStatic, errs: errs)
 	end 'meths'
 	r.members = ast.DeclRefIndex.new()
 end 'resolveEnumDecl'
@@ -1828,19 +1828,19 @@ function resolveUnionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState,
 	let outer = enterTypeParams(r, p: p, owner: ud.name, s: s, params: ud.typeParams, constraints: ud.whereList, errs: errs)
 	resolveConforms(r, p: p, s: s, conforms: ud.conforms, errs: errs)
 	for i in 0 upto ud.cases.count() 'cs'
-		refuseParamDefaults(r, params: ud.cases[i].fields, noun: "union case", errs: errs)
-		for j in 0 upto ud.cases[i].fields.count() 'ps'
-			let tRef = ud.cases[i].fields[j].typeRef
-			let cs = Surface.make(s.tier, noun: "union case", name: "{ud.name}.{ud.cases[i].name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
-			signatureType(r, p: p, s: cs, position: "in the type of payload '{ud.cases[i].fields[j].name}'", tr: tRef, errs: errs)
+		refuseParamDefaults(r, params: ud.cases.get(i).fields, noun: "union case", errs: errs)
+		for j in 0 upto ud.cases.get(i).fields.count() 'ps'
+			let tRef = ud.cases.get(i).fieldAt(j).typeRef
+			let cs = Surface.make(s.tier, noun: "union case", name: "{ud.name}.{ud.cases.get(i).name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
+			signatureType(r, p: p, s: cs, position: "in the type of payload '{ud.cases.get(i).fieldAt(j).name}'", tr: tRef, errs: errs)
 		end 'ps'
-		resolveRawValue(r, p: p, ms: ms, raw: ud.cases[i].raw, errs: errs)
+		resolveRawValue(r, p: p, ms: ms, raw: ud.cases.get(i).raw, errs: errs)
 	end 'cs'
 	resolveNestedAliases(r, p: p, ms: ms, owner: ud.name, aliases: ast.AliasDeclList.create(0), statics: ud.statics, s: s, errs: errs)
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto ud.methods.count() 'meths'
-		let surface = methodSurface(r, owner: ud.name, m: ud.methods[i])
-		resolveFuncDecl(r, p: p, ms: ms, f: ud.methods[i].clone(), s: surface, fieldNames: emptyFields, hasReceiver: not ud.methods[i].isStatic, errs: errs)
+		let surface = methodSurface(r, owner: ud.name, m: ud.methods.get(i))
+		resolveFuncDecl(r, p: p, ms: ms, f: ud.methods.get(i).clone(), s: surface, fieldNames: emptyFields, hasReceiver: not ud.methods.get(i).isStatic, errs: errs)
 	end 'meths'
 	r.members = ast.DeclRefIndex.new()
 	r.typeParams = outer
@@ -1877,7 +1877,7 @@ end 'extensionFieldNames'
 function declaredFieldNames(td ast.TypeDecl) returns BoolStrMap
 	var names = BoolStrMap.new()
 	for i in 0 upto td.fields.count() 'each'
-		names.insert(td.fields[i].name.clone(), value: true)
+		names.insert(td.fields.get(i).name.clone(), value: true)
 	end 'each'
 	return names
 end 'declaredFieldNames'
@@ -1898,30 +1898,30 @@ function resolveExtensionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	enterExtensionStatics(r, p: p, xd: xd)
 	r.extended = ast.extensionOwnerName(r.tree, xd: xd)
 	for i in 0 upto xd.aliases.count() 'aliases'
-		let a = xd.aliases[i].clone()
+		let a = xd.aliases.get(i).clone()
 		// maxon holds the target of a top-level typealias alone to its visibility (E3167), and an extension's alias is a member
 		// of the type it extends, so its target is resolved as an unexported alias's is.
 		let surface = Surface.make(ast.Visibility.unexported, noun: "typealias", name: ast.nestedAliasName(ast.extensionOwnerName(r.tree, xd: xd), name: a.name), at: r.tree.reportStartOf(a.id))
 		resolveAliasDecl(r, p: p, ad: a, s: surface, errs: errs)
 	end 'aliases'
 	for i in 0 upto xd.statics.count() 'statics'
-		resolveConstDecl(r, p: p, ms: ms, cd: xd.statics[i].clone(), errs: errs)
+		resolveConstDecl(r, p: p, ms: ms, cd: xd.statics.get(i).clone(), errs: errs)
 	end 'statics'
 	resolveConforms(r, p: p, s: s, conforms: xd.conforms, errs: errs)
 	enterConstraints(r, p: p, owner: name, s: s, constraints: xd.whereList, ofExtension: true, errs: errs)
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto xd.methods.count() 'meths'
-		let surface = methodSurface(r, owner: name, m: xd.methods[i])
+		let surface = methodSurface(r, owner: name, m: xd.methods.get(i))
 		// The extension's where is the contract of each of its methods: only a type that meets it has them.
 		for ci in 0 upto xd.whereList.count() 'cons'
-			for bi in 0 upto r.tree.listLen(xd.whereList[ci].bounds) 'bounds'
-				holdToSurface(r, p: p, s: surface, position: "in its where clause", tr: r.tree.listAt(xd.whereList[ci].bounds, index: bi) as ast.NodeID, errs: errs)
+			for bi in 0 upto r.tree.listLen(xd.whereList.get(ci).bounds) 'bounds'
+				holdToSurface(r, p: p, s: surface, position: "in its where clause", tr: r.tree.listAt(xd.whereList.get(ci).bounds, index: bi) as ast.NodeID, errs: errs)
 			end 'bounds'
 		end 'cons'
-		if xd.methods[i].isStatic 'st'
-			resolveFuncDecl(r, p: p, ms: ms, f: xd.methods[i].clone(), s: surface, fieldNames: emptyFields, hasReceiver: false, errs: errs)
+		if xd.methods.get(i).isStatic 'st'
+			resolveFuncDecl(r, p: p, ms: ms, f: xd.methods.get(i).clone(), s: surface, fieldNames: emptyFields, hasReceiver: false, errs: errs)
 		end 'st' else 'inst'
-			resolveFuncDecl(r, p: p, ms: ms, f: xd.methods[i].clone(), s: surface, fieldNames: fieldNames, hasReceiver: true, errs: errs)
+			resolveFuncDecl(r, p: p, ms: ms, f: xd.methods.get(i).clone(), s: surface, fieldNames: fieldNames, hasReceiver: true, errs: errs)
 		end 'inst'
 	end 'meths'
 	r.members = ast.DeclRefIndex.new()
@@ -2009,10 +2009,10 @@ function resolveInterfaceDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	resolveInterfaceList(r, p: p, s: ifs, interfaces: ifd.parents, position: "in its extends clause", errs: errs)
 	r.expandsMembers = true
 	for i in 0 upto ifd.methods.count() 'sigs'
-		let s = Surface.make(tier, noun: "function", name: "{ifd.name}.{ifd.methods[i].name}", at: r.tree.reportStartOf(ifd.methods[i].id))
-		signature(r, p: p, s: s, params: ifd.methods[i].params, returnsRef: ifd.methods[i].returnsRef, throwsRef: ifd.methods[i].throwsRef, errs: errs)
-		refuseParamDefaults(r, params: ifd.methods[i].params, noun: "interface requirement", errs: errs)
-		if ifd.methods[i].requiresList != 0 then resolveSigRequires(r, p: p, ms: ms, m: ifd.methods[i], errs: errs)
+		let s = Surface.make(tier, noun: "function", name: "{ifd.name}.{ifd.methods.get(i).name}", at: r.tree.reportStartOf(ifd.methods.get(i).id))
+		signature(r, p: p, s: s, params: ifd.methods.get(i).params, returnsRef: ifd.methods.get(i).returnsRef, throwsRef: ifd.methods.get(i).throwsRef, errs: errs)
+		refuseParamDefaults(r, params: ifd.methods.get(i).params, noun: "interface requirement", errs: errs)
+		if ifd.methods.get(i).requiresList != 0 then resolveSigRequires(r, p: p, ms: ms, m: ifd.methods.get(i), errs: errs)
 	end 'sigs'
 	r.expandsMembers = false
 	r.members = ast.DeclRefIndex.new()

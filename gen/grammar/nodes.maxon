@@ -95,22 +95,46 @@ function emitMaxonStruct(m Model, node Count) returns String throws Problem
 	let name = m.node(node).name.clone()
 	var w = "\nexport type {name}\n\texport var {structIDField} as NodeID\n"
 	var inits = "{structIDField}: {structIDField}"
+	var lenders = ""
 	for f in try parsedFields(m, node: node) 'fields'
 		let field = m.field(f)
 		var t as String
 		if not maxonType(m, typ: field.typ, pkg: "", t: t) then throw Problem.fieldType(field.line, field: field.name.clone(), node: name.clone(), typ: field.typ.clone())
-		w = "{w}\texport var {try maxonField(m, field: f)} as {t}\n"
-		inits = "{inits}, {try maxonField(m, field: f)}: {try maxonZero(m, typ: field.typ, pkg: "")}"
+		let member = try maxonField(m, field: f)
+		w = "{w}\texport var {member} as {t}\n"
+		inits = "{inits}, {member}: {try maxonZero(m, typ: field.typ, pkg: "")}"
+		if field.typ.startsWith(listPrefix) and t.endsWith(listSuffix) then lenders = "{lenders}{elementLender(name, member: member, list: t)}"
 	end 'fields'
 	w = "{w}\n\texport static function make({structIDField} NodeID) returns {name}\n"
 	w = "{w}\t\treturn {name}\{{inits}\}\n"
-	w = "{w}\tend 'make'\nend '{name}'\n"
+	w = "{w}\tend 'make'\n{lenders}end '{name}'\n"
 	w = "{w}\nexport typealias {name}List = Array with {name}\n"
 	let ctor = "new{name}"
 	w = "{w}\nexport function {ctor}(mutates t Tree, start diag.U32) returns {name}\n"
 	w = "{w}\treturn {name}.make(t.alloc(NodeKind.{maxonKindCase(m, node: node)}, start: start))\n"
 	return "{w}end '{ctor}'\n"
 end 'emitMaxonStruct'
+
+// listSuffix ends the name of the Maxon list of a record, whose element's name is what comes before it.
+let listSuffix = "List"
+
+// elementLender is the method of a declaration's struct that lends the element at an index of its list member, of the Maxon
+// type list, and panics naming the list past its end: a list member is read by index through it rather than a subscript.
+function elementLender(owner String, member String, list String) returns String
+	let elem = list.sliceBytes(0, endPos: try list.byteLength() - listSuffix.byteLength() otherwise panic("grammar: a list name shorter than its suffix"))
+	let lender = "{singularOf(member)}At"
+	var w = "\n\texport function {lender}(at Count) returns borrowed {elem}\n"
+	w = "{w}\t\treturn try {member}.get(at) otherwise panic(\"{owner}.{member}: an index past the end\")\n"
+	return "{w}\tend '{lender}'\n"
+end 'elementLender'
+
+// singularOf is the name of one element of the list member: the member less its List, or less its plural's es (aliases) or s.
+function singularOf(member String) returns String
+	if member.endsWith(listSuffix) then return member.sliceBytes(0, endPos: try member.byteLength() - listSuffix.byteLength() otherwise panic("grammar: a member shorter than its suffix")).clone()
+	if member.endsWith("iases") then return member.sliceBytes(0, endPos: member.byteLength() - 2).clone()
+	if member.endsWith("s") then return member.sliceBytes(0, endPos: member.byteLength() - 1).clone()
+	return member.clone()
+end 'singularOf'
 
 // maxonRecord is the record of the node id, lent by the tree's list where it lies: the generated accessors read and change
 // its words through it.
