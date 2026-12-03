@@ -100,13 +100,20 @@ function monitorMain(context Count)
 end 'monitorMain'
 
 // takeEventsIfStale is Go's sysmon poll: when no thread has taken events for eventsStaleNanos, the monitor takes them without waiting and
-// puts what that readied on the global run queue, with a thread for each idle processor it can use.
+// puts what that readied on the global run queue, with a thread for each idle processor it can use. Not once main has returned in
+// an executable that counts its allocations: the events that have come are the drain's to take, once, at its end (endDrain).
+//
+// While the monitor holds what it took, schedLastTakeOffset says takeInHand, as it says 0 while a thread holds the event queue's
+// claim, and endDrain does not decide the drain's end while either is held: the take is marked before the system is asked and the
+// mark is cleared in the hold of the scheduler's lock that puts what it readied on the global queue, so no events are ever in a
+// hand that the decision cannot see. The clear is a compare-exchange, which leaves a claim that a thread made meanwhile. The
+// monitor holds no processor, so when the drain may be over as it lets go, it asks endDrain itself.
 function takeEventsIfStale(context Count, scheduler Count, now Count)
+	if __Raw.loadAcquire(scheduler, offset: schedMainEndedOffset) != unset then return
 	let last = __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset)
-	if last == 0 or __Raw.wrappingAdd(last, right: eventsStaleNanos) > now then return
-	if __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: last, desired: now) != last then return
+	if last == 0 or last == takeInHand or __Raw.wrappingAdd(last, right: eventsStaleNanos) > now then return
+	if __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: last, desired: takeInHand) != last then return
 	let list = takeEvents(context, delay: takeEventsNoWait)
-	if list == noGreen then return
 	var count = 0 as Count
 	var g = list
 	while g != noGreen 'count'
@@ -114,8 +121,12 @@ function takeEventsIfStale(context Count, scheduler Count, now Count)
 		g = entryLink(g)
 	end 'count'
 	lockScheduler(scheduler)
-	globalPutList(scheduler, list: list)
+	if list != noGreen then globalPutList(scheduler, list: list)
+	_ = __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: takeInHand, desired: now)
+	let main = __Raw.loadWord(scheduler, offset: schedMainThreadOffset)
+	let due = drainDue(main, scheduler: scheduler)
 	unlockScheduler(scheduler)
+	if due then endDrain(scheduler)
 	for i in 0 upto count 'threads'
 		if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 then return
 		startThreadFor(scheduler, proc: noProc, spinning: false)

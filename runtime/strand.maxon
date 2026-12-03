@@ -202,7 +202,7 @@ end 'schedYield'
 // runs it as a goroutine, so that it can wait, and the main thread runs the scheduler as every thread does. The process ends when main returns, on the thread that ran it
 // (mainBody), whatever else is live, as Go's does. Only an executable that counts its allocations comes back here, once no
 // green thread or behaviour starts any more and every processor is idle: what main left live is then a program that did
-// not wait for what it started, which liveAtMainEnd reports (the counts are exact, as every other processor is idle), and otherwise the entry counts the boxes left. The tracking of
+// not wait for what it started, which liveAtMainEnd reports (the counts are exact: the drain's end was decided with every processor idle, and no thread is given a processor after it, endDrain; the sum is read once, and that is the value reported), and otherwise the entry counts the boxes left. The tracking of
 // the process's descendants is decided first (descendantsAtStart), and in a build given --hash-env the hash state is made
 // (hashAtStart), before main or anything it starts runs.
 function mainRun(code Count) returns Count
@@ -225,7 +225,8 @@ function runMainGreen(code Count, counts Count) returns Count
 	drainScheduler(context)
 	let result = greenTake(g)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if liveCount(scheduler) != 0 then liveAtMainEnd(scheduler)
+	let live = liveCount(scheduler)
+	if live != 0 then liveAtMainEnd(live)
 	descendantsAtExit(scheduler)
 	return exitCodeAfter(scheduler, code: result)
 end 'runMainGreen'
@@ -260,10 +261,10 @@ end 'endProcess'
 // liveAtMainEnd is the end of an executable that counts its allocations whose main returned while behaviours or green threads
 // it started were still live, queued, parked or sleeping: what they hold is not freed, so it says how many on standard error
 // and exits with leakExitCode, as a leak does.
-function liveAtMainEnd(scheduler Count)
+function liveAtMainEnd(live Count)
 	let handle = standardError()
 	writeHandle(handle, text: liveAtMainEndMessage)
-	writeHandle(handle, text: itoa(liveCount(scheduler), unsigned: true))
+	writeHandle(handle, text: itoa(live, unsigned: true))
 	writeHandle(handle, text: lineEnd)
 	exitProcess(leakExitCode)
 end 'liveAtMainEnd'
