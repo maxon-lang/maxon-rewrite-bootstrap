@@ -517,6 +517,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 5924ee12 | Delete the Go machine generator now that gen/machine writes machine_gen.maxon | 206525 | 1704 | 1710 | 1690 | 8336772 | 796.6 | — | joyces-macbook-pro.local arm64-macos |  | 1114 |
 | 2026-12-02 | 2b158151 | The Windows-only spec tests: a command line goes to CreateProcessW, pipes are named as maxon names them, file URLs lose the slash before a drive | 206608 | 3490 | 3455 | 3380 | 8566709 | 788.6 | 822.9 | eric-pc x64-windows |  | 2394 |
 | 2026-12-02 | 43f956b9 | Port internal/rulegen to Maxon as gen/rule, the commutative cases a TSV | 206608 | 1676 | 1701 | 1719 | 8339204 | 792.5 | — | joyces-macbook-pro.local arm64-macos |  | 1125 |
+| 2026-12-02 | a62d1276 | Delete the Go internal/abigen now that gen/abi writes its files | 206608 | 2463 | 2565 | 2525 | 8566709 | 794.5 | 824.0 | desky x64-windows |  | 1771 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
