@@ -828,8 +828,14 @@ let schedProcessListBytesOffset = 2624 as Count
 // schedProcessKernelBytesOffset is where the scheduler's record holds, on Windows, the bytes that NtQuerySystemInformation gave the last listing of the processes, 0 until the first, so that the next listing's one call has room for what the kernel answers.
 let schedProcessKernelBytesOffset = 2632 as Count
 
+// schedIdleThreadCountOffset is where the scheduler's record holds how many threads wait on the list of idle threads (Go's sched.nmidle), stepped under the lock by the list's three doors, so it is the list's length.
+let schedIdleThreadCountOffset = 2640 as Count
+
+// schedLockedThreadCountOffset is where the scheduler's record holds how many threads are counted as waiting for what only another thread can give them (Go's sched.nmidlelocked): a thread that waits for its pinned green thread, and the bracket of a party that holds a processor or events outside every thread (the monitor's retake and take), stepped under the lock.
+let schedLockedThreadCountOffset = 2648 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2640 as Count
+let schedProcessorsOffset = 2656 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count

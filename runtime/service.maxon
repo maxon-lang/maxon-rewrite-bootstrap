@@ -1027,7 +1027,7 @@ function disarmArmed(svc Count)
 		end 'timer' else if slot != 0 and __Raw.compareExchange(slot, offset: 0, expected: __Raw.wrappingAdd(record, right: postedEntryTag), desired: eventNobody) == __Raw.wrappingAdd(record, right: postedEntryTag) 'disarmed'
 			let context = __Raw.threadContext()
 			stepLive(context, change: stepDown)
-			_ = __Raw.atomicAdd(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: schedEventWaitersOffset, value: stepDown)
+			eventWaiterDone(__Raw.loadWord(context, offset: contextSchedulerOffset))
 			postedSocketDisarmed(record)
 			setPostedMark(record, bit: postedCancelled)
 			postedQueue(record)

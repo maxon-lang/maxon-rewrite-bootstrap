@@ -1,10 +1,9 @@
 // Scheduler.quiesce, maxon's: the calling green thread waits until nothing else can run and gives how many green threads and
 // behaviours are left live. One green thread waits at a time, in the scheduler's quiesce word. Go has no such wait, and its
-// checkdead is where this one is answered: the thread that is about to leave the last busy processor idle finds the scheduler
-// quiet (schedulerQuiet: every other processor idle, nothing on the global queue, no event waited on, no live timer, no green
-// thread inside a blocking call) and, under the scheduler's lock, claims the word by a compare-exchange, stores the live count
-// and puts the waiter on the global run queue, from which the thread runs it (findRunnable) or starts one that will
-// (handOffProc). The same quiet with no waiter to answer is the scheduler's deadlock (deadlock.maxon).
+// checkdead is where this one is answered (checkDead, deadlock.maxon): the thread that finds no thread running and nothing
+// pending, as it is counted idle, claims the word under the scheduler's lock by a compare-exchange, stores the live count and
+// puts the waiter on the global run queue, from which the thread runs it (stopThread) or starts one that will (incidleLocked).
+// The same finding with no waiter to answer is the scheduler's deadlock.
 
 // quiesceWaiterTakenCode is maxon's runtime abort of a second green thread that waits while one does.
 let quiesceWaiterTakenCode = 123 as Count
@@ -49,51 +48,29 @@ function cancelQuiesce(context Count, g Count)
 	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) == g then ready(context, g: g)
 end 'cancelQuiesce'
 
-// onlyBusyProc is whether the processor of the thread about to idle it is the only one not idle, which the thread reads before
-// it takes the scheduler's lock and again under it.
+// onlyBusyProc is whether the processor of the thread about to idle it is the only one not idle, which only says that the thread
+// may be the last one to stop: what it decides is read under the scheduler's lock by checkDead.
 function onlyBusyProc(scheduler Count) returns bool
 	return __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == __Raw.wrappingSub(procCount(scheduler), right: 1)
 end 'onlyBusyProc'
 
 // sweepForQuiet takes the dead entries off the timers' heaps when the thread about to go idle may be the last busy one, so that
-// a deadline that a wait left dead does not count as a timer pending (schedulerQuiet). Only a program whose heaps count a dead
-// entry pays for the sweep. It takes the heaps' locks, so the caller holds no scheduler lock.
+// a deadline that a wait left dead is no timer pending that the thread waits in the event queue for until it is due, before
+// the scheduler can be found quiet. Only a program whose heaps count a dead entry pays for the sweep. It takes the heaps'
+// locks, so the caller holds no scheduler lock.
 function sweepForQuiet(scheduler Count)
 	if not onlyBusyProc(scheduler) then return
 	if timersDead(scheduler) then sweepTimers(scheduler)
 end 'sweepForQuiet'
 
-// schedulerQuiet is whether nothing can run again of itself, read under the scheduler's lock by the thread about to idle the
-// last busy processor, once it has found no work: every other processor is idle, the global run queue is empty, no green thread
-// waits on an event, no timer is live and no thread is inside a blocking call. Every other processor idle means no green
-// thread runs, so the counts are exact; a thread inside a blocking call has no processor while the monitor has taken it, and is
-// found by its flag (exitBlocking keeps the flag until the green thread is queued again). It is the one answer that the claim of
-// the quiesce waiter and the scheduler's deadlock (abortIfDeadlocked) are decided by.
-function schedulerQuiet(scheduler Count) returns bool
-	if not onlyBusyProc(scheduler) then return false
-	if globalQueued(scheduler) or __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0 or timersNext(scheduler) != noTimer then return false
-	return not threadInBlockingCall(scheduler)
-end 'schedulerQuiet'
-
-// claimQuiescer is what the thread about to idle the last busy processor does under the scheduler's lock, once it has found no
-// work: when the scheduler is quiet and a green thread waits in quiesce, the waiter is claimed, given the live count and put on
-// the global run queue, which the caller then finds.
-function claimQuiescer(scheduler Count)
+// claimQuiescer is what checkDead does once it has found nothing running or pending: when a green thread waits in quiesce, the
+// waiter is claimed, given the live count and put on the global run queue, and it says whether there was one. No thread runs,
+// so nothing else claims or cancels the waiter meanwhile.
+function claimQuiescer(scheduler Count) returns bool
 	let g = __Raw.loadAcquire(scheduler, offset: schedQuiesceWaiterOffset)
-	if g == noGreen then return
-	if not schedulerQuiet(scheduler) then return
-	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) != g then return
+	if g == noGreen then return false
+	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) != g then panic("the quiesce waiter changed while no thread runs")
 	__Raw.storeWord(scheduler, offset: schedQuiesceAnswerOffset, value: liveOthers(scheduler))
 	if markReady(g) then globalPut(scheduler, g: g)
+	return true
 end 'claimQuiescer'
-
-// threadInBlockingCall is whether a thread that runs green threads is inside a blocking call, from its entry to the point its
-// green thread is running or queued again.
-function threadInBlockingCall(scheduler Count) returns bool
-	var thread = __Raw.loadWord(scheduler, offset: schedAllThreadsOffset)
-	while thread != noThread 'threads'
-		if __Raw.loadAcquire(thread, offset: contextSyscallOffset) != unset then return true
-		thread = __Raw.loadWord(thread, offset: contextAllNextOffset)
-	end 'threads'
-	return false
-end 'threadInBlockingCall'

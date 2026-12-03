@@ -426,7 +426,9 @@ const	schedDebugStreamOffset	326	words	runtime	-	where the scheduler's record ho
 const	schedQuerySystemOffset	327	words	runtime	-	where the scheduler's record holds, on Windows, the address of ntdll's NtQuerySystemInformation, found by name at the first listing of the processes, 0 until then or where ntdll has none.
 const	schedProcessListBytesOffset	328	words	runtime	-	where the scheduler's record holds the bytes the last listing of the processes needed (osProcessList), 0 until the first, so that the next listing is asked for with room that fits and a call that asks the size answers from it with no enumeration.
 const	schedProcessKernelBytesOffset	329	words	runtime	-	where the scheduler's record holds, on Windows, the bytes that NtQuerySystemInformation gave the last listing of the processes, 0 until the first, so that the next listing's one call has room for what the kernel answers.
-const	schedProcessorsOffset	330	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
+const	schedIdleThreadCountOffset	330	words	runtime	-	where the scheduler's record holds how many threads wait on the list of idle threads (Go's sched.nmidle), stepped under the lock by the list's three doors, so it is the list's length.
+const	schedLockedThreadCountOffset	331	words	runtime	-	where the scheduler's record holds how many threads are counted as waiting for what only another thread can give them (Go's sched.nmidlelocked): a thread that waits for its pinned green thread, and the bracket of a party that holds a processor or events outside every thread (the monitor's retake and take), stepped under the lock.
+const	schedProcessorsOffset	332	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
 
 # A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts
 # at the tail of and that the owner and thieves take from the head of, and runnext, the green thread readied last),

@@ -328,11 +328,15 @@ end 'pinnedGreen'
 // stopPinned is Go's stoplockedm: a thread whose pinned green thread has parked, yielded or lost the thread's processor
 // runs no other green thread, so it hands its processor to another thread and waits until the thread that takes the
 // green thread from a queue hands it one to run it with (startPinned). The handed processor is the wake's signal, read
-// after the flag is set, so a hand-off that comes before the wait is not lost.
+// after the flag is set, so a hand-off that comes before the wait is not lost. The thread counts as waiting for its pinned
+// green thread (incidleLocked) once its processor is handed off, so that the scheduler never finds every thread idle while that
+// processor is in transit.
 function stopPinned(context Count)
+	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	if __Raw.loadWord(context, offset: contextProcOffset) != noProc 'held'
-		handOffProc(__Raw.loadWord(context, offset: contextSchedulerOffset), proc: releaseProc(context))
+		handOffProc(scheduler, proc: releaseProc(context))
 	end 'held'
+	incidleLocked(scheduler)
 	while true 'wait'
 		_ = __Raw.atomicExchange(context, offset: contextStoppedOffset, value: set)
 		let proc = __Raw.atomicExchange(context, offset: contextNextProcOffset, value: noProc)
@@ -346,8 +350,10 @@ function stopPinned(context Count)
 end 'stopPinned'
 
 // startPinned is Go's startlockedm: a green thread taken from a queue that is pinned to another thread runs there, on
-// this thread's processor, which this thread hands over, to stop until it is handed one again.
+// this thread's processor, which this thread hands over, to stop until it is handed one again. The pinned thread counts as
+// running again before it is handed the processor.
 function startPinned(context Count, g Count)
+	decidleLocked(__Raw.loadWord(context, offset: contextSchedulerOffset))
 	let pinnedTo = __Raw.loadWord(g, offset: greenLockedOffset)
 	_ = __Raw.atomicExchange(pinnedTo, offset: contextNextProcOffset, value: releaseProc(context))
 	wakeThread(pinnedTo)
@@ -392,7 +398,7 @@ function findRunnable(context Count) returns Count
 			if global != noGreen then return global
 		end 'global'
 		if __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0 and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'take'
-			let taken = eventsReadied(context, proc: proc, list: takeEvents(context, delay: takeEventsNoWait))
+			let taken = eventsReadied(context, proc: proc, list: takeEventsAtOnce(context, scheduler: scheduler))
 			if taken != noGreen then return taken
 		end 'take'
 		if mayStartSpinning(context, scheduler: scheduler) 'steal'
@@ -401,13 +407,11 @@ function findRunnable(context Count) returns Count
 		end 'steal'
 		sweepForQuiet(scheduler)
 		lockScheduler(scheduler)
-		claimQuiescer(scheduler)
 		if globalQueued(scheduler) 'late'
 			let late = globalGet(scheduler, proc: proc, most: 0)
 			unlockScheduler(scheduler)
 			return late
 		end 'late'
-		// The deadlock check (abortIfDeadlocked) is off until the quiet state counts everything that can still wake.
 		let drained = idleProcPut(scheduler, proc: releaseProc(context))
 		unlockScheduler(scheduler)
 		if drained then endDrain(scheduler)
@@ -546,6 +550,11 @@ function waitInEventQueue(context Count, scheduler Count) returns bool
 		__Raw.storeRelease(scheduler, offset: schedLastTakeOffset, value: nanotime(context))
 		return false
 	end 'decided'
+	if not eventsPending(scheduler) 'nothing'
+		// What was pending went before the claim, and its taker saw no claim to break (breakIdlePoller): nothing is waited for.
+		__Raw.storeRelease(scheduler, offset: schedLastTakeOffset, value: nanotime(context))
+		return false
+	end 'nothing'
 	let next = timersNext(scheduler)
 	var delay = takeEventsForever
 	if next != noTimer 'timer'
@@ -603,7 +612,9 @@ end 'eventsReadied'
 
 // stopThread is Go's stopm: the thread, holding no processor, waits on the list of idle threads until a thread that
 // starts work hands it a processor (startThreadFor), which it takes. It says false on the main thread's drain once it has
-// ended (drainEnded), which is checked under the lock that endDrain's decision takes, so the decision cannot be missed.
+// ended (drainEnded), which is checked under the lock that endDrain's decision takes, so the decision cannot be missed. It is
+// the thread's join of the idle ones, Go's mput, and asks the scheduler's deadlock question in the same hold (checkDead); when
+// that readies the quiesce waiter, the thread leaves the list again and runs it.
 function stopThread(context Count) returns bool
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	lockScheduler(scheduler)
@@ -611,9 +622,16 @@ function stopThread(context Count) returns bool
 		unlockScheduler(scheduler)
 		return false
 	end 'ended'
-	__Raw.storeWord(context, offset: contextStoppedOffset, value: set)
-	__Raw.storeWord(context, offset: contextIdleNextOffset, value: __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset))
-	__Raw.storeWord(scheduler, offset: schedIdleThreadsOffset, value: context)
+	putIdleThread(scheduler, context: context)
+	if checkDead(scheduler) 'answered'
+		// The quiesce waiter's answer is on the global queue and no thread runs: this thread is the one to run it.
+		_ = takeIdleThread(scheduler, context: context)
+		__Raw.storeWord(context, offset: contextStoppedOffset, value: unset)
+		let proc = idleProcGet(scheduler)
+		unlockScheduler(scheduler)
+		acquireProc(context, proc: proc)
+		return true
+	end 'answered'
 	unlockScheduler(scheduler)
 	releaseKept(__Raw.loadWord(context, offset: contextHeapOffset))
 	waitStopped(context)
@@ -678,7 +696,7 @@ end 'liveCount'
 // taken off the idle list, to read the counts. An event that comes after this function's take is after the decision.
 function endDrain(scheduler Count)
 	let main = __Raw.loadWord(scheduler, offset: schedMainThreadOffset)
-	let list = takeEvents(__Raw.threadContext(), delay: takeEventsNoWait)
+	let list = takeEventsAtOnce(__Raw.threadContext(), scheduler: scheduler)
 	lockScheduler(scheduler)
 	if list != noGreen then globalPutList(scheduler, list: list)
 	let claim = __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset)
@@ -703,7 +721,27 @@ function endDrain(scheduler Count)
 	if claim == 0 then breakEventWait(scheduler)
 end 'endDrain'
 
-// takeIdleThread takes a thread off the idle list, under the lock, and says whether it was on it.
+// putIdleThread is Go's mput without its checkdead, under the lock: the thread, which holds no processor, joins the idle ones,
+// stopped until a waker takes it off. The list has three doors, this, takeIdleThread and getIdleThread, which step the count of
+// its threads (schedIdleThreadCountOffset); quiesceForCount empties it.
+function putIdleThread(scheduler Count, context Count)
+	__Raw.storeWord(context, offset: contextStoppedOffset, value: set)
+	__Raw.storeWord(context, offset: contextIdleNextOffset, value: __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset))
+	__Raw.storeWord(scheduler, offset: schedIdleThreadsOffset, value: context)
+	stepThreadCount(scheduler, offset: schedIdleThreadCountOffset, change: 1)
+end 'putIdleThread'
+
+// getIdleThread is Go's mget, under the lock: the thread that joined the idle ones last, or noThread. The waker that takes it
+// off hands it a processor and wakes it.
+function getIdleThread(scheduler Count) returns Count
+	let thread = __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset)
+	if thread == noThread then return noThread
+	__Raw.storeWord(scheduler, offset: schedIdleThreadsOffset, value: __Raw.loadWord(thread, offset: contextIdleNextOffset))
+	stepThreadCount(scheduler, offset: schedIdleThreadCountOffset, change: stepDown)
+	return thread
+end 'getIdleThread'
+
+// takeIdleThread takes a thread off the idle list, under the lock, and says whether it was on it (Go's mgetSpecific).
 function takeIdleThread(scheduler Count, context Count) returns bool
 	var previous = noThread
 	var at = __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset)
@@ -715,6 +753,7 @@ function takeIdleThread(scheduler Count, context Count) returns bool
 			end 'head' else 'inner'
 				__Raw.storeWord(previous, offset: contextIdleNextOffset, value: next)
 			end 'inner'
+			stepThreadCount(scheduler, offset: schedIdleThreadCountOffset, change: stepDown)
 			return true
 		end 'found'
 		previous = at
@@ -747,10 +786,7 @@ function takeThreadFor(scheduler Count, proc Count, spinning bool) returns bool
 			return false
 		end 'none'
 	end 'any'
-	let thread = __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset)
-	if thread != noThread 'idle'
-		__Raw.storeWord(scheduler, offset: schedIdleThreadsOffset, value: __Raw.loadWord(thread, offset: contextIdleNextOffset))
-	end 'idle'
+	let thread = getIdleThread(scheduler)
 	unlockScheduler(scheduler)
 	if thread == noThread 'new'
 		newThread(scheduler, proc: p, spinning: spinning)
@@ -786,15 +822,12 @@ function handOffProc(scheduler Count, proc Count)
 			return
 		end 'spin'
 	end 'nobody'
-	sweepForQuiet(scheduler)
 	lockScheduler(scheduler)
-	claimQuiescer(scheduler)
 	if globalQueued(scheduler) 'late'
 		unlockScheduler(scheduler)
 		startThreadFor(scheduler, proc: proc, spinning: false)
 		return
 	end 'late'
-	// The deadlock check (abortIfDeadlocked) is off until the quiet state counts everything that can still wake.
 	if onlyBusyProc(scheduler) and eventsPending(scheduler) and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'eventQueue'
 		unlockScheduler(scheduler)
 		startThreadFor(scheduler, proc: proc, spinning: false)
@@ -1602,6 +1635,7 @@ function quiesceForCount(context Count)
 			thread = __Raw.loadWord(thread, offset: contextIdleNextOffset)
 		end 'take'
 		__Raw.storeWord(scheduler, offset: schedIdleThreadsOffset, value: noThread)
+		__Raw.storeWord(scheduler, offset: schedIdleThreadCountOffset, value: 0)
 		var others = 0 as Count
 		thread = __Raw.loadWord(scheduler, offset: schedAllThreadsOffset)
 		while thread != noThread 'count'

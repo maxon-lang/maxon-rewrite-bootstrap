@@ -286,7 +286,7 @@ function eventWait(entry Count, mode Count, deadline Count) returns Count
 			pollUnwant(entry, mode: mode)
 		end 'unwanted'
 	#endif
-	_ = __Raw.atomicAdd(scheduler, offset: schedEventWaitersOffset, value: stepDown)
+	eventWaiterDone(scheduler)
 	_ = __Raw.atomicAdd(entry, offset: entryWaitingOffset, value: stepDown)
 	return status
 end 'eventWait'
@@ -449,7 +449,7 @@ function eventArm(entry Count, mode Count, record Count) returns bool
 				// No poll could be made: the arm is taken back, and the caller delivers as it does for an event that came first.
 				if __Raw.compareExchange(entry, offset: mode, expected: armed, desired: eventNobody) == armed 'taken'
 					stepLive(context, change: stepDown)
-					_ = __Raw.atomicAdd(scheduler, offset: schedEventWaitersOffset, value: stepDown)
+					eventWaiterDone(scheduler)
 					return false
 				end 'taken'
 			end 'unpolled'
@@ -460,7 +460,7 @@ function eventArm(entry Count, mode Count, record Count) returns bool
 		panic("an event entry is armed in a mode that a green thread waits in")
 	end 'waited'
 	stepLive(context, change: stepDown)
-	_ = __Raw.atomicAdd(scheduler, offset: schedEventWaitersOffset, value: stepDown)
+	eventWaiterDone(scheduler)
 	return false
 end 'eventArm'
 
@@ -472,7 +472,7 @@ function eventDisarm(entry Count, mode Count, record Count) returns bool
 	end 'taken'
 	let context = __Raw.threadContext()
 	stepLive(context, change: stepDown)
-	_ = __Raw.atomicAdd(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: schedEventWaitersOffset, value: stepDown)
+	eventWaiterDone(__Raw.loadWord(context, offset: contextSchedulerOffset))
 	#if os(Windows)
 		if __Raw.loadWord(entry, offset: entryKindOffset) == entryKindSocket then pollDisarm(entry, mode: mode)
 	#endif
@@ -567,6 +567,31 @@ function eventWaitArgument(context Count, delay Count) returns Count
 		return __Raw.wrappingAdd(cut, right: nanosPerMilli - 1) / nanosPerMilli
 	#endif
 end 'eventWaitArgument'
+
+// eventWaiterDone ends one green thread's or one armed record's count among the event waiters, for a party that is not the
+// take that delivers it: a wait that ended another way, an arm taken back.
+function eventWaiterDone(scheduler Count)
+	_ = __Raw.atomicAdd(scheduler, offset: schedEventWaitersOffset, value: stepDown)
+	breakIdlePoller(scheduler)
+end 'eventWaiterDone'
+
+// takeEventsAtOnce is a take that does not wait: what the thread that waits in the event queue was waiting for may have gone
+// with it.
+function takeEventsAtOnce(context Count, scheduler Count) returns Count
+	let list = takeEvents(context, delay: takeEventsNoWait)
+	breakIdlePoller(scheduler)
+	return list
+end 'takeEventsAtOnce'
+
+// breakIdlePoller is maxon's __sched_break_idle_poller: when nothing is pending any more (no event waiter, no timer) and a
+// thread waits in the event queue, which no deadline of a timer ends, that thread is woken to look again, find nothing to run
+// and stop, which is where the scheduler can find that no thread runs (checkDead). The claim of the event queue
+// (schedLastTakeOffset, 0 while a thread waits, or is about to) is read after the count dropped, and the claim reads the count
+// again after it is made (waitInEventQueue), so one of the two sees the other.
+function breakIdlePoller(scheduler Count)
+	if __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0 or timersNext(scheduler) != noTimer then return
+	if __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) == 0 then breakEventWait(scheduler)
+end 'breakIdlePoller'
 
 // breakEventWait ends the wait of the thread in the event queue, once for any number of breaks before it takes one.
 function breakEventWait(scheduler Count)

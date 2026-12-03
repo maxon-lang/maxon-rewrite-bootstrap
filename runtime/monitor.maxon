@@ -114,7 +114,11 @@ function takeEventsIfStale(context Count, scheduler Count, now Count)
 	let last = __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset)
 	if last == 0 or last == takeInHand or __Raw.wrappingAdd(last, right: eventsStaleNanos) > now then return
 	if __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: last, desired: takeInHand) != last then return
-	let list = takeEvents(context, delay: takeEventsNoWait)
+	// The events taken, and the count of the waiters that their delivery lowers, are in no thread's hand until they are queued
+	// and a thread runs for them: the monitor counts as a running thread meanwhile (Go's incidlelocked round injectglist), and
+	// asks the scheduler again as it lets go.
+	decidleLocked(scheduler)
+	let list = takeEventsAtOnce(context, scheduler: scheduler)
 	var count = 0 as Count
 	var g = list
 	while g != noGreen 'count'
@@ -129,9 +133,10 @@ function takeEventsIfStale(context Count, scheduler Count, now Count)
 	unlockScheduler(scheduler)
 	if due then endDrain(scheduler)
 	for i in 0 upto count 'threads'
-		if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 then return
+		if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 then break 'threads'
 		startThreadFor(scheduler, proc: noProc, spinning: false)
 	end 'threads'
+	incidleLocked(scheduler)
 end 'takeEventsIfStale'
 
 // retake is Go's: for each processor, a green thread that has run on the same schedule tick for preemptNanos is asked to
@@ -166,12 +171,17 @@ function retake(scheduler Count, now Count, mutates nap Count) returns bool
 			let helpers = __Raw.wrappingAdd(__Raw.loadAcquire(scheduler, offset: schedSpinningOffset), right: __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset))
 			let young = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSeenSyscallWhenOffset), right: syscallRetakeNanos) > now
 			if runqEmpty(proc) and helpers > 0 and young then continue 'procs'
+			// The processor is in no thread's hand between the compare-exchange and its hand-off: the thread that leaves its call
+			// meanwhile, finds none and stops must not be taken for the last one running, so the monitor counts as a running thread
+			// meanwhile and asks the scheduler again when it is done (Go's incidlelocked round retake).
+			decidleLocked(scheduler)
 			if __Raw.compareExchange(proc, offset: procStatusOffset, expected: procSyscall, desired: procIdle) == procSyscall 'taken'
 				__Raw.storeWord(proc, offset: procSyscallTickOffset, value: __Raw.wrappingAdd(tick, right: 1))
 				stepCount(scheduler, offset: schedRetakesOffset)
 				handOffProc(scheduler, proc: proc)
 				retook = true
 			end 'taken'
+			incidleLocked(scheduler)
 		end 'blocked'
 	end 'procs'
 	return retook

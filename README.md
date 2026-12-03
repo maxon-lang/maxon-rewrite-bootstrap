@@ -3290,8 +3290,8 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   When no thread can run and no timer is set while main has not returned and a thread waits or a behaviour is queued, the run
   is a **deadlock**: it ends as the runtime's does (`runtime/deadlock.maxon`), with `fatal error: runtime abort 92
   (schedulerDeadlock)` on standard error and exit code 92, a quiesce waiter answered first, so that a program that deadlocks gives
-  the same under `--interpret` as compiled (the executable's check is off for now). The fuzz lanes
-  fail a generated program that ends so. The tests are in `strands.maxtest`.
+  the same under `--interpret` as compiled. The fuzz lanes fail a generated program that ends so. The tests are in
+  `strands.maxtest`.
 - **Who owns what.** A value belongs to the thread whose frame holds it, to the service whose state it is part of, or to a
   frozen value, found by following owners up to a slot, a service's state or the contents of a frozen value; a value that
   nothing owns yet belongs to whoever holds it. Touching a value that belongs to another thread, or to a service while the
@@ -6858,7 +6858,6 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 - `get(i)`, `first()` and `last()` of an array of promises lend the element, as every element read does ("A read of an
   element lends it" in "Where it differs from Maxon"), and a promise leaves the array only by a door that removes it ("A
   promise leaves an array only by a door that removes it"), where maxon takes it out of its slot at run time.
-- Not yet: the deadlock exit 92 (off for now).
 
 ### The parallel loop
 
@@ -8427,11 +8426,10 @@ their rule).
   answers one active worker and 0 for the rest. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above).
   `quiesce()` is maxon's: the calling green thread waits until nothing else can run and answers how many green threads and
   behaviours are left live (`GreenThreadCount` there, a `Count` here), and one green thread waits at a time: a second ends the
-  program with maxon's runtime abort 123 (`schedulerQuiesceWaiterTaken`, exit 123). The thread that is about to leave the last
-  busy processor idle, in `findRunnable` and `handOffProc`, claims the waiter under the scheduler's lock (`claimQuiescer`,
-  `runtime/quiesce.maxon`) when the global queue is empty, no event is waited on, no timer is live and no thread is inside a
-  blocking call (`exitBlocking` keeps the thread's flag until its green thread is queued again), and puts the waiter on the global
-  queue with the count; a wait is never cut short, so a blocking call in progress holds the answer back until it returns. A
+  program with maxon's runtime abort 123 (`schedulerQuiesceWaiterTaken`, exit 123). The thread that is counted idle when no
+  thread runs and nothing is pending (`checkDead`, below) claims the waiter under the scheduler's lock (`claimQuiescer`,
+  `runtime/quiesce.maxon`), and puts it on the global queue with the count; a wait is never cut short, so a thread inside a
+  blocking call, which runs, holds the answer back until it returns. A
   cancel or drop of the waiting coroutine readies it with the count as it stands (`cancelQuiesce`), and one cancelled before it
   waits does not wait. The interpreter answers it when no thread can run and no timer is set, and ends a second waiter the
   same way. The library tiers have maxon's floors `__Builtins.gtQuiesce` (`quiesce()`), `gtIsComplete` (a promise's
@@ -8440,15 +8438,21 @@ their rule).
   (`counters().idleProcessors`), `schedGtRecordsCarved` (`counters().threadRecordsCarved`) and `schedProcessorCount`
   (`processorCount()`, a `WorkerCount` as that is, where maxon's is a `Count`), each refusing an argument (`E3036`).
   The scheduler's deadlock is maxon's: when main has not returned and nothing can run again of itself (an `awaitAny` of an
-  empty array, a wait that nothing can end), the thread about to leave the last busy processor idle ends the program under the
-  scheduler's lock with the runtime abort 92 (`schedulerDeadlock`, `fatal error: runtime abort 92 (schedulerDeadlock)` on standard
-  error), as Go's `checkdead` does (`abortIfDeadlocked`, `runtime/deadlock.maxon`; the quiesce waiter is claimed before it). The check is off for now, until
-  the quiet state counts everything that can still wake, so the executable waits where the abort would end it.
-  It reads `schedulerQuiet`, the one answer the claim of the quiesce waiter is made by too: every other processor idle, the global
-  queue empty, no event waited on, no timer live (a heap's dead entries are swept first), and no thread inside a blocking call,
-  which can come back and is never counted as asleep; a thread that waits for its pinned green thread holds no processor, so it
-  counts as idle, as Go's idle locked threads do. The interpreter ends the same way, with the same line and code, where no thread
-  can run and no timer is set.
+  empty array, a wait that nothing can end), the thread that is counted idle last ends the program under the scheduler's lock
+  with the runtime abort 92 (`schedulerDeadlock`, `fatal error: runtime abort 92 (schedulerDeadlock)` on standard error), as
+  Go's `checkdead` does (`checkDead`, `runtime/deadlock.maxon`; the quiesce waiter is answered before it). It counts threads,
+  as maxon and Go do, not processors: the threads that run green threads (`schedMachinesOffset`) less those on the list of
+  idle threads (`schedIdleThreadCountOffset`, Go's `nmidle`) and those counted as waiting for what only another thread can give
+  them (`schedLockedThreadCountOffset`, Go's `nmidlelocked`), all three changed only under the scheduler's lock, and the
+  decision is made in the hold that counts a thread idle (`stopThread`, `incidleLocked`). A thread in a blocking call, the one
+  that waits in the event queue, one that a waker has taken off the list, one that has taken events and not queued them, and the
+  monitor's hold of a processor it retakes, are running or bracketed as running (`incidleLocked`, `decidleLocked`, as Go brackets
+  `retake` and its poll), so no thread has a flag of its own. When none runs, a timer or an event waiter that is still pending
+  keeps the program alive, as in maxon; with none the program is a deadlock. A thread that waits for its pinned green thread is
+  counted idle once its processor is handed off (`stopPinned`, `startPinned`), as Go's idle locked threads are. The
+  last waiter or timer to go while a thread waits in the event queue breaks its wait (`breakIdlePoller`, maxon's
+  `__sched_break_idle_poller`). The interpreter ends the same way, with the same line and code, where no thread can run and no
+  timer is set.
   `MachinePin` is maxon's (`stdlib/system/machinepin`, not converted) over the library's `__ManagedPin`
   (`stdlib/system/machinepin/managedPin.maxon`, a type of the raw surface that only the library tiers name, as `__ManagedFile` is):
   `acquire()` takes one pin as `Scheduler.pinToMachine()` does,
