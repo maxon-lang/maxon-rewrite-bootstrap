@@ -223,8 +223,8 @@ end 'share'
 // slowest awaits each promise and gives the longest.
 function slowest(mutates ps Took) returns DurationNanos
 	var most = 0 as DurationNanos
-	for i in 0 upto ps.count() 'await'
-		let took = await try ps.get(i) otherwise panic("out of range")
+	for p in ps.drain() 'await'
+		let took = await p
 		most = took if took > most else most
 	end 'await'
 	return most
@@ -244,8 +244,9 @@ function firesOf(ws Workers) returns Count
 		ps.push(try ws.get(w).firesSeen() otherwise panic("a send to a service that runs"))
 	end 'send'
 	var total = 0 as Count
-	for i in 0 upto ps.count() 'await'
-		total = try total + await ps.get(i) otherwise total
+	for p in ps.drain() 'await'
+		let fires = await p
+		total = try total + fires otherwise total
 	end 'await'
 	return total
 end 'firesOf'
@@ -256,8 +257,8 @@ function lastFireOf(ws Workers) returns InstantNanos
 		ps.push(try ws.get(w).lastFireAt() otherwise panic("a send to a service that runs"))
 	end 'send'
 	var last = 0 as InstantNanos
-	for i in 0 upto ps.count() 'await'
-		let at = await try ps.get(i) otherwise panic("out of range")
+	for p in ps.drain() 'await'
+		let at = await p
 		last = at if at > last else last
 	end 'await'
 	return last
@@ -311,8 +312,9 @@ function run(args Array with String) returns ExitCode
 			storms.push(try ws.get(w).storm(until) otherwise panic("a send to a service that runs"))
 		end 'send'
 		var resets = 0 as Count
-		for i in 0 upto storms.count() 'await'
-			resets = try resets + await storms.get(i) otherwise resets
+		for p in storms.drain() 'await'
+			let done = await p
+			resets = try resets + done otherwise resets
 		end 'await'
 		let stormNs = Clock.elapsedNanos(stormStart)
 		print("result reset count={n} workers={k} resets={resets} perSec={perSecond(resets, ns: stormNs)}\n")
@@ -342,8 +344,8 @@ function run(args Array with String) returns ExitCode
 	for w in 0 upto k 'hand'
 		handed.push(try ws.get(w).armHanded(share(n, w: w, k: k), to: ws.get((w + 1) mod k).handle) otherwise panic("a send to a service that runs"))
 	end 'hand'
-	for i in 0 upto handed.count() 'await'
-		_ = await try handed.get(i) otherwise panic("out of range")
+	for p in handed.drain() 'await'
+		_ = await p
 	end 'await'
 	let xcancelNs = cancelAll(ws)
 	print("result xcancel count={n} workers={k} ns={perEach(xcancelNs, n: n)}\n")
@@ -357,8 +359,8 @@ function run(args Array with String) returns ExitCode
 		for w in 0 upto churnServices 'start'
 			started.push(try cs.get(w).churnStart(churnTimers, ms: 1, from: from, until: until) otherwise panic("a send to a service that runs"))
 		end 'start'
-		for i in 0 upto started.count() 'await'
-			_ = await try started.get(i) otherwise panic("out of range")
+		for p in started.drain() 'await'
+			_ = await p
 		end 'await'
 		sleep(try (churnMs as Milliseconds) + 400 otherwise 400)
 		var rates = Counts.create(0)
@@ -366,8 +368,9 @@ function run(args Array with String) returns ExitCode
 			rates.push(try cs.get(w).churnRate() otherwise panic("a send to a service that runs"))
 		end 'ask'
 		var rate = 0 as Count
-		for i in 0 upto rates.count() 'sum'
-			rate = try rate + await rates.get(i) otherwise rate
+		for p in rates.drain() 'sum'
+			let got = await p
+			rate = try rate + got otherwise rate
 		end 'sum'
 		print("result churn services={churnServices} timers={churnTimers} perSec={rate}\n")
 		_ = cancelAll(cs)
