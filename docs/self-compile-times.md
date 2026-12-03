@@ -523,6 +523,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 20d3cb9b | backend: a golden test of the shipped encoders against the assemblers' and manuals' bytes | 206704 | 1685 | 1714 | 1712 | 8440964 | 807.4 | — | joyces-macbook-pro.local arm64-macos |  | 1125 |
 | 2026-12-02 | 68874278 | Delete the Go x64table, arm64table and target now that golden.maxtest proves the encoders | 206704 | 1713 | 1700 | 1712 | 8440964 | 807.5 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
 | 2026-12-02 | 5b023ce5 | A scalar read out of a place goes beside a call that changes the place, as maxon takes it | 206711 | 2524 | 2578 | 2536 | 8686645 | 804.5 | 836.2 | desky x64-windows |  | 1800 |
+| 2026-12-02 | 3043564b | The gate refuses a subscript in self/, runtime/, stdlib/, convert/ and gen/ | 206727 | 2611 | 2572 | 2553 | 8687349 | 791.8 | 823.7 | desky x64-windows |  | 1799 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
