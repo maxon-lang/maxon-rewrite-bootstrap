@@ -46,6 +46,10 @@ let expectStdoutPrefix = "//>"
 
 let expectMemoryPrefix = "// memory-limit:"
 
+// The time a program's executable may run before the runner ends its process tree and fails the test, which a program that must
+// end sooner than the run's deadline (testRunDeadlineMs) says: a test of the deadline itself, whose program never ends.
+let deadlineMsPrefix = "// deadline-ms:"
+
 let nativeOnlyDirective = "// native-only"
 
 // A program that holds every processor while it runs, as a test of preemption does, runs with the machine to itself: once every
@@ -156,6 +160,8 @@ type Expectation
 	// stdin is what the program reads as its standard input.
 	var stdin as String
 	var memoryLimitMB as Count
+	// deadlineMs is how long the program's executable, and its run under the interpreter, may run (deadlineMsPrefix).
+	var deadlineMs as Count
 	var nativeOnly as bool
 	// runsAlone is whether the program's executable runs with no other test's running (runsAloneDirective).
 	var runsAlone as bool
@@ -185,7 +191,7 @@ type Expectation
 	var build as BuildCase
 
 	static function new() returns Expectation
-		return Expectation{buildCase: false, build: BuildCase.new(), errors: ast.StringList.create(0), exit: 0, stdout: "", stdin: "", memoryLimitMB: 0, nativeOnly: false, runsAlone: false, manual: false, frees: ast.StringList.create(0), checkOnly: false, runtimeTier: false, libraryTier: false, irClaims: ast.StringList.create(0), irTier: false, schedules: scheduleSeeds, mentionsConcurrency: false, unsupportedTargets: "", saysScheduler: false, scheduled: false}
+		return Expectation{buildCase: false, build: BuildCase.new(), errors: ast.StringList.create(0), exit: 0, stdout: "", stdin: "", memoryLimitMB: 0, deadlineMs: testRunDeadlineMs, nativeOnly: false, runsAlone: false, manual: false, frees: ast.StringList.create(0), checkOnly: false, runtimeTier: false, libraryTier: false, irClaims: ast.StringList.create(0), irTier: false, schedules: scheduleSeeds, mentionsConcurrency: false, unsupportedTargets: "", saysScheduler: false, scheduled: false}
 	end 'new'
 end 'Expectation'
 
@@ -357,7 +363,11 @@ function applyDirective(mutates expect Expectation, mutates stdout ByteArray, mu
 		let n = directiveNumber(afterPrefix(line, prefix: expectMemoryPrefix), file: file, directive: "memory-limit")
 		if n < 1 then panic("test: {file}: malformed memory-limit: write a number of megabytes")
 		expect.memoryLimitMB = n
-	end 'memory' else if hasPrefix(line, prefix: schedulesPrefix) 'schedules'
+	end 'memory' else if hasPrefix(line, prefix: deadlineMsPrefix) 'deadline'
+		let n = directiveNumber(afterPrefix(line, prefix: deadlineMsPrefix), file: file, directive: "deadline-ms")
+		if n < 1 then panic("test: {file}: malformed deadline-ms: write a number of milliseconds")
+		expect.deadlineMs = n
+	end 'deadline' else if hasPrefix(line, prefix: schedulesPrefix) 'schedules'
 		let n = directiveNumber(afterPrefix(line, prefix: schedulesPrefix), file: file, directive: "schedules")
 		if n < 1 then panic("test: {file}: malformed schedules: write a number of schedules from 1")
 		expect.schedules = n
@@ -707,7 +717,38 @@ end 'usageError'
 
 // corpusRootOf is the directory of tests that holds the program at file, the nearest one up from it.
 function corpusRootOf(file String) returns Option with String
-	var dir = project.parentDir(file)
+	return corpusRootAtOrAbove(project.parentDir(file))
+end 'corpusRootOf'
+
+// corpusRootOfDirectory is the root of the corpus that a run of the directory dir is a part of: the directory of tests at or above
+// it, so that the jobs of dir are the ones the whole corpus has there (the projects of tests/modules among them), under the same
+// names and tiers. A directory under no directory of tests is a root itself, and so is one under the benchmarks, which the corpus
+// leaves out, so that they can be named.
+function corpusRootOfDirectory(dir String) returns String
+	let holder = corpusRootAtOrAbove(dir)
+	if not holder.isSome() then return dir.clone()
+	let root = holder.unwrap()
+	if isWithin(dir, parent: project.joinPath(root, name: benchDir)) then return dir.clone()
+	return root
+end 'corpusRootOfDirectory'
+
+// isWithin is whether path is the directory parent or lies under it.
+function isWithin(path String, parent String) returns bool
+	return path == parent or hasPrefix(path, prefix: project.joinPath(parent, name: ""))
+end 'isWithin'
+
+// filesWithin is the files of a corpus that are within the directory dir, in their order.
+function filesWithin(files ast.StringList, dir String) returns ast.StringList
+	var kept = ast.StringList.create(0)
+	for i in 0 upto files.count() 'each'
+		if isWithin(files.get(i), parent: dir) then kept.push(files.get(i).clone())
+	end 'each'
+	return kept
+end 'filesWithin'
+
+// corpusRootAtOrAbove is the directory of tests that is dir or the nearest one up from it.
+function corpusRootAtOrAbove(start String) returns Option with String
+	var dir = start.clone()
 	while true 'up'
 		if project.lastComponent(dir) == testsDirName then return Option.some(dir)
 		let parent = project.parentDir(dir)
@@ -715,7 +756,7 @@ function corpusRootOf(file String) returns Option with String
 		dir = parent
 	end 'up'
 	return Option.none
-end 'corpusRootOf'
+end 'corpusRootAtOrAbove'
 
 // runTests runs every program and project of the corpus in dir, on the lanes of a run (runJobs), which print a line for each in
 // the order of the files and the failures and the counts at the end, and give the code the process exits with. A path of one
@@ -734,14 +775,17 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 		end 'none'
 		root = holder.unwrap()
 		files.push(given.clone())
-	end 'single'
-	if not project.isDirectoryPath(root) then panic("test: cannot read {root}")
+	end 'single' else 'directory'
+		if not project.isDirectoryPath(given) then panic("test: cannot read {given}")
+		root = corpusRootOfDirectory(given)
+	end 'directory'
 	let modulesRoot = project.joinPath(root, name: modulesDir)
-	if not single 'directory'
+	if not single 'collect'
 		collectPrograms(root, modulesRoot: modulesRoot, benchRoot: project.joinPath(root, name: benchDir), files: files)
 		collectProjects(modulesRoot, files: files)
 		files.sort()
-	end 'directory'
+		files = filesWithin(files, dir: given)
+	end 'collect'
 	let checkOnlyPrefix = project.joinPath(project.joinPath(root, name: checkOnlyDir), name: "")
 	let runtimeTierPrefix = project.joinPath(project.joinPath(root, name: runtimeTierDir), name: "")
 	let libraryTierPrefix = project.joinPath(project.joinPath(root, name: libraryTierDir), name: "")
@@ -1075,12 +1119,24 @@ let testRunDeadlineMs = 10000 as Count
 let scheduleSeeds = 20 as Count
 
 // ExecutableRun is how running an executable ended: with its output and exit code, by not starting, with the case of the error
-// that the start failed with, or by outliving the deadline, which ended it.
+// that the start failed with, or by outliving the deadline, which ended its process tree: the report says how long it had, how many
+// processors the machine has and the worker count it ran under.
 union ExecutableRun
 	ran(out CollectedOutput)
 	cannotStart(reason String)
-	timedOut
+	timedOut(report String)
 end 'ExecutableRun'
+
+// timedOutReport is what a failure says of a program that outlived deadlineMs and was ended with its process tree, so that a hang
+// costs one test's deadline and is named by its test with the counts it hung under: the machine's processors, and the worker count
+// (MAXON_MAX_PROCS) of its environment, or the runner's own where the environment sets none.
+function timedOutReport(deadlineMs Count, environment StringArray) returns String
+	var workers = workerCountText()
+	for assignment in environment 'each'
+		if hasPrefix(assignment, prefix: "{workerCountVariable}=") then workers = assignment.clone()
+	end 'each'
+	return "timed out: the program ran past its deadline of {deadlineMs} ms and its process tree was ended; the machine has {Scheduler.machineCpuCount()} processors, {workers}"
+end 'timedOutReport'
 
 // inheritedDirectory is the directory of runExecutable that starts the executable in the runner's working directory.
 let inheritedDirectory = ""
@@ -1121,7 +1177,7 @@ function runExecutable(exe String, runner TargetRunner, directory String, enviro
 		return ExecutableRun.ran(out)
 	end 'run' otherwise (e) 'failed'
 		match e 'kind'
-			timeout then return ExecutableRun.timedOut
+			timeout then return ExecutableRun.timedOut(timedOutReport(deadlineMs, environment: environment))
 			executableNotFound then return ExecutableRun.cannotStart("SubprocessError.executableNotFound: the system found no such program")
 			spawnFailed then return ExecutableRun.cannotStart("SubprocessError.spawnFailed: the system refused to start the program")
 			busy then return ExecutableRun.cannotStart("SubprocessError.busy: the system found the file busy (ETXTBSY or EBUSY, a sharing violation on Windows)")
@@ -1151,10 +1207,10 @@ end 'startExecutable'
 function runNative(exe String, expect Expectation, runner TargetRunner, workers Count, envRunner String) returns TestResult
 	var environment = StringArray.create(0)
 	if workers > 0 then environment.push("{workerCountVariable}={workers}")
-	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: StringArray.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: testRunDeadlineMs) 'run'
+	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: StringArray.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: expect.deadlineMs) 'run'
 		ran(out) then return checkProgramOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
-		timedOut then return TestResult.failed("timed out")
+		timedOut(report) then return TestResult.failed(report)
 	end 'run'
 end 'runNative'
 

@@ -615,6 +615,7 @@ end 'main'
 ```
 
 <!-- test: subprocess-a-deadline-ends-the-grandchild-the-child-started -->
+<!-- manual: runs 6.1 s alone on x64 Windows: a deadline of seconds on a child whose grandchild outlives it, which is waiting -->
 <!-- unsupported-targets: wasm32-wasi -->
 ⭐⭐ **A DEADLINE ENDS THE CHILD'S WHOLE PROCESS TREE, A GRANDCHILD THAT LEADS ITS OWN PROCESS GROUP
 INCLUDED.** On Linux and macOS every Maxon program leads a process group
@@ -872,6 +873,7 @@ armed=0 laps=100 timedOut=100 leaked=0
 ```
 
 <!-- test: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep -->
+<!-- manual: runs 3.3 s on a quiet machine of twelve processors, 8.0 s under WSL and 12 to 18 s on CI's loaded ones, past the ten seconds a test's executable has: it ends the process trees of two hundred shells while busy shells keep every core taken, which is waiting -->
 <!-- process: own -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 A shell that has forked its `sleep` and waits on it runs its next command the moment that `sleep` dies,
@@ -943,6 +945,7 @@ armed=0 laps=200 ended=200 ranOn=0 leaked=0
 ```
 
 <!-- test: subprocess-the-tree-end-awaits-a-process-the-shell-left-in-its-group -->
+<!-- manual: runs past the ten seconds a test's executable has under WSL (it was ended at the deadline): fifty laps that each end a tree and wait for the sleep a shell left in its group, which is waiting -->
 <!-- process: own -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 A shell that backgrounds a `sleep` and exits leaves it in the group the shell led, with no live parent. The
@@ -3143,6 +3146,7 @@ child read 262144 bytes
 ```
 
 <!-- test: subprocess-a-child-inherits-no-other-spawns-pipe-ends -->
+<!-- manual: runs 2.2 s alone on x64 Windows: it waits for a child that sleeps for seconds, which is waiting -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 A child inherits only the three standard handles its own spawn gives it, never the pipe ends another spawn is
 setting up at the same moment. A service starts thirty detached `ping` children back to back, each living about

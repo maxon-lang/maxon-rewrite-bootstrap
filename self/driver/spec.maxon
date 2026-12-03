@@ -1978,7 +1978,7 @@ function checkSpecRun(test SpecTest, text String, exe String, options CorpusOpti
 	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environmentOf(test), envRunner: options.envRunner, arguments: programArgumentsOf(test), input: specInput(test), deadlineMs: specRunDeadlineMs(test)) 'run'
 		ran(out) then return checkSpecOutput(test, text: text, out: out, target: options.target)
 		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
-		timedOut then return TestResult.failed("timed out")
+		timedOut(report) then return TestResult.failed(report)
 	end 'run'
 end 'checkSpecRun'
 

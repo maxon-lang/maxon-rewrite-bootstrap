@@ -453,9 +453,10 @@ export type DescribedBuild
 end 'DescribedBuild'
 
 // runnerPath is the executable that the driver compiles the program of a run to: it is compiled for this host, whatever
-// --target says, since this machine runs it, and extension is the host's.
+// --target says, since this machine runs it, and extension is the host's. The delegation depth is in the name, so that no two
+// levels of one build, which Windows may keep the first one's executable locked a moment past its end for, share a path.
 export function runnerPath(request RunRequest, extension String) returns String
-	return ast.temporaryPath("minimaxon-runner-{Process.id()}-{request.entry}{extension}")
+	return ast.temporaryPath("minimaxon-runner-{Process.id()}-{request.depth}-{request.entry}{extension}")
 end 'runnerPath'
 
 // unbuiltRunner is the step after a run whose program could not be compiled, the reason printed by the compile.
@@ -499,23 +500,39 @@ function runManifestProgram(request RunRequest, runner String) returns ProgramRu
 	let file = project.lastComponent(request.manifest).clone()
 	if request.kind == RunKind.built then print("Compiled the build runner ({file})\n")
 	let description = "{runner}{buildDescriptionSuffix}"
-	_ = project.deleteFile(description)
+	if not deletedOrReported(description) then return ProgramRun.notRun
 	let code = runRunner(runner, description: description, request: request)
-	_ = project.deleteFile(runner)
+	if not deletedOrReported(runner) 'stuck'
+		_ = deletedOrReported(description)
+		return ProgramRun.notRun
+	end 'stuck'
 	if code != 0 'failed'
-		_ = project.deleteFile(description)
+		if not deletedOrReported(description) then return ProgramRun.notRun
 		return ProgramRun.describedNothing(code)
 	end 'failed'
 	let path = try FilePath.from(description) otherwise panic("manifest: the description {description} is no path")
 	if not File.exists(path) then return ProgramRun.describedNothing(0)
 	let text = try File.readText(path) otherwise 'unreadable'
-		_ = project.deleteFile(description)
+		_ = deletedOrReported(description)
 		printError("error: {file} described a build that could not be read back from {description}\n")
 		return ProgramRun.notRun
 	end 'unreadable'
-	_ = project.deleteFile(description)
+	if not deletedOrReported(description) then return ProgramRun.notRun
 	return ProgramRun.described(text)
 end 'runManifestProgram'
+
+// deletedOrReported is whether no file is left at path after deleting it, which is also so for a file that was never there. A
+// file the system refuses to delete is reported with the system's reason, since a temporary file left behind is a fault of the
+// environment to name, never one to pass over.
+function deletedOrReported(path String) returns bool
+	let file = try FilePath.from(path) otherwise panic("manifest: the temporary file {path} is no path")
+	try File.delete(file) otherwise (e) 'refused'
+		if e == FileDeleteError.notFound then return true
+		printError("error: cannot delete {path}: {ast.deleteRefusal(e)}\n")
+		return false
+	end 'refused'
+	return true
+end 'deletedOrReported'
 
 // runRunner runs the program of a run with its arguments and with its standard streams the compiler's own, and gives its exit
 // code.

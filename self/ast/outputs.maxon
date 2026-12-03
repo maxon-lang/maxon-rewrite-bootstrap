@@ -24,6 +24,16 @@ export function writeRefusal(e FileWriteError) returns String
 	end 'kind'
 end 'writeRefusal'
 
+// deleteRefusal is the reason the system gave for refusing to delete a file, in words.
+export function deleteRefusal(e FileDeleteError) returns String
+	match e 'kind'
+		failed then return "the system refused the delete"
+		notFound then return "the file does not exist"
+		accessDenied then return "permission denied"
+		busy then return "the file is in use"
+	end 'kind'
+end 'deleteRefusal'
+
 // unwritablePath reports an output path that names no file the system can make, and ends the compiler.
 export function unwritablePath(path String)
 	unwritableOutput(path, reason: "it is not a path the system can name")

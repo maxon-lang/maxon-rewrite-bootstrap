@@ -1,8 +1,12 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -230,6 +234,38 @@ func TestSpecToolsFindsTheLineOfPowerShellStarts(t *testing.T) {
 	}
 	if got := specTools.FindString("12 passed, 0 failed, 3 skipped\n"); got != "" {
 		t.Errorf("found %q in a run that started no PowerShell", got)
+	}
+}
+
+func TestARunnerThatPrintedNoCountSaysHowItEnded(t *testing.T) {
+	wrapped := fmt.Errorf("minimaxon spec-test: %w", fakeExit(92))
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"an exit code", wrapped, "it exited with code 92"},
+		{"an exit with no error", nil, "it exited with code 0"},
+		{"a command that did not run", errors.New("file not found"), "it did not run to an exit: file not found"},
+	}
+	for _, c := range cases {
+		if got := runnerEnd(c.err); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+	err := noCountError("the output\n", wrapped)
+	if got, want := err.Error(), "the output\n\nthe spec runner printed no count: it exited with code 92"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestARunnerThatASignalEndedSaysSo(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no signal that ends a process: it gives an exit code")
+	}
+	err := exec.Command("sh", "-c", "kill -9 $$").Run()
+	if got, want := runnerEnd(err), "it was terminated: signal: killed"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

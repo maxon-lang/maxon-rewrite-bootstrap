@@ -365,11 +365,13 @@ end 'foundReport'
 
 	// processRunning is whether a process of the id has not ended: kill delivers nothing for signal 0 and answers whether the
 	// id names a process (a refusal names one that is not this process's to signal), and a process the kernel still lists
-	// after it has ended, one its parent has not waited for, has ended too.
+	// after it has ended, one its parent has not waited for, has ended too. The state is read first and the probe sent after, so
+	// that an answer of "ended" is never followed by one of "running": a process that is waited for between the two reads as
+	// gone, which the probe then says, where the other order saw it named by the probe and found its state unreadable.
 	function processRunning(pid Count) returns bool
+		if processEnded(pid) then return false
 		let probe = signalProcess(pid, signal: probeSignal)
-		if failed(probe) and errnoOf(probe) == esrchErrno() then return false
-		return not processEnded(pid)
+		return not (failed(probe) and errnoOf(probe) == esrchErrno())
 	end 'processRunning'
 
 	// environmentSlot is the word of the environment's vector that holds the entry of a name, or 0 where none does.

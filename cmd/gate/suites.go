@@ -712,7 +712,7 @@ func specsRequired(h host, compiler string, record, interpret, namesScoped bool)
 	}
 	counts := specCounts.FindString(out)
 	if counts == "" {
-		return fmt.Errorf("%s\nthe spec runner printed no count", out)
+		return noCountError(out, runErr)
 	}
 	if runErr != nil {
 		lost := specLost.FindAllString(out, -1)
@@ -777,7 +777,7 @@ func specsUnshared(compiler string, everyTest bool) error {
 	out, runErr := gateSpecProcesses.run(dir, compiler, specsUnsharedArgs(everyTest)...)
 	counts := specCounts.FindString(out)
 	if counts == "" {
-		return fmt.Errorf("%s\nthe spec runner printed no count", out)
+		return noCountError(out, runErr)
 	}
 	if runErr != nil {
 		return fmt.Errorf("%s\n%s%s", strings.Join(specLost.FindAllString(out, -1), "\n"), specsUnsharedPrefix, counts)
@@ -865,6 +865,29 @@ func exitCodeOf(err error) (int, bool) {
 		return 0, false
 	}
 	return exit.ExitCode(), true
+}
+
+// runnerEnd says how a command ended, for the error of a step whose command ended without what the step reads: the code it
+// exited with, the signal or other termination the system gave for a process with no exit code (ExitCode is -1 for one that a
+// signal ended, which ProcessState names), or why it did not run at all.
+func runnerEnd(err error) string {
+	code, exited := exitCodeOf(err)
+	var exit *exec.ExitError
+	switch {
+	case !exited:
+		return "it did not run to an exit: " + err.Error()
+	case code >= 0:
+		return fmt.Sprintf("it exited with code %d", code)
+	case errors.As(err, &exit):
+		return "it was terminated: " + exit.ProcessState.String()
+	default:
+		return fmt.Sprintf("it ended with no exit code (%d)", code)
+	}
+}
+
+// noCountError is the error of a spec runner that printed no count, with what it printed and how it ended.
+func noCountError(out string, runErr error) error {
+	return fmt.Errorf("%s\nthe spec runner printed no count: %s", out, runnerEnd(runErr))
 }
 
 // specRun runs the spec tests, under the interpreter too when interpret, with the flags that say what the run makes of the

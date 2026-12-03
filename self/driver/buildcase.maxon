@@ -81,7 +81,7 @@ function runBuildCase(dir String, expect Expectation, index Count) returns TestR
 	let result = match consumes runExecutable(compiler.toString(), runner: TargetRunner.native, directory: staged, environment: StringArray.create(0), envRunner: "", arguments: arguments, input: StandardInput.text(""), deadlineMs: buildCaseDeadlineMs) 'run'
 		ran(out) gives checkBuildOutput(out, staged: staged, expect: expect)
 		cannotStart(reason) gives TestResult.failed("cannot run {compiler.toString()}: {reason}")
-		timedOut gives TestResult.failed("the {expect.build.command} timed out")
+		timedOut(report) gives TestResult.failed("the {expect.build.command}: {report}")
 	end 'run'
 	removeTree(staged)
 	return result

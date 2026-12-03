@@ -337,17 +337,26 @@ function compareNative(shared SharedRuntime, source String, outcome GeneratedRun
 	var runs = 1 as Count
 	if outcome.behaviours > 0 or outcome.everySchedule then runs = nativeBehaviourRuns
 	for run in 0 upto runs 'runs'
-		let out = try Subprocess.run(Executable.path(exePath.clone()), arguments: StringArray.create(0)) otherwise return NativeCheck.differs("cannot run {exe}", ran: false)
-		let check = compareRun(out, outcome: outcome)
+		let check = compareExecutable(exe, outcome: outcome)
 		if check.mismatch != "" 'mismatch'
 			try File.delete(exePath) otherwise panic("fuzz: cannot delete {exe}")
 			if runs == 1 then return check
-			return NativeCheck.differs("run {run + 1} of {runs}, {workerCountText()}: {check.mismatch}", ran: true)
+			return NativeCheck.differs("run {run + 1} of {runs}, {workerCountText()}: {check.mismatch}", ran: check.ran)
 		end 'mismatch'
 	end 'runs'
 	try File.delete(exePath) otherwise panic("fuzz: cannot delete {exe}")
 	return NativeCheck.agreed(true)
 end 'compareNative'
+
+// compareExecutable runs the executable of a generated program under the deadline of every program the driver runs (runExecutable),
+// and compares it with the interpreter's outcome: a program that outlives it is a difference that says so.
+function compareExecutable(exe String, outcome GeneratedRun) returns NativeCheck
+	return match consumes runExecutable(exe, runner: TargetRunner.native, directory: inheritedDirectory, environment: StringArray.create(0), envRunner: "", arguments: StringArray.create(0), input: StandardInput.text(""), deadlineMs: testRunDeadlineMs) 'run'
+		ran(out) gives compareRun(out, outcome: outcome)
+		cannotStart(reason) gives NativeCheck.differs("cannot run {exe}: {reason}", ran: false)
+		timedOut(report) gives NativeCheck.differs("{exe}: {report}", ran: false)
+	end 'run'
+end 'compareExecutable'
 
 // compareRun is how one run of the executable compares with the interpreter's outcome.
 function compareRun(out CollectedOutput, outcome GeneratedRun) returns NativeCheck
