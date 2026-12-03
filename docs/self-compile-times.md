@@ -541,6 +541,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | dbc632a7 | test reports LEAKED and traces a leak to its test by running each test alone, as maxon's TestExecutor does | 207779 | 1766 | 1730 | 1705 | 8509572 | 809.6 | — | joyces-macbook-pro.local arm64-macos |  | 1121 |
 | 2026-12-03 | e2cb51a2 | test names the processes a test leaves running and the hash pins of each failure, as maxon's runner does | 207953 | 1722 | 1757 | 1743 | 8520580 | 816.8 | — | joyces-macbook-pro.local arm64-macos |  | 1125 |
 | 2026-12-03 | 294e93dc | Delete internal/builtingen and internal/builtintypes, now that gen/builtin writes the built-ins | 207953 | 2591 | 2706 | 2575 | 8790069 | 803.5 | 834.7 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.5% | 1794 |
+| 2026-12-03 | f16231c2 | The build cache writes no file it has again, and a refused or damaged read is a miss | 208025 | 2638 | 2680 | 2531 | 8789301 | 808.4 | 839.9 | desky x64-windows |  | 1760 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
