@@ -1240,7 +1240,7 @@ function recordKeptAlias(mutates c Checker, p ast.Project, mutates ms ast.Module
 		let args = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs)
 		let keptArgs = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: kept).typeArgs)
 		for i in 0 upto args.count() 'each'
-			recordKeptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args.get(i), kept: keptArgs[i])
+			recordKeptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args.get(i), kept: try keptArgs.get(i) otherwise panic("keptArgs: index out of range"))
 		end 'each'
 		if c.typing.structLits.has(node as Count) 'literal'
 			let ordered = c.typing.structLits.expect(node as Count, what: "tuple literal").ordered.clone()
@@ -1387,7 +1387,7 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		target = checkMember(c, p: p, ms: ms, e: targetNode, errs: errs)
 		c.assigned = 0 as ast.NodeID
 		let head = ast.memberExprObj(ms.tree(), id: targetNode)
-		if failedSince(errs, mark: mark) and errs[mark].code == diag.errUnknownStaticMember and storesThroughDeclaredType(c, p: p, ms: ms, head: head) 'typeBase'
+		if failedSince(errs, mark: mark) and (try errs.get(mark) otherwise panic("errs: index out of range")).code == diag.errUnknownStaticMember and storesThroughDeclaredType(c, p: p, ms: ms, head: head) 'typeBase'
 			// A store through a declared type's name to a member it has no static of is a store through a base that binds no
 			// value, which maxon refuses as that name's undefined variable, at the statement, `Self` too where a parameter takes
 			// the name. A type whose statics the compiler owns keeps the refusal of its roster.

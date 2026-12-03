@@ -97,16 +97,16 @@ type DirectiveWalker
 	end 'make'
 
 	function kindAt(at Count) returns TokenKind
-		return raw[at].kind
+		return (try raw.get(at) otherwise panic("raw: index out of range")).kind
 	end 'kindAt'
 
 	function textOf(at Count) returns String
-		return raw[at].text(src.text)
+		return (try raw.get(at) otherwise panic("raw: index out of range")).text(src.text)
 	end 'textOf'
 
 	// refuse records the error at the token and abandons the module.
 	function refuse(mutates self, code String, message String, at Count) returns SyntaxError
-		errors.push(src.errorAt(code.clone(), message: message.clone(), file: file, offset: raw[at].start as Count))
+		errors.push(src.errorAt(code.clone(), message: message.clone(), file: file, offset: (try raw.get(at) otherwise panic("raw: index out of range")).start as Count))
 		return SyntaxError.refused
 	end 'refuse'
 
@@ -114,18 +114,18 @@ type DirectiveWalker
 	// lays the code out.
 	function live() returns bool
 		if formatting or frames.count() == 0 then return true
-		return frames[before(frames.count())].live
+		return (try frames.get(before(frames.count())) otherwise panic("frames: index out of range")).live
 	end 'live'
 
 	// keep passes the token on, unless it ends the indentation that the tokens before it began and nothing was left in: a
 	// body whose every line was in a branch that is left out has no body.
 	function keep(mutates self, at Count)
 		let kind = self.kindAt(at)
-		if kind == TokenKind.dedent and out.count() > 0 and out[before(out.count())].kind == TokenKind.indent 'empty'
+		if kind == TokenKind.dedent and out.count() > 0 and (try out.get(before(out.count())) otherwise panic("out: index out of range")).kind == TokenKind.indent 'empty'
 			_ = out.pop()
 			return
 		end 'empty'
-		out.push(raw[at].clone())
+		out.push((try raw.get(at) otherwise panic("raw: index out of range")).clone())
 	end 'keep'
 
 	// atLineStart is whether the directive at a starts its line.
@@ -183,7 +183,7 @@ type DirectiveWalker
 			prev = kind
 		end 'each'
 		var f = Formatter.new()
-		f.trailingComment(src.text, begin: raw[before(until)].endOffset(), until: raw[until].start as Count)
+		f.trailingComment(src.text, begin: (try raw.get(before(until)) otherwise panic("raw: index out of range")).endOffset(), until: (try raw.get(until) otherwise panic("raw: index out of range")).start as Count)
 		text.append(f.out)
 		return String.from(text)
 	end 'lineText'
@@ -206,7 +206,7 @@ type DirectiveWalker
 				end 'kept'
 				if kind == TokenKind.fileEnd 'file'
 					if frames.count() > 0 'unterminated'
-						let openAt = frames[before(frames.count())].at
+						let openAt = (try frames.get(before(frames.count())) otherwise panic("frames: index out of range")).at
 						throw self.refuse(diag.errDirectiveUnbalanced, message: diag.directiveUnterminated(), at: openAt)
 					end 'unterminated'
 					file = after(file)
@@ -248,9 +248,9 @@ type DirectiveWalker
 			throw self.refuse(diag.errExpectedToken, message: diag.expectedToken("a directive at the start of a line", got: hashElseText), at: at)
 		end 'inLine'
 		let top = before(frames.count())
-		let branchLive = frames[top].parentLive and not frames[top].taken
-		frames[top].live = branchLive
-		frames[top].taken = frames[top].taken or branchLive
+		let branchLive = (try frames.get(top) otherwise panic("frames: index out of range")).parentLive and not (try frames.get(top) otherwise panic("frames: index out of range")).taken
+		(try frames.get(top) otherwise panic("frames: index out of range")).live = branchLive
+		(try frames.get(top) otherwise panic("frames: index out of range")).taken = (try frames.get(top) otherwise panic("frames: index out of range")).taken or branchLive
 		pos = after(pos)
 		try self.endLine(at, opens: true)
 	end 'alternate'

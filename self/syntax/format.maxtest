@@ -1,7 +1,7 @@
 function formatText(text String, label String) returns String
 	return match consumes formatSource("{label}.maxon", text: text) 'result'
 		formatted(done) gives done
-		refused(errors) panic("{label}: the formatter refused: {errors[0].format()}")
+		refused(errors) panic("{label}: the formatter refused: {(try errors.get(0) otherwise panic("errors: index out of range")).format()}")
 	end 'result'
 end 'formatText'
 
@@ -16,7 +16,7 @@ end 'expectLayout'
 function expectRefusal(label String, input String, expectedMessage String)
 	match formatSource("{label}.maxon", text: input) 'result'
 		formatted(_) then panic("{label}: expected the error '{expectedMessage}', but the formatter wrote a layout")
-		refused(errors) then checkErrorMessage(errors[0].message, expected: expectedMessage, label: label)
+		refused(errors) then checkErrorMessage((try errors.get(0) otherwise panic("errors: index out of range")).message, expected: expectedMessage, label: label)
 	end 'result'
 end 'expectRefusal'
 

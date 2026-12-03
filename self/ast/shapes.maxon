@@ -320,7 +320,7 @@ type ShapeIndex
 	// probe is the place of word in the index, or the free place where it would go.
 	function probe(word Count) returns Count
 		var at = word and mask
-		while cells[at] != emptyWord and cells[at] != word 'next'
+		while (try cells.get(at) otherwise panic("cells: index out of range")) != emptyWord and (try cells.get(at) otherwise panic("cells: index out of range")) != word 'next'
 			at = (try at + shapeCell otherwise 0 as Count) and mask
 		end 'next'
 		return at
@@ -328,35 +328,35 @@ type ShapeIndex
 
 	// holds is whether the place at, which probe gave for word, holds it.
 	function holds(at Count, word Count) returns bool
-		return cells[at] == word
+		return (try cells.get(at) otherwise panic("cells: index out of range")) == word
 	end 'holds'
 
 	// placeAt is where the entry of the word at the place at is: its slot and its position among that slot's shapes.
 	function placeAt(at Count) returns Count
-		return cells[try at + 1 otherwise panic("a place past the cells of a shape index")]
+		return try cells.get(try at + 1 otherwise panic("a place past the cells of a shape index")) otherwise panic("cells: index out of range")
 	end 'placeAt'
 
 	// insert records the place of a structure the slot makes, which no slot it reads holds.
 	function insert(mutates self, word Count, place Count)
 		let at = self.room(word)
-		if cells[at] == word then panic("internal error: the structure of the word {word} is made twice in one slot")
+		if (try cells.get(at) otherwise panic("cells: index out of range")) == word then panic("internal error: the structure of the word {word} is made twice in one slot")
 		self.fill(at, word: word, place: place)
 	end 'insert'
 
 	// include records the place of a structure of a slot the slot reads, where the index finds it nowhere yet.
 	function include(mutates self, word Count, place Count)
 		let at = self.room(word)
-		if cells[at] != word then self.fill(at, word: word, place: place)
+		if (try cells.get(at) otherwise panic("cells: index out of range")) != word then self.fill(at, word: word, place: place)
 	end 'include'
 
 	// repoint records the place of the slot's own copy of a structure of a slot it reads, which the index may find there.
 	function repoint(mutates self, word Count, place Count)
 		let at = self.room(word)
-		if cells[at] != word 'new'
+		if (try cells.get(at) otherwise panic("cells: index out of range")) != word 'new'
 			self.fill(at, word: word, place: place)
 			return
 		end 'new'
-		cells[try at + 1 otherwise panic("a place past the cells of a shape index")] = place
+		try cells.set(try at + 1 otherwise panic("a place past the cells of a shape index"), value: place) otherwise panic("cells: index out of range")
 	end 'repoint'
 
 	// room is the place of word, or the free place it would take, once the index has room for one more.
@@ -368,8 +368,8 @@ type ShapeIndex
 	end 'room'
 
 	function fill(mutates self, at Count, word Count, place Count)
-		cells[at] = word
-		cells[try at + 1 otherwise panic("a place past the cells of a shape index")] = place
+		try cells.set(at, value: word) otherwise panic("cells: index out of range")
+		try cells.set(try at + 1 otherwise panic("a place past the cells of a shape index"), value: place) otherwise panic("cells: index out of range")
 		used = try used + 1 otherwise panic("a shape index past memory")
 	end 'fill'
 
@@ -382,8 +382,8 @@ type ShapeIndex
 		while i < old.count() 'rehash'
 			if old.get(i) != emptyWord 'held'
 				let at = self.probe(old.get(i))
-				cells[at] = old.get(i)
-				cells[try at + 1 otherwise panic("a place past the cells of a shape index")] = old[i + 1]
+				try cells.set(at, value: old.get(i)) otherwise panic("cells: index out of range")
+				try cells.set(try at + 1 otherwise panic("a place past the cells of a shape index"), value: try old.get(i + 1) otherwise panic("old: index out of range")) otherwise panic("cells: index out of range")
 			end 'held'
 			i = i + shapeCell
 		end 'rehash'

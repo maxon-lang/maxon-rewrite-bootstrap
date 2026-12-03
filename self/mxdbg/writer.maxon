@@ -202,7 +202,7 @@ export type MxdbgWriter
 		patchDword(buf, offset: MxdbgOffVersion, value: mxdbgWord(MxdbgFormatVersion))
 		patchDword(buf, offset: MxdbgOffReserved, value: 0)
 		for i in 0 upto buildId.count() 'buildId'
-			buf[sumOf(MxdbgOffBuildId, b: i)] = buildId[try buildId.count() - 1 - i otherwise panic("mxdbg: a build id byte before the first")]
+			try buf.set(sumOf(MxdbgOffBuildId, b: i), value: try buildId.get(try buildId.count() - 1 - i otherwise panic("mxdbg: a build id byte before the first")) otherwise panic("buildId: index out of range")) otherwise panic("buf: index out of range")
 		end 'buildId'
 		self.patchName(buf, at: 0, offset: MxdbgOffTripleOff, length: MxdbgOffTripleLen, name: triple)
 		self.patchName(buf, at: 0, offset: MxdbgOffSourceRootOff, length: MxdbgOffSourceRootLen, name: root)
@@ -230,16 +230,16 @@ export type MxdbgWriter
 		var lineFirst = 0 as Count
 		for i in 0 upto funcNames.count() 'functions'
 			let first = lineFirst
-			while lineFirst < lineOffsets.count() and lineOffsets.get(lineFirst) < funcEnds[i] 'rows'
+			while lineFirst < lineOffsets.count() and lineOffsets.get(lineFirst) < (try funcEnds.get(i) otherwise panic("funcEnds: index out of range")) 'rows'
 				lineFirst = sumOf(lineFirst, b: 1)
 			end 'rows'
 			let count = try lineFirst - first otherwise panic("mxdbg: a window that ends before it starts")
 			let rec = appendedRecord(buf, stride: MxdbgFuncEntrySize)
 			self.patchName(buf, at: rec, offset: MxdbgFuncNameOff, length: MxdbgFuncNameLen, name: funcNames.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncCodeStart), value: funcStarts[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncCodeEnd), value: funcEnds[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncFrameSize), value: funcFrames[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncParamCount), value: funcParams[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncCodeStart), value: try funcStarts.get(i) otherwise panic("funcStarts: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncCodeEnd), value: try funcEnds.get(i) otherwise panic("funcEnds: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncFrameSize), value: try funcFrames.get(i) otherwise panic("funcFrames: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncParamCount), value: try funcParams.get(i) otherwise panic("funcParams: index out of range"))
 			// An empty window says 0 for its first row, as maxon's writer has it.
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLineFirst), value: mxdbgWord(first if count > 0 else 0))
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLineCount), value: mxdbgWord(count))
@@ -247,9 +247,9 @@ export type MxdbgWriter
 			let localEnd = windowStop(locals.funcLocalFirsts, i: i, total: locals.localNames.count())
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLocalFirst), value: localFirst)
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLocalCount), value: mxdbgWord(try localEnd - (localFirst as Count) otherwise panic("mxdbg: a local window that ends before it starts")))
-			self.patchName(buf, at: rec, offset: MxdbgFuncDisplayNameOff, length: MxdbgFuncDisplayNameLen, name: funcDisplayNames[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncOrigin), value: funcOrigins[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncPrologueOffset), value: funcPrologues[i])
+			self.patchName(buf, at: rec, offset: MxdbgFuncDisplayNameOff, length: MxdbgFuncDisplayNameLen, name: try funcDisplayNames.get(i) otherwise panic("funcDisplayNames: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncOrigin), value: try funcOrigins.get(i) otherwise panic("funcOrigins: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncPrologueOffset), value: try funcPrologues.get(i) otherwise panic("funcPrologues: index out of range"))
 		end 'functions'
 		if lineFirst != lineOffsets.count() 'rowsOutside'
 			panic("MxdbgWriter: the functions' windows hold {lineFirst} of the {lineOffsets.count()} line rows; a row outside every function's code is one no reader reaches")
@@ -257,31 +257,31 @@ export type MxdbgWriter
 		for i in 0 upto lineOffsets.count() 'lines'
 			let rec = appendedRecord(buf, stride: MxdbgLineEntrySize)
 			patchDword(buf, offset: sumOf(rec, b: MxdbgLineCodeOffset), value: lineOffsets.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLineFileId), value: lineFiles[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLineLine), value: lineLines[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLineCol), value: lineCols[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLineFlags), value: lineFlags[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLineFileId), value: try lineFiles.get(i) otherwise panic("lineFiles: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLineLine), value: try lineLines.get(i) otherwise panic("lineLines: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLineCol), value: try lineCols.get(i) otherwise panic("lineCols: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLineFlags), value: try lineFlags.get(i) otherwise panic("lineFlags: index out of range"))
 		end 'lines'
 		self.writeTypes(buf)
 		self.writeLocals(buf)
 		for i in 0 upto siteNames.count() 'sites'
 			let rec = appendedRecord(buf, stride: MxdbgInlineSiteEntrySize)
 			self.patchName(buf, at: rec, offset: MxdbgInlineSiteNameOff, length: MxdbgInlineSiteNameLen, name: siteNames.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteParent), value: siteParents[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallFileId), value: siteFiles[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallLine), value: siteLines[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallCol), value: siteCols[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteOrigin), value: siteOrigins[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteParent), value: try siteParents.get(i) otherwise panic("siteParents: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallFileId), value: try siteFiles.get(i) otherwise panic("siteFiles: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallLine), value: try siteLines.get(i) otherwise panic("siteLines: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteCallCol), value: try siteCols.get(i) otherwise panic("siteCols: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineSiteOrigin), value: try siteOrigins.get(i) otherwise panic("siteOrigins: index out of range"))
 		end 'sites'
 		for i in 0 upto rangeStarts.count() 'ranges'
 			let rec = appendedRecord(buf, stride: MxdbgInlineRangeEntrySize)
 			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineRangeCodeStart), value: rangeStarts.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineRangeCodeEnd), value: rangeEnds[i])
-			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineRangeSite), value: rangeSites[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineRangeCodeEnd), value: try rangeEnds.get(i) otherwise panic("rangeEnds: index out of range"))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgInlineRangeSite), value: try rangeSites.get(i) otherwise panic("rangeSites: index out of range"))
 		end 'ranges'
 		for i in 0 upto figures.count() 'figures'
 			let rec = appendedRecord(buf, stride: MxdbgLayoutEntrySize)
-			self.patchName(buf, at: rec, offset: MxdbgLayoutNameOff, length: MxdbgLayoutNameLen, name: figureNames[i])
+			self.patchName(buf, at: rec, offset: MxdbgLayoutNameOff, length: MxdbgLayoutNameLen, name: try figureNames.get(i) otherwise panic("figureNames: index out of range"))
 			patchDword(buf, offset: sumOf(rec, b: MxdbgLayoutFigure), value: mxdbgFigureWord(figures.get(i)))
 		end 'figures'
 		buf.append(stringPool.clone())
@@ -332,7 +332,7 @@ export type MxdbgWriter
 			let first = locals.funcLocalFirstAt(i) as Count
 			let stop = windowStop(locals.funcLocalFirsts, i: i, total: locals.localNames.count())
 			for k in first upto stop 'locals'
-				if locals.localStartAt(k) >= locals.localEndAt(k) or locals.localStartAt(k) < funcStarts[i] or locals.localEndAt(k) > funcEnds[i] 'outside'
+				if locals.localStartAt(k) >= locals.localEndAt(k) or locals.localStartAt(k) < (try funcStarts.get(i) otherwise panic("funcStarts: index out of range")) or locals.localEndAt(k) > (try funcEnds.get(i) otherwise panic("funcEnds: index out of range")) 'outside'
 					panic("MxdbgWriter: local {k} holds over code that is empty or outside that of its function, {i}")
 				end 'outside'
 				if not mxdbgLocKindIsKnown(locals.localKindAt(k)) 'kind'
@@ -366,8 +366,8 @@ export type MxdbgWriter
 
 	// patchName writes the pool slice of the name whose index is name into the fields of the record at at.
 	function patchName(mutates buf ByteArray, at Count, offset Count, length Count, name MxdbgIndex)
-		patchDword(buf, offset: sumOf(at, b: offset), value: nameOffs[name as Count])
-		patchDword(buf, offset: sumOf(at, b: length), value: nameLens[name as Count])
+		patchDword(buf, offset: sumOf(at, b: offset), value: try nameOffs.get(name as Count) otherwise panic("nameOffs: index out of range"))
+		patchDword(buf, offset: sumOf(at, b: length), value: try nameLens.get(name as Count) otherwise panic("nameLens: index out of range"))
 	end 'patchName'
 
 	// requireAscendingTables holds the rows, the functions and the inline ranges to the order the reader searches them in, and
@@ -380,26 +380,26 @@ export type MxdbgWriter
 		end 'rows'
 		var previousEnd = 0 as MxdbgIndex
 		for i in 0 upto funcNames.count() 'functions'
-			if funcStarts[i] > funcEnds[i] or funcStarts[i] < previousEnd 'funcOutOfOrder'
-				panic("MxdbgWriter: function {i} is [{funcStarts[i]}, {funcEnds[i]}), inverted or starting before {previousEnd}")
+			if (try funcStarts.get(i) otherwise panic("funcStarts: index out of range")) > (try funcEnds.get(i) otherwise panic("funcEnds: index out of range")) or (try funcStarts.get(i) otherwise panic("funcStarts: index out of range")) < previousEnd 'funcOutOfOrder'
+				panic("MxdbgWriter: function {i} is [{try funcStarts.get(i) otherwise panic("funcStarts: index out of range")}, {try funcEnds.get(i) otherwise panic("funcEnds: index out of range")}), inverted or starting before {previousEnd}")
 			end 'funcOutOfOrder'
-			previousEnd = funcEnds[i]
+			previousEnd = try funcEnds.get(i) otherwise panic("funcEnds: index out of range")
 		end 'functions'
 		for i in 0 upto siteParents.count() 'sites'
 			if siteParents.get(i) != MxdbgNoInlineSite and siteParents.get(i) as Count >= i 'notEarlier'
 				panic("MxdbgWriter: inline site {i} names site {siteParents.get(i)} as its parent, which is not recorded before it")
 			end 'notEarlier'
-			if siteFiles[i] != MxdbgNoSourceFile and siteFiles[i] as Count >= fileNames.count() 'noSuchFile'
-				panic("MxdbgWriter: inline site {i} is called from file {siteFiles[i]}, past the {fileNames.count()} files")
+			if (try siteFiles.get(i) otherwise panic("siteFiles: index out of range")) != MxdbgNoSourceFile and (try siteFiles.get(i) otherwise panic("siteFiles: index out of range")) as Count >= fileNames.count() 'noSuchFile'
+				panic("MxdbgWriter: inline site {i} is called from file {try siteFiles.get(i) otherwise panic("siteFiles: index out of range")}, past the {fileNames.count()} files")
 			end 'noSuchFile'
 		end 'sites'
 		self.requireLocalsAndTypes()
 		var rangeEnd = 0 as MxdbgIndex
 		for i in 0 upto rangeStarts.count() 'ranges'
-			if rangeStarts.get(i) >= rangeEnds[i] or rangeStarts.get(i) < rangeEnd 'rangeOutOfOrder'
-				panic("MxdbgWriter: inline range {i} is [{rangeStarts.get(i)}, {rangeEnds[i]}), empty or behind {rangeEnd}; the ranges are disjoint and ascending")
+			if rangeStarts.get(i) >= (try rangeEnds.get(i) otherwise panic("rangeEnds: index out of range")) or rangeStarts.get(i) < rangeEnd 'rangeOutOfOrder'
+				panic("MxdbgWriter: inline range {i} is [{rangeStarts.get(i)}, {try rangeEnds.get(i) otherwise panic("rangeEnds: index out of range")}), empty or behind {rangeEnd}; the ranges are disjoint and ascending")
 			end 'rangeOutOfOrder'
-			rangeEnd = rangeEnds[i]
+			rangeEnd = try rangeEnds.get(i) otherwise panic("rangeEnds: index out of range")
 		end 'ranges'
 	end 'requireAscendingTables'
 end 'MxdbgWriter'

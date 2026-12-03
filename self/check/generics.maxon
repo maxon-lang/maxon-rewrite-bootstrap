@@ -409,7 +409,7 @@ end 'witnessMatches'
 function sameBrands(c Checker, p ast.Project, ms ast.ModuleState, specs ast.ParamSpecList, want ast.ParamSpecList, ret ast.Brand, wantRet ast.Brand) returns bool
 	if brandsConflict(c, p: p, ms: ms, expected: wantRet, got: ret) then return false
 	for i in 0 upto specs.count() 'each'
-		if brandsConflict(c, p: p, ms: ms, expected: want[i].brand, got: specs.get(i).brand) then return false
+		if brandsConflict(c, p: p, ms: ms, expected: (try want.get(i) otherwise panic("want: index out of range")).brand, got: specs.get(i).brand) then return false
 	end 'each'
 	return true
 end 'sameBrands'
@@ -600,7 +600,7 @@ function conditionText(p ast.Project, ms ast.ModuleState, method ast.FuncID) ret
 		let b = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).boundAt(i).clone()
 		if b.paramTy == param 'same'
 			let last = try parts.count() - 1 otherwise panic("no condition before")
-			try parts.set(last, value: "{parts[last]} and {nameOfType(p, ms: ms, t: b.ifaceTy)}") otherwise panic("check: no element {last} in parts")
+			try parts.set(last, value: "{try parts.get(last) otherwise panic("parts: index out of range")} and {nameOfType(p, ms: ms, t: b.ifaceTy)}") otherwise panic("check: no element {last} in parts")
 		end 'same' else 'next'
 			parts.push("{nameOfType(p, ms: ms, t: b.paramTy)} implements {nameOfType(p, ms: ms, t: b.ifaceTy)}")
 			param = b.paramTy

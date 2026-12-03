@@ -176,9 +176,9 @@ function checkRangeExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	bounds.push(ast.rangeExprHigh(ms.tree(), id: e))
 	for i in 0 upto rangeBounds 'bounds'
 		let bound = bounds.get(i)
-		let bt = checkExpecting(c, p: p, ms: ms, e: bound, want: specs[i].ty, errs: errs)
+		let bt = checkExpecting(c, p: p, ms: ms, e: bound, want: (try specs.get(i) otherwise panic("specs: index out of range")).ty, errs: errs)
 		if bt == ast.noType then return ast.noType
-		if not coerce(c, p: p, ms: ms, node: bound, at: exprOffset(c, p: p, ms: ms, node: bound), src: bt, target: specs[i].ty, wrong: Mismatch.argument(argumentLabel(specs[i].name), element: false), errs: errs) 'wrong'
+		if not coerce(c, p: p, ms: ms, node: bound, at: exprOffset(c, p: p, ms: ms, node: bound), src: bt, target: (try specs.get(i) otherwise panic("specs: index out of range")).ty, wrong: Mismatch.argument(argumentLabel((try specs.get(i) otherwise panic("specs: index out of range")).name), element: false), errs: errs) 'wrong'
 			return ast.noType
 		end 'wrong'
 	end 'bounds'

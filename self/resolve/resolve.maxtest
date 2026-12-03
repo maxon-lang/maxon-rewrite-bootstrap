@@ -8,7 +8,7 @@ test 'resolve'
 	resolveProject(p, errs: errs)
 	if errs.count() > 0 're'
 		ast.locateAllErrors(p.modules, errs: errs)
-		panic("resolve error on self: {errs[0].format()}")
+		panic("resolve error on self: {(try errs.get(0) otherwise panic("errs: index out of range")).format()}")
 	end 're'
 	let g = project.newGraph(p)
 	match project.checkAcyclic(g, p: p) 'cyc'

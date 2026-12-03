@@ -80,7 +80,7 @@ end 'paramNamed'
 // repeatsEarlier is whether the name at index is one of the names before it.
 function repeatsEarlier(names ast.StringList, index Count) returns bool
 	for j in 0 upto index 'prev'
-		if names[j] == names[index] then return true
+		if (try names.get(j) otherwise panic("names: index out of range")) == (try names.get(index) otherwise panic("names: index out of range")) then return true
 	end 'prev'
 	return false
 end 'repeatsEarlier'
@@ -102,7 +102,7 @@ end 'declareBounds'
 
 // declareParamBound gives the type parameter param the bound iface, and the bounds that iface implies.
 function declareParamBound(p ast.Project, mutates ms ast.ModuleState, param ast.TypeID, iface ast.TypeID)
-	ms.types.listAt(ast.typeList(ms.types, t: param))[ast.typeIndex(ms.types, t: param)].bounds.push(ast.ParamBound.make(param, ifaceTy: iface))
+	(try ms.types.listAt(ast.typeList(ms.types, t: param)).get(ast.typeIndex(ms.types, t: param)) otherwise panic("listAt: index out of range")).bounds.push(ast.ParamBound.make(param, ifaceTy: iface))
 	declareImpliedBounds(p, ms: ms, owner: param, iface: iface)
 end 'declareParamBound'
 
@@ -125,7 +125,7 @@ function declareImpliedBounds(p ast.Project, mutates ms ast.ModuleState, owner a
 		let stated = ast.typeEntry(ms.types, reads: p.types, t: associated.get(k)).bounds.clone()
 		for b in 0 upto stated.count() 'bounds'
 			let implied = ast.substituteType(ms.types, reads: p.types, t: stated.get(b).ifaceTy, params: params, args: args)
-			ms.types.listAt(ast.typeList(ms.types, t: held))[ast.typeIndex(ms.types, t: held)].bounds.push(ast.ParamBound.make(held, ifaceTy: implied))
+			(try ms.types.listAt(ast.typeList(ms.types, t: held)).get(ast.typeIndex(ms.types, t: held)) otherwise panic("listAt: index out of range")).bounds.push(ast.ParamBound.make(held, ifaceTy: implied))
 		end 'bounds'
 	end 'each'
 end 'declareImpliedBounds'
@@ -185,7 +185,7 @@ export function waitingForAliases(c Checker, p ast.Project, ms ast.ModuleState) 
 	while changed 'settle'
 		changed = false
 		for i in 0 upto count 'each'
-			if waiting[i] == 0 and declWaits(c, p: p, ms: ms, ord: i, waiting: waiting) 'waits'
+			if (try waiting.get(i) otherwise panic("waiting: index out of range")) == 0 and declWaits(c, p: p, ms: ms, ord: i, waiting: waiting) 'waits'
 				try waiting.set(i, value: 1 as Byte) otherwise panic("check: no element {i} in waiting")
 				changed = true
 			end 'waits'
@@ -228,7 +228,7 @@ function refWaits(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID, w
 	if ast.typeRefIsTuple(ms.tree(), id: tr) then return refsWait(c, p: p, ms: ms, refs: ast.typeRefElemsRef(ms.tree(), id: tr), waiting: waiting)
 	if namesMemberTypealias(p, ms: ms, tr: tr) then return true
 	let named = match ast.nodeDecl(p, ms: ms, node: tr as Count) 'named'
-		some(ref) gives ref.module == c.modID and (ast.isInstanceAlias(p, ref: ref) or (ast.declKindOf(p, ref: ref) == ast.DeclKind.interfaceDecl and waiting[ref.ordinal as Count] != 0))
+		some(ref) gives ref.module == c.modID and (ast.isInstanceAlias(p, ref: ref) or (ast.declKindOf(p, ref: ref) == ast.DeclKind.interfaceDecl and (try waiting.get(ref.ordinal as Count) otherwise panic("waiting: index out of range")) != 0))
 		none gives false
 	end 'named'
 	if named then return true
@@ -281,7 +281,7 @@ function declareConforms(mutates c Checker, p ast.Project, mutates ms ast.Module
 	if refusesUnknownInterface(c, p: p, ms: ms, interfaces: interfaces, nt: nt, decl: decl, errs: errs) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: nt)
 	let named = conformedInterfaces(c, p: p, ms: ms, interfaces: interfaces, capabilities: false, selfTy: selfTy, errs: errs)
-	ms.types.listAt(ast.typeList(ms.types, t: nt))[ast.typeIndex(ms.types, t: nt)].conforms.append(named)
+	(try ms.types.listAt(ast.typeList(ms.types, t: nt)).get(ast.typeIndex(ms.types, t: nt)) otherwise panic("listAt: index out of range")).conforms.append(named)
 end 'declareConforms'
 
 // conformedInterfaces are the interfaces a declaration or an extension names after 'implements', or an interface after
@@ -442,7 +442,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		end 'other'
 		// The built-in clone() of a Copyable type is the method, so the interface asks its conformers to be Copyable.
 		if not ast.reachesInterface(ms.types, reads: p.types, have: it, want: p.builtins.copyableTy) 'copyable'
-			ms.types.listAt(ast.typeList(ms.types, t: it))[ast.typeIndex(ms.types, t: it)].conforms.push(p.builtins.copyableTy)
+			(try ms.types.listAt(ast.typeList(ms.types, t: it)).get(ast.typeIndex(ms.types, t: it)) otherwise panic("listAt: index out of range")).conforms.push(p.builtins.copyableTy)
 		end 'copyable'
 		return
 	end 'clone'
@@ -472,7 +472,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if failedSince(errs, mark: mark) then return
 	fn.throwsUndeclared = m.throwsRef != 0 and fn.errTy == ast.noType
 	fn.result = ast.parseResultConv(m.resultMode)
-	ms.types.listAt(ast.typeList(ms.types, t: it))[ast.typeIndex(ms.types, t: it)].sigs.push(ast.allocFunc(ms.funcs, module: c.modID, f: fn))
+	(try ms.types.listAt(ast.typeList(ms.types, t: it)).get(ast.typeIndex(ms.types, t: it)) otherwise panic("listAt: index out of range")).sigs.push(ast.allocFunc(ms.funcs, module: c.modID, f: fn))
 end 'declareSignature'
 
 // requiresBuiltinClone is whether the requirement m of the interface it is `function clone() returns Self`, which the
@@ -730,7 +730,7 @@ export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates
 	var paramsOk = ByteArray.create(count)
 	for i in 0 upto count 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		if declareDeclTypeParams(c, p: p, ms: ms, ord: ord, waits: waiting[i] != 0, errs: errs) 'declared'
+		if declareDeclTypeParams(c, p: p, ms: ms, ord: ord, waits: (try waiting.get(i) otherwise panic("waiting: index out of range")) != 0, errs: errs) 'declared'
 			try paramsOk.set(i, value: 1 as Byte) otherwise panic("check: no element {i} in paramsOk")
 		end 'declared'
 	end 'params'
@@ -742,7 +742,7 @@ end 'declareTypeParamBounds'
 // and clears in paramsOk the declarations whose bounds failed.
 export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'params'
-		if waiting[i] == 0 then continue 'params'
+		if (try waiting.get(i) otherwise panic("waiting: index out of range")) == 0 then continue 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if not declareDeclBoundsAfter(c, p: p, ms: ms, ord: ord, errs: errs) 'failed'
 			try paramsOk.set(i, value: 0 as Byte) otherwise panic("check: no element {i} in paramsOk")
@@ -758,7 +758,7 @@ export function declareModule(mutates c Checker, p ast.Project, mutates ms ast.M
 	c.typing.declared = true
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		declareDecl(c, p: p, ms: ms, ord: ord, paramsOk: paramsOk[i] == 1, declared: declared, errs: errs)
+		declareDecl(c, p: p, ms: ms, ord: ord, paramsOk: (try paramsOk.get(i) otherwise panic("paramsOk: index out of range")) == 1, declared: declared, errs: errs)
 	end 'decls'
 	declareCountParams(c, p: p, ms: ms)
 	declareSendErrors(c, p: p, ms: ms, errs: errs)

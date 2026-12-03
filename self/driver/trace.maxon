@@ -75,15 +75,15 @@ export type Trace
 		for i in 0 upto order.count() 'lay'
 			let s = order.get(i)
 			var lane = 0 as Count
-			while lane < laneEnds.count() and laneEnds.get(lane) > spans[s].start 'busy'
+			while lane < laneEnds.count() and laneEnds.get(lane) > (try spans.get(s) otherwise panic("spans: index out of range")).start 'busy'
 				lane = lane + 1
 			end 'busy'
 			if lane == laneEnds.count() 'new'
-				laneEnds.push(spans[s].finish)
+				laneEnds.push((try spans.get(s) otherwise panic("spans: index out of range")).finish)
 			end 'new' else 'free'
-				laneEnds[lane] = spans[s].finish
+				try laneEnds.set(lane, value: (try spans.get(s) otherwise panic("spans: index out of range")).finish) otherwise panic("laneEnds: index out of range")
 			end 'free'
-			lanes[s] = lane
+			try lanes.set(s, value: lane) otherwise panic("lanes: index out of range")
 		end 'lay'
 		var text = ByteArray.create(0)
 		text.append("\{\"displayTimeUnit\":\"ms\",\"traceEvents\":[\n".toByteArray())
@@ -97,15 +97,15 @@ export type Trace
 		end 'idle'
 		for i in 0 upto order.count() 'events'
 			let s = order.get(i)
-			let lane = lanes[s]
-			if spans[s].start > idleFrom[lane] 'gap'
+			let lane = try lanes.get(s) otherwise panic("lanes: index out of range")
+			if (try spans.get(s) otherwise panic("spans: index out of range")).start > (try idleFrom.get(lane) otherwise panic("idleFrom: index out of range")) 'gap'
 				text.append(",\n".toByteArray())
-				text.append(event("idle", category: "idle", lane: lane, start: idleFrom[lane], finish: spans[s].start, args: "").toByteArray())
+				text.append(event("idle", category: "idle", lane: lane, start: try idleFrom.get(lane) otherwise panic("idleFrom: index out of range"), finish: (try spans.get(s) otherwise panic("spans: index out of range")).start, args: "").toByteArray())
 			end 'gap'
-			idleFrom[lane] = spans[s].finish
+			try idleFrom.set(lane, value: (try spans.get(s) otherwise panic("spans: index out of range")).finish) otherwise panic("idleFrom: index out of range")
 			text.append(",\n".toByteArray())
-			let name = "{spans[s].stage} {names[spans[s].module]}"
-			text.append(event(name, category: "{spans[s].stage}", lane: lane, start: spans[s].start, finish: spans[s].finish, args: taskArgs(graph, task: spans[s].task)).toByteArray())
+			let name = "{(try spans.get(s) otherwise panic("spans: index out of range")).stage} {try names.get((try spans.get(s) otherwise panic("spans: index out of range")).module) otherwise panic("names: index out of range")}"
+			text.append(event(name, category: "{(try spans.get(s) otherwise panic("spans: index out of range")).stage}", lane: lane, start: (try spans.get(s) otherwise panic("spans: index out of range")).start, finish: (try spans.get(s) otherwise panic("spans: index out of range")).finish, args: taskArgs(graph, task: (try spans.get(s) otherwise panic("spans: index out of range")).task)).toByteArray())
 		end 'events'
 		text.append("\n]\}\n".toByteArray())
 		ast.writeOutputText(path, content: String.from(text))
@@ -135,11 +135,12 @@ function byStart(spans TraceSpans) returns TimeTotals
 	for i in 0 upto spans.count() 'insert'
 		order.push(i)
 		var j = i
-		while j > 0 and spans[order[j - 1]].start > spans.get(i).start 'shift'
-			order[j] = order[j - 1]
+		while j > 0 and (try spans.get(try order.get(j - 1) otherwise panic("order: index out of range")) otherwise panic("spans: index out of range")).start > spans.get(i).start 'shift'
+			let orderRead = try order.get(j - 1) otherwise panic("order: index out of range")
+			try order.set(j, value: orderRead) otherwise panic("order: index out of range")
 			j = j - 1
 		end 'shift'
-		order[j] = i
+		try order.set(j, value: i) otherwise panic("order: index out of range")
 	end 'insert'
 	return order
 end 'byStart'

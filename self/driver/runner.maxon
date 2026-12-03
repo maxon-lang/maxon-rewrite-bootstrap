@@ -570,12 +570,12 @@ service Board
 		while next < results.count() and underWay < bench.width.window 'start'
 			let index = next
 			next = offsetBy(next, by: 1)
-			if isLeftOut(bench.jobs[index]) 'leftOut'
+			if isLeftOut(try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'leftOut'
 				sayStart(bench, index: index)
-				self.store(index, result: leftOutResult(bench.jobs[index]))
+				self.store(index, result: leftOutResult(try bench.jobs.get(index) otherwise panic("jobs: index out of range")))
 			end 'leftOut' else if copiesOf(bench, index: index).copy > 1 'copy'
 				if runsAloneAt(bench, index: index) then deferred.push(index)
-			end 'copy' else if runsAlone(bench.jobs[index]) 'alone'
+			end 'copy' else if runsAlone(try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'alone'
 				deferred.push(index)
 			end 'alone' else 'run'
 				sayStart(bench, index: index)
@@ -605,7 +605,7 @@ service Board
 
 	// store keeps the result of the test at index until it is taken in.
 	function store(mutates self, index Count, consumes result TestResult)
-		results[index] = Option.some(result)
+		try results.set(index, value: Option.some(result)) otherwise panic("results: index out of range")
 	end 'store'
 
 	// startCopy starts the copy at index of a repeated program, which compiles nothing: it ends with the result of the first
@@ -672,7 +672,7 @@ service Board
 	end 'endCopy'
 
 	function sayStart(bench frozen with Bench, index Count)
-		if bench.verbose then print(startLine(bench.jobs[index]))
+		if bench.verbose then print(startLine(try bench.jobs.get(index) otherwise panic("jobs: index out of range")))
 	end 'sayStart'
 
 	// stagedDone takes in a test that ended with its compile: the copies of the program after the first end the same way.
@@ -726,8 +726,8 @@ service Board
 	function takeResult(mutates self, bench frozen with Bench, index Count, consumes result TestResult)
 		match consumes exchange(tally, value: Tally.none) 'tally'
 			none then panic("test: a result is taken in while the tally is out")
-			corpus(value) then tally = Tally.corpus(takenByCorpus(value, job: bench.jobs[index], result: result))
-			spec(value) then tally = Tally.spec(takenBySpecs(value, job: bench.jobs[index], result: result))
+			corpus(value) then tally = Tally.corpus(takenByCorpus(value, job: try bench.jobs.get(index) otherwise panic("jobs: index out of range"), result: result))
+			spec(value) then tally = Tally.spec(takenBySpecs(value, job: try bench.jobs.get(index) otherwise panic("jobs: index out of range"), result: result))
 		end 'tally'
 	end 'takeResult'
 
@@ -748,7 +748,7 @@ end 'Board'
 function earliestWaiting(waiting PendingRuns) returns Count
 	var at = 0 as Count
 	for i in 1 upto waiting.count() 'each'
-		if waiting.get(i).index() < waiting[at].index() then at = i
+		if waiting.get(i).index() < (try waiting.get(at) otherwise panic("waiting: index out of range")).index() then at = i
 	end 'each'
 	return at
 end 'earliestWaiting'
@@ -878,9 +878,9 @@ end 'settleJob'
 // stageJob compiles the test at index, and checks what can be checked before its executable runs.
 function stageJob(bench frozen with Bench, index Count) returns Staged
 	let exe = bench.scratch.executableAt(index)
-	return match bench.jobs[index] 'job'
+	return match (try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'job'
 		corpus(value) gives stageProgram(bench.shared, job: value, index: index, exe: exe, options: bench.corpus)
-		spec(value) gives stageSpecTest(bench.shared, host: bench.host, job: value, file: bench.files[value.file], index: index, exe: exe, options: bench.corpus)
+		spec(value) gives stageSpecTest(bench.shared, host: bench.host, job: value, file: try bench.files.get(value.file) otherwise panic("files: index out of range"), index: index, exe: exe, options: bench.corpus)
 	end 'job'
 end 'stageJob'
 
@@ -906,7 +906,7 @@ end 'runCompiledProgram'
 
 function runSpecPending(bench frozen with Bench, consumes pending SpecPending)
 	let started = Clock.nowNanos() as Count
-	var result = checkSpecRun(pending.test, text: bench.files[pending.file].text, exe: pending.exe, options: bench.corpus)
+	var result = checkSpecRun(pending.test, text: (try bench.files.get(pending.file) otherwise panic("files: index out of range")).text, exe: pending.exe, options: bench.corpus)
 	if result.outcome == TestOutcome.testPassed 'timed'
 		result.runNanos = elapsedSince(started)
 		result.runs = 1

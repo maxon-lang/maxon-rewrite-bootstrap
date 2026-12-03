@@ -205,17 +205,17 @@ type Parser
 	end 'text'
 
 	function cur() returns borrowed Token
-		return toks[pos]
+		return try toks.get(pos) otherwise panic("toks: index out of range")
 	end 'cur'
 
 	function curStart() returns diag.U32
-		return toks[pos].start
+		return (try toks.get(pos) otherwise panic("toks: index out of range")).start
 	end 'curStart'
 
 	// at2 is the token two after the current one: the one after a test's name.
 	function at2() returns Token throws SyntaxError
 		let at = try pos + 2 otherwise panic("the tokens are too many")
-		if at >= toks.count() then return toks[before(toks.count())].clone()
+		if at >= toks.count() then return (try toks.get(before(toks.count())) otherwise panic("toks: index out of range")).clone()
 		return toks.get(at).clone()
 	end 'at2'
 
@@ -223,7 +223,7 @@ type Parser
 		let last = try toks.count() - 1 otherwise 0 as Count
 		var at = try pos + 1 otherwise last
 		if at > last then at = last
-		return toks[at]
+		return try toks.get(at) otherwise panic("toks: index out of range")
 	end 'peekTok'
 
 	// next consumes the current token, after checking the layout before it.
@@ -245,8 +245,8 @@ type Parser
 	// formatToken writes the gap the layout puts before the current token, and then the token. It is called where a checking
 	// parser calls checkLayout, so the gap comes from the same decisions.
 	function formatToken(mutates self) throws SyntaxError
-		let kind = toks[pos].kind
-		let start = lexemeStart(toks[pos])
+		let kind = (try toks.get(pos) otherwise panic("toks: index out of range")).kind
+		let start = lexemeStart(try toks.get(pos) otherwise panic("toks: index out of range"))
 		let gap = self.gapBefore(kind)
 		if gap == Gap.lineStart 'lines'
 			try self.blankLines(start)
@@ -268,7 +268,7 @@ type Parser
 			format.out.push(byteNewline)
 			return
 		end 'newline'
-		appendRange(format.out, text: src.text, begin: start, until: lexemeEnd(toks[pos]))
+		appendRange(format.out, text: src.text, begin: start, until: lexemeEnd(try toks.get(pos) otherwise panic("toks: index out of range")))
 	end 'formatToken'
 
 	// depthAfterIndentTokens is the indentation of the code line that starts at the current token, which is the first of
@@ -299,24 +299,24 @@ type Parser
 	function skip(mutates self) returns Token
 		let at = pos
 		self.advance()
-		return toks[at].clone()
+		return (try toks.get(at) otherwise panic("toks: index out of range")).clone()
 	end 'skip'
 
 	// advance is skip where nothing keeps the token.
 	function advance(mutates self)
 		let at = pos
 		if after(pos) < toks.count() then pos = after(pos)
-		prevEnd = lexemeEnd(toks[at])
-		prevKind = toks[at].kind
-		joinNext = inTokenSet(tokenNoSpaceAfter, kind: toks[at].kind)
+		prevEnd = lexemeEnd(try toks.get(at) otherwise panic("toks: index out of range"))
+		prevKind = (try toks.get(at) otherwise panic("toks: index out of range")).kind
+		joinNext = inTokenSet(tokenNoSpaceAfter, kind: (try toks.get(at) otherwise panic("toks: index out of range")).kind)
 	end 'advance'
 
 	function at(k TokenKind) returns bool
-		return toks[pos].kind == k
+		return (try toks.get(pos) otherwise panic("toks: index out of range")).kind == k
 	end 'at'
 
 	function inSet(set String) returns bool
-		return inTokenSet(set, kind: toks[pos].kind)
+		return inTokenSet(set, kind: (try toks.get(pos) otherwise panic("toks: index out of range")).kind)
 	end 'inSet'
 
 	function peekIs(k TokenKind) returns bool
@@ -335,7 +335,7 @@ type Parser
 		let closing = before(pos)
 		let name = before(closing)
 		let opening = before(name)
-		return toks[before(opening)].kind == TokenKind.kw_otherwise and toks[opening].kind == TokenKind.lParen and toks[name].kind == TokenKind.name and toks[closing].kind == TokenKind.rParen
+		return (try toks.get(before(opening)) otherwise panic("toks: index out of range")).kind == TokenKind.kw_otherwise and (try toks.get(opening) otherwise panic("toks: index out of range")).kind == TokenKind.lParen and (try toks.get(name) otherwise panic("toks: index out of range")).kind == TokenKind.name and (try toks.get(closing) otherwise panic("toks: index out of range")).kind == TokenKind.rParen
 	end 'atHandlerBinding'
 
 	// scanParen reads the tokens from the parenthesis the parser is at to the one that closes it: whether a comma stands
@@ -381,7 +381,7 @@ type Parser
 		var i = pos
 		while i > 0 'scan'
 			i = before(i)
-			let kind = toks[i].kind
+			let kind = (try toks.get(i) otherwise panic("toks: index out of range")).kind
 			if kind == TokenKind.rParen or kind == TokenKind.rBracket or kind == TokenKind.rBrace 'close'
 				depth = after(depth)
 			end 'close' else if kind == TokenKind.lParen or kind == TokenKind.lBracket or kind == TokenKind.lBrace 'open'
@@ -399,19 +399,19 @@ type Parser
 	// atSpawn is whether a spawn starts here: `spawn` before the type its factory is named through. A name never follows
 	// another name in an expression.
 	function atSpawn() returns bool
-		return self.at(TokenKind.name) and self.text(toks[pos]) == spawnWord and self.peekIs(TokenKind.name)
+		return self.at(TokenKind.name) and self.text(try toks.get(pos) otherwise panic("toks: index out of range")) == spawnWord and self.peekIs(TokenKind.name)
 	end 'atSpawn'
 
 	// atTestDecl is whether the declaration that starts here is a test: `test` and a quoted name.
 	function atTestDecl() returns bool
-		return self.at(TokenKind.name) and self.text(toks[pos]) == testWord and (self.peekIs(TokenKind.label) or self.peekIs(TokenKind.testName))
+		return self.at(TokenKind.name) and self.text(try toks.get(pos) otherwise panic("toks: index out of range")) == testWord and (self.peekIs(TokenKind.label) or self.peekIs(TokenKind.testName))
 	end 'atTestDecl'
 
 	// atTryBlock is whether the `try` here opens a block: a label follows it, and no `.`, which a character literal that the
 	// try calls a method of has after it, as maxon tells the two by the token after the quote.
 	function atTryBlock() returns bool
 		let quote = after(pos)
-		return self.peekIs(TokenKind.label) and not (after(quote) < toks.count() and toks[after(quote)].kind == TokenKind.dot)
+		return self.peekIs(TokenKind.label) and not (after(quote) < toks.count() and (try toks.get(after(quote)) otherwise panic("toks: index out of range")).kind == TokenKind.dot)
 	end 'atTryBlock'
 
 	// atLineIf is whether the if here is a single-line if: its line holds a `then`, which a block if's line holds nowhere, since
@@ -440,7 +440,7 @@ type Parser
 	// well, after the same modifier.
 	function atStaticLet() returns bool
 		var i = pos
-		if toks[i].kind == TokenKind.kw_export or toks[i].kind == TokenKind.kw_public then i = after(i)
+		if (try toks.get(i) otherwise panic("toks: index out of range")).kind == TokenKind.kw_export or (try toks.get(i) otherwise panic("toks: index out of range")).kind == TokenKind.kw_public then i = after(i)
 		if i >= toks.count() or toks.get(i).kind != TokenKind.kw_static then return false
 		let next = after(i)
 		return next < toks.count() and toks.get(next).kind == TokenKind.kw_let
@@ -460,7 +460,7 @@ type Parser
 	// `function`) followed by what follows a case's name in an arm. The arms are indented, so the match's own `end` is never
 	// among them.
 	function atPatternCase() returns bool
-		let k = toks[pos].kind
+		let k = (try toks.get(pos) otherwise panic("toks: index out of range")).kind
 		if k == TokenKind.name then return true
 		let next = after(pos)
 		if next >= toks.count() then return false
@@ -491,7 +491,7 @@ type Parser
 	// closing one tells from an expression that starts with a parenthesis.
 	function atTupleAssignment() returns bool
 		let scan = self.scanParen()
-		return scan.hasComma and after(scan.closing) < toks.count() and toks[after(scan.closing)].kind == TokenKind.assign
+		return scan.hasComma and after(scan.closing) < toks.count() and (try toks.get(after(scan.closing)) otherwise panic("toks: index out of range")).kind == TokenKind.assign
 	end 'atTupleAssignment'
 
 	// atMutatesCaptures is whether `mutates` here begins the clause `mutates captures` that ends a function type, whose
@@ -523,7 +523,7 @@ type Parser
 		let last = try toks.count() - 1 otherwise 0 as Count
 		var at = try pos + 2 otherwise last
 		if at > last then at = last
-		let k = toks[at].kind
+		let k = (try toks.get(at) otherwise panic("toks: index out of range")).kind
 		return k == TokenKind.name or k == TokenKind.kw_export or k == TokenKind.kw_Self or k == TokenKind.kw_int or k == TokenKind.lParen
 	end 'atLazy'
 
@@ -549,22 +549,22 @@ type Parser
 	// here the grammar decides which. At the start of a line the lexer has checked the indentation, and only the blank lines
 	// before it are left to check.
 	function checkLayout(mutates self) throws SyntaxError
-		let start = lexemeStart(toks[pos])
-		let gap = self.gapBefore(toks[pos].kind)
+		let start = lexemeStart(try toks.get(pos) otherwise panic("toks: index out of range"))
+		let gap = self.gapBefore((try toks.get(pos) otherwise panic("toks: index out of range")).kind)
 		let last = prevEnd
 		if gap == Gap.lineStart 'line'
 			try self.blankLines(start)
 		end 'line' else if gap == Gap.joined 'joined'
 			if start > last 'spaced'
-				let msg = "expected no space before '{self.describe(toks[pos])}'"
+				let msg = "expected no space before '{self.describe(try toks.get(pos) otherwise panic("toks: index out of range"))}'"
 				throw self.refuse(msg, at: last)
 			end 'spaced'
 		end 'joined' else if gap == Gap.oneSpace 'space'
 			if start == last and self.followsSettingWord() 'setting'
-				throw self.refuse("an attribute's operand follows a space: '@{self.text(toks[before(pos)])} n'", at: toks[pos].start as Count)
+				throw self.refuse("an attribute's operand follows a space: '@{self.text(try toks.get(before(pos)) otherwise panic("toks: index out of range"))} n'", at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
 			end 'setting' else if start == last 'touching'
-				let msg = "expected a space before '{self.describe(toks[pos])}'"
-				throw self.refuse(msg, at: toks[pos].start as Count)
+				let msg = "expected a space before '{self.describe(try toks.get(pos) otherwise panic("toks: index out of range"))}'"
+				throw self.refuse(msg, at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
 			end 'touching'
 		end 'space'
 	end 'checkLayout'
@@ -576,7 +576,7 @@ type Parser
 		if pos < 2 then return false
 		let word = before(pos)
 		let at = before(word)
-		return toks[word].kind == TokenKind.name and toks[at].kind == TokenKind.at and (at == 0 or isLineBoundary(toks[before(at)].kind))
+		return (try toks.get(word) otherwise panic("toks: index out of range")).kind == TokenKind.name and (try toks.get(at) otherwise panic("toks: index out of range")).kind == TokenKind.at and (at == 0 or isLineBoundary((try toks.get(before(at)) otherwise panic("toks: index out of range")).kind))
 	end 'followsSettingWord'
 
 	// followsLeadingClauses is whether the line that starts at pos is the first statement after the leading clause lines of its
@@ -593,10 +593,10 @@ type Parser
 		var marker = false
 		while true 'lines'
 			var first = lineEnd
-			while first > 0 and not isLineBoundary(toks[before(first)].kind) 'back'
+			while first > 0 and not isLineBoundary((try toks.get(before(first)) otherwise panic("toks: index out of range")).kind) 'back'
 				first = before(first)
 			end 'back'
-			if toks[first].kind == TokenKind.kw_requires 'requires'
+			if (try toks.get(first) otherwise panic("toks: index out of range")).kind == TokenKind.kw_requires 'requires'
 				clauses = true
 			end 'requires' else if self.isAvx2Marker(first) and not clauses and not marker 'marker'
 				marker = true
@@ -604,7 +604,7 @@ type Parser
 				return false
 			end 'other'
 			if first == 0 then return false
-			let boundary = toks[before(first)].kind
+			let boundary = (try toks.get(before(first)) otherwise panic("toks: index out of range")).kind
 			if boundary == TokenKind.indent then return clauses
 			if boundary != TokenKind.newline then return false
 			lineEnd = before(first)
@@ -616,7 +616,7 @@ type Parser
 	function isAvx2Marker(first Count) returns bool
 		let name = try first + 2 otherwise panic("a token past the count")
 		if name >= toks.count() then return false
-		return toks[first].kind == TokenKind.name and toks.get(name).kind == TokenKind.name and toks.get(name).text(src.text) == avx2MarkerName
+		return (try toks.get(first) otherwise panic("toks: index out of range")).kind == TokenKind.name and toks.get(name).kind == TokenKind.name and toks.get(name).text(src.text) == avx2MarkerName
 	end 'isAvx2Marker'
 
 	// blankLines checks the blank lines and comment lines between the last line and the one that starts at lineStart,
@@ -750,14 +750,14 @@ type Parser
 		var back = kinds.count()
 		while back > 0 'comments'
 			back = before(back)
-			if kinds[back] == GapLine.comment 'comment'
-				tabs[back] = following
-			end 'comment' else if kinds[back] != GapLine.blank 'directive'
-				following = tabs[back]
+			if (try kinds.get(back) otherwise panic("kinds: index out of range")) == GapLine.comment 'comment'
+				try tabs.set(back, value: following) otherwise panic("tabs: index out of range")
+			end 'comment' else if (try kinds.get(back) otherwise panic("kinds: index out of range")) != GapLine.blank 'directive'
+				following = try tabs.get(back) otherwise panic("tabs: index out of range")
 			end 'directive'
 		end 'comments'
 		var segment = rule
-		if kinds.count() > 0 and kinds[firstDirective(kinds)] != GapLine.opens then segment = BlankRule.noBlanks
+		if kinds.count() > 0 and (try kinds.get(firstDirective(kinds)) otherwise panic("kinds: index out of range")) != GapLine.opens then segment = BlankRule.noBlanks
 		var kept = 0 as Count
 		var lastBlank = false
 		for j in 0 upto kinds.count() 'lines'
@@ -770,14 +770,14 @@ type Parser
 					format.blankLine()
 					kept = after(kept)
 				end 'missing'
-				format.gapLine(src.text, begin: begins[j], until: stops[j], blank: blank, tabs: tabs[j])
+				format.gapLine(src.text, begin: try begins.get(j) otherwise panic("begins: index out of range"), until: try stops.get(j) otherwise panic("stops: index out of range"), blank: blank, tabs: try tabs.get(j) otherwise panic("tabs: index out of range"))
 				kept = after(kept)
 				lastBlank = blank
 				continue 'lines'
 			end 'plain'
 			self.endSegment(segment, kept: kept, lastBlank: lastBlank, atFileEnd: false)
-			format.indent(tabs[j])
-			let text = directives[directiveNext].clone()
+			format.indent(try tabs.get(j) otherwise panic("tabs: index out of range"))
+			let text = (try directives.get(directiveNext) otherwise panic("directives: index out of range")).clone()
 			format.out.append(text.toByteArray())
 			format.out.push(byteNewline)
 			directiveNext = after(directiveNext)
@@ -867,10 +867,10 @@ type Parser
 	// indented under it, which is set apart as a method is. The line may start after the dedents that close the lines above.
 	function startsFunction() returns bool
 		var first = pos
-		while toks[first].kind == TokenKind.dedent and after(first) < toks.count() 'dedents'
+		while (try toks.get(first) otherwise panic("toks: index out of range")).kind == TokenKind.dedent and after(first) < toks.count() 'dedents'
 			first = after(first)
 		end 'dedents'
-		let k = toks[first].kind
+		let k = (try toks.get(first) otherwise panic("toks: index out of range")).kind
 		let next = try first + 1 otherwise panic("the tokens are too many")
 		if k == TokenKind.at 'annotated'
 			// A message's attribute on a line of its own above it, '@policy T', starts the function the next line declares.
@@ -894,10 +894,10 @@ type Parser
 	function followsAttributeLine() returns bool
 		if pos < 2 then return false
 		var i = before(pos)
-		while i > 0 and not isLineBoundary(toks[before(i)].kind) 'back'
+		while i > 0 and not isLineBoundary((try toks.get(before(i)) otherwise panic("toks: index out of range")).kind) 'back'
 			i = before(i)
 		end 'back'
-		return toks[i].kind == TokenKind.at
+		return (try toks.get(i) otherwise panic("toks: index out of range")).kind == TokenKind.at
 	end 'followsAttributeLine'
 
 	// declaresFunctionAt is whether the line that starts at the token first declares a function: its visibility, `static`
@@ -920,7 +920,7 @@ type Parser
 	function lineOpensBody(first Count) returns bool
 		var i = first
 		while after(i) < toks.count() 'scan'
-			if toks[i].kind == TokenKind.newline then return toks[after(i)].kind == TokenKind.indent
+			if (try toks.get(i) otherwise panic("toks: index out of range")).kind == TokenKind.newline then return (try toks.get(after(i)) otherwise panic("toks: index out of range")).kind == TokenKind.indent
 			i = after(i)
 		end 'scan'
 		return false
@@ -938,10 +938,10 @@ type Parser
 
 	// expected is the syntax error at the current token, naming what the grammar allows there.
 	function expected(mutates self, what String) returns SyntaxError
-		if self.followsSettingWord() and toks[pos].start as Count == prevEnd 'joinedOperand'
+		if self.followsSettingWord() and (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count == prevEnd 'joinedOperand'
 			// An operand joined to the word of an attribute, `@policy(T)`, reads as the call of an attribute, which the
 			// language has none of.
-			return self.refuse("an attribute's operand follows a space: '@{self.text(toks[before(pos)])} n'", at: toks[pos].start as Count)
+			return self.refuse("an attribute's operand follows a space: '@{self.text(try toks.get(before(pos)) otherwise panic("toks: index out of range"))} n'", at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
 		end 'joinedOperand'
 		let t = self.cur().clone()
 		let file = self.fileNumber()
@@ -964,9 +964,9 @@ type Parser
 	// emptyBlock is E3082: only a function body may have no statement, so a block whose line is followed by its `end` is
 	// reported at that `end`, naming the label of its header.
 	function emptyBlock(mutates self) returns SyntaxError
-		let header = toks[before(before(pos))].clone()
+		let header = (try toks.get(before(before(pos))) otherwise panic("toks: index out of range")).clone()
 		if header.kind != TokenKind.label then panic("a block without statements has no label before its line")
-		errors.push(src.errorAt(diag.errEmptyBlock, message: diag.emptyBlock(self.text(header)), file: self.fileNumber(), offset: toks[pos].start as Count))
+		errors.push(src.errorAt(diag.errEmptyBlock, message: diag.emptyBlock(self.text(header)), file: self.fileNumber(), offset: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count))
 		return SyntaxError.refused
 	end 'emptyBlock'
 
@@ -1590,7 +1590,7 @@ function recoverDeclaration(mutates p Parser, mark ParseMark, rule BlankRule, mu
 		p.blanks = rule
 		let first = decls.count()
 		if parsesDeclaration(p, decls: decls) 'recovered'
-			noteRefusedBodies(p, decl: decls[first], passed: passed)
+			noteRefusedBodies(p, decl: try decls.get(first) otherwise panic("decls: index out of range"), passed: passed)
 			p.passing = Offsets.create(0)
 			return
 		end 'recovered'
@@ -1794,13 +1794,13 @@ export function parseModuleFiles(module diag.ModuleID, consumes path String, con
 	var spans as Array with Count
 	spans = Array.create(0)
 	for i in 0 upto filePaths.count() 'concat'
-		buf.append(fileTexts[i].toByteArray())
+		buf.append((try fileTexts.get(i) otherwise panic("fileTexts: index out of range")).toByteArray())
 		spans.push(buf.count())
 	end 'concat'
 	let text = String.from(buf)
 	var startOff = 0 as diag.U32
 	for i in 0 upto filePaths.count() 'spans'
-		let endOff = try spans[i] as diag.U32 otherwise panic("the module's text is larger than 4 GB; split the module")
+		let endOff = try (try spans.get(i) otherwise panic("spans: index out of range")) as diag.U32 otherwise panic("the module's text is larger than 4 GB; split the module")
 		files.push(ast.FileSpan.make(filePaths.get(i).clone(), text: text, start: startOff, endOff: endOff))
 		startOff = endOff
 	end 'spans'

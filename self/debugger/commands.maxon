@@ -40,7 +40,7 @@ end 'row'
 function canonicalCommand(word String) returns Option with String
 	let rows = commandRows()
 	for i in 0 upto rows.count() 'rows'
-		if rows.get(i).contains(word) then return Option.some(rows.get(i)[0].clone())
+		if rows.get(i).contains(word) then return Option.some((try rows.get(i).get(0) otherwise panic("rows: index out of range")).clone())
 	end 'rows'
 	return Option.none
 end 'canonicalCommand'
@@ -49,9 +49,9 @@ function helpLines() returns StringArray
 	let rows = commandRows()
 	var lines = StringArray.create(0)
 	for i in 0 upto rows.count() 'rows'
-		var spelling = rows.get(i)[0].clone()
+		var spelling = (try rows.get(i).get(0) otherwise panic("rows: index out of range")).clone()
 		for k in 1 upto rows.get(i).count() 'aliases'
-			spelling = "{spelling}, {rows.get(i)[k]}"
+			spelling = "{spelling}, {try rows.get(i).get(k) otherwise panic("rows: index out of range")}"
 		end 'aliases'
 		lines.push(spelling)
 	end 'rows'
@@ -261,8 +261,8 @@ end 'refusal'
 
 // answerAt is the answer for offsets of code: the function and the line of the first.
 function answerAt(reader mxdbg.MxdbgReader, consumes offsets project.CountList) returns BreakAnswer
-	let p = positionOf(reader, offset: offsets[0])
-	var answer = BreakAnswer.make("", functionName: innermostName(reader, offset: offsets[0]), file: fileLabel(reader, file: p.file), line: p.line, offsets: offsets)
+	let p = positionOf(reader, offset: try offsets.get(0) otherwise panic("offsets: index out of range"))
+	var answer = BreakAnswer.make("", functionName: innermostName(reader, offset: try offsets.get(0) otherwise panic("offsets: index out of range")), file: fileLabel(reader, file: p.file), line: p.line, offsets: offsets)
 	return answer
 end 'answerAt'
 

@@ -269,7 +269,7 @@ type ModuleText
 	// at is where the offset of the module's text is in the files.
 	function at(offset Count) returns Located
 		let file = ast.findFileIndex(spans, offset: try offset as diag.U32 otherwise panic("rename: an offset past U32"))
-		return Located.make(file, local: try offset - (spans[file].start as Count) otherwise panic("rename: an offset before its file"))
+		return Located.make(file, local: try offset - ((try spans.get(file) otherwise panic("spans: index out of range")).start as Count) otherwise panic("rename: an offset before its file"))
 	end 'at'
 
 	function spanAt(at Count) returns borrowed ast.FileSpan
@@ -685,9 +685,9 @@ function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.Cal
 		for j in 0 upto written 'written'
 			let arg = p.moduleAt(s.module).tree.listAt(argsRef, index: j) as ast.NodeID
 			if ast.argValue(p.moduleAt(s.module).tree, id: arg) == info.ordered.get(i) 'value'
-				var first = args[j].begin
+				var first = args.get(j).begin
 				if ast.argLabel(p.moduleAt(s.module).tree, id: arg) != "" then first = labelEnd(src, at: first)
-				spans.insert(info.paramSpecs.get(i).name.clone(), value: ArgSpan.make(first, until: args[j].until))
+				spans.insert(info.paramSpecs.get(i).name.clone(), value: ArgSpan.make(first, until: args.get(j).until))
 			end 'value'
 		end 'written'
 	end 'specs'
@@ -723,7 +723,7 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	let place = s.text.at(p.moduleAt(s.module).tree.startOf(leaf.node) as Count)
 	let file = place.file
 	let start = place.local
-	if s.ruleAt(candidates[0]).newName == listRule 'list'
+	if s.ruleAt(candidates.get(0)).newName == listRule 'list'
 		var lineEnd = start
 		while lineEnd < s.text.textAt(file).byteLength() and s.text.textAt(file).byteAt(lineEnd) != newlineByte 'line'
 			lineEnd = increment(lineEnd)
@@ -737,17 +737,17 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 		if not hasName(s.text.textAt(file), at: start, name: leafName) 'moduleLeaf'
 			// Resolution made the leaf of a qualified name, 'module.Name', which starts at the module.
 			for j in 0 upto names.count() 'names'
-				if hasName(s.text.textAt(file), at: names[j], name: leafName) 'found'
+				if hasName(s.text.textAt(file), at: names.get(j), name: leafName) 'found'
 					steps = try steps + j + 1 otherwise panic("rename: a chain past memory")
 					break 'names'
 				end 'found'
 			end 'names'
 		end 'moduleLeaf'
 	end 'qualified'
-	if steps >= names.count() or not hasName(s.text.textAt(file), at: names[steps], name: name) 'misplaced'
+	if steps >= names.count() or not hasName(s.text.textAt(file), at: names.get(steps), name: name) 'misplaced'
 		return missAt(s, file: file, at: start, name: "{memberSeparator}{name}")
 	end 'misplaced'
-	let at = names[steps]
+	let at = names.get(steps)
 	let nameEnd = try at + name.byteLength() otherwise panic("rename: a name past memory")
 	if nameEnd >= s.text.textAt(file).byteLength() or s.text.textAt(file).byteAt(nameEnd) != openParenByte 'noCall'
 		return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
@@ -755,8 +755,8 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	let close = skipGroup(s.text.textAt(file), at: nameEnd)
 	var chosen = s.rules.count()
 	for c in 0 upto candidates.count() 'choose'
-		if s.ruleAt(candidates[c]).suffix == "" or hasPrefixAt(s.text.textAt(file), at: close, prefix: suffixText(s.ruleAt(candidates[c]))) 'matches'
-			chosen = candidates[c]
+		if s.ruleAt(candidates.get(c)).suffix == "" or hasPrefixAt(s.text.textAt(file), at: close, prefix: suffixText(s.ruleAt(candidates.get(c)))) 'matches'
+			chosen = candidates.get(c)
 			break 'choose'
 		end 'matches'
 	end 'choose'
@@ -945,12 +945,12 @@ type Renamer
 			index.push(EditSlots.new())
 			fileIndex.insert(file.clone(), value: slot)
 		end 'fresh'
-		let held = index[slot].copied(edit.begin)
+		let held = (try index.get(slot) otherwise panic("index: index out of range")).copied(edit.begin)
 		if held.isSome() 'again'
-			edits[slot][held.unwrap()] = edit.clone()
+			try edits.get(slot).set(held.unwrap(), value: edit.clone()) otherwise panic("edits: index out of range")
 		end 'again' else 'first'
-			index[slot].insert(edit.begin, value: edits[slot].count())
-			edits[slot].push(edit.clone())
+			(try index.get(slot) otherwise panic("index: index out of range")).insert(edit.begin, value: (try edits.get(slot) otherwise panic("edits: index out of range")).count())
+			(try edits.get(slot) otherwise panic("edits: index out of range")).push(edit.clone())
 		end 'first'
 	end 'store'
 
@@ -1011,7 +1011,7 @@ function notePlaces(mutates r Renamer, sites RenameSites, segments Segments, map
 		if mapped 'map'
 			let found = segmentOf(segments, e: edit)
 			if not found.isSome() then continue 'sites'
-			let segment = segments[found.unwrap()].clone()
+			let segment = (try segments.get(found.unwrap()) otherwise panic("segments: index out of range")).clone()
 			file = segment.file.clone()
 			edit = movedEdit(edit, segment: segment)
 		end 'map'
@@ -1081,7 +1081,7 @@ function splitCases(text String) returns SpanList
 	end 'whole'
 	for i in 0 upto starts.count() 'cases'
 		var stop = text.byteLength()
-		if increment(i) < starts.count() then stop = starts[increment(i)]
+		if increment(i) < starts.count() then stop = try starts.get(increment(i)) otherwise panic("starts: index out of range")
 		// The blank lines between cases belong to neither.
 		while stop >= 2 and stop - 1 > starts.get(i) and text.byteAt(stop - 1) == newlineByte and text.byteAt(stop - 2) == newlineByte 'blank'
 			stop = stop - 1

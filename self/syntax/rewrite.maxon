@@ -220,7 +220,7 @@ export function markdownKeywordEdits(file String, text String, old String, repla
 		end 'renamed' else if holdsBytes(text, begin: begin, until: until, needle: old) 'refusal'
 			result.refused = after(result.refused)
 			if result.firstRefusal.count() == 0 'first'
-				var refusal = errs[0].clone()
+				var refusal = (try errs.get(0) otherwise panic("errs: index out of range")).clone()
 				if ranges.get(i).block 'lines'
 					// A block's lines count from its start.
 					refusal.line = try refusal.line + linesBefore(text, at: begin) otherwise panic("a line number overflows")

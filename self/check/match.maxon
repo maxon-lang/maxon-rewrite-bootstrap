@@ -44,7 +44,7 @@ function lookupScopes(scopes ScopeList, name String) returns ast.LocalID
 	while i > 0 'scopes'
 		i = i - 1
 		var slot as Count
-		if scopes[i].find(name, slot: slot) then return scopes[i].valueAt(slot)
+		if (try scopes.get(i) otherwise panic("scopes: index out of range")).find(name, slot: slot) then return (try scopes.get(i) otherwise panic("scopes: index out of range")).valueAt(slot)
 	end 'scopes'
 	return ast.noLocal
 end 'lookupScopes'

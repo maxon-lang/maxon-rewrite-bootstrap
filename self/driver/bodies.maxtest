@@ -17,7 +17,7 @@ function expectChecked(path String)
 	_ = frontEnd(p, makesProgram: false, errs: errs)
 	if errs.count() > 0 'failed'
 		ast.locateAllErrors(p.modules, errs: errs)
-		panic("{path}: unexpected error {errs[0].format()}")
+		panic("{path}: unexpected error {(try errs.get(0) otherwise panic("errs: index out of range")).format()}")
 	end 'failed'
 end 'expectChecked'
 
@@ -63,11 +63,11 @@ test 'files of tests'
 	let checked = frontEnd(p, makesProgram: false, errs: errs)
 	if errs.count() > 0 'failed'
 		ast.locateAllErrors(p.modules, errs: errs)
-		panic("test files: unexpected error {errs[0].format()}")
+		panic("test files: unexpected error {(try errs.get(0) otherwise panic("errs: index out of range")).format()}")
 	end 'failed'
 	for m in 0 upto checked.functions.count() 'modules'
 		for i in 0 upto checked.functions.get(m).count() 'functions'
-			if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: checked.functions.get(m)[i]).isTest 'test'
+			if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: try checked.functions.get(m).get(i) otherwise panic("functions: index out of range")).isTest 'test'
 				panic("a test is among the functions of the program")
 			end 'test'
 		end 'functions'

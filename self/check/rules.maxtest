@@ -96,7 +96,7 @@ end 'quantityPlaces'
 // quantityIn is the quantity a fact names, among places, as quantityOf tells it.
 function quantityIn(p Place, places PlaceList) returns Count
 	for q in 0 upto quantities 'each'
-		if places[q].samePath(p) and places[q].counted == p.counted then return q
+		if (try places.get(q) otherwise panic("places: index out of range")).samePath(p) and (try places.get(q) otherwise panic("places: index out of range")).counted == p.counted then return q
 	end 'each'
 	panic("rules: a fact names a place outside the universe")
 end 'quantityIn'
@@ -185,15 +185,15 @@ end 'spanOf'
 // holdsIn is whether a valuation is one the state describes.
 function holdsIn(st RangeState, v Ints) returns bool
 	if st.dead then return false
-	if not st.spanAt(0).has(ast.I128.fromCount(v[0])) or not st.spanAt(quantityPlace(second).root).has(ast.I128.fromCount(v[second])) 'local'
+	if not st.spanAt(0).has(ast.I128.fromCount(try v.get(0) otherwise panic("v: index out of range"))) or not st.spanAt(quantityPlace(second).root).has(ast.I128.fromCount(try v.get(second) otherwise panic("v: index out of range"))) 'local'
 		return false
 	end 'local'
 	for i in 0 upto st.fields.count() 'fields'
-		if not st.fields.get(i).span.has(ast.I128.fromCount(v[quantityOf(st.fields.get(i).at)])) then return false
+		if not st.fields.get(i).span.has(ast.I128.fromCount(try v.get(quantityOf(st.fields.get(i).at)) otherwise panic("v: index out of range"))) then return false
 	end 'fields'
 	for i in 0 upto st.relations.count() 'relations'
-		let hi = ast.I128.fromCount(v[quantityOf(st.relations.get(i).hi)])
-		let lo = ast.I128.fromCount(v[quantityOf(st.relations.get(i).lo)])
+		let hi = ast.I128.fromCount(try v.get(quantityOf(st.relations.get(i).hi)) otherwise panic("v: index out of range"))
+		let lo = ast.I128.fromCount(try v.get(quantityOf(st.relations.get(i).lo)) otherwise panic("v: index out of range"))
 		if hi.sub(lo).lt(st.relations.get(i).gap) then return false
 	end 'relations'
 	return true
@@ -202,8 +202,8 @@ end 'holdsIn'
 function quantityText(p Place) returns String
 	let names = storagePaths()
 	let q = quantityOf(p)
-	if not isCount(q) then return names[q].clone()
-	return "count({names[q]})"
+	if not isCount(q) then return (try names.get(q) otherwise panic("names: index out of range")).clone()
+	return "count({try names.get(q) otherwise panic("names: index out of range")})"
 end 'quantityText'
 
 function spanText(s Span) returns String
@@ -241,16 +241,16 @@ function opText(op Op) returns String
 		compare(x, cmp, y) gives "guard {quantityText(quantityPlace(x))} {cmp} {quantityText(quantityPlace(y))}"
 		constant(x, cmp, k) gives "guard {quantityText(quantityPlace(x))} {cmp} {k}"
 		shifted(x, dx, cmp, y, dy, wraps) gives "guard {quantityText(quantityPlace(x))} + {dx} {cmp} {quantityText(quantityPlace(y))} + {dy}{wrapText(wraps)}"
-		empty(q, truth) gives "guard {names[q]}.isEmpty() is {truth}"
-		effect(h, e) gives "{effectName(e)} of {holders[h]}"
-		write(h) gives "write of {holders[h]}"
-		assign(t, k) gives "{names[t]} = {k}"
-		assignAny(t) gives "{names[t]} = anything"
-		bind(t, source, k) gives "{names[t]} = {quantityText(quantityPlace(source))} + {k}"
+		empty(q, truth) gives "guard {try names.get(q) otherwise panic("names: index out of range")}.isEmpty() is {truth}"
+		effect(h, e) gives "{effectName(e)} of {try holders.get(h) otherwise panic("holders: index out of range")}"
+		write(h) gives "write of {try holders.get(h) otherwise panic("holders: index out of range")}"
+		assign(t, k) gives "{try names.get(t) otherwise panic("names: index out of range")} = {k}"
+		assignAny(t) gives "{try names.get(t) otherwise panic("names: index out of range")} = anything"
+		bind(t, source, k) gives "{try names.get(t) otherwise panic("names: index out of range")} = {quantityText(quantityPlace(source))} + {k}"
 		forget(mask) gives "loop top forgetting roots {mask}"
-		pop(h) gives "pop of {holders[h]}"
-		removeAt(h, i) gives "remove of {holders[h]} at {names[i]}"
-		midpoint(t, low, high) gives "{names[t]} = {quantityText(quantityPlace(low))} + ({quantityText(quantityPlace(high))} - {quantityText(quantityPlace(low))}) / 2"
+		pop(h) gives "pop of {try holders.get(h) otherwise panic("holders: index out of range")}"
+		removeAt(h, i) gives "remove of {try holders.get(h) otherwise panic("holders: index out of range")} at {try names.get(i) otherwise panic("names: index out of range")}"
+		midpoint(t, low, high) gives "{try names.get(t) otherwise panic("names: index out of range")} = {quantityText(quantityPlace(low))} + ({quantityText(quantityPlace(high))} - {quantityText(quantityPlace(low))}) / 2"
 	end 'op'
 end 'opText'
 
@@ -295,9 +295,9 @@ function startState(spans SpanList, pick Ints) returns RangeState
 	var st = RangeState.make(quantities, dead: false, kept: false)
 	for q in 0 upto quantities 'each'
 		if isLocalQuantity(q) 'local'
-			try st.spans.set(quantityPlace(q).root, value: spans[pick[q]].clone()) otherwise panic("rules: no element {quantityPlace(q).root} in spans")
-		end 'local' else if pick[q] != 0 'known'
-			st.refine(quantityPlace(q), v: spans[pick[q]])
+			try st.spans.set(quantityPlace(q).root, value: (try spans.get(try pick.get(q) otherwise panic("pick: index out of range")) otherwise panic("spans: index out of range")).clone()) otherwise panic("rules: no element {quantityPlace(q).root} in spans")
+		end 'local' else if (try pick.get(q) otherwise panic("pick: index out of range")) != 0 'known'
+			st.refine(quantityPlace(q), v: try spans.get(try pick.get(q) otherwise panic("pick: index out of range")) otherwise panic("spans: index out of range"))
 		end 'known'
 	end 'each'
 	return st
@@ -565,7 +565,7 @@ end 'affectHolder'
 // isCollection is whether a holder is the storage of a count of the universe.
 function isCollection(holder Count) returns bool
 	for q in firstCount upto pastCounts 'counts'
-		if storagePaths()[q] == holderPaths()[holder] then return true
+		if (try storagePaths().get(q) otherwise panic("storagePaths: index out of range")) == (try holderPaths().get(holder) otherwise panic("holderPaths: index out of range")) then return true
 	end 'counts'
 	return false
 end 'isCollection'
@@ -594,7 +594,7 @@ end 'countAbove'
 // countQuantity is the quantity that is the count of the collection at holder.
 function countQuantity(holder Count) returns Count
 	for q in firstCount upto pastCounts 'counts'
-		if storagePaths()[q] == holderPaths()[holder] then return q
+		if (try storagePaths().get(q) otherwise panic("storagePaths: index out of range")) == (try holderPaths().get(holder) otherwise panic("holderPaths: index out of range")) then return q
 	end 'counts'
 	panic("rules: the holder {holder} is no collection")
 end 'countQuantity'
@@ -757,22 +757,22 @@ end 'effectReach'
 function concrete(op Op, v Ints) returns Reaches
 	var out = Reaches.create(0)
 	for q in 0 upto quantities 'same'
-		out.push(held(v[q]))
+		out.push(held(try v.get(q) otherwise panic("v: index out of range")))
 	end 'same'
 	match op 'op'
-		compare(x, cmp, y) then keepIf(out, holds: compares(v[x], op: cmp, y: v[y]))
-		constant(x, cmp, k) then keepIf(out, holds: compares(v[x], op: cmp, y: k))
-		shifted(x, dx, cmp, y, dy, wraps) then keepIf(out, holds: comparesSigned(sumOf(v[x], d: dx, wraps: wraps), op: cmp, y: sumOf(v[y], d: dy, wraps: wraps)))
-		empty(q, truth) then keepIf(out, holds: (v[q] == 0) == truth)
-		effect(h, e) then effectOn(out, v: v, holder: holderPaths()[h], effect: e)
-		write(h) then writeOf(out, holder: holderPaths()[h])
-		assign(t, k) then out[t] = held(k)
-		assignAny(t) then out[t] = anyValue()
-		bind(t, source, k) then bindOf(out, target: t, value: sumOf(v[source], d: k, wraps: false))
+		compare(x, cmp, y) then keepIf(out, holds: compares(try v.get(x) otherwise panic("v: index out of range"), op: cmp, y: try v.get(y) otherwise panic("v: index out of range")))
+		constant(x, cmp, k) then keepIf(out, holds: compares(try v.get(x) otherwise panic("v: index out of range"), op: cmp, y: k))
+		shifted(x, dx, cmp, y, dy, wraps) then keepIf(out, holds: comparesSigned(sumOf(try v.get(x) otherwise panic("v: index out of range"), d: dx, wraps: wraps), op: cmp, y: sumOf(try v.get(y) otherwise panic("v: index out of range"), d: dy, wraps: wraps)))
+		empty(q, truth) then keepIf(out, holds: ((try v.get(q) otherwise panic("v: index out of range")) == 0) == truth)
+		effect(h, e) then effectOn(out, v: v, holder: try holderPaths().get(h) otherwise panic("holderPaths: index out of range"), effect: e)
+		write(h) then writeOf(out, holder: try holderPaths().get(h) otherwise panic("holderPaths: index out of range"))
+		assign(t, k) then try out.set(t, value: held(k)) otherwise panic("out: index out of range")
+		assignAny(t) then try out.set(t, value: anyValue()) otherwise panic("out: index out of range")
+		bind(t, source, k) then bindOf(out, target: t, value: sumOf(try v.get(source) otherwise panic("v: index out of range"), d: k, wraps: false))
 		forget(mask) then forgetOf(out, mask: mask)
-		pop(h) then effectOn(out, v: v, holder: holderPaths()[h], effect: ast.CountEffect.countShrinkOne)
+		pop(h) then effectOn(out, v: v, holder: try holderPaths().get(h) otherwise panic("holderPaths: index out of range"), effect: ast.CountEffect.countShrinkOne)
 		removeAt(h, i) then removedAt(out, v: v, holder: h, i: i)
-		midpoint(t, low, high) then bindOf(out, target: t, value: midpointOf(v[low], high: v[high]))
+		midpoint(t, low, high) then bindOf(out, target: t, value: midpointOf(try v.get(low) otherwise panic("v: index out of range"), high: try v.get(high) otherwise panic("v: index out of range")))
 	end 'op'
 	return out
 end 'concrete'
@@ -800,9 +800,9 @@ end 'bindOf'
 function effectOn(mutates out Reaches, v Ints, holder String, effect ast.CountEffect)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'quantities'
-		if isCount(q) and paths[q] == holder 'itsCount'
-			try out.set(q, value: effectReach(effect, v: v[q])) otherwise panic("rules: no element {q} in out")
-		end 'itsCount' else if pathsOverlap(paths[q], y: holder) 'reached'
+		if isCount(q) and (try paths.get(q) otherwise panic("paths: index out of range")) == holder 'itsCount'
+			try out.set(q, value: effectReach(effect, v: try v.get(q) otherwise panic("v: index out of range"))) otherwise panic("rules: no element {q} in out")
+		end 'itsCount' else if pathsOverlap(try paths.get(q) otherwise panic("paths: index out of range"), y: holder) 'reached'
 			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'reached'
 	end 'quantities'
@@ -812,7 +812,7 @@ end 'effectOn'
 function writeOf(mutates out Reaches, holder String)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'write'
-		if pathsOverlap(paths[q], y: holder) 'overlaps'
+		if pathsOverlap(try paths.get(q) otherwise panic("paths: index out of range"), y: holder) 'overlaps'
 			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'overlaps'
 	end 'write'
@@ -822,7 +822,7 @@ end 'writeOf'
 function forgetOf(mutates out Reaches, mask Count)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'forget'
-		if ((mask shr rootOf(paths[q])) and 1) == 1 'masked'
+		if ((mask shr rootOf(try paths.get(q) otherwise panic("paths: index out of range"))) and 1) == 1 'masked'
 			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'masked'
 	end 'forget'
@@ -831,20 +831,20 @@ end 'forgetOf'
 // removedAt is the success of a remove at the value of the quantity i from the collection at holder: only an index below
 // the count succeeds, which leaves the count one less.
 function removedAt(mutates out Reaches, v Ints, holder Count, i Count)
-	if v[i] >= v[countQuantity(holder)] 'outside'
+	if (try v.get(i) otherwise panic("v: index out of range")) >= (try v.get(countQuantity(holder)) otherwise panic("v: index out of range")) 'outside'
 		keepIf(out, holds: false)
 		return
 	end 'outside'
-	effectOn(out, v: v, holder: holderPaths()[holder], effect: ast.CountEffect.countShrinkOne)
+	effectOn(out, v: v, holder: try holderPaths().get(holder) otherwise panic("holderPaths: index out of range"), effect: ast.CountEffect.countShrinkOne)
 end 'removedAt'
 
 // checkProof fails where the state proves the requirement of an access that a valuation it describes breaks: the twin,
 // which has no check, would run where the checked row fails.
 function checkProof(st RangeState, op Op, v Ints)
 	let broken = match op 'op'
-		pop(h) gives provenAccess(st, holder: h, index: Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayPop)) and v[countQuantity(h)] == 0
-		removeAt(h, i) gives provenAccess(st, holder: h, index: Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayRemove)) and v[i] >= v[countQuantity(h)]
-		midpoint(t, low, high) gives st.provesMidpoint(quantitySide(st, q: low), high: quantitySide(st, q: high)) and v[high] <= v[low]
+		pop(h) gives provenAccess(st, holder: h, index: Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayPop)) and (try v.get(countQuantity(h)) otherwise panic("v: index out of range")) == 0
+		removeAt(h, i) gives provenAccess(st, holder: h, index: Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayRemove)) and (try v.get(i) otherwise panic("v: index out of range")) >= (try v.get(countQuantity(h)) otherwise panic("v: index out of range"))
+		midpoint(t, low, high) gives st.provesMidpoint(quantitySide(st, q: low), high: quantitySide(st, q: high)) and (try v.get(high) otherwise panic("v: index out of range")) <= (try v.get(low) otherwise panic("v: index out of range"))
 		compare(x, cmp, y) gives false
 		constant(x, cmp, k) gives false
 		shifted(x, dx, cmp, y, dy, wraps) gives false
@@ -883,16 +883,20 @@ type Universe
 		end 'each'
 		return Universe{tops: tops, limits: limits}
 	end 'holding'
+
+	function limitAt(at Count) returns borrowed Count
+		return try limits.get(at) otherwise panic("Universe.limits: an index past the end")
+	end 'limitAt'
 end 'Universe'
 
 // nextValuation steps v to the next valuation with each quantity from lo to hi, and says whether there is one.
 function nextValuation(mutates v Ints, lo Ints, hi Ints) returns bool
 	for q in 0 upto quantities 'each'
-		if v[q] < hi[q] 'step'
-			try v.set(q, value: past(v[q])) otherwise panic("rules: no element {q} in v")
+		if (try v.get(q) otherwise panic("v: index out of range")) < (try hi.get(q) otherwise panic("hi: index out of range")) 'step'
+			try v.set(q, value: past(try v.get(q) otherwise panic("v: index out of range"))) otherwise panic("rules: no element {q} in v")
 			return true
 		end 'step'
-		try v.set(q, value: lo[q]) otherwise panic("rules: no element {q} in v")
+		try v.set(q, value: try lo.get(q) otherwise panic("lo: index out of range")) otherwise panic("rules: no element {q} in v")
 	end 'each'
 	return false
 end 'nextValuation'
@@ -913,7 +917,7 @@ function described(st RangeState, u Universe) returns Ints
 end 'described'
 
 function valuationText(v Ints) returns String
-	return "a = {v[0]}, count(c) = {v[1]}, count(g.0) = {v[2]}, g.0 = {v[3]}, n = {v[second]}"
+	return "a = {try v.get(0) otherwise panic("v: index out of range")}, count(c) = {try v.get(1) otherwise panic("v: index out of range")}, count(g.0) = {try v.get(2) otherwise panic("v: index out of range")}, g.0 = {try v.get(3) otherwise panic("v: index out of range")}, n = {try v.get(second) otherwise panic("v: index out of range")}"
 end 'valuationText'
 
 // Bounds are what a state says of the values of the quantities, as small integers that a valuation is checked against
@@ -956,11 +960,11 @@ type Bounds
 		for hi in 0 upto quantities 'hi'
 			for lo in 0 upto quantities 'lo'
 				if hi != lo 'apart'
-					let found = st.least(places[hi], lo: places[lo])
+					let found = st.least(try places.get(hi) otherwise panic("places: index out of range"), lo: try places.get(lo) otherwise panic("places: index out of range"))
 					if found.isSome() then self.addGap(hi, lo: lo, gap: found.unwrap())
 				end 'apart'
 			end 'lo'
-			self.addSpan(hi, s: st.tightened(places[hi], cur: spanOf(st, p: places[hi])))
+			self.addSpan(hi, s: st.tightened(try places.get(hi) otherwise panic("places: index out of range"), cur: spanOf(st, p: try places.get(hi) otherwise panic("places: index out of range"))))
 		end 'hi'
 	end 'derive'
 
@@ -981,14 +985,14 @@ type Bounds
 	function broken(v Ints) returns String
 		if dead then return " (no path)"
 		for i in 0 upto qs.count() 'spans'
-			let x = signed(v[qs.get(i)])
-			if x < lows[i] or x > highs[i] or (x == 0 and nonZero[i] != 0) 'span'
-				return ", where {quantityText(quantityPlace(qs.get(i)))} is {boundKind(i < spanFacts)} [{lows[i]}, {highs[i]}]"
+			let x = signed(try v.get(qs.get(i)) otherwise panic("v: index out of range"))
+			if x < (try lows.get(i) otherwise panic("lows: index out of range")) or x > (try highs.get(i) otherwise panic("highs: index out of range")) or (x == 0 and (try nonZero.get(i) otherwise panic("nonZero: index out of range")) != 0) 'span'
+				return ", where {quantityText(quantityPlace(qs.get(i)))} is {boundKind(i < spanFacts)} [{try lows.get(i) otherwise panic("lows: index out of range")}, {try highs.get(i) otherwise panic("highs: index out of range")}]"
 			end 'span'
 		end 'spans'
 		for i in 0 upto his.count() 'gaps'
-			if (try signed(v[his.get(i)]) - signed(v[los[i]]) otherwise panic("rules: a difference past the word")) < gaps[i] 'gap'
-				return ", where {quantityText(quantityPlace(his.get(i)))} - {quantityText(quantityPlace(los[i]))} >= {gaps[i]} {gapKind(i < gapFacts)}"
+			if (try signed(try v.get(his.get(i)) otherwise panic("v: index out of range")) - signed(try v.get(try los.get(i) otherwise panic("los: index out of range")) otherwise panic("v: index out of range")) otherwise panic("rules: a difference past the word")) < (try gaps.get(i) otherwise panic("gaps: index out of range")) 'gap'
+				return ", where {quantityText(quantityPlace(his.get(i)))} - {quantityText(quantityPlace(try los.get(i) otherwise panic("los: index out of range")))} >= {try gaps.get(i) otherwise panic("gaps: index out of range")} {gapKind(i < gapFacts)}"
 			end 'gap'
 		end 'gaps'
 		return ""
@@ -1026,10 +1030,10 @@ function checkReached(before RangeState, op Op, from Ints, reaches Reaches, afte
 	var lo = Ints.create(quantities)
 	var hi = Ints.create(quantities)
 	for q in 0 upto quantities 'bounds'
-		if reaches[q].none then return
-		try lo.set(q, value: reaches[q].lo) otherwise panic("rules: no element {q} in lo")
-		try hi.set(q, value: minCount(reaches[q].hi, b: u.limits[q])) otherwise panic("rules: no element {q} in hi")
-		if lo[q] > hi[q] then return
+		if (try reaches.get(q) otherwise panic("reaches: index out of range")).none then return
+		try lo.set(q, value: (try reaches.get(q) otherwise panic("reaches: index out of range")).lo) otherwise panic("rules: no element {q} in lo")
+		try hi.set(q, value: minCount((try reaches.get(q) otherwise panic("reaches: index out of range")).hi, b: u.limitAt(q))) otherwise panic("rules: no element {q} in hi")
+		if (try lo.get(q) otherwise panic("lo: index out of range")) > (try hi.get(q) otherwise panic("hi: index out of range")) then return
 	end 'bounds'
 	var v = lo.clone()
 	var more = true
@@ -1058,7 +1062,7 @@ function checkAll(states RangeStateList, ops Ops, u Universe)
 				let bounds = Bounds.of(after, derive: true, places: places)
 				for i in 0 upto values.count() / quantities 'values'
 					for q in 0 upto quantities 'from'
-						try from.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in from")
+						try from.set(q, value: try values.get(i * quantities + q) otherwise panic("values: index out of range")) otherwise panic("rules: no element {q} in from")
 					end 'from'
 					checkProof(states.get(s), op: ops.get(o), v: from)
 					checkReached(states.get(s), op: ops.get(o), from: from, reaches: concrete(ops.get(o), v: from), after: after, bounds: bounds, u: u)
@@ -1140,9 +1144,9 @@ end 'relationPairs'
 // sidePick is the pick of spans for a, count(c) and n by the three digits of choice, the others unknown.
 function sidePick(choice Ints) returns Ints
 	var pick = Ints.create(quantities)
-	try pick.set(0, value: choice[0]) otherwise panic("rules: no element 0 in pick")
-	try pick.set(1, value: choice[1]) otherwise panic("rules: no element 1 in pick")
-	try pick.set(second, value: choice[2]) otherwise panic("rules: no element {second} in pick")
+	try pick.set(0, value: try choice.get(0) otherwise panic("choice: index out of range")) otherwise panic("rules: no element 0 in pick")
+	try pick.set(1, value: try choice.get(1) otherwise panic("choice: index out of range")) otherwise panic("rules: no element 1 in pick")
+	try pick.set(second, value: try choice.get(2) otherwise panic("choice: index out of range")) otherwise panic("rules: no element {second} in pick")
 	return pick
 end 'sidePick'
 
@@ -1198,7 +1202,7 @@ function appendChains(mutates out RangeStateList, qs Ints, spans SpanList)
 	var order = Ints.create(n)
 	var more = true
 	while more 'orders'
-		if order[0] != order[1] and order[0] != order[2] and order[0] != order[3] and order[1] != order[2] and order[1] != order[3] and order[2] != order[3] 'distinct'
+		if (try order.get(0) otherwise panic("order: index out of range")) != (try order.get(1) otherwise panic("order: index out of range")) and (try order.get(0) otherwise panic("order: index out of range")) != (try order.get(2) otherwise panic("order: index out of range")) and (try order.get(0) otherwise panic("order: index out of range")) != (try order.get(3) otherwise panic("order: index out of range")) and (try order.get(1) otherwise panic("order: index out of range")) != (try order.get(2) otherwise panic("order: index out of range")) and (try order.get(1) otherwise panic("order: index out of range")) != (try order.get(3) otherwise panic("order: index out of range")) and (try order.get(2) otherwise panic("order: index out of range")) != (try order.get(3) otherwise panic("order: index out of range")) 'distinct'
 			appendChainGaps(out, qs: qs, order: order, spans: spans)
 		end 'distinct'
 		more = stepFrom(order, from: 0 as Count, top: try n - 1 otherwise panic("rules: no quantities"))
@@ -1215,7 +1219,7 @@ function appendChainGaps(mutates out RangeStateList, qs Ints, order Ints, spans 
 	while more 'gaps'
 		var st = startState(spans, pick: Ints.create(quantities))
 		for i in 0 upto 3 'links'
-			relateChoice(st, pair: relationPair(qs[order[i]], lo: qs[order[i + 1]]), gap: gaps[i])
+			relateChoice(st, pair: relationPair(try qs.get(try order.get(i) otherwise panic("order: index out of range")) otherwise panic("qs: index out of range"), lo: try qs.get(try order.get(i + 1) otherwise panic("order: index out of range")) otherwise panic("qs: index out of range")), gap: try gaps.get(i) otherwise panic("gaps: index out of range"))
 		end 'links'
 		out.push(st)
 		more = stepFrom(gaps, from: gapBias - 1, top: gapBias + 1)
@@ -1358,7 +1362,7 @@ test 'a join keeps only what both paths know'
 			values.append(described(starts.get(j), u: u))
 			for k in 0 upto values.count() / quantities 'values'
 				for q in 0 upto quantities 'value'
-					try v.set(q, value: values[k * quantities + q]) otherwise panic("rules: no element {q} in v")
+					try v.set(q, value: try values.get(k * quantities + q) otherwise panic("values: index out of range")) otherwise panic("rules: no element {q} in v")
 				end 'value'
 				if not holdsIn(states.listAt(joined), v: v) 'lost'
 					panic("rules: the join of {stateText(starts.get(i))} and {stateText(starts.get(j))} is {stateText(states.listAt(joined))}, which leaves out {valuationText(v)}")
@@ -1474,7 +1478,7 @@ let nestedRuns = 2 as Count
 let assignableRoots = 15 as Count
 
 function encoded(v Ints) returns Count
-	return try v[0] + loopBase * (v[1] + loopBase * (v[2] + loopBase * v[second])) otherwise panic("rules: a valuation past the loop's universe")
+	return try (try v.get(0) otherwise panic("v: index out of range")) + loopBase * ((try v.get(1) otherwise panic("v: index out of range")) + loopBase * ((try v.get(2) otherwise panic("v: index out of range")) + loopBase * (try v.get(second) otherwise panic("v: index out of range")))) otherwise panic("rules: a valuation past the loop's universe")
 end 'encoded'
 
 function decoded(code Count) returns Ints
@@ -1507,7 +1511,7 @@ type Explorer
 	end 'begin'
 
 	function add(mutates self, code Count, mutates set Ints)
-		if marks[code] != generation 'fresh'
+		if (try marks.get(code) otherwise panic("marks: index out of range")) != generation 'fresh'
 			try marks.set(code, value: generation) otherwise panic("rules: no element {code} in marks")
 			set.push(code)
 		end 'fresh'
@@ -1527,9 +1531,9 @@ end 'bodyReach'
 function capturedReach(h Count, v Ints) returns Reaches
 	var out = Reaches.create(0)
 	for q in 0 upto quantities 'same'
-		out.push(held(v[q]))
+		out.push(held(try v.get(q) otherwise panic("v: index out of range")))
 	end 'same'
-	writeOf(out, holder: holderPaths()[h])
+	writeOf(out, holder: try holderPaths().get(h) otherwise panic("holderPaths: index out of range"))
 	return out
 end 'capturedReach'
 
@@ -1542,12 +1546,12 @@ function applyStatement(mutates ex Explorer, b BodyOp, set Ints, mutates out Int
 		var runs = true
 		for q in 0 upto quantities 'bounds'
 			if q == atCollection then continue 'bounds'
-			if reaches[q].none or reaches[q].lo > loopTop 'cannot'
+			if (try reaches.get(q) otherwise panic("reaches: index out of range")).none or (try reaches.get(q) otherwise panic("reaches: index out of range")).lo > loopTop 'cannot'
 				runs = false
 				break 'bounds'
 			end 'cannot'
-			try lo.set(q, value: reaches[q].lo) otherwise panic("rules: no element {q} in lo")
-			try hi.set(q, value: minCount(reaches[q].hi, b: loopTop)) otherwise panic("rules: no element {q} in hi")
+			try lo.set(q, value: (try reaches.get(q) otherwise panic("reaches: index out of range")).lo) otherwise panic("rules: no element {q} in lo")
+			try hi.set(q, value: minCount((try reaches.get(q) otherwise panic("reaches: index out of range")).hi, b: loopTop)) otherwise panic("rules: no element {q} in hi")
 		end 'bounds'
 		if runs 'runs'
 			var v = lo.clone()
@@ -1665,8 +1669,8 @@ function bodyOpText(b BodyOp) returns String
 	let holders = holderPaths()
 	return match b 'b'
 		op(o) gives opText(o)
-		makes(h) gives "make a closure that changes {holders[h]}"
-		calls(h) gives "call a closure made before the loop that changes {holders[h]}"
+		makes(h) gives "make a closure that changes {try holders.get(h) otherwise panic("holders: index out of range")}"
+		calls(h) gives "call a closure made before the loop that changes {try holders.get(h) otherwise panic("holders: index out of range")}"
 	end 'b'
 end 'bodyOpText'
 
@@ -1795,10 +1799,10 @@ function loopStarts() returns Ints
 	var choice = Ints.create(4)
 	var more = true
 	while more 'each'
-		try v.set(0, value: choice[0]) otherwise panic("rules: no element 0 in v")
-		try v.set(1, value: choice[1]) otherwise panic("rules: no element 1 in v")
-		try v.set(2, value: choice[2]) otherwise panic("rules: no element 2 in v")
-		try v.set(second, value: choice[3]) otherwise panic("rules: no element {second} in v")
+		try v.set(0, value: try choice.get(0) otherwise panic("choice: index out of range")) otherwise panic("rules: no element 0 in v")
+		try v.set(1, value: try choice.get(1) otherwise panic("choice: index out of range")) otherwise panic("rules: no element 1 in v")
+		try v.set(2, value: try choice.get(2) otherwise panic("choice: index out of range")) otherwise panic("rules: no element 2 in v")
+		try v.set(second, value: try choice.get(3) otherwise panic("choice: index out of range")) otherwise panic("rules: no element {second} in v")
 		out.push(encoded(v))
 		more = stepFrom(choice, from: 0 as Count, top: universeTop)
 	end 'each'
@@ -1814,6 +1818,14 @@ type Reached
 	static function new() returns Reached
 		return Reached{codes: Ints.create(0), iterations: Ints.create(0)}
 	end 'new'
+
+	function codeAt(at Count) returns borrowed Count
+		return try codes.get(at) otherwise panic("Reached.codes: an index past the end")
+	end 'codeAt'
+
+	function iterationAt(at Count) returns borrowed Count
+		return try iterations.get(at) otherwise panic("Reached.iterations: an index past the end")
+	end 'iterationAt'
 end 'Reached'
 
 typealias ReachedList = Array with Reached
@@ -1847,11 +1859,11 @@ function checkLoopTop(items LoopItems, states RangeStateList, starts Ints, reach
 		for i in 0 upto starts.count() 'starts'
 			let from = decoded(starts.get(i))
 			if entered.broken(from) == "" 'described'
-				for j in 0 upto reached[i].codes.count() 'reached'
-					let v = decoded(reached[i].codes[j])
+				for j in 0 upto (try reached.get(i) otherwise panic("reached: index out of range")).codes.count() 'reached'
+					let v = decoded((try reached.get(i) otherwise panic("reached: index out of range")).codeAt(j))
 					let why = kept.broken(v)
 					if why != "" 'broken'
-						panic("rules: a loop of {bodyText(items)} entered with {stateText(states.get(s))} keeps {stateText(top)} at its top{why}, but {valuationText(from)} reaches {valuationText(v)} at the start of iteration {reached[i].iterations[j]}")
+						panic("rules: a loop of {bodyText(items)} entered with {stateText(states.get(s))} keeps {stateText(top)} at its top{why}, but {valuationText(from)} reaches {valuationText(v)} at the start of iteration {(try reached.get(i) otherwise panic("reached: index out of range")).iterationAt(j)}")
 					end 'broken'
 				end 'reached'
 			end 'described'
@@ -1889,12 +1901,12 @@ function checkBound(items LoopItems, q Count, by FullRangeInt, inclusive bool, s
 	let gap = small(boundGap(ast.I128.fromInt(by), exact: true, inclusive: inclusive).unwrap())
 	for i in 0 upto starts.count() 'starts'
 		let from = decoded(starts.get(i))
-		let bound = try signed(from[q]) + by otherwise panic("rules: a bound past the word")
-		for j in 0 upto reached[i].codes.count() 'reached'
-			let counter = signed(reached[i].iterations[j])
+		let bound = try signed(try from.get(q) otherwise panic("from: index out of range")) + by otherwise panic("rules: a bound past the word")
+		for j in 0 upto (try reached.get(i) otherwise panic("reached: index out of range")).codes.count() 'reached'
+			let counter = signed((try reached.get(i) otherwise panic("reached: index out of range")).iterationAt(j))
 			let runs = counter <= bound if inclusive else counter < bound
-			let v = decoded(reached[i].codes[j])
-			if runs and (try signed(v[q]) - counter otherwise panic("rules: a difference past the word")) < gap 'broken'
+			let v = decoded((try reached.get(i) otherwise panic("reached: index out of range")).codeAt(j))
+			if runs and (try signed(try v.get(q) otherwise panic("v: index out of range")) - counter otherwise panic("rules: a difference past the word")) < gap 'broken'
 				panic("rules: a for loop of {bodyText(items)} up to {quantityText(quantityPlace(q))} + {by} (reached: {inclusive}) records the bound at least {gap} above the counter, but {valuationText(from)} reaches {valuationText(v)} with the counter at {counter}")
 			end 'broken'
 		end 'reached'
@@ -1905,11 +1917,11 @@ function checkStart(items LoopItems, q Count, by FullRangeInt, starts Ints, reac
 	let gap = small(startGap(ast.I128.fromInt(by), exact: true).unwrap())
 	for i in 0 upto starts.count() 'starts'
 		let from = decoded(starts.get(i))
-		let start = try signed(from[q]) + by otherwise panic("rules: a start past the word")
-		for j in 0 upto reached[i].codes.count() 'reached'
-			let counter = try start + signed(reached[i].iterations[j]) otherwise panic("rules: a counter past the word")
-			let v = decoded(reached[i].codes[j])
-			if (try counter - signed(v[q]) otherwise panic("rules: a difference past the word")) < gap 'broken'
+		let start = try signed(try from.get(q) otherwise panic("from: index out of range")) + by otherwise panic("rules: a start past the word")
+		for j in 0 upto (try reached.get(i) otherwise panic("reached: index out of range")).codes.count() 'reached'
+			let counter = try start + signed((try reached.get(i) otherwise panic("reached: index out of range")).iterationAt(j)) otherwise panic("rules: a counter past the word")
+			let v = decoded((try reached.get(i) otherwise panic("reached: index out of range")).codeAt(j))
+			if (try counter - signed(try v.get(q) otherwise panic("v: index out of range")) otherwise panic("rules: a difference past the word")) < gap 'broken'
 				panic("rules: a for loop of {bodyText(items)} from {quantityText(quantityPlace(q))} + {by} records the counter at least {gap} above it, but {valuationText(from)} reaches {valuationText(v)} with the counter at {counter}")
 			end 'broken'
 		end 'reached'
@@ -1949,7 +1961,7 @@ end 'claimSide'
 
 function claimValue(side ClaimSide, v Ints) returns FullRangeInt
 	return match side 'side'
-		quantity(q, by) gives try signed(v[q]) + by otherwise panic("rules: a side past the word")
+		quantity(q, by) gives try signed(try v.get(q) otherwise panic("v: index out of range")) + by otherwise panic("rules: a side past the word")
 		fixed(k) gives signed(k)
 	end 'side'
 end 'claimValue'
@@ -2015,7 +2027,7 @@ function checkClaims(st RangeState, values Ints, lefts ClaimSides, rights ClaimS
 				if st.provesCompared(sx, op: cmps.get(c), y: sy) 'proven'
 					for i in 0 upto values.count() / quantities 'values'
 						for q in 0 upto quantities 'value'
-							try v.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in v")
+							try v.set(q, value: try values.get(i * quantities + q) otherwise panic("values: index out of range")) otherwise panic("rules: no element {q} in v")
 						end 'value'
 						if not comparesSigned(claimValue(lefts.get(x), v: v), op: cmps.get(c), y: claimValue(rights.get(y), v: v)) 'broken'
 							panic("rules: {stateText(st)} proves {claimText(lefts.get(x))} {cmps.get(c)} {claimText(rights.get(y))}, which {valuationText(v)} breaks")

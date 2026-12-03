@@ -124,7 +124,7 @@ end 'bigOf'
 
 function bigTrim(mutates a Limbs)
 	var n = a.count()
-	while n > 0 and a[n - 1] == 0 'top'
+	while n > 0 and (try a.get(n - 1) otherwise panic("a: index out of range")) == 0 'top'
 		_ = try a.pop() otherwise panic("floats: a limb was just counted")
 		n = n - 1
 	end 'top'
@@ -157,12 +157,12 @@ function bigMul(a Limbs, b Limbs) returns Limbs
 		let ai = a.get(i) as Count
 		var at = i
 		for j in 0 upto b.count() 'cols'
-			let t = ai * (b.get(j) as Count) + (out[at] as Count) + (carry as Count)
-			out[at] = (t and limbMask) as Limb
+			let t = ai * (b.get(j) as Count) + ((try out.get(at) otherwise panic("out: index out of range")) as Count) + (carry as Count)
+			try out.set(at, value: (t and limbMask) as Limb) otherwise panic("out: index out of range")
 			carry = (t / limbBase) as Limb
 			at = try at + 1 otherwise panic("floats: a product is past the word")
 		end 'cols'
-		out[at] = carry
+		try out.set(at, value: carry) otherwise panic("out: index out of range")
 	end 'rows'
 	bigTrim(out)
 	return out
@@ -188,7 +188,7 @@ function bigCmp(a Limbs, b Limbs) returns FloatOrder
 	var i = a.count()
 	while i > 0 'down'
 		i = i - 1
-		if a[i] != b[i] then return FloatOrder.less if a[i] < b[i] else FloatOrder.greater
+		if (try a.get(i) otherwise panic("a: index out of range")) != (try b.get(i) otherwise panic("b: index out of range")) then return FloatOrder.less if (try a.get(i) otherwise panic("a: index out of range")) < (try b.get(i) otherwise panic("b: index out of range")) else FloatOrder.greater
 	end 'down'
 	return FloatOrder.equal
 end 'bigCmp'
@@ -248,8 +248,8 @@ function bigDivSmall(mutates a Limbs, d NonZeroLimb) returns Limb
 	var i = a.count()
 	while i > 0 'down'
 		i = i - 1
-		let cur = ((rem as Count) shl limbBits) + (a[i] as Count)
-		a[i] = try (cur / divisor) as Limb otherwise panic("floats: a quotient is past a limb")
+		let cur = ((rem as Count) shl limbBits) + ((try a.get(i) otherwise panic("a: index out of range")) as Count)
+		try a.set(i, value: try (cur / divisor) as Limb otherwise panic("floats: a quotient is past a limb")) otherwise panic("a: index out of range")
 		rem = (cur mod divisor) as Limb
 	end 'down'
 	bigTrim(a)
@@ -497,8 +497,8 @@ function halved(a Limbs) returns Limbs
 	var i = out.count()
 	while i > 0 'down'
 		i = i - 1
-		let cur = out[i] as Count
-		out[i] = try ((cur shr 1) + carry) as Limb otherwise panic("floats: a halved limb is past a limb")
+		let cur = (try out.get(i) otherwise panic("out: index out of range")) as Count
+		try out.set(i, value: try ((cur shr 1) + carry) as Limb otherwise panic("floats: a halved limb is past a limb")) otherwise panic("out: index out of range")
 		carry = (cur and 1) shl 31
 	end 'down'
 	bigTrim(out)
@@ -661,24 +661,24 @@ function decimalDigits(a Limbs) returns Digits
 	var first = true
 	while i > 0 'each'
 		i = i - 1
-		let chunk = chunks[i]
+		let chunk = try chunks.get(i) otherwise panic("chunks: index out of range")
 		var group = Digits.create(decimalChunkDigits)
 		var value = chunk as Count
 		var at = decimalChunkDigits
 		while at > 0 'digits'
 			at = at - 1
-			group[at] = (value mod 10) as Digit
+			try group.set(at, value: (value mod 10) as Digit) otherwise panic("group: index out of range")
 			value = value / 10
 		end 'digits'
 		var start = 0 as Count
 		if first 'leading'
-			while start < decimalChunkDigits - 1 and group[start] == 0 'zeros'
+			while start < decimalChunkDigits - 1 and (try group.get(start) otherwise panic("group: index out of range")) == 0 'zeros'
 				start = start + 1
 			end 'zeros'
 			first = false
 		end 'leading'
 		for j in start upto decimalChunkDigits 'copy'
-			out.push(group[j])
+			out.push(try group.get(j) otherwise panic("group: index out of range"))
 		end 'copy'
 	end 'each'
 	return out
@@ -686,12 +686,12 @@ end 'decimalDigits'
 
 function withoutTrailingZeros(digits Digits) returns Digits
 	var used = digits.count()
-	while used > 1 and digits[used - 1] == 0 'trim'
+	while used > 1 and (try digits.get(used - 1) otherwise panic("digits: index out of range")) == 0 'trim'
 		used = used - 1
 	end 'trim'
 	var out = Digits.create(0)
 	for i in 0 upto used 'copy'
-		out.push(digits[i])
+		out.push(try digits.get(i) otherwise panic("digits: index out of range"))
 	end 'copy'
 	return out
 end 'withoutTrailingZeros'
@@ -736,12 +736,12 @@ function roundedToLength(d Decimal, kept Count) returns Decimal
 	var at = kept
 	while at > 0 'carry'
 		at = at - 1
-		let digit = prefix[at]
+		let digit = try prefix.get(at) otherwise panic("prefix: index out of range")
 		if digit != 9 'stops'
-			prefix[at] = (digit + 1) as Digit
+			try prefix.set(at, value: (digit + 1) as Digit) otherwise panic("prefix: index out of range")
 			var carried = Digits.create(0)
 			for i in 0 upto at + 1 'copy'
-				carried.push(prefix[i])
+				carried.push(try prefix.get(i) otherwise panic("prefix: index out of range"))
 			end 'copy'
 			return Decimal.make(withoutTrailingZeros(carried), scale: d.scale)
 		end 'stops'
@@ -752,13 +752,13 @@ function roundedToLength(d Decimal, kept Count) returns Decimal
 end 'roundedToLength'
 
 function roundsUp(digits Digits, kept Count) returns bool
-	let first = digits[kept]
+	let first = try digits.get(kept) otherwise panic("digits: index out of range")
 	if first != halfwayDigit then return first > halfwayDigit
 	for i in (try kept + 1 otherwise digits.count()) upto digits.count() 'tail'
 		if digits.get(i) != 0 then return true
 	end 'tail'
 	if kept == 0 then return false
-	return digits[kept - 1] mod 2 == 1
+	return (try digits.get(kept - 1) otherwise panic("digits: index out of range")) mod 2 == 1
 end 'roundsUp'
 
 // shortestDecimal is the shortest decimal that reads back as the finite, positive double magnitude, as maxon finds
@@ -791,7 +791,7 @@ end 'shortestDecimal'
 function digitText(digits Digits, start Count, stop Count) returns String
 	var b = ByteArray.create(0)
 	for i in start upto stop 'each'
-		b.push(digitZeroByte + (digits[i] as Byte))
+		b.push(digitZeroByte + ((try digits.get(i) otherwise panic("digits: index out of range")) as Byte))
 	end 'each'
 	return String.from(b)
 end 'digitText'

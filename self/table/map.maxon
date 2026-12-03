@@ -69,7 +69,7 @@ function restoredSlots(states ByteArray, consumes filled Array with V) uses V re
 	var i = states.count()
 	while i > 0 'slots'
 		i = i - 1
-		if mapSlotOccupied(states[i] as Count) 'filled'
+		if mapSlotOccupied((try states.get(i) otherwise panic("states: index out of range")) as Count) 'filled'
 			slots.fillSlot(i, value: try rest.pop() otherwise panic("table: a stored map has fewer values than occupied slots"))
 		end 'filled'
 	end 'slots'
@@ -103,11 +103,11 @@ export type StringMap uses V
 	end 'capacity'
 
 	export function stateAt(index Count) returns Count
-		return states[index].ordinal
+		return (try states.get(index) otherwise panic("states: index out of range")).ordinal
 	end 'stateAt'
 
 	export function keyAt(index Count) returns borrowed String
-		return keys[index]
+		return try keys.get(index) otherwise panic("keys: index out of range")
 	end 'keyAt'
 
 	// valueAt is the value of an occupied slot: one that find gave, or whose stateAt is occupied.
@@ -123,7 +123,7 @@ export type StringMap uses V
 		let slots = restoredSlots(states, filled: values)
 		var held = States.create(0)
 		for i in 0 upto states.count() 'states'
-			held.push(SlotState.allCases[states[i] as Count])
+			held.push(try SlotState.allCases.get(states.get(i) as Count) otherwise panic("allCases: index out of range"))
 		end 'states'
 		return Self{states: held, keys: keys, vals: slots, len: length, used: used}
 	end 'restored'
@@ -136,9 +136,9 @@ export type StringMap uses V
 		let mask = cap - 1
 		var idx = hashString(key) and mask
 		for _ in 0 upto cap 'probe'
-			let st = states[idx]
+			let st = try states.get(idx) otherwise panic("states: index out of range")
 			if st == SlotState.empty then return false
-			if st == SlotState.occupied and keys[idx] == key 'hit'
+			if st == SlotState.occupied and (try keys.get(idx) otherwise panic("keys: index out of range")) == key 'hit'
 				slot = idx
 				return true
 			end 'hit'
@@ -183,14 +183,14 @@ export type StringMap uses V
 		let oldCap = states.count()
 		let mask = newCap - 1
 		for i in 0 upto oldCap 'rehash'
-			if states[i] == SlotState.occupied 'move'
-				let k = exchange(keys[i], value: "")
+			if states.get(i) == SlotState.occupied 'move'
+				let k = exchange(try keys.get(i) otherwise panic("keys: index out of range"), value: "")
 				var idx = hashString(k) and mask
-				while nextStates[idx] == SlotState.occupied 'probe'
+				while (try nextStates.get(idx) otherwise panic("nextStates: index out of range")) == SlotState.occupied 'probe'
 					idx = (try idx + 1 otherwise 0 as Count) and mask
 				end 'probe'
-				nextStates[idx] = SlotState.occupied
-				nextKeys[idx] = k
+				try nextStates.set(idx, value: SlotState.occupied) otherwise panic("nextStates: index out of range")
+				try nextKeys.set(idx, value: k) otherwise panic("nextKeys: index out of range")
 				nextVals.fillSlot(idx, value: try vals.takeSlot(i) otherwise panic("table: an occupied slot of a map holds no value"))
 			end 'move'
 		end 'rehash'
@@ -213,9 +213,9 @@ export type StringMap uses V
 		var idx = hashString(key) and mask
 		var firstDeleted = curCap
 		for _ in 0 upto curCap 'probe'
-			let st = states[idx]
+			let st = try states.get(idx) otherwise panic("states: index out of range")
 			if st == SlotState.empty then break 'probe'
-			if st == SlotState.occupied and keys[idx] == key 'replace'
+			if st == SlotState.occupied and (try keys.get(idx) otherwise panic("keys: index out of range")) == key 'replace'
 				try vals.clearSlot(idx) otherwise panic("table: an occupied slot of a map holds no value")
 				vals.fillSlot(idx, value: value)
 				return
@@ -224,9 +224,9 @@ export type StringMap uses V
 			idx = (try idx + 1 otherwise 0 as Count) and mask
 		end 'probe'
 		let target = firstDeleted if firstDeleted < curCap else idx
-		if states[target] == SlotState.empty then used = try used + 1 otherwise used
-		states[target] = SlotState.occupied
-		keys[target] = key.clone()
+		if (try states.get(target) otherwise panic("states: index out of range")) == SlotState.empty then used = try used + 1 otherwise used
+		try states.set(target, value: SlotState.occupied) otherwise panic("states: index out of range")
+		try keys.set(target, value: key.clone()) otherwise panic("keys: index out of range")
 		vals.fillSlot(target, value: value)
 		len = try len + 1 otherwise len
 	end 'insert'
@@ -234,8 +234,8 @@ export type StringMap uses V
 	export function remove(mutates self, key String) returns Option with V where V implements Droppable
 		var slot as Count
 		if self.find(key, slot: slot) 'hit'
-			states[slot] = SlotState.deleted
-			keys[slot] = ""
+			try states.set(slot, value: SlotState.deleted) otherwise panic("states: index out of range")
+			try keys.set(slot, value: "") otherwise panic("keys: index out of range")
 			len = try len - 1 otherwise 0 as Count
 			return Option.some(try vals.takeSlot(slot) otherwise panic("table: an occupied slot of a map holds no value"))
 		end 'hit'
@@ -270,11 +270,11 @@ export type IntMap uses V
 	end 'capacity'
 
 	export function stateAt(index Count) returns Count
-		return states[index].ordinal
+		return (try states.get(index) otherwise panic("states: index out of range")).ordinal
 	end 'stateAt'
 
 	export function keyAt(index Count) returns borrowed Count
-		return keys[index]
+		return try keys.get(index) otherwise panic("keys: index out of range")
 	end 'keyAt'
 
 	// valueAt is the value of an occupied slot: one that find gave, or whose stateAt is occupied.
@@ -290,7 +290,7 @@ export type IntMap uses V
 		let slots = restoredSlots(states, filled: values)
 		var held = States.create(0)
 		for i in 0 upto states.count() 'states'
-			held.push(SlotState.allCases[states[i] as Count])
+			held.push(try SlotState.allCases.get(states.get(i) as Count) otherwise panic("allCases: index out of range"))
 		end 'states'
 		return Self{states: held, keys: keys, vals: slots, len: length, used: used}
 	end 'restored'
@@ -303,9 +303,9 @@ export type IntMap uses V
 		let mask = cap - 1
 		var idx = hashCount(key) and mask
 		for _ in 0 upto cap 'probe'
-			let st = states[idx]
+			let st = try states.get(idx) otherwise panic("states: index out of range")
 			if st == SlotState.empty then return false
-			if st == SlotState.occupied and keys[idx] == key 'hit'
+			if st == SlotState.occupied and (try keys.get(idx) otherwise panic("keys: index out of range")) == key 'hit'
 				slot = idx
 				return true
 			end 'hit'
@@ -358,14 +358,14 @@ export type IntMap uses V
 		let oldCap = states.count()
 		let mask = newCap - 1
 		for i in 0 upto oldCap 'rehash'
-			if states[i] == SlotState.occupied 'move'
-				let k = keys[i]
+			if states.get(i) == SlotState.occupied 'move'
+				let k = try keys.get(i) otherwise panic("keys: index out of range")
 				var idx = hashCount(k) and mask
-				while nextStates[idx] == SlotState.occupied 'probe'
+				while (try nextStates.get(idx) otherwise panic("nextStates: index out of range")) == SlotState.occupied 'probe'
 					idx = (try idx + 1 otherwise 0 as Count) and mask
 				end 'probe'
-				nextStates[idx] = SlotState.occupied
-				nextKeys[idx] = k
+				try nextStates.set(idx, value: SlotState.occupied) otherwise panic("nextStates: index out of range")
+				try nextKeys.set(idx, value: k) otherwise panic("nextKeys: index out of range")
 				nextVals.fillSlot(idx, value: try vals.takeSlot(i) otherwise panic("table: an occupied slot of a map holds no value"))
 			end 'move'
 		end 'rehash'
@@ -388,9 +388,9 @@ export type IntMap uses V
 		var idx = hashCount(key) and mask
 		var firstDeleted = curCap
 		for _ in 0 upto curCap 'probe'
-			let st = states[idx]
+			let st = try states.get(idx) otherwise panic("states: index out of range")
 			if st == SlotState.empty then break 'probe'
-			if st == SlotState.occupied and keys[idx] == key 'replace'
+			if st == SlotState.occupied and (try keys.get(idx) otherwise panic("keys: index out of range")) == key 'replace'
 				try vals.clearSlot(idx) otherwise panic("table: an occupied slot of a map holds no value")
 				vals.fillSlot(idx, value: value)
 				return
@@ -399,9 +399,9 @@ export type IntMap uses V
 			idx = (try idx + 1 otherwise 0 as Count) and mask
 		end 'probe'
 		let target = firstDeleted if firstDeleted < curCap else idx
-		if states[target] == SlotState.empty then used = try used + 1 otherwise used
-		states[target] = SlotState.occupied
-		keys[target] = key
+		if (try states.get(target) otherwise panic("states: index out of range")) == SlotState.empty then used = try used + 1 otherwise used
+		try states.set(target, value: SlotState.occupied) otherwise panic("states: index out of range")
+		try keys.set(target, value: key) otherwise panic("keys: index out of range")
 		vals.fillSlot(target, value: value)
 		len = try len + 1 otherwise len
 	end 'insert'
@@ -409,7 +409,7 @@ export type IntMap uses V
 	export function remove(mutates self, key Count) returns Option with V where V implements Droppable
 		var slot as Count
 		if self.find(key, slot: slot) 'hit'
-			states[slot] = SlotState.deleted
+			try states.set(slot, value: SlotState.deleted) otherwise panic("states: index out of range")
 			len = try len - 1 otherwise 0 as Count
 			return Option.some(try vals.takeSlot(slot) otherwise panic("table: an occupied slot of a map holds no value"))
 		end 'hit'

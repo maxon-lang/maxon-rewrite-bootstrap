@@ -158,7 +158,7 @@ export type OwnState
 	// factOf is the fact of a local that has one.
 	export function factOf(l ast.LocalID) returns OwnFact
 		match self.find(l) 'hit'
-			some(i) then return facts[i].clone()
+			some(i) then return (try facts.get(i) otherwise panic("facts: index out of range")).clone()
 			none then panic("ownership: the local {l} has no fact")
 		end 'hit'
 	end 'factOf'
@@ -166,7 +166,7 @@ export type OwnState
 	// hasPartial is whether a local has lost some of its fields.
 	export function hasPartial(l ast.LocalID) returns bool
 		return match self.find(l) 'hit'
-			some(i) gives facts[i].isPartial()
+			some(i) gives (try facts.get(i) otherwise panic("facts: index out of range")).isPartial()
 			none gives false
 		end 'hit'
 	end 'hasPartial'
@@ -280,7 +280,7 @@ function mergeHeld(consumes a OwnState, consumes b OwnState) returns OwnState
 	end 'aClean'
 	for i in 0 upto b.facts.count() 'each'
 		match out.find(b.facts.get(i).local) 'hit'
-			some(j) then out.facts[j] = mergeFacts(out.factAt(j), b: b.facts.get(i))
+			some(j) then try out.facts.set(j, value: mergeFacts(out.factAt(j), b: b.facts.get(i))) otherwise panic("facts: index out of range")
 			none then out = withFact(out, fact: b.facts.get(i).clone())
 		end 'hit'
 	end 'each'
@@ -759,7 +759,7 @@ function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	o.c.ownersLinear = true
 	var isDeclared = BoolIntMap.new()
 	for i in 0 upto functions.count() 'mark'
-		isDeclared.insert(functions[i] as Count, value: true)
+		isDeclared.insert(functions.get(i) as Count, value: true)
 	end 'mark'
 	if values 'values'
 		for i in 0 upto p.moduleAt(o.c.modIdx).decls.count() 'each'
@@ -788,7 +788,7 @@ end 'checkOwnership'
 
 function checkMethodsOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, methods ast.FuncDeclList, isDeclared BoolIntMap)
 	for i in 0 upto methods.count() 'each'
-		checkIfDeclaredOwn(o, p: p, ms: ms, f: methods[i], isDeclared: isDeclared)
+		checkIfDeclaredOwn(o, p: p, ms: ms, f: methods.get(i), isDeclared: isDeclared)
 	end 'each'
 end 'checkMethodsOwn'
 
@@ -866,7 +866,7 @@ function run(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, fid
 	end 'consumesSelf'
 	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'params'
 		let sym = ast.paramLocal(p, ms: ms, f: fid, index: i)
-		let site = offsetOfOwn(o, p: p, ms: ms, node: paramSites[i])
+		let site = offsetOfOwn(o, p: p, ms: ms, node: try paramSites.get(i) otherwise panic("paramSites: index out of range"))
 		let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramAt(i).conv
 		if conv == ast.Convention.convSets 'sets'
 			o.setParams.push(sym)

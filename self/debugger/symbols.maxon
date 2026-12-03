@@ -239,7 +239,7 @@ end 'returnOf'
 
 // instructionPushLength is the length of the push at an offset of a leaf's prologue: one byte, or two for r8 to r15.
 function instructionPushLength(code ByteArray, at Count) returns Count
-	return 2 if code[at] == rexB else 1
+	return 2 if (try code.get(at) otherwise panic("code: index out of range")) == rexB else 1
 end 'instructionPushLength'
 
 // popsBeforeReturn is how many pops stand between the offset and the return of a leaf's epilogue, or -1 when what follows

@@ -334,7 +334,7 @@ function callsPassed(c Checker, p ast.Project, ms ast.ModuleState, passed Passed
 	if not c.typing.calls.find(passed.call as Count, slot: slot) then return true
 	let ordered = c.typing.calls.valueAt(slot).ordered.clone()
 	for at in 0 upto ordered.count() 'place'
-		if ordered[at] == passed.value 'here'
+		if ordered.get(at) == passed.value 'here'
 			return calledParams(c, p: p, ms: ms, f: passed.callee, walk: walk, onPath: onPath, cyclic: cyclic).contains(at)
 		end 'here'
 	end 'place'
@@ -557,16 +557,16 @@ end 'instanceVerdict'
 function boundsAt(c Checker, p ast.Project, ms ast.ModuleState, owner ast.FuncID, bounds ast.BoundCallList, generics ast.TypeIDList, args ast.TypeIDList, roots ast.TypeIDList, mutates walk WaitWalk, mutates unresolved ast.BoundCallList, mutates visited BoolIntMap) returns ast.Waiting
 	var most = ast.Waiting.waitsNever
 	for i in 0 upto bounds.count() 'bounds'
-		let t = argOf(bounds[i].param, generics: generics, args: args)
+		let t = argOf(bounds.get(i).param, generics: generics, args: args)
 		if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.typeParam 'parameter'
 			if roots.contains(t) 'root'
-				unresolved.push(ast.BoundCall.make(t, member: bounds[i].member.clone()))
+				unresolved.push(ast.BoundCall.make(t, member: bounds.get(i).member.clone()))
 				continue 'bounds'
 			end 'root'
 			walk.why.note(PartyCause.callUnseen, place: owner)
 			return ast.Waiting.waitsOnParty
 		end 'parameter'
-		let method = match consumes methodLookup(c, p: p, ms: ms, t: t, name: bounds[i].member) 'lookup'
+		let method = match consumes methodLookup(c, p: p, ms: ms, t: t, name: bounds.get(i).member) 'lookup'
 			found(fid) gives fid
 			absent or
 			ambiguous gives ast.noFunc
@@ -638,19 +638,19 @@ end 'typingOf'
 function publishWaits(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList)
 	var walk = takeWalk(c)
 	for i in 0 upto functions.count() 'functions'
-		if c.waits.has(functions[i] as Count) 'checked'
+		if c.waits.has(functions.get(i) as Count) 'checked'
 			var visited = BoolIntMap.new()
 			var unresolved = ast.BoundCallList.create(0)
-			let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).generics)
+			let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions.get(i)).generics)
 			walk.why = PartyWhy.none()
-			let w = waitingOf(c, p: p, ms: ms, f: functions[i], args: generics, roots: generics, walk: walk, unresolved: unresolved, visited: visited)
-			c.typing.waiting.insert(functions[i] as Count, value: w)
+			let w = waitingOf(c, p: p, ms: ms, f: functions.get(i), args: generics, roots: generics, walk: walk, unresolved: unresolved, visited: visited)
+			c.typing.waiting.insert(functions.get(i) as Count, value: w)
 			if w == ast.Waiting.waitsOnParty and walk.why.cause == PartyCause.callUnseen 'unseen'
-				c.typing.unseen.insert(functions[i] as Count, value: true)
+				c.typing.unseen.insert(functions.get(i) as Count, value: true)
 			end 'unseen'
-			let params = paramsCalledBy(c, p: p, ms: ms, f: functions[i], walk: walk)
-			if params.count() > 0 then c.typing.paramCalls.insert(functions[i] as Count, value: params)
-			if unresolved.count() > 0 then c.typing.boundCalls.insert(functions[i] as Count, value: unresolved)
+			let params = paramsCalledBy(c, p: p, ms: ms, f: functions.get(i), walk: walk)
+			if params.count() > 0 then c.typing.paramCalls.insert(functions.get(i) as Count, value: params)
+			if unresolved.count() > 0 then c.typing.boundCalls.insert(functions.get(i) as Count, value: unresolved)
 		end 'checked'
 	end 'functions'
 	giveWalk(c, walk: walk)

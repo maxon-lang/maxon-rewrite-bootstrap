@@ -253,7 +253,7 @@ function addPublicText(mutates h table.Hasher, text String, begin Count, finish 
 		if start < lineEnd and not startsWith(text, at: start, prefix: "//") 'code'
 			h.addRange(text, begin: at, finish: lineEnd)
 			let content = afterModifiers(text, at: start, lineEnd: lineEnd)
-			if scopes.count() > 0 and tabs == scopes[ir.pred(scopes.count())] and startsWith(text, at: start, prefix: "end '") 'close'
+			if scopes.count() > 0 and tabs == (try scopes.get(ir.pred(scopes.count())) otherwise panic("scopes: index out of range")) and startsWith(text, at: start, prefix: "end '") 'close'
 				_ = scopes.pop()
 				_ = try copied.pop() otherwise panic("driver: no scope to close")
 			end 'close' else if opensScope(text, at: content) 'open'
@@ -458,7 +458,7 @@ function addNamedSummaries(mutates h table.Hasher, c Compile, p ast.Project, m C
 	for d in reads 'deps'
 		if d >= c.first and d != m 'compiled'
 			h.addText(p.moduleAt(d).path)
-			h.addDigest(summaries[c.slotOf(d)])
+			h.addDigest(try summaries.get(c.slotOf(d)) otherwise panic("summaries: index out of range"))
 		end 'compiled'
 	end 'deps'
 	if alone.isEmpty() then return
@@ -607,7 +607,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 	plans = Array.create(0)
 	for slot in 0 upto c.modules 'modules'
 		var reach = Reach.whole
-		if not reached[c.moduleOf(slot)] then reach = Reach.resolved
+		if not (try reached.get(c.moduleOf(slot)) otherwise panic("reached: index out of range")) then reach = Reach.resolved
 		plans.push(CachePlan.make(reach))
 	end 'modules'
 	if not c.cache.enabled() then return plans
@@ -621,17 +621,17 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 	for i in 0 upto order.count() 'probe'
 		let m = ast.modIndex(order.get(i))
 		let slot = c.slotOf(m)
-		if reached[m] and namedSettled(c, p: p, m: m, settled: settled, plans: plans) 'named'
-			let key = keyOf(c, p: p, m: m, own: known[slot].digests, summaries: summaries, shown: shown, nameIds: nameIds[slot])
-			plans[slot].key = key.clone()
-			plans[slot].checkedKey = checkedKey(c, p: p, m: m, key: key)
-			plans[slot].found = readEntry(c.cache, key: key)
-			if plans[slot].found.isSome() 'hit'
-				settled[slot] = true
-				summaries[slot] = foundSummary(plans[slot].found)
+		if (try reached.get(m) otherwise panic("reached: index out of range")) and namedSettled(c, p: p, m: m, settled: settled, plans: plans) 'named'
+			let key = keyOf(c, p: p, m: m, own: (try known.get(slot) otherwise panic("known: index out of range")).digests, summaries: summaries, shown: shown, nameIds: try nameIds.get(slot) otherwise panic("nameIds: index out of range"))
+			(try plans.get(slot) otherwise panic("plans: index out of range")).key = key.clone()
+			(try plans.get(slot) otherwise panic("plans: index out of range")).checkedKey = checkedKey(c, p: p, m: m, key: key)
+			(try plans.get(slot) otherwise panic("plans: index out of range")).found = readEntry(c.cache, key: key)
+			if (try plans.get(slot) otherwise panic("plans: index out of range")).found.isSome() 'hit'
+				try settled.set(slot, value: true) otherwise panic("settled: index out of range")
+				try summaries.set(slot, value: foundSummary((try plans.get(slot) otherwise panic("plans: index out of range")).found)) otherwise panic("summaries: index out of range")
 			end 'hit' else if c.cache.speculates 'speculate'
-				match readSpeculation(c.cache, key: speculationKey(c, p: p, m: m, own: known[slot].digests, summaries: summaries, shown: shown)) 'last'
-					some(summary) then speculate(plans[slot], summaries: summaries, slot: slot, summary: summary)
+				match readSpeculation(c.cache, key: speculationKey(c, p: p, m: m, own: (try known.get(slot) otherwise panic("known: index out of range")).digests, summaries: summaries, shown: shown)) 'last'
+					some(summary) then speculate(try plans.get(slot) otherwise panic("plans: index out of range"), summaries: summaries, slot: slot, summary: summary)
 					none then break
 				end 'last'
 			end 'speculate'
@@ -640,17 +640,17 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 	var checked = Placed.create(0)
 	var pending = TaskIDs.create(0)
 	for slot in 0 upto c.modules 'unsettled'
-		let unsettled = reached[c.moduleOf(slot)] and not settled[slot]
+		let unsettled = (try reached.get(c.moduleOf(slot)) otherwise panic("reached: index out of range")) and not (try settled.get(slot) otherwise panic("settled: index out of range"))
 		checked.push(unsettled or c.cache.verifies)
 		if unsettled then pending.push(c.moduleOf(slot))
 	end 'unsettled'
 	markNamedClosure(c, p: p, marked: checked, pending: pending)
 	for slot in 0 upto c.modules 'loaded'
-		if settled[slot] and not checked[slot] 'ready'
-			plans[slot].reach = Reach.loaded
-		end 'ready' else if settled[slot] and not c.cache.verifies 'restored'
-			plans[slot].checked = findChecked(c.cache, key: plans[slot].checkedKey)
-			if plans[slot].checked.isSome() then plans[slot].reach = Reach.restored
+		if (try settled.get(slot) otherwise panic("settled: index out of range")) and not (try checked.get(slot) otherwise panic("checked: index out of range")) 'ready'
+			(try plans.get(slot) otherwise panic("plans: index out of range")).reach = Reach.loaded
+		end 'ready' else if (try settled.get(slot) otherwise panic("settled: index out of range")) and not c.cache.verifies 'restored'
+			(try plans.get(slot) otherwise panic("plans: index out of range")).checked = findChecked(c.cache, key: (try plans.get(slot) otherwise panic("plans: index out of range")).checkedKey)
+			if (try plans.get(slot) otherwise panic("plans: index out of range")).checked.isSome() then (try plans.get(slot) otherwise panic("plans: index out of range")).reach = Reach.restored
 		end 'restored'
 	end 'loaded'
 	return plans
@@ -666,8 +666,8 @@ function markNamedClosure(c Compile, p ast.Project, mutates marked Placed, mutat
 		let m = pending.pop()
 		for dep in p.resolutionAt(m).deps 'deps'
 			let d = ast.modIndex(dep.module)
-			if d >= c.first and not marked[c.slotOf(d)] 'new'
-				marked[c.slotOf(d)] = true
+			if d >= c.first and not (try marked.get(c.slotOf(d)) otherwise panic("marked: index out of range")) 'new'
+				try marked.set(c.slotOf(d), value: true) otherwise panic("marked: index out of range")
 				pending.push(d)
 			end 'new'
 		end 'deps'
@@ -681,7 +681,7 @@ function namedSettled(c Compile, p ast.Project, m Count, settled Placed, plans A
 	var alone = ast.ModuleIndexes.create(0)
 	ast.stageReads(p, m: m, reads: reads, shown: alone)
 	for d in reads 'deps'
-		if d >= c.first and d != m and not settled[c.slotOf(d)] and not plans[c.slotOf(d)].speculated then return false
+		if d >= c.first and d != m and not (try settled.get(c.slotOf(d)) otherwise panic("settled: index out of range")) and not (try plans.get(c.slotOf(d)) otherwise panic("plans: index out of range")).speculated then return false
 	end 'deps'
 	return true
 end 'namedSettled'
@@ -704,7 +704,7 @@ end 'withCache'
 function speculate(mutates plan CachePlan, mutates summaries Summaries, slot Count, summary table.Digest)
 	plan.speculated = true
 	plan.summary = summary.clone()
-	summaries[slot] = summary.clone()
+	try summaries.set(slot, value: summary.clone()) otherwise panic("summaries: index out of range")
 end 'speculate'
 
 // speculationKey is what names the summary that module m of p, whose digests are own, made the last time its shown text and the
@@ -983,15 +983,15 @@ function reachedFrom(p ast.Project, m Count) returns Placed
 	for _ in 0 upto p.modules.count() 'none'
 		reached.push(false)
 	end 'none'
-	reached[m] = true
+	try reached.set(m, value: true) otherwise panic("reached: index out of range")
 	var pending = TaskIDs.create(0)
 	pending.push(m)
 	while pending.count() > 0 'closure'
 		let at = pending.pop()
 		for dep in p.resolutionAt(at).deps 'deps'
 			let d = ast.modIndex(dep.module)
-			if not reached[d] 'new'
-				reached[d] = true
+			if not (try reached.get(d) otherwise panic("reached: index out of range")) 'new'
+				try reached.set(d, value: true) otherwise panic("reached: index out of range")
 				pending.push(d)
 			end 'new'
 		end 'deps'

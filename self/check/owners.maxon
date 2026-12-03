@@ -168,7 +168,7 @@ function ownersLeft(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	var i = owners.count()
 	while i > 0 'reverse'
 		i = i - 1
-		ownerEnds(o, p: p, ms: ms, l: owners[i], calls: calls)
+		ownerEnds(o, p: p, ms: ms, l: try owners.get(i) otherwise panic("owners: index out of range"), calls: calls)
 	end 'reverse'
 	for l in owners 'names'
 		names.push("'{o.c.typing.localAt(l as Count).name}'")
@@ -206,7 +206,7 @@ end 'exitText'
 // and any other exit that shares its line, get none.
 function ownerEndsFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, kind OwnDropKind, calls ast.StringList, owners ast.LocalIDList) returns diag.Fix
 	if calls.count() == 0 then return diag.Fix.none()
-	let label = "{o.c.typing.localAt(owners[0] as Count).name}Ended"
+	let label = "{o.c.typing.localAt((try owners.get(0) otherwise panic("owners: index out of range")) as Count).name}Ended"
 	let t = ms.tree()
 	var fix = diag.Fix.none()
 	if kind == OwnDropKind.dropScopeEnd and o.endsBlock 'block'

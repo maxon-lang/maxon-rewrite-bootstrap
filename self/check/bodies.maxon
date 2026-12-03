@@ -5,7 +5,7 @@
 export function checkBodies(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, declared ast.FuncIDList, mutates errs diag.ErrorList)
 	var isDeclared = BoolIntMap.new()
 	for i in 0 upto declared.count() 'mark'
-		isDeclared.insert(declared[i] as Count, value: true)
+		isDeclared.insert(declared.get(i) as Count, value: true)
 	end 'mark'
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'types'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
@@ -78,7 +78,7 @@ end 'checkFunctionsOf'
 
 function checkMethodBodies(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, methods ast.FuncDeclList, isDeclared BoolIntMap, mutates errs diag.ErrorList)
 	for i in 0 upto methods.count() 'each'
-		checkIfDeclared(c, p: p, ms: ms, f: methods[i], isDeclared: isDeclared, errs: errs)
+		checkIfDeclared(c, p: p, ms: ms, f: methods.get(i), isDeclared: isDeclared, errs: errs)
 	end 'each'
 end 'checkMethodBodies'
 

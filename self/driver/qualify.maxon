@@ -37,7 +37,7 @@ type ProjectQualifications
 			found.push(Qualifications.create(0))
 			index.insert(file.clone(), value: at)
 		end 'fresh'
-		found[at].push(Qualification.make(offset, qualifier: qualifier.clone()))
+		(try found.get(at) otherwise panic("found: index out of range")).push(Qualification.make(offset, qualifier: qualifier.clone()))
 	end 'add'
 
 	// ofFile is the qualifications of the file, none when it has none.
@@ -103,10 +103,10 @@ function orderedByOffset(items Qualifications) returns Qualifications
 		var j = i
 		while j > 0 'shift'
 			let prev = j - 1
-			if sorted[j].offset < sorted[prev].offset 'swap'
-				let current = sorted[j].clone()
-				sorted[j] = sorted[prev].clone()
-				sorted[prev] = current
+			if (try sorted.get(j) otherwise panic("sorted: index out of range")).offset < (try sorted.get(prev) otherwise panic("sorted: index out of range")).offset 'swap'
+				let current = (try sorted.get(j) otherwise panic("sorted: index out of range")).clone()
+				try sorted.set(j, value: (try sorted.get(prev) otherwise panic("sorted: index out of range")).clone()) otherwise panic("sorted: index out of range")
+				try sorted.set(prev, value: current) otherwise panic("sorted: index out of range")
 				j = prev
 			end 'swap' else 'done'
 				break 'shift'

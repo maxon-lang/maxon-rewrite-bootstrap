@@ -37,8 +37,8 @@ export function newGraph(p ast.Project) returns Graph
 	for i in 0 upto n 'copyDeps'
 		let mDepsCount = p.resolutionAt(i).deps.count()
 		for j in 0 upto mDepsCount 'each'
-			let depMod = p.resolutionAt(i).deps[j].module
-			let depOff = p.resolutionAt(i).deps[j].offset
+			let depMod = (try p.resolutionAt(i).deps.get(j) otherwise panic("deps: index out of range")).module
+			let depOff = (try p.resolutionAt(i).deps.get(j) otherwise panic("deps: index out of range")).offset
 			g.depAt(i).push(ast.ModuleDep.make(depMod, offset: depOff))
 			let iMod = try i as diag.ModuleID otherwise panic("too many modules")
 			g.dependentAt(ast.modIndex(depMod)).push(iMod)
@@ -61,12 +61,12 @@ export function topoOrder(g Graph) returns ModIDList
 		let cur = ast.modIndex(order.get(next))
 		let dCount = g.dependentAt(cur).count()
 		for i in 0 upto dCount 'notify'
-			let dependent = g.dependentAt(cur)[i]
+			let dependent = try g.dependentAt(cur).get(i) otherwise panic("dependentAt: index out of range")
 			let depIdx = ast.modIndex(dependent)
-			let w = waiting[depIdx]
+			let w = try waiting.get(depIdx) otherwise panic("waiting: index out of range")
 			if w > 0 'dec'
 				let nw = w - 1
-				waiting[depIdx] = nw
+				try waiting.set(depIdx, value: nw) otherwise panic("waiting: index out of range")
 				if nw == 0 then order.push(dependent)
 			end 'dec'
 		end 'notify'
@@ -79,7 +79,7 @@ function edgeOffset(g Graph, fromMod diag.ModuleID, target diag.ModuleID) return
 	let fIdx = ast.modIndex(fromMod)
 	let n = g.depAt(fIdx).count()
 	for i in 0 upto n 'each'
-		if g.depAt(fIdx)[i].module == target then return g.depAt(fIdx)[i].offset
+		if (try g.depAt(fIdx).get(i) otherwise panic("depAt: index out of range")).module == target then return (try g.depAt(fIdx).get(i) otherwise panic("depAt: index out of range")).offset
 	end 'each'
 	panic("graph: missing dependency edge")
 end 'edgeOffset'
@@ -93,10 +93,10 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		done.push(false)
 	end 'initDone'
 	for i in 0 upto order.count() 'mark'
-		done[ast.modIndex(order.get(i))] = true
+		try done.set(ast.modIndex(order.get(i)), value: true) otherwise panic("done: index out of range")
 	end 'mark'
 	var startIdx = 0 as Count
-	while startIdx < n and done[startIdx] 'findStart'
+	while startIdx < n and (try done.get(startIdx) otherwise panic("done: index out of range")) 'findStart'
 		startIdx = startIdx + 1
 	end 'findStart'
 	let start = try startIdx as diag.ModuleID otherwise panic("too many modules")
@@ -108,7 +108,7 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		var nextMod = 0 as diag.ModuleID
 		for edge in g.depAt(last) 'out'
 			let cand = edge.module
-			if not done[ast.modIndex(cand)] 'firstNotDone'
+			if not (try done.get(ast.modIndex(cand)) otherwise panic("done: index out of range")) 'firstNotDone'
 				nextMod = cand
 				found = true
 				break 'out'

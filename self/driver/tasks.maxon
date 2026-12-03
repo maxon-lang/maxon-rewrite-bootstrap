@@ -426,7 +426,7 @@ function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, kn
 	if not runs(work.reach, stage: stage) 'beyond'
 		if work.reach == Reach.loaded and stage == Stage.bodies then return endLoadedCheck(c, work: work, known: known)
 		if work.reach == Reach.restored then return restoredTask(c, work: work, stage: stage)
-		return share(known[c.slotOf(m)])
+		return share(try known.get(c.slotOf(m)) otherwise panic("known: index out of range"))
 	end 'beyond'
 	var inputs = inputsOf(c, known: known)
 	inputs.reader = "the {stage} of module {m} ({work.home.path()})"
@@ -785,8 +785,8 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 		if p.moduleAt(k).isLibrary then continue 'program'
 		for dep in p.resolutionAt(k).deps 'deps'
 			let d = ast.modIndex(dep.module)
-			if d >= c.first and c.libraryLaterAt(c.slotOf(d)) and not reached[c.slotOf(d)] 'library'
-				reached[c.slotOf(d)] = true
+			if d >= c.first and c.libraryLaterAt(c.slotOf(d)) and not (try reached.get(c.slotOf(d)) otherwise panic("reached: index out of range")) 'library'
+				try reached.set(c.slotOf(d), value: true) otherwise panic("reached: index out of range")
 				pending.push(d)
 			end 'library'
 		end 'deps'
@@ -794,15 +794,15 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	while pending.count() > 0 'closure'
 		let d = pending.pop()
 		let slot = c.slotOf(d)
-		if not known[slot].namesRead then return true
-		for e in known[slot].named 'named'
-			if e >= c.first and c.libraryLaterAt(c.slotOf(e)) and not reached[c.slotOf(e)] 'new'
-				reached[c.slotOf(e)] = true
+		if not (try known.get(slot) otherwise panic("known: index out of range")).namesRead then return true
+		for e in (try known.get(slot) otherwise panic("known: index out of range")).named 'named'
+			if e >= c.first and c.libraryLaterAt(c.slotOf(e)) and not (try reached.get(c.slotOf(e)) otherwise panic("reached: index out of range")) 'new'
+				try reached.set(c.slotOf(e), value: true) otherwise panic("reached: index out of range")
 				pending.push(e)
 			end 'new'
 		end 'named'
 	end 'closure'
-	return reached[c.slotOf(m)]
+	return try reached.get(c.slotOf(m)) otherwise panic("reached: index out of range")
 end 'resolvesModule'
 
 // lendTask lends a task of stage what its stage writes of the module's home, with what lent says of the module, and sets view
@@ -994,7 +994,7 @@ function emitModule(c Compile, mutates work ModuleWork, known Known, inputs ast.
 	if c.cache.enabled() and work.found.isSome() and not c.cache.verifies 'kept'
 		work.unit = unitOf(work.found, dir: c.cache.dir, key: work.key)
 		keepChecked(c, work: work)
-		return share(known[c.slotOf(m)])
+		return share(try known.get(c.slotOf(m)) otherwise panic("known: index out of range"))
 	end 'kept'
 	var view as ast.Project
 	var ms = lendTask(c, work: work, stage: Stage.emit, lent: ast.Lent.tables, known: known, inputs: inputs, view: view)
@@ -1083,15 +1083,15 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 	let tables = tablesReached(view)
 	for slot in 0 upto c.modules 'modules'
 		let m = c.moduleOf(slot)
-		var start = CheckStart.make(ast.moduleReads(view, m: m, first: c.first), role: check.entryRoleOf(plan, p: view, modIdx: m), reach: plans[slot].reach)
-		start.key = plans[slot].key.clone()
-		start.found = exchange(plans[slot].found, value: FoundEntry.none)
-		start.speculated = plans[slot].speculated
-		start.summary = plans[slot].summary.clone()
-		start.checkedKey = plans[slot].checkedKey.clone()
-		start.checked = exchange(plans[slot].checked, value: FoundChecked.none)
-		start.nameIds = exchange(nameIds[slot], value: ast.NameIds.none())
-		start.tables = tables[m]
+		var start = CheckStart.make(ast.moduleReads(view, m: m, first: c.first), role: check.entryRoleOf(plan, p: view, modIdx: m), reach: (try plans.get(slot) otherwise panic("plans: index out of range")).reach)
+		start.key = (try plans.get(slot) otherwise panic("plans: index out of range")).key.clone()
+		start.found = exchange((try plans.get(slot) otherwise panic("plans: index out of range")).found, value: FoundEntry.none)
+		start.speculated = (try plans.get(slot) otherwise panic("plans: index out of range")).speculated
+		start.summary = (try plans.get(slot) otherwise panic("plans: index out of range")).summary.clone()
+		start.checkedKey = (try plans.get(slot) otherwise panic("plans: index out of range")).checkedKey.clone()
+		start.checked = exchange((try plans.get(slot) otherwise panic("plans: index out of range")).checked, value: FoundChecked.none)
+		start.nameIds = exchange(try nameIds.get(slot) otherwise panic("nameIds: index out of range"), value: ast.NameIds.none())
+		start.tables = try tables.get(m) otherwise panic("tables: index out of range")
 		starts.push(start)
 	end 'modules'
 	return Ordered.make(order, deps: moduleDeps(view), reads: moduleStageReads(view), plan: plan, starts: starts)
@@ -1107,17 +1107,17 @@ function tablesReached(p ast.Project) returns Array with bool
 	tables = Array.create(0)
 	var any = false
 	for m in 0 upto p.modules.count() 'modules'
-		tables.push(p.resolutions[m].namesTables)
-		if p.resolutions[m].namesTables then any = true
+		tables.push((try p.resolutions.get(m) otherwise panic("resolutions: index out of range")).namesTables)
+		if (try p.resolutions.get(m) otherwise panic("resolutions: index out of range")).namesTables then any = true
 	end 'modules'
 	var marked = any
 	while marked 'rounds'
 		marked = false
 		for m in 0 upto p.modules.count() 'each'
-			if tables[m] then continue 'each'
-			for dep in p.resolutions[m].deps 'deps'
-				if tables[ast.modIndex(dep.module)] 'reached'
-					tables[m] = true
+			if (try tables.get(m) otherwise panic("tables: index out of range")) then continue 'each'
+			for dep in (try p.resolutions.get(m) otherwise panic("resolutions: index out of range")).deps 'deps'
+				if (try tables.get(ast.modIndex(dep.module)) otherwise panic("tables: index out of range")) 'reached'
+					try tables.set(m, value: true) otherwise panic("tables: index out of range")
 					marked = true
 					break 'deps'
 				end 'reached'
@@ -1143,7 +1143,7 @@ function nameIdsOf(c Compile, p ast.Project) returns Array with ast.NameIds
 	for m in 0 upto p.modules.count() 'numbered'
 		for name in p.resolutionAt(m).debugStreamNames 'names'
 			if not given.has(name) then given.insert(name.clone(), value: try given.count() + 1 otherwise panic("driver: more debug stream names than a word counts"))
-			if m >= c.first then nameIds[c.slotOf(m)].add(name, id: given.getOr(name, fallback: 0))
+			if m >= c.first then (try nameIds.get(c.slotOf(m)) otherwise panic("nameIds: index out of range")).add(name, id: given.getOr(name, fallback: 0))
 		end 'names'
 	end 'numbered'
 	return nameIds
@@ -1161,14 +1161,14 @@ function reachedModules(c Compile, p ast.Project) returns Placed
 	end 'modules'
 	var pending = TaskIDs.create(0)
 	for m in 0 upto p.modules.count() 'tested'
-		if reached[m] then pending.push(m)
+		if (try reached.get(m) otherwise panic("reached: index out of range")) then pending.push(m)
 	end 'tested'
 	while pending.count() > 0 'closure'
 		let m = pending.pop()
 		for dep in p.resolutionAt(m).deps 'deps'
 			let d = ast.modIndex(dep.module)
-			if not reached[d] 'new'
-				reached[d] = true
+			if not (try reached.get(d) otherwise panic("reached: index out of range")) 'new'
+				try reached.set(d, value: true) otherwise panic("reached: index out of range")
 				pending.push(d)
 			end 'new'
 		end 'deps'
@@ -1250,7 +1250,7 @@ function independentOrder(c Compile) returns check.ModuleOrder
 	var i = modules.count()
 	while i > 0 'each'
 		i = i - 1
-		reversed.push(modules[i])
+		reversed.push(try modules.get(i) otherwise panic("modules: index out of range"))
 	end 'each'
 	return reversed
 end 'independentOrder'
@@ -1271,10 +1271,10 @@ function scheduled(c Compile, p ast.Project, consumes order check.ModuleOrder) r
 		var i = order.count()
 		while i > 0 and not picked 'latest'
 			i = i - 1
-			let m = ast.modIndex(order[i])
-			if not placed[m] and namedPlaced(p, m: m, first: c.first, placed: placed) 'ready'
-				placed[m] = true
-				result.push(order[i])
+			let m = ast.modIndex(try order.get(i) otherwise panic("order: index out of range"))
+			if not (try placed.get(m) otherwise panic("placed: index out of range")) and namedPlaced(p, m: m, first: c.first, placed: placed) 'ready'
+				try placed.set(m, value: true) otherwise panic("placed: index out of range")
+				result.push(try order.get(i) otherwise panic("order: index out of range"))
 				picked = true
 			end 'ready'
 		end 'latest'
@@ -1287,7 +1287,7 @@ end 'scheduled'
 function namedPlaced(p ast.Project, m Count, first Count, placed Placed) returns bool
 	for dep in p.resolutionAt(m).deps 'deps'
 		let d = ast.modIndex(dep.module)
-		if d >= first and not placed[d] then return false
+		if d >= first and not (try placed.get(d) otherwise panic("placed: index out of range")) then return false
 	end 'deps'
 	return true
 end 'namedPlaced'
@@ -1384,14 +1384,14 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	end 'first'
 	var kept = diag.ErrorList.create(0)
 	for i in 0 upto earlier 'earlier'
-		kept.push(errs[i].clone())
+		kept.push((try errs.get(i) otherwise panic("errs: index out of range")).clone())
 	end 'earlier'
 	for t in 0 upto states.count() 'tasks'
 		if not isReported(graph, states: states, task: t, phase: failedPhase) and states.get(t) != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.taskAt(t).stage) and t != reported then continue 'tasks'
-		for error in errors[t] 'errors'
+		for error in (try errors.get(t) otherwise panic("errors: index out of range")) 'errors'
 			if not refusedAlready(kept, e: error) then kept.push(error.clone())
 		end 'errors'
 	end 'tasks'
@@ -1420,7 +1420,7 @@ end 'refusedAlready'
 // isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check, which runs past a
 // failure in it (checksPastFailure).
 function isReported(graph TaskGraph, states TaskStates, task Count, phase Count) returns bool
-	if states[task] != TaskState.failed then return false
+	if (try states.get(task) otherwise panic("states: index out of range")) != TaskState.failed then return false
 	let stage = graph.taskAt(task).stage
 	if phaseOf(stage) == phase then return true
 	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase)

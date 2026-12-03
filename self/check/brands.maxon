@@ -171,11 +171,11 @@ function funcBrandsName(c Checker, p ast.Project, ms ast.ModuleState, t ast.Type
 		if i > 0 then b.append(", ".toByteArray())
 		let conv = ast.funcParamConv(ms.types, reads: p.types, t: t, index: i)
 		if conv != ast.Convention.convLet then b.append("{conv.keyword()} ".toByteArray())
-		b.append(positionName(c, p: p, ms: ms, t: ast.funcParamType(ms.types, reads: p.types, t: t, index: i), b: brands[i]).toByteArray())
+		b.append(positionName(c, p: p, ms: ms, t: ast.funcParamType(ms.types, reads: p.types, t: t, index: i), b: try brands.get(i) otherwise panic("brands: index out of range")).toByteArray())
 	end 'params'
 	b.append(")".toByteArray())
 	let result = ast.funcResult(ms.types, reads: p.types, t: t)
-	if result != p.builtins.voidTy then b.append(" returns {positionName(c, p: p, ms: ms, t: result, b: brands[n])}".toByteArray())
+	if result != p.builtins.voidTy then b.append(" returns {positionName(c, p: p, ms: ms, t: result, b: try brands.get(n) otherwise panic("brands: index out of range"))}".toByteArray())
 	if ast.funcMutatesCaptures(ms.types, reads: p.types, t: t) then b.append(" mutates captures".toByteArray())
 	return String.from(b)
 end 'funcBrandsName'

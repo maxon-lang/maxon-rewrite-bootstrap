@@ -175,7 +175,7 @@ function servicesLane(options FuzzOptions, program String) returns ExitCode
 	for k in 0 upto last 'graphs'
 		// A count below every graph takes them evenly across the sizes, so a sample has graphs of four services too.
 		let g = try k * graphs.count() / last otherwise panic("fuzz: more graphs than a word")
-		let graph = graphs[g].clone()
+		let graph = (try graphs.get(g) otherwise panic("graphs: index out of range")).clone()
 		for schedule in 0 to options.schedules 'schedules'
 			var stop = 0 as Count
 			var seed = schedule

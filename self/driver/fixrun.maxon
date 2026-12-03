@@ -128,7 +128,7 @@ service FixBoard
 
 	// settle takes in the result of the job at index, and starts the next.
 	export function settle(mutates self, bench frozen with FixBench, index Count, consumes result FixResult)
-		results[index] = Option.some(result)
+		try results.set(index, value: Option.some(result)) otherwise panic("results: index out of range")
 		underWay = try underWay - 1 otherwise panic("fix: a job ends that never started")
 		fill(bench)
 	end 'settle'
@@ -161,7 +161,7 @@ service FixBoard
 				none then break
 			end 'left'
 			takeFixResult(tally, result: result)
-			match bench.jobs[index] 'job'
+			match (try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'job'
 				spec(value) then takeSpecEdits(bench, job: value, result: result)
 				program(_) then break
 			end 'job'
@@ -183,8 +183,8 @@ service FixBoard
 		end 'edits'
 		if not job.last then return
 		if not bench.checkOnly and edits.count() > 0 'write'
-			let file = bench.files[job.file].path.clone()
-			writeFixed(file, text: syntax.applyEdits(bench.files[job.file].text, edits: edits))
+			let file = (try bench.files.get(job.file) otherwise panic("files: index out of range")).path.clone()
+			writeFixed(file, text: syntax.applyEdits((try bench.files.get(job.file) otherwise panic("files: index out of range")).text, edits: edits))
 		end 'write'
 		edits = syntax.Edits.create(0)
 	end 'takeSpecEdits'
@@ -259,8 +259,8 @@ end 'settleFix'
 
 // fixJob is what the job at index comes to.
 function fixJob(bench frozen with FixBench, index Count) returns FixResult
-	return match bench.jobs[index] 'job'
-		spec(value) gives fixSpecTestAt(bench.shared, libraries: bench.libraries, exe: bench.scratch.executableAt(index), skips: bench.skips, display: bench.files[value.file].display, text: bench.files[value.file].text, test: value.test, checkOnly: bench.checkOnly)
+	return match (try bench.jobs.get(index) otherwise panic("jobs: index out of range")) 'job'
+		spec(value) gives fixSpecTestAt(bench.shared, libraries: bench.libraries, exe: bench.scratch.executableAt(index), skips: bench.skips, display: (try bench.files.get(value.file) otherwise panic("files: index out of range")).display, text: (try bench.files.get(value.file) otherwise panic("files: index out of range")).text, test: value.test, checkOnly: bench.checkOnly)
 		program(path) gives fixProgramAt(path, libraries: bench.libraries, checkOnly: bench.checkOnly)
 	end 'job'
 end 'fixJob'
@@ -276,7 +276,7 @@ end 'noTargetFlags'
 
 // markFixTargets marks in needed the target that fix compiles a spec test for, and in checked those it checks it for.
 function markFixTargets(mutates needed Flags, mutates checked Flags, test SpecTest)
-	needed[fixTargetOf(test)] = true
+	try needed.set(fixTargetOf(test), value: true) otherwise panic("needed: index out of range")
 	markTargets(checked, targets: runTargets(test))
 end 'markFixTargets'
 
@@ -312,6 +312,6 @@ end 'fixSpecText'
 // markTargets marks the targets among the compiler's, by their place, that a check may be for.
 function markTargets(mutates marks Flags, targets ast.TargetList)
 	for i in 0 upto targets.count() 'targets'
-		marks[knownTargetIndex(targets.get(i))] = true
+		try marks.set(knownTargetIndex(targets.get(i)), value: true) otherwise panic("marks: index out of range")
 	end 'targets'
 end 'markTargets'

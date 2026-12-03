@@ -229,7 +229,7 @@ function partsThreadBound(mutates tt TypeSlot, reads TypeTable, t TypeID, mutate
 		if why != "" then return why
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
-		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
+		for pi in 0 upto (try typeEntry(tt, reads: reads, t: orig).cases.get(ci) otherwise panic("cases: index out of range")).payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
 			let why = threadBoundWithin(tt, reads: reads, t: payload, visiting: visiting)
 			if why != "" then return why

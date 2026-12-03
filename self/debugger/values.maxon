@@ -416,7 +416,7 @@ function renderElement(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mx
 		if not b.isSome() 'unread'
 			return missing(tree, name: "[{index}]", typeName: reader.typeName(element), kind: mxdbg.mxdbgTypeKindName(reader.typeKind(element)), reason: readFailedReason)
 		end 'unread'
-		return renderTyped(tree, host: host, reader: reader, name: "[{index}]", typeId: element, source: Source.words(b.unwrap()[0] as Count, second: 0))
+		return renderTyped(tree, host: host, reader: reader, name: "[{index}]", typeId: element, source: Source.words((try b.unwrap().get(0) otherwise panic("unwrap: index out of range")) as Count, second: 0))
 	end 'packed'
 	return renderTyped(tree, host: host, reader: reader, name: "[{index}]", typeId: element, source: Source.memory(at))
 end 'renderElement'

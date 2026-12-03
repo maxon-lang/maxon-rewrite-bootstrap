@@ -192,7 +192,7 @@ function readReplayedResults(path String) returns ReplayedRead
 	var results = ResultList.create(0)
 	for i in 0 upto tests 'each'
 		let line = offsetBy(i, by: 2)
-		let fields = project.splitAtByte(lines[offsetBy(i, by: 1)], separator: tabByte)
+		let fields = project.splitAtByte(try lines.get(offsetBy(i, by: 1)) otherwise panic("lines: index out of range"), separator: tabByte)
 		if fields.count() != resultFieldCount 'fields'
 			return ReplayedRead.unreadable("{path}: line {line} has {fields.count()} fields, not {resultFieldCount}")
 		end 'fields'

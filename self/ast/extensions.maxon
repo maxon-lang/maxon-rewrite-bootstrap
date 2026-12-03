@@ -212,7 +212,7 @@ end 'reachedBy'
 
 // outranked is whether another of the methods found is one of an interface that extends the interface of the index-th.
 function outranked(p Project, ms ModuleState, found FuncIDList, index Count) returns bool
-	let mine = funcEntry(ms.funcs, funcReads: p.funcs, f: found[index]).extendedIface
+	let mine = funcEntry(ms.funcs, funcReads: p.funcs, f: try found.get(index) otherwise panic("found: index out of range")).extendedIface
 	for j in 0 upto found.count() 'others'
 		let theirs = funcEntry(ms.funcs, funcReads: p.funcs, f: found.get(j)).extendedIface
 		if theirs != mine and reachesInterface(ms.types, reads: p.types, have: theirs, want: mine) then return true
@@ -810,7 +810,7 @@ end 'namedCount'
 export function namedModule(p Project, ms ModuleState, module diag.ModuleID, index Count) returns diag.ModuleID
 	if module == ms.module then return resolutionOf(p, ms: ms).depAt(index).module
 	p.moduleAt(modIndex(module)).tables.requireHeld()
-	return p.resolutionAt(modIndex(module)).deps[index].module
+	return (try p.resolutionAt(modIndex(module)).deps.get(index) otherwise panic("deps: index out of range")).module
 end 'namedModule'
 
 // The functions below read what the extensions of a module add in its tables: the task's own module's in its state,

@@ -127,7 +127,7 @@ export type WindowsHost
 		for i in 0 upto threadIds.count() 'threads'
 			if threadIds.get(i) != id 'kept'
 				ids.push(threadIds.get(i))
-				handles.push(threadHandles[i])
+				handles.push(try threadHandles.get(i) otherwise panic("threadHandles: index out of range"))
 			end 'kept'
 		end 'threads'
 		threadIds = ids
@@ -137,7 +137,7 @@ export type WindowsHost
 	// handleOf is the handle of a thread the host was told of, 0 for one it was not.
 	export function handleOf(id Count) returns Count
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds.get(i) == id then return threadHandles[i]
+			if threadIds.get(i) == id then return try threadHandles.get(i) otherwise panic("threadHandles: index out of range")
 		end 'threads'
 		return 0
 	end 'handleOf'
@@ -253,7 +253,7 @@ export type WindowsHost
 	// holdOthers suspends every thread but one, for a step of that one; letOthersGo resumes them.
 	export function holdOthers(mutates self, thread Count)
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds.get(i) != thread and Debuggee.suspend(threadHandles[i]) then suspended.push(threadHandles[i])
+			if threadIds.get(i) != thread and Debuggee.suspend(try threadHandles.get(i) otherwise panic("threadHandles: index out of range")) then suspended.push(try threadHandles.get(i) otherwise panic("threadHandles: index out of range"))
 		end 'threads'
 	end 'holdOthers'
 

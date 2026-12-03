@@ -105,9 +105,9 @@ export type DebugEngine
 		if held.isSome() 'already'
 			let i = held.unwrap()
 			if temporary 'temp'
-				traps[i].temporary = true
+				(try traps.get(i) otherwise panic("traps: index out of range")).temporary = true
 			end 'temp' else 'user'
-				traps[i].user = true
+				(try traps.get(i) otherwise panic("traps: index out of range")).user = true
 			end 'user'
 			return true
 		end 'already'
@@ -115,7 +115,7 @@ export type DebugEngine
 		let original = host.readMemory(address, count: 1)
 		if not original.isSome() then return false
 		if not host.writeMemory(address, bytes: trapBytes()) then return false
-		traps.push(Trap.make(offset, saved: original.unwrap()[0], temporary: temporary))
+		traps.push(Trap.make(offset, saved: try original.unwrap().get(0) otherwise panic("unwrap: index out of range"), temporary: temporary))
 		return true
 	end 'plant'
 
@@ -126,13 +126,13 @@ export type DebugEngine
 		if not held.isSome() then return false
 		let i = held.unwrap()
 		if temporary 'temp'
-			traps[i].temporary = false
+			(try traps.get(i) otherwise panic("traps: index out of range")).temporary = false
 		end 'temp' else 'user'
-			traps[i].user = false
+			(try traps.get(i) otherwise panic("traps: index out of range")).user = false
 		end 'user'
-		if traps[i].user or traps[i].temporary then return true
+		if (try traps.get(i) otherwise panic("traps: index out of range")).user or (try traps.get(i) otherwise panic("traps: index out of range")).temporary then return true
 		var original = ByteArray.create(0)
-		original.push(traps[i].saved)
+		original.push((try traps.get(i) otherwise panic("traps: index out of range")).saved)
 		_ = host.writeMemory(plus(textBase, by: offset), bytes: original)
 		_ = try traps.remove(i) otherwise panic("debugger: a trap past the list")
 		return true
@@ -152,7 +152,7 @@ export type DebugEngine
 	// isUserTrap is whether a breakpoint stands at an offset.
 	export function isUserTrap(offset Count) returns bool
 		let held = self.trapAt(offset)
-		return held.isSome() and traps[held.unwrap()].user
+		return held.isSome() and (try traps.get(held.unwrap()) otherwise panic("traps: index out of range")).user
 	end 'isUserTrap'
 
 	// context is the registers of the stopped thread, or none.
@@ -180,7 +180,7 @@ export type DebugEngine
 		let standing = held.isSome()
 		if standing 'lift'
 			var original = ByteArray.create(0)
-			original.push(traps[held.unwrap()].saved)
+			original.push((try traps.get(held.unwrap()) otherwise panic("traps: index out of range")).saved)
 			_ = host.writeMemory(pc, bytes: original)
 		end 'lift'
 		host.holdOthers(t)

@@ -275,7 +275,7 @@ function addMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'dup'
 	let fid = newFuncEntry(c, p: p, ms: ms, f: m, ownerTy: nt, ref: ast.DeclRef.make(c.modID, ordinal: 0 as ast.DeclOrdinal))
-	ms.types.listAt(ast.typeList(ms.types, t: nt))[ast.typeIndex(ms.types, t: nt)].methods.push(ast.MethodRef.make(m.name.clone(), func: fid))
+	(try ms.types.listAt(ast.typeList(ms.types, t: nt)).get(ast.typeIndex(ms.types, t: nt)) otherwise panic("listAt: index out of range")).methods.push(ast.MethodRef.make(m.name.clone(), func: fid))
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isDestructor 'destructor'
 		(try (try ms.types.lists.get(ast.typeList(ms.types, t: nt)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: nt)) otherwise panic("check: a type is not in its list")).dropFunc = fid
 	end 'destructor'
@@ -763,7 +763,7 @@ function declareSendError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	for param in f.params 'params'
 		payload.push(ast.CaseFieldInfo.make(param.name.clone(), ty: param.ty))
 	end 'params'
-	ms.types.listAt(ast.typeList(ms.types, t: made))[ast.typeIndex(ms.types, t: made)].cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
+	(try ms.types.listAt(ast.typeList(ms.types, t: made)).get(ast.typeIndex(ms.types, t: made)) otherwise panic("listAt: index out of range")).cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
 	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).sendErrTy = made
 	c.capKnown = LackMap.new()
 end 'declareSendError'

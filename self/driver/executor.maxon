@@ -69,7 +69,7 @@ end 'pass'
 
 // opened is what the inputs of task gave it, once they all arrived, which its gate no longer holds.
 function opened(mutates gates Gates, task Count) returns Outcome
-	var gate = exchange(gates[task], value: Gate.empty())
+	var gate = exchange(try gates.get(task) otherwise panic("gates: index out of range"), value: Gate.empty())
 	return exchange(gate.outcome, value: Outcome.none())
 end 'opened'
 
@@ -120,7 +120,7 @@ service Station
 			state = outcome.ended(found, stage: stage)
 		end 'run'
 		reportTask(ctx, task: task, state: state, found: found, started: started, nanos: nanos, timing: timing)
-		for d in ctx.dependents[task] 'dependents'
+		for d in (try ctx.dependents.get(task) otherwise panic("dependents: index out of range")) 'dependents'
 			let payload = moduleGives(ctx, work: work, dependent: d)
 			sendArrival(ctx, task: d, arrival: Arrival.make(outcome.copy(), payload: payload))
 		end 'dependents'
@@ -201,7 +201,7 @@ service ProjectStation
 	function takeEmitted(mutates self, ctx frozen with Context, consumes emitted Emitted)
 		var held = emitted
 		let slot = ctx.compile.slotOf(ast.modIndex(held.home.module))
-		units[slot] = exchange(held.unit, value: backend.CodeUnit.new())
+		try units.set(slot, value: exchange(held.unit, value: backend.CodeUnit.new())) otherwise panic("units: index out of range")
 		let module = held.home.module
 		takeIn(exchange(held.home, value: ast.ModuleHome.empty(module)))
 	end 'takeEmitted'
@@ -220,7 +220,7 @@ service ProjectStation
 			errors.push(diag.ErrorList.create(0))
 		end 'room'
 		states.set(task, value: state)
-		errors[task] = found
+		try errors.set(task, value: found) otherwise panic("errors: index out of range")
 		if timings.enabled and state != TaskState.skipped 'timed'
 			chargeTask(timings, stage: stage, module: module, nanos: nanos, timing: timing)
 		end 'timed'
@@ -255,15 +255,15 @@ service ProjectStation
 			state = outcome.ended(found, stage: stage)
 		end 'run'
 		record(task, state: state, found: found, stage: stage, module: 0, started: started, nanos: nanos, timing: timing)
-		if next.dependents[task].count() == 0 'last'
+		if (try next.dependents.get(task) otherwise panic("dependents: index out of range")).count() == 0 'last'
 			finishCompile(next, known: outcome.known)
 			return
 		end 'last'
-		for d in next.dependents[task] 'dependents'
+		for d in (try next.dependents.get(task) otherwise panic("dependents: index out of range")) 'dependents'
 			var payload = Payload.none
 			if stage == Stage.order 'start'
 				let slot = next.compile.slotOf(next.graph.taskAt(d).module)
-				payload = Payload.start(exchange(starts[slot], value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole)))
+				payload = Payload.start(exchange(try starts.get(slot) otherwise panic("starts: index out of range"), value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole)))
 			end 'start' else if stage == Stage.program 'home'
 				payload = Payload.home(giveOut(next.compile.idOf(next.compile.slotOf(next.graph.taskAt(d).module))))
 			end 'home'
@@ -489,7 +489,7 @@ end 'startCompile'
 // module, or of the project, which holds the task's gate, and where the task runs once its last input arrived.
 function sendArrival(ctx frozen with Context, task Count, consumes arrival Arrival)
 	if isModuleStage(ctx.graph.taskAt(task).stage) 'ofModule'
-		let station = ctx.stations[ctx.compile.slotOf(ctx.graph.taskAt(task).module)].clone()
+		let station = (try ctx.stations.get(ctx.compile.slotOf(ctx.graph.taskAt(task).module)) otherwise panic("stations: index out of range")).clone()
 		try station.arrive(share(ctx), task: task, arrival: arrival) otherwise panic("driver: a module's service ended before the compile")
 	end 'ofModule' else 'ofProject'
 		let project = ctx.project.clone()

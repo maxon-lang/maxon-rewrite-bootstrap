@@ -196,7 +196,7 @@ function declareBitsAlias(mutates ms ModuleState, p Project, ref DeclRef, ad Ali
 	if ad.low.sized != "" or ad.low.negative or not isLegalBitWidth(ad.low.value) 'illegal'
 		diag.pushSiteError(errs, code: diag.errIllegalBitWidth, message: diag.illegalBitWidth(boundText(ad.low)), module: ref.module, offset: ms.parsed.tree.startOf(ad.low.id))
 		// The typealias stands without a type, so a use of it is a consequence, and the check goes on past it.
-		errs[try errs.count() - 1 otherwise panic("the width was reported")].recovered = true
+		(try errs.get(try errs.count() - 1 otherwise panic("the width was reported")) otherwise panic("errs: index out of range")).recovered = true
 		return
 	end 'illegal'
 	let width = ad.low.value.lo
@@ -332,10 +332,10 @@ end 'nestedMembers'
 
 function addNestedMembers(p Project, declaring diag.ModuleID, nested NestedAliasList, owner String, from diag.ModuleID, mutates out DeclRefIndex)
 	for i in 0 upto nested.count() 'each'
-		if nested[i].owner != owner then continue 'each'
-		let ref = DeclRef.make(declaring, ordinal: nested[i].ordinal)
+		if nested.get(i).owner != owner then continue 'each'
+		let ref = DeclRef.make(declaring, ordinal: nested.get(i).ordinal)
 		if declaring == from or isVisibleFrom(p, v: declLevel(p, ref: ref), owner: declaring, from: from) 'seen'
-			out.insert(nested[i].member.clone(), value: ref)
+			out.insert(nested.get(i).member.clone(), value: ref)
 		end 'seen'
 	end 'each'
 end 'addNestedMembers'

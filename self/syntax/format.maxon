@@ -79,8 +79,8 @@ type Formatter
 	// dropBlankLine takes back the blank line just written.
 	function dropBlankLine(mutates self)
 		let n = out.count()
-		let alone = n == 1 and out[0] == byteNewline
-		let doubled = n >= 2 and out[before(n)] == byteNewline and out[before(before(n))] == byteNewline
+		let alone = n == 1 and (try out.get(0) otherwise panic("out: index out of range")) == byteNewline
+		let doubled = n >= 2 and (try out.get(before(n)) otherwise panic("out: index out of range")) == byteNewline and (try out.get(before(before(n))) otherwise panic("out: index out of range")) == byteNewline
 		if not alone and not doubled then panic("the formatter is asked to drop a blank line where there is none")
 		_ = try out.pop() otherwise panic("the formatter's output ran out while it dropped a blank line")
 	end 'dropBlankLine'
@@ -122,7 +122,7 @@ type Formatter
 		var at = t.start as Count
 		for i in 0 upto interpolations.count() 'splice'
 			appendRange(literal, text: source, begin: at, until: interpolations.get(i).begin)
-			literal.append(formatted[i].toByteArray())
+			literal.append((try formatted.get(i) otherwise panic("formatted: index out of range")).toByteArray())
 			at = interpolations.get(i).until
 		end 'splice'
 		appendRange(literal, text: source, begin: at, until: t.endOffset())
@@ -183,7 +183,7 @@ function normalizeLines(text String) returns String
 		if not (c == byteCR and after(at) < length and text.byteAt(after(at)) == byteNewline) then bytes.push(c)
 		at = after(at)
 	end 'bytes'
-	if bytes.count() > 0 and bytes[before(bytes.count())] != byteNewline then bytes.push(byteNewline)
+	if bytes.count() > 0 and (try bytes.get(before(bytes.count())) otherwise panic("bytes: index out of range")) != byteNewline then bytes.push(byteNewline)
 	return String.from(bytes)
 end 'normalizeLines'
 

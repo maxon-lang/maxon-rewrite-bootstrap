@@ -480,7 +480,7 @@ export type Module
 
 	export function findChild(name String) returns Option with diag.ModuleID
 		for i in 0 upto childNames.count() 'each'
-			if childNames.get(i) == name then return Option.some(childIDs[i])
+			if childNames.get(i) == name then return Option.some(try childIDs.get(i) otherwise panic("childIDs: index out of range"))
 		end 'each'
 		return Option.none
 	end 'findChild'
@@ -562,8 +562,8 @@ export type ParsedModule
 	end 'appendRawDecl'
 
 	export function indexDecl(mutates self, ord DeclOrdinal) returns Option with DeclOrdinal
-		if decls[ord as Count].isExtension() then return Option.none
-		let n = decls[ord as Count].name()
+		if (try decls.get(ord as Count) otherwise panic("decls: index out of range")).isExtension() then return Option.none
+		let n = (try decls.get(ord as Count) otherwise panic("decls: index out of range")).name()
 		var dupSlot as Count
 		if names.find(n, slot: dupSlot) then return Option.some(names.valueAt(dupSlot))
 		names.insert(n, value: ord)

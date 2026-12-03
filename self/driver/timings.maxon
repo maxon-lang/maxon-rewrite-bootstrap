@@ -59,15 +59,15 @@ export type Timings
 
 	// addProject charges a task of a stage of the project as a whole.
 	export function addProject(mutates self, stage Count, nanos Count)
-		let before = stageNanos[stage]
-		stageNanos[stage] = try before + nanos otherwise panic("driver: the time of a stage passes a word of nanoseconds")
+		let before = try stageNanos.get(stage) otherwise panic("stageNanos: index out of range")
+		try stageNanos.set(stage, value: try before + nanos otherwise panic("driver: the time of a stage passes a word of nanoseconds")) otherwise panic("stageNanos: index out of range")
 	end 'addProject'
 
 	// addModule charges a task of a stage of one module, to the stage and to the module.
 	export function addModule(mutates self, stage Count, module Count, nanos Count)
 		addProject(stage, nanos: nanos)
-		let before = moduleNanos[module]
-		moduleNanos[module] = try before + nanos otherwise panic("driver: the time of a module passes a word of nanoseconds")
+		let before = try moduleNanos.get(module) otherwise panic("moduleNanos: index out of range")
+		try moduleNanos.set(module, value: try before + nanos otherwise panic("driver: the time of a module passes a word of nanoseconds")) otherwise panic("moduleNanos: index out of range")
 	end 'addModule'
 
 	// addTask charges what one task timed besides its wall time: the phases of a lower and of an emit, the calls an inline
@@ -95,7 +95,7 @@ export type Timings
 		var text = "{title}: total {millisText(whole)} ms\n"
 		text = "{text}{row("stage", time: "ms", share: "%")}{rule()}"
 		for i in 0 upto stageNanos.count() 'stages'
-			text = "{text}{row(stageNames[i], time: millisText(stageNanos.get(i)), share: shareText(stageNanos.get(i), whole: whole))}"
+			text = "{text}{row(try stageNames.get(i) otherwise panic("stageNames: index out of range"), time: millisText(stageNanos.get(i)), share: shareText(stageNanos.get(i), whole: whole))}"
 		end 'stages'
 		text = "{text}{rule()}{row("total", time: millisText(whole), share: shareText(whole, whole: whole))}"
 		text = "{text}{rangesReport(ranges.total(), whole: whole)}"
@@ -111,7 +111,7 @@ export type Timings
 			var slowest = 0 as Count
 			for m in first upto moduleNanos.count() 'scan'
 				if moduleNanos.get(m) > 0 and not isListed(listed, module: m) 'candidate'
-					if not found or moduleNanos.get(m) > moduleNanos[slowest] 'slower'
+					if not found or moduleNanos.get(m) > (try moduleNanos.get(slowest) otherwise panic("moduleNanos: index out of range")) 'slower'
 						found = true
 						slowest = m
 					end 'slower'
@@ -119,7 +119,7 @@ export type Timings
 			end 'scan'
 			if found 'some'
 				listed.push(slowest)
-				text = "{text}{row(names[slowest], time: millisText(moduleNanos[slowest]), share: shareText(moduleNanos[slowest], whole: whole))}"
+				text = "{text}{row(try names.get(slowest) otherwise panic("names: index out of range"), time: millisText(try moduleNanos.get(slowest) otherwise panic("moduleNanos: index out of range")), share: shareText(try moduleNanos.get(slowest) otherwise panic("moduleNanos: index out of range"), whole: whole))}"
 			end 'some'
 		end 'ranks'
 		return text
@@ -133,7 +133,7 @@ function phasesReport(title String, clock table.PhaseClock, names TimingNames) r
 	if whole == 0 then return ""
 	var text = "\n{title}\n{row("phase", time: "ms", share: "%")}{rule()}"
 	for i in 0 upto clock.nanos.count() 'phases'
-		text = "{text}{row(names[i], time: millisText(clock.nanos.get(i)), share: shareText(clock.nanos.get(i), whole: whole))}"
+		text = "{text}{row(try names.get(i) otherwise panic("names: index out of range"), time: millisText(clock.nanos.get(i)), share: shareText(clock.nanos.get(i), whole: whole))}"
 	end 'phases'
 	return text
 end 'phasesReport'

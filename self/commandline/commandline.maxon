@@ -309,7 +309,7 @@ export function refusesCommandLine(command String, options Array with String, wo
 	end 'unknown'
 	let read = words.count() if readsEveryWord(command) else (1 if words.count() > 0 else 0)
 	for i in 0 upto read 'words'
-		if words[i] == "" 'empty'
+		if (try words.get(i) otherwise panic("words: index out of range")) == "" 'empty'
 			printError("error: invalid argument: an empty word names nothing\n")
 			return true
 		end 'empty'

@@ -139,7 +139,7 @@ export type ModuleTables
 	function part(k Count) returns borrowed TablesPart
 		let n = sealed.count()
 		if k < n then return sealed.get(k)
-		return open[k - n]
+		return try open.get(k - n) otherwise panic("open: index out of range")
 	end 'part'
 
 	// seal freezes the parts before upTo, whose stages ended, making the ones the tables have none of yet.
@@ -200,7 +200,7 @@ export type ModuleTables
 
 	export function setDeclType(mutates self, ord DeclOrdinal, t TypeID)
 		let k = written()
-		open[k].setDeclType(ord, t: t)
+		(try open.get(k) otherwise panic("open: index out of range")).setDeclType(ord, t: t)
 	end 'setDeclType'
 
 	export function paramType(node NodeID) returns Option with TypeID
@@ -218,7 +218,7 @@ export type ModuleTables
 
 	export function setParamType(mutates self, node NodeID, t TypeID)
 		let k = written()
-		open[k].paramTypes.insert(node as Count, value: t)
+		(try open.get(k) otherwise panic("open: index out of range")).paramTypes.insert(node as Count, value: t)
 	end 'setParamType'
 
 	export function declFunc(ord DeclOrdinal) returns Option with FuncID
@@ -235,7 +235,7 @@ export type ModuleTables
 
 	export function setDeclFunc(mutates self, ord DeclOrdinal, f FuncID)
 		let k = written()
-		open[k].setDeclFunc(ord, f: f)
+		(try open.get(k) otherwise panic("open: index out of range")).setDeclFunc(ord, f: f)
 	end 'setDeclFunc'
 
 	export function nodeFunc(node NodeID) returns Option with FuncID
@@ -253,7 +253,7 @@ export type ModuleTables
 
 	export function setNodeFunc(mutates self, node NodeID, f FuncID)
 		let k = written()
-		open[k].nodeFuncs.insert(node as Count, value: f)
+		(try open.get(k) otherwise panic("open: index out of range")).nodeFuncs.insert(node as Count, value: f)
 	end 'setNodeFunc'
 
 	export function declConst(ord DeclOrdinal) returns Option with ConstValue
@@ -267,7 +267,7 @@ export type ModuleTables
 
 	export function setDeclConst(mutates self, ord DeclOrdinal, consumes value ConstValue)
 		let k = written()
-		open[k].declConsts.insert(ord as Count, value: value)
+		(try open.get(k) otherwise panic("open: index out of range")).declConsts.insert(ord as Count, value: value)
 	end 'setDeclConst'
 
 	export function declRefused(ord DeclOrdinal) returns bool
@@ -279,7 +279,7 @@ export type ModuleTables
 
 	export function refuseDecl(mutates self, ord DeclOrdinal)
 		let k = written()
-		if not open[k].refusedDecls.contains(ord) then open[k].refusedDecls.push(ord)
+		if not (try open.get(k) otherwise panic("open: index out of range")).refusedDecls.contains(ord) then (try open.get(k) otherwise panic("open: index out of range")).refusedDecls.push(ord)
 	end 'refuseDecl'
 
 	export function rawRefused(t TypeID) returns bool
@@ -291,7 +291,7 @@ export type ModuleTables
 
 	export function refuseRaw(mutates self, t TypeID)
 		let k = written()
-		open[k].refusedRaws.push(t)
+		(try open.get(k) otherwise panic("open: index out of range")).refusedRaws.push(t)
 	end 'refuseRaw'
 
 	export function memberRefused(node NodeID) returns bool
@@ -303,7 +303,7 @@ export type ModuleTables
 
 	export function refuseMember(mutates self, node NodeID)
 		let k = written()
-		open[k].refusedMembers.push(node)
+		(try open.get(k) otherwise panic("open: index out of range")).refusedMembers.push(node)
 	end 'refuseMember'
 
 	// phaseName names the stage whose part the holder writes, which an internal error of the order of the stages names.
@@ -324,7 +324,7 @@ export type ModuleTables
 
 	export function setRawType(mutates self, t TypeID, raw TypeID)
 		let k = written()
-		open[k].rawTypes.insert(t as Count, value: raw)
+		(try open.get(k) otherwise panic("open: index out of range")).rawTypes.insert(t as Count, value: raw)
 	end 'setRawType'
 
 	// localsPart is the part that holds the locals the bodies stage bound to the function f, where it bound any, and sets at
@@ -362,14 +362,14 @@ export type ModuleTables
 
 	export function setReceiverLocal(mutates self, f FuncID, l LocalID)
 		let k = written()
-		let at = open[k].localsFor(f)
-		open[k].funcLocalAt(at).receiver = l
+		let at = (try open.get(k) otherwise panic("open: index out of range")).localsFor(f)
+		(try open.get(k) otherwise panic("open: index out of range")).funcLocalAt(at).receiver = l
 	end 'setReceiverLocal'
 
 	export function pushParamLocal(mutates self, f FuncID, l LocalID)
 		let k = written()
-		let at = open[k].localsFor(f)
-		open[k].funcLocalAt(at).params.push(l)
+		let at = (try open.get(k) otherwise panic("open: index out of range")).localsFor(f)
+		(try open.get(k) otherwise panic("open: index out of range")).funcLocalAt(at).params.push(l)
 	end 'pushParamLocal'
 
 	// memberDecl is the typealias that a check stage bound the type written Owner.member at node to, or the static let that an
@@ -387,7 +387,7 @@ export type ModuleTables
 
 	export function bindMemberDecl(mutates self, node NodeID, consumes d DeclRef)
 		let k = written()
-		open[k].memberDecls.insert(node as Count, value: d)
+		(try open.get(k) otherwise panic("open: index out of range")).memberDecls.insert(node as Count, value: d)
 	end 'bindMemberDecl'
 
 	export function elemBrand(ord DeclOrdinal) returns Brand
@@ -403,7 +403,7 @@ export type ModuleTables
 
 	export function setElemBrand(mutates self, ord DeclOrdinal, b Brand)
 		let k = written()
-		open[k].elemBrands.insert(ord as Count, value: b)
+		(try open.get(k) otherwise panic("open: index out of range")).elemBrands.insert(ord as Count, value: b)
 	end 'setElemBrand'
 
 	export function tupleItemBrand(node NodeID, index Count) returns Brand
@@ -420,22 +420,22 @@ export type ModuleTables
 
 	export function setTupleItemBrand(mutates self, node NodeID, index Count, b Brand)
 		let k = written()
-		open[k].tupleBrands.insert(tupleItemKey(node, index: index), value: b)
+		(try open.get(k) otherwise panic("open: index out of range")).tupleBrands.insert(tupleItemKey(node, index: index), value: b)
 	end 'setTupleItemBrand'
 
 	export function pushExtMethod(mutates self, consumes e ExtMethod)
 		let k = written()
-		open[k].extMethods.push(e)
+		(try open.get(k) otherwise panic("open: index out of range")).extMethods.push(e)
 	end 'pushExtMethod'
 
 	export function pushExtAlias(mutates self, consumes e ExtAlias)
 		let k = written()
-		open[k].extAliases.push(e)
+		(try open.get(k) otherwise panic("open: index out of range")).extAliases.push(e)
 	end 'pushExtAlias'
 
 	export function pushExtConform(mutates self, consumes e ExtConform)
 		let k = written()
-		open[k].extConforms.push(e)
+		(try open.get(k) otherwise panic("open: index out of range")).extConforms.push(e)
 	end 'pushExtConform'
 
 	// extMethodCount and the rest read what the module's extensions add, all parts as one list in the order of the parts, an
@@ -771,7 +771,7 @@ end 'pushModule'
 export function moduleReads(p Project, m Count, first Count) returns SlotList
 	var reached = Reached.filled(p.modules.count(), value: false)
 	for e in 0 upto first 'earlier'
-		reached[e] = true
+		try reached.set(e, value: true) otherwise panic("reached: index out of range")
 	end 'earlier'
 	var pending = SlotList.create(0)
 	pending.push(m)
@@ -779,15 +779,15 @@ export function moduleReads(p Project, m Count, first Count) returns SlotList
 		let at = pending.pop()
 		for dep in p.resolutionAt(at).deps 'deps'
 			let d = modIndex(dep.module)
-			if not reached[d] 'new'
-				reached[d] = true
+			if not (try reached.get(d) otherwise panic("reached: index out of range")) 'new'
+				try reached.set(d, value: true) otherwise panic("reached: index out of range")
 				pending.push(d)
 			end 'new'
 		end 'deps'
 	end 'reach'
 	var slots = SlotList.create(0)
 	for d in 0 upto p.modules.count() 'slots'
-		if reached[d] and d != m then slots.push(moduleSlot(p.modules.get(d).id))
+		if (try reached.get(d) otherwise panic("reached: index out of range")) and d != m then slots.push(moduleSlot(p.modules.get(d).id))
 	end 'slots'
 	return slots
 end 'moduleReads'

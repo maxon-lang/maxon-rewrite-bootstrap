@@ -156,7 +156,7 @@ export type I128
 		let n = digits.count()
 		for i in 0 upto n 'rev'
 			let idx = try (n - 1) - i otherwise 0 as Count
-			out.push(digits[idx])
+			out.push(try digits.get(idx) otherwise panic("digits: index out of range"))
 		end 'rev'
 		return String.from(out)
 	end 'toString'

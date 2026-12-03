@@ -202,8 +202,8 @@ export function run(args Array with String) returns ExitCode
 		return diagnosticsExitCode
 	end 'unknownTarget'
 	if command == "" 'noCommand'
-		if positionals.count() > 0 then return commandline.refuseUnknownCommand(positionals[0])
-		if seen.count() > 0 then return commandline.refuseOptionWithoutCommand(seen[0])
+		if positionals.count() > 0 then return commandline.refuseUnknownCommand(positionals.get(0))
+		if seen.count() > 0 then return commandline.refuseOptionWithoutCommand(seen.get(0))
 		commandline.printOverview(hostTarget().name())
 		return 0
 	end 'noCommand'
@@ -235,7 +235,7 @@ export function run(args Array with String) returns ExitCode
 		printError(usage(command))
 		return usageExitCode
 	end 'unnamed'
-	let path = rest[1].clone()
+	let path = rest.get(1).clone()
 	if command == commandline.checkCommandName then return buildPath(path, output: "", options: options)
 	if command == commandline.executeCommandName then return executeProgram(path, arguments: wordsFrom(rest, first: 2), options: options)
 	if command == commandline.fmtCommandName then return formatCommand(rest)

@@ -733,7 +733,7 @@ function runTargets(test SpecTest) returns ast.TargetList
 	for i in 0 upto known.count() 'known'
 		if not targetSkip(test, target: known.get(i)).isSome() then runs.push(known.get(i).clone())
 	end 'known'
-	if runs.count() == 0 then runs.push(known[0].clone())
+	if runs.count() == 0 then runs.push((try known.get(0) otherwise panic("known: index out of range")).clone())
 	return runs
 end 'runTargets'
 
@@ -1043,14 +1043,14 @@ function firstDifference(expected String, actual String) returns String
 	let got = splitLines(actual)
 	let shared = minCount(wanted.count(), b: got.count())
 	for i in 0 upto shared 'lines'
-		if wanted[i] != got[i] 'differs'
-			return "line {i + 1}: expected `{oneLine(wanted[i], limit: shownLineLimit)}`, got `{oneLine(got[i], limit: shownLineLimit)}`"
+		if (try wanted.get(i) otherwise panic("wanted: index out of range")) != (try got.get(i) otherwise panic("got: index out of range")) 'differs'
+			return "line {i + 1}: expected `{oneLine(try wanted.get(i) otherwise panic("wanted: index out of range"), limit: shownLineLimit)}`, got `{oneLine(try got.get(i) otherwise panic("got: index out of range"), limit: shownLineLimit)}`"
 		end 'differs'
 	end 'lines'
 	if wanted.count() > got.count() 'missing'
 		return "expected more: `{oneLine(wanted.get(got.count()), limit: shownLineLimit)}` is missing"
 	end 'missing'
-	return "unexpected extra: `{oneLine(got[wanted.count()], limit: shownLineLimit)}`"
+	return "unexpected extra: `{oneLine(try got.get(wanted.count()) otherwise panic("got: index out of range"), limit: shownLineLimit)}`"
 end 'firstDifference'
 
 function minCount(a Count, b Count) returns Count
@@ -1120,7 +1120,8 @@ type SpecRun
 		var knownSlot as Count
 		if indexes.find(reason, slot: knownSlot) 'known'
 			let at = indexes.valueAt(knownSlot)
-			counts[at] = offsetBy(counts[at], by: 1)
+			let oldCounts = try counts.get(at) otherwise panic("counts: index out of range")
+			try counts.set(at, value: offsetBy(oldCounts, by: 1)) otherwise panic("counts: index out of range")
 		end 'known' else 'unknown'
 			self.addReason(reason)
 		end 'unknown'
@@ -1439,10 +1440,11 @@ function printSummary(tally SpecRun)
 		order.push(i)
 		while at > 0 'sift'
 			let before = at - 1
-			if not skipsBefore(tally, a: order[at], b: order[before]) then break 'sift'
-			let moved = order[at]
-			order[at] = order[before]
-			order[before] = moved
+			if not skipsBefore(tally, a: try order.get(at) otherwise panic("order: index out of range"), b: try order.get(before) otherwise panic("order: index out of range")) then break 'sift'
+			let moved = try order.get(at) otherwise panic("order: index out of range")
+			let orderRead = try order.get(before) otherwise panic("order: index out of range")
+			try order.set(at, value: orderRead) otherwise panic("order: index out of range")
+			try order.set(before, value: moved) otherwise panic("order: index out of range")
 			at = before
 		end 'sift'
 	end 'each'

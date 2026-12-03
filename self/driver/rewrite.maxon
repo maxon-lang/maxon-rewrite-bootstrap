@@ -138,7 +138,7 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 			if failed 'unlexed'
 				// A file the lexer refuses, such as a test of a lexer error, matters only if it may hold the keyword.
 				if text.contains(rename.old) 'holds'
-					print("skipped  {errs[0].format()}\n")
+					print("skipped  {(try errs.get(0) otherwise panic("errs: index out of range")).format()}\n")
 					skipped = increment(skipped)
 				end 'holds'
 				continue 'files'
@@ -173,7 +173,7 @@ function singleLineIfEditsOfFile(file String, text String, mutates skipped Count
 	try 'parse'
 		edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
 	end 'parse' otherwise 'refused'
-		print("skipped  {errs[0].format()}\n")
+		print("skipped  {(try errs.get(0) otherwise panic("errs: index out of range")).format()}\n")
 		skipped = increment(skipped)
 		return syntax.Edits.create(0)
 	end 'refused'

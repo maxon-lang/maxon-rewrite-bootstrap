@@ -1,6 +1,6 @@
 function rewriteIfs(text String, label String) returns String
 	var errs = diag.ErrorList.create(0)
-	let edits = try singleLineIfEdits(sourceOf(text.clone(), path: "{label}.maxon"), errs: errs) otherwise panic("{label}: the parser refused: {errs[0].format()}")
+	let edits = try singleLineIfEdits(sourceOf(text.clone(), path: "{label}.maxon"), errs: errs) otherwise panic("{label}: the parser refused: {(try errs.get(0) otherwise panic("errs: index out of range")).format()}")
 	return applyEdits(text, edits: edits)
 end 'rewriteIfs'
 

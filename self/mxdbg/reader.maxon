@@ -102,7 +102,7 @@ export type MxdbgReader
 		end 'past'
 		var bytes = ByteArray.create(0)
 		for i in start upto stop 'bytes'
-			bytes.push(image[i])
+			bytes.push(try image.get(i) otherwise panic("image: index out of range"))
 		end 'bytes'
 		return String.from(bytes)
 	end 'text'
@@ -115,7 +115,7 @@ export type MxdbgReader
 	export function buildIdHex() returns String
 		var bytes = ByteArray.create(0)
 		for i in 0 upto buildIdLength 'bytes'
-			bytes.push(image[MxdbgOffBuildId + buildIdLength - 1 - i])
+			bytes.push(try image.get(MxdbgOffBuildId + buildIdLength - 1 - i) otherwise panic("image: index out of range"))
 		end 'bytes'
 		return "0x{hexOf(bytes)}"
 	end 'buildIdHex'
@@ -124,7 +124,7 @@ export type MxdbgReader
 	export function buildIdMatches(id ByteArray) returns bool
 		if id.count() != buildIdLength then return false
 		for i in 0 upto buildIdLength 'bytes'
-			if image[MxdbgOffBuildId + buildIdLength - 1 - i] != id.get(i) then return false
+			if (try image.get(MxdbgOffBuildId + buildIdLength - 1 - i) otherwise panic("image: index out of range")) != id.get(i) then return false
 		end 'bytes'
 		return true
 	end 'buildIdMatches'

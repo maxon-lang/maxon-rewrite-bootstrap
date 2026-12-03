@@ -274,7 +274,7 @@ function runLoaded(mutates p ast.Project, schedules Count, mutates outcome Gener
 	if errs.count() > 0 'rejected'
 		diag.sortErrors(errs)
 		outcome.rejected = true
-		outcome.rejectedCode = errs[0].code.clone()
+		outcome.rejectedCode = (try errs.get(0) otherwise panic("errs: index out of range")).code.clone()
 		outcome.rejectedText = joinErrors(errs)
 		for i in 0 upto errs.count() 'each'
 			if isSyntaxCode(errs.get(i).code) then outcome.syntaxFail = true
@@ -445,8 +445,8 @@ type FuzzTally
 
 	// countAccesses adds the accesses of a proof program and the share the analysis proved: proofAccessTally's two numbers.
 	function countAccesses(mutates self, counts project.CountList)
-		accesses = try accesses + counts[0] otherwise panic("fuzz: more accesses than memory")
-		proven = try proven + counts[1] otherwise panic("fuzz: more accesses than memory")
+		accesses = try accesses + (try counts.get(0) otherwise panic("counts: index out of range")) otherwise panic("fuzz: more accesses than memory")
+		proven = try proven + (try counts.get(1) otherwise panic("counts: index out of range")) otherwise panic("fuzz: more accesses than memory")
 	end 'countAccesses'
 
 	// the counts of the worker's line, which ends a worker's output: its numbers in order, then the rejected codes with their counts.
@@ -472,16 +472,16 @@ type FuzzTally
 		// The count of planted shapes is the last number.
 		let plantedNumber = try numbers.pop() otherwise panic("fuzz: a tally line of no numbers")
 		planted = try planted + plantedNumber otherwise panic("fuzz: more programs than memory")
-		accepted = try accepted + numbers[0] otherwise panic("fuzz: more programs than memory")
-		trapped = try trapped + numbers[1] otherwise panic("fuzz: more programs than memory")
-		timedOut = try timedOut + numbers[2] otherwise panic("fuzz: more programs than memory")
-		failures = try failures + numbers[3] otherwise panic("fuzz: more programs than memory")
-		compared = try compared + numbers[4] otherwise panic("fuzz: more programs than memory")
-		comparedConcurrent = try comparedConcurrent + numbers[5] otherwise panic("fuzz: more programs than memory")
-		concurrent = try concurrent + numbers[6] otherwise panic("fuzz: more programs than memory")
-		behaviours = try behaviours + numbers[7] otherwise panic("fuzz: more programs than memory")
-		accesses = try accesses + numbers[8] otherwise panic("fuzz: more accesses than memory")
-		proven = try proven + numbers[9] otherwise panic("fuzz: more accesses than memory")
+		accepted = try accepted + (try numbers.get(0) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		trapped = try trapped + (try numbers.get(1) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		timedOut = try timedOut + (try numbers.get(2) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		failures = try failures + (try numbers.get(3) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		compared = try compared + (try numbers.get(4) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		comparedConcurrent = try comparedConcurrent + (try numbers.get(5) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		concurrent = try concurrent + (try numbers.get(6) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		behaviours = try behaviours + (try numbers.get(7) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more programs than memory")
+		accesses = try accesses + (try numbers.get(8) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more accesses than memory")
+		proven = try proven + (try numbers.get(9) otherwise panic("numbers: index out of range")) otherwise panic("fuzz: more accesses than memory")
 		for i in tallyWords upto words.count() 'codes'
 			let split = findText(words.get(i), needle: ":")
 			if split.isSome() 'pair'

@@ -126,7 +126,7 @@ function openLabel(mutates r Resolver, p ast.Project, consumes name String, at d
 			let outer = ast.locateTextOffset(r.tree.text, files: p.moduleAt(ast.modIndex(r.modID)).files, offset: r.labels.get(i).at)
 			pushErr(errs, modID: r.modID, off: at, code: diag.errBlockLabelReused, msg: diag.reusedBlockLabel(name, line: "{outer.line}", column: "{outer.col}"))
 			// The inner block keeps its label for what it closes, so the check goes on past it.
-			errs[try errs.count() - 1 otherwise panic("the reused label was reported")].recovered = true
+			(try errs.get(try errs.count() - 1 otherwise panic("the reused label was reported")) otherwise panic("errs: index out of range")).recovered = true
 			break 'enclosing'
 		end 'reused'
 	end 'enclosing'
@@ -158,7 +158,7 @@ end 'isDeclVisible'
 // reports the module's other refusals beside it.
 function refuseHidden(r Resolver, p ast.Project, ref ast.DeclRef, off diag.U32, mutates errs diag.ErrorList)
 	pushErr(errs, modID: r.modID, off: off, code: diag.errNotExported, msg: hiddenMessage(r, p: p, ref: ref))
-	errs[try errs.count() - 1 otherwise panic("the hidden name was reported")].recovered = true
+	(try errs.get(try errs.count() - 1 otherwise panic("the hidden name was reported")) otherwise panic("errs: index out of range")).recovered = true
 end 'refuseHidden'
 
 // hiddenMessage is the message for naming, from the resolver's module, a declaration that isDeclVisible refused.
@@ -361,7 +361,7 @@ function walkQualified(p ast.Project, start diag.ModuleID, rest ast.StringList) 
 		i = i + 1
 	end 'walk'
 	if i == rest.count() then return QualifiedEnd.modules
-	let targetName = rest[i].clone()
+	let targetName = (try rest.get(i) otherwise panic("rest: index out of range")).clone()
 	match declaredIn(p, module: curMod, name: targetName) 'found'
 		some(ord) then return QualifiedEnd.declares(ast.DeclRef.make(curMod, ordinal: ord), passed: i)
 		none then break
@@ -398,13 +398,13 @@ function passesDeclToModule(p ast.Project, module diag.ModuleID, rest ast.String
 	let next = try at + 1 otherwise rest.count()
 	if next >= rest.count() then return false
 	let cIdx = ast.modIndex(module)
-	let below = match consumes p.moduleAt(cIdx).findChild(rest[at]) 'sub'
+	let below = match consumes p.moduleAt(cIdx).findChild(try rest.get(at) otherwise panic("rest: index out of range")) 'sub'
 		some(child) gives childDeclares(p, child: child, name: rest.get(next))
 		none gives false
 	end 'sub'
 	if not below then return false
-	if p.moduleAt(cIdx).names.has(ast.nestedAliasName(rest[at], name: rest.get(next))) then return false
-	let ord = try p.moduleAt(cIdx).names.get(rest[at]) otherwise panic("a name the module declares has no declaration")
+	if p.moduleAt(cIdx).names.has(ast.nestedAliasName(try rest.get(at) otherwise panic("rest: index out of range"), name: rest.get(next))) then return false
+	let ord = try p.moduleAt(cIdx).names.get(try rest.get(at) otherwise panic("rest: index out of range")) otherwise panic("a name the module declares has no declaration")
 	return not declWritesMember(ast.moduleDecl(p, ref: ast.DeclRef.make(module, ordinal: ord)), member: rest.get(next))
 end 'passesDeclToModule'
 
@@ -561,8 +561,8 @@ end 'cloneTypeParamMap'
 function enterTypeParams(mutates r Resolver, p ast.Project, owner String, s Surface, params ast.TypeParamList, constraints ast.ConstraintList, mutates errs diag.ErrorList) returns TypeParamMap
 	let outer = cloneTypeParamMap(r.typeParams)
 	for i in 0 upto params.count() 'add'
-		var tp = ast.TypeParam.make(params[i].id)
-		tp.name = params[i].name.clone()
+		var tp = ast.TypeParam.make(params.get(i).id)
+		tp.name = params.get(i).name.clone()
 		let tpName = tp.name.clone()
 		let slot = r.res.addTypeParam(tp)
 		r.typeParams.insert(tpName, value: slot)
@@ -751,7 +751,7 @@ end 'pushScopeWith'
 function pushScopeList(mutates r Resolver, names ast.StringList)
 	var m = BoolStrMap.new()
 	for i in 0 upto names.count() 'each'
-		m.insert(names[i].clone(), value: true)
+		m.insert(names.get(i).clone(), value: true)
 	end 'each'
 	r.scopes.push(m)
 end 'pushScopeList'
@@ -1095,7 +1095,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	let rc = revSegs.count()
 	for i in 0 upto rc 'rev'
 		let idx = try (rc - 1) - i otherwise 0 as Count
-		segs.push(revSegs[idx].clone())
+		segs.push((try revSegs.get(idx) otherwise panic("revSegs: index out of range")).clone())
 	end 'rev'
 	if r.tree.kindOf(cur) != ast.NodeKind.nameExpr 'notName'
 		resolveExpr(r, p: p, ms: ms, id: ast.memberExprObj(r.tree, id: id), errs: errs)
@@ -1107,7 +1107,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 		resolveExpr(r, p: p, ms: ms, id: ast.memberExprObj(r.tree, id: id), errs: errs)
 		return
 	end 'bound'
-	if shadowed then r.res.shadowingLocals.insert(segs[0].node as Count, value: headName.clone())
+	if shadowed then r.res.shadowingLocals.insert((try segs.get(0) otherwise panic("segs: index out of range")).node as Count, value: headName.clone())
 	let bare = bareLookup(r, p: p, name: headName)
 	if bare.hasErr and not shadowed and r.extended == "" and not isModuleRoot(p, module: r.modID, name: headName) 'refused'
 		// The head names a declaration of the library the module cannot see, a type short of public: the refusal is the one a
@@ -1121,8 +1121,8 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 		let isTy = isRefType(p, ref: bare.decl)
 		if isTy 'typeHead'
 			var rewritten = false
-			match consumes staticConstRef(p, ref: bare.decl, member: segs[0].name) 'static'
-				some(target) then rewritten = rewriteStatic(r, targetNode: segs[0].node, headNode: cur, target: target)
+			match consumes staticConstRef(p, ref: bare.decl, member: (try segs.get(0) otherwise panic("segs: index out of range")).name) 'static'
+				some(target) then rewritten = rewriteStatic(r, targetNode: (try segs.get(0) otherwise panic("segs: index out of range")).node, headNode: cur, target: target)
 				none then break
 			end 'static'
 			if rewritten 'done'
@@ -1130,7 +1130,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 				return
 			end 'done'
 		end 'typeHead'
-		let hasMem = isTy and resolvesDeclMember(p, ms: ms, ref: bare.decl, memberName: segs[0].name)
+		let hasMem = isTy and resolvesDeclMember(p, ms: ms, ref: bare.decl, memberName: (try segs.get(0) otherwise panic("segs: index out of range")).name)
 		if isConst or hasMem or (not isModuleRoot(p, module: r.modID, name: headName)) 'keepBare'
 			let headOff = r.tree.startOf(cur)
 			match consumes takeLookup(r, p: p, lr: bare, off: headOff, errs: errs) 'tk'
@@ -1163,7 +1163,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	let used = qualifiedLookup(r, p: p, head: headName, headOff: headOff, rest: names, offs: offs, applied: false, errs: errs)
 	if used == 0 then return
 	match consumes qualifiedDeclRef(p, module: r.modID, head: headName, rest: names) 'hit'
-		some(target) then rewriteMemberToName(r, targetNode: segs[used - 1].node, headNode: cur, targetDecl: target)
+		some(target) then rewriteMemberToName(r, targetNode: (try segs.get(used - 1) otherwise panic("segs: index out of range")).node, headNode: cur, targetDecl: target)
 		none then break
 	end 'hit'
 end 'resolveMemberExpr'
@@ -1549,7 +1549,7 @@ function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclR
 	end 'reported'
 	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: msg)
 	// The signature still names the type it names, so the check of the modules that read it goes on beside the error.
-	errs[try errs.count() - 1 otherwise panic("the hidden type was reported")].recovered = true
+	(try errs.get(try errs.count() - 1 otherwise panic("the hidden type was reported")) otherwise panic("errs: index out of range")).recovered = true
 	return true
 end 'reportIfHidden'
 

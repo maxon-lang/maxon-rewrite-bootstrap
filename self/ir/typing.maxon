@@ -100,7 +100,7 @@ end 'jumpTargetOf'
 
 // localEntry is a local of the function whose body is in the module.
 export function localEntry(p ast.Project, module diag.ModuleID, id ast.LocalID) returns borrowed ast.LocalEntry
-	return p.typingAt(ast.modIndex(module)).locals[id as Count]
+	return try p.typingAt(ast.modIndex(module)).locals.get(id as Count) otherwise panic("locals: index out of range")
 end 'localEntry'
 
 // isByRef is whether the local is the address of the caller's storage.

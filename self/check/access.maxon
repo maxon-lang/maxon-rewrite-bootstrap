@@ -125,7 +125,7 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		end 'bad'
 	end 'given'
 	for fi in 0 upto fieldCount 'defaults'
-		if ordered[fi] == 0 'left'
+		if (try ordered.get(fi) otherwise panic("ordered: index out of range")) == 0 'left'
 			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).hasDefault and c.inRawValue 'backing'
 				refuseBackingField(c, p: p, ms: ms, rt: rt, field: ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name.clone(), fieldTy: ast.noType, given: false, errs: errs)
 				return ast.noType
@@ -166,7 +166,7 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		return false
 	end 'unknown'
 	let index = fieldIndexNamed(p, ms: ms, rt: rt, name: name)
-	if ordered[index] != 0 'twice'
+	if (try ordered.get(index) otherwise panic("ordered: index out of range")) != 0 'twice'
 		let at = c.rawCase if c.inRawValue else sf
 		failAt(c, p: p, ms: ms, node: at, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(name.clone(), typeName: declaredNameOfType(p, ms: ms, t: rt)), errs: errs)
 		return false

@@ -416,7 +416,7 @@ let dwordBytes = 4 as Count
 function patchDword(mutates buf ByteArray, offset Count, value MxdbgIndex)
 	var v = value as Count
 	for i in 0 upto dwordBytes 'bytes'
-		buf[try offset + i otherwise panic("mxdbg: a word past the file")] = (v and byteMask) as Byte
+		try buf.set(try offset + i otherwise panic("mxdbg: a word past the file"), value: (v and byteMask) as Byte) otherwise panic("buf: index out of range")
 		v = v shr byteBits
 	end 'bytes'
 end 'patchDword'
@@ -426,7 +426,7 @@ function readDword(buf ByteArray, offset Count) returns MxdbgIndex
 	var i = dwordBytes
 	while i > 0 'bytes'
 		i = i - 1
-		v = try (v shl byteBits) or (buf[try offset + i otherwise panic("mxdbg: a word past the file")] as Count) otherwise panic("mxdbg: a word past 32 bits")
+		v = try (v shl byteBits) or ((try buf.get(try offset + i otherwise panic("mxdbg: a word past the file")) otherwise panic("buf: index out of range")) as Count) otherwise panic("mxdbg: a word past 32 bits")
 	end 'bytes'
 	return try v as MxdbgIndex otherwise panic("mxdbg: a word past 32 bits")
 end 'readDword'

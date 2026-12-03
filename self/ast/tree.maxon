@@ -175,12 +175,12 @@ export type Tree
 
 	export function listLen(ref diag.U32) returns Count
 		if ref == 0 then return 0 as Count
-		return lists[ref as Count] as Count
+		return (try lists.get(ref as Count) otherwise panic("lists: index out of range")) as Count
 	end 'listLen'
 
 	export function listAt(ref diag.U32, index Count) returns diag.U32
 		let pos = try (ref as Count) + 1 + index otherwise panic("AST list index overflow")
-		return lists[pos]
+		return try lists.get(pos) otherwise panic("lists: index out of range")
 	end 'listAt'
 
 	export function nameAt(ref diag.U32) returns borrowed String
@@ -206,35 +206,35 @@ export type Tree
 	end 'labelAt'
 
 	export function kindOf(id NodeID) returns NodeKind
-		return records[id as Count].kind
+		return (try records.get(id as Count) otherwise panic("records: index out of range")).kind
 	end 'kindOf'
 
 	export function startOf(id NodeID) returns diag.U32
-		return records[id as Count].start
+		return (try records.get(id as Count) otherwise panic("records: index out of range")).start
 	end 'startOf'
 
 	// reportStartOf is where a diagnostic about a node points, as maxon places it: a call at the name it calls (the last name of a
 	// qualified one), a member at its name, a declaration at its name, and any other node at its start.
 	export function reportStartOf(id NodeID) returns diag.U32
-		if isDeclarationKind(records[id as Count].kind) then return self.declNameStart(id)
-		if records[id as Count].kind == NodeKind.memberExpr then return self.memberNameStart(id)
-		if records[id as Count].kind != NodeKind.callExpr then return records[id as Count].start
-		let callee = records[id as Count].a as Count
-		if records[callee].kind == NodeKind.memberExpr then return self.memberNameStart(callee as NodeID)
-		if records[callee].kind == NodeKind.nameExpr then return self.nameExprStart(callee as NodeID)
-		return records[callee].start
+		if isDeclarationKind((try records.get(id as Count) otherwise panic("records: index out of range")).kind) then return self.declNameStart(id)
+		if (try records.get(id as Count) otherwise panic("records: index out of range")).kind == NodeKind.memberExpr then return self.memberNameStart(id)
+		if (try records.get(id as Count) otherwise panic("records: index out of range")).kind != NodeKind.callExpr then return (try records.get(id as Count) otherwise panic("records: index out of range")).start
+		let callee = (try records.get(id as Count) otherwise panic("records: index out of range")).a as Count
+		if (try records.get(callee) otherwise panic("records: index out of range")).kind == NodeKind.memberExpr then return self.memberNameStart(callee as NodeID)
+		if (try records.get(callee) otherwise panic("records: index out of range")).kind == NodeKind.nameExpr then return self.nameExprStart(callee as NodeID)
+		return (try records.get(callee) otherwise panic("records: index out of range")).start
 	end 'reportStartOf'
 
 	// nameExprStart is where the name of a name expression starts: its own start, or the last name of a qualified one that the
 	// resolver made a name, whose start is the head's.
 	export function nameExprStart(id NodeID) returns diag.U32
-		return try records[id as Count].a - 1 otherwise panic("a name expression names nothing")
+		return try (try records.get(id as Count) otherwise panic("records: index out of range")).a - 1 otherwise panic("a name expression names nothing")
 	end 'nameExprStart'
 
 	// endKeywordStart is where the 'end' that an end label closes starts: the layout puts one space between it and the label's
 	// apostrophe, which comes before the label's name.
 	export function endKeywordStart(id NodeID) returns diag.U32
-		return try records[id as Count].start - endKeywordToLabelName otherwise panic("an end label starts before its 'end'")
+		return try (try records.get(id as Count) otherwise panic("records: index out of range")).start - endKeywordToLabelName otherwise panic("an end label starts before its 'end'")
 	end 'endKeywordStart'
 
 	// labelStart is where a block's label starts, which is where a diagnostic about a reused label points.
@@ -244,12 +244,12 @@ export type Tree
 
 	// castKeywordStart is where the 'as' of a cast starts, given the type it names.
 	export function castKeywordStart(typeRef NodeID) returns diag.U32
-		return try records[typeRef as Count].start - asKeywordToType otherwise panic("a cast's type starts before its 'as'")
+		return try (try records.get(typeRef as Count) otherwise panic("records: index out of range")).start - asKeywordToType otherwise panic("a cast's type starts before its 'as'")
 	end 'castKeywordStart'
 
 	// listOpenStart is where the '(' of a parenthesized list starts, given the first item of the list.
 	export function listOpenStart(first NodeID) returns diag.U32
-		return try records[first as Count].start - listOpenToFirst otherwise panic("a list's first item starts before its '('")
+		return try (try records.get(first as Count) otherwise panic("records: index out of range")).start - listOpenToFirst otherwise panic("a list's first item starts before its '('")
 	end 'listOpenStart'
 
 	// letKeywordStart is where the 'let' of a binding starts, given the binding's declaration.
@@ -259,7 +259,7 @@ export type Tree
 
 	// declNameStart is where the name of a declaration starts, after its modifiers and its keyword.
 	export function declNameStart(id NodeID) returns diag.U32
-		var at = records[id as Count].start as Count
+		var at = (try records.get(id as Count) otherwise panic("records: index out of range")).start as Count
 		var after = wordEnd(text, at: at)
 		while isReserved(text.sliceBytes(at, endPos: after)) 'leaders'
 			at = skipSpace(text, at: after)
@@ -278,38 +278,38 @@ export type Tree
 
 	// memberNameStart is where the name of a member expression starts.
 	export function memberNameStart(id NodeID) returns diag.U32
-		return try records[id as Count].b - 1 otherwise panic("a member expression names nothing")
+		return try (try records.get(id as Count) otherwise panic("records: index out of range")).b - 1 otherwise panic("a member expression names nothing")
 	end 'memberNameStart'
 
 	export function posOf(id NodeID) returns diag.Site
-		return diag.Site.make(module, offset: records[id as Count].start)
+		return diag.Site.make(module, offset: (try records.get(id as Count) otherwise panic("records: index out of range")).start)
 	end 'posOf'
 
 	export function wordAt(id NodeID, word Count) returns diag.U32
-		if word == 0 then return records[id as Count].a
-		let base = records[id as Count].b as Count
-		if word == 1 then return records[id as Count].b
+		if word == 0 then return (try records.get(id as Count) otherwise panic("records: index out of range")).a
+		let base = (try records.get(id as Count) otherwise panic("records: index out of range")).b as Count
+		if word == 1 then return (try records.get(id as Count) otherwise panic("records: index out of range")).b
 		let idx = try base + (word - 1) otherwise panic("AST word index overflow")
-		return lists[idx]
+		return try lists.get(idx) otherwise panic("lists: index out of range")
 	end 'wordAt'
 
 	export function setWordAt(mutates self, id NodeID, word Count, value diag.U32)
 		if word == 0 'w0'
-			records[id as Count].a = value
+			(try records.get(id as Count) otherwise panic("records: index out of range")).a = value
 			return
 		end 'w0'
-		let idx = try (records[id as Count].b as Count) + (word - 1) otherwise panic("AST word index overflow")
-		lists[idx] = value
+		let idx = try ((try records.get(id as Count) otherwise panic("records: index out of range")).b as Count) + (word - 1) otherwise panic("AST word index overflow")
+		try lists.set(idx, value: value) otherwise panic("lists: index out of range")
 	end 'setWordAt'
 
 	export function blockWordAt(id NodeID, offset Count) returns diag.U32
-		let idx = try (records[id as Count].b as Count) + offset otherwise panic("AST block index overflow")
-		return lists[idx]
+		let idx = try ((try records.get(id as Count) otherwise panic("records: index out of range")).b as Count) + offset otherwise panic("AST block index overflow")
+		return try lists.get(idx) otherwise panic("lists: index out of range")
 	end 'blockWordAt'
 
 	export function setBlockWordAt(mutates self, id NodeID, offset Count, value diag.U32)
-		let idx = try (records[id as Count].b as Count) + offset otherwise panic("AST block index overflow")
-		lists[idx] = value
+		let idx = try ((try records.get(id as Count) otherwise panic("records: index out of range")).b as Count) + offset otherwise panic("AST block index overflow")
+		try lists.set(idx, value: value) otherwise panic("lists: index out of range")
 	end 'setBlockWordAt'
 
 	export function addString(mutates self, consumes s String) returns diag.U32
@@ -332,7 +332,7 @@ export type Tree
 	export function strPartFormat(partsRef diag.U32, index Count) returns borrowed String
 		let tag = self.listAt(partsRef, index: try index * 2 otherwise panic("strPart index"))
 		if tag < partFormatTag then return text.sliceBytes(0, endPos: 0)
-		return strings[(tag - partFormatTag) as Count]
+		return try strings.get((tag - partFormatTag) as Count) otherwise panic("strings: index out of range")
 	end 'strPartFormat'
 
 	export function strPartExpr(partsRef diag.U32, index Count) returns NodeID
@@ -344,7 +344,7 @@ export type Tree
 		let base = try index * 2 otherwise panic("strPart index")
 		let tag = self.listAt(partsRef, index: base)
 		let arg = self.listAt(partsRef, index: try base + 1 otherwise panic("strPart index"))
-		if tag == partDecodedTag then return strings[arg as Count]
+		if tag == partDecodedTag then return try strings.get(arg as Count) otherwise panic("strings: index out of range")
 		let n = try (tag - partRunTag) as Count otherwise panic("strPart raw tag")
 		let off = arg as Count
 		return text.sliceBytes(off, endPos: off + n)
@@ -359,37 +359,37 @@ export type Tree
 	end 'strIsPlain'
 
 	export function becomeName(mutates self, target NodeID, head NodeID)
-		let nameRef = records[target as Count].b
-		let headStart = records[head as Count].start
+		let nameRef = (try records.get(target as Count) otherwise panic("records: index out of range")).b
+		let headStart = (try records.get(head as Count) otherwise panic("records: index out of range")).start
 		var rec = Record.make(NodeKind.nameExpr, start: headStart)
 		rec.a = nameRef
-		records[target as Count] = rec
+		try records.set(target as Count, value: rec) otherwise panic("records: index out of range")
 	end 'becomeName'
 
 	// becomeSelfName makes the 'self' at target a name, which a closure captures as it does any other.
 	export function becomeSelfName(mutates self, target NodeID)
-		let start = records[target as Count].start
+		let start = (try records.get(target as Count) otherwise panic("records: index out of range")).start
 		var rec = Record.make(NodeKind.nameExpr, start: start)
 		rec.a = try start + 1 otherwise panic("AST name offset overflow")
-		records[target as Count] = rec
+		try records.set(target as Count, value: rec) otherwise panic("records: index out of range")
 	end 'becomeSelfName'
 
 	// becomeCapturedReceiver makes the receiver at target, which a bare call in a closure was given, the name a closure
 	// captures the receiver by, keeping its capture refs; a message reads it as the name it starts at, the method's.
 	export function becomeCapturedReceiver(mutates self, target NodeID)
-		records[target as Count].kind = NodeKind.nameExpr
-		records[target as Count].a = try records[target as Count].start + 1 otherwise panic("AST name offset overflow")
+		(try records.get(target as Count) otherwise panic("records: index out of range")).kind = NodeKind.nameExpr
+		(try records.get(target as Count) otherwise panic("records: index out of range")).a = try (try records.get(target as Count) otherwise panic("records: index out of range")).start + 1 otherwise panic("AST name offset overflow")
 	end 'becomeCapturedReceiver'
 
 	export function appendCaptureRefs(mutates self, useNode NodeID, depth Count)
 		let first = try records.count() as diag.U32 otherwise panic("AST node count overflow")
-		let nRef = records[useNode as Count].a
-		let st = records[useNode as Count].start
+		let nRef = (try records.get(useNode as Count) otherwise panic("records: index out of range")).a
+		let st = (try records.get(useNode as Count) otherwise panic("records: index out of range")).start
 		for _ in 0 upto depth 'cap'
 			let cID = self.alloc(NodeKind.nameExpr, start: st)
-			records[cID as Count].a = nRef
+			(try records.get(cID as Count) otherwise panic("records: index out of range")).a = nRef
 		end 'cap'
-		records[useNode as Count].b = first
+		(try records.get(useNode as Count) otherwise panic("records: index out of range")).b = first
 	end 'appendCaptureRefs'
 
 	// newCaptureRefs makes the names, one for each closure level of depth, that a capture of a variable no name writes reads it
@@ -405,7 +405,7 @@ export type Tree
 	end 'newCaptureRefs'
 
 	export function captureRef(useNode NodeID, depth Count) returns NodeID
-		let first = records[useNode as Count].b
+		let first = (try records.get(useNode as Count) otherwise panic("records: index out of range")).b
 		if first == 0 then panic("missing capture ref")
 		return try (first + (depth as diag.U32)) as NodeID otherwise panic("capture ref overflow")
 	end 'captureRef'

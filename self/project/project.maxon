@@ -548,9 +548,9 @@ function scanDirectory(mutates nodes DiscDirList, consumes dir String, consumes 
 			none then break
 		end 'res'
 	end 'eachSub'
-	let emptyMod = (not isRoot) and nodes[myIdx].filePaths.count() == 0 and childIdxs.count() == 0
-	nodes[myIdx].subNames = childNames
-	nodes[myIdx].children = childIdxs
+	let emptyMod = (not isRoot) and (try nodes.get(myIdx) otherwise panic("nodes: index out of range")).filePaths.count() == 0 and childIdxs.count() == 0
+	(try nodes.get(myIdx) otherwise panic("nodes: index out of range")).subNames = childNames
+	(try nodes.get(myIdx) otherwise panic("nodes: index out of range")).children = childIdxs
 	if emptyMod then return Option.none
 	return Option.some(myIdx)
 end 'scanDirectory'
@@ -653,15 +653,15 @@ function reportNestedProject(nodes DiscDirList, mutates errs diag.ErrorList)
 end 'reportNestedProject'
 
 function collectModuleTree(nodes DiscDirList, nodeIdx Count, mutates p ast.Project) returns diag.ModuleID
-	var m = ast.Module.new(0 as diag.ModuleID, path: nodes[nodeIdx].modPath.clone(), text: "", files: ast.FileSpanList.create(0))
-	m.dir = nodes[nodeIdx].dir.clone()
-	for filePath in nodes[nodeIdx].filePaths 'fp'
+	var m = ast.Module.new(0 as diag.ModuleID, path: (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).modPath.clone(), text: "", files: ast.FileSpanList.create(0))
+	m.dir = (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).dir.clone()
+	for filePath in (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).filePaths 'fp'
 		m.filePaths.push(filePath.clone())
 	end 'fp'
 	let mid = ast.addModule(p, m: m)
-	for i in 0 upto nodes[nodeIdx].children.count() 'ch'
-		let subIdx = nodes[nodeIdx].childrenAt(i)
-		let subName = nodes[nodeIdx].subNameAt(i).clone()
+	for i in 0 upto (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).children.count() 'ch'
+		let subIdx = (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).childrenAt(i)
+		let subName = (try nodes.get(nodeIdx) otherwise panic("nodes: index out of range")).subNameAt(i).clone()
 		let childMid = collectModuleTree(nodes, nodeIdx: subIdx, p: p)
 		let mIdx = ast.modIndex(mid)
 		p.moduleAt(mIdx).childNames.push(subName)
@@ -673,8 +673,8 @@ end 'collectModuleTree'
 function allocShellTypeParams(mutates ms ast.ModuleState, p ast.Project, modID diag.ModuleID, tid ast.TypeID, tps ast.TypeParamList, mutates errs diag.ErrorList)
 	var seen = BoolStrMap.new()
 	for i in 0 upto tps.count() 'each'
-		let tpName = tps[i].name.clone()
-		let tpNode = tps[i].id
+		let tpName = tps.get(i).name.clone()
+		let tpNode = tps.get(i).id
 		if seen.has(tpName) 'dup'
 			let off = ms.parsed.tree.recordAt(tpNode as Count).start
 			diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: "'{tpName}' is already declared as a type parameter", module: modID, offset: off)
@@ -683,7 +683,7 @@ function allocShellTypeParams(mutates ms ast.ModuleState, p ast.Project, modID d
 		seen.insert(tpName.clone(), value: true)
 		let tpEntry = ast.TypeEntry.make(ast.TypeKind.typeParam, name: tpName)
 		let tpTid = ast.allocShell(ms.types, module: modID, e: tpEntry, completer: ast.Phase.declare)
-		ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].typeParams.push(tpTid)
+		(try ms.types.listAt(ast.typeList(ms.types, t: tid)).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("listAt: index out of range")).typeParams.push(tpTid)
 	end 'each'
 end 'allocShellTypeParams'
 
@@ -779,7 +779,7 @@ end 'refuseOwner'
 
 function refuseDeclType(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef)
 	match ast.declType(p, ms: ms, ref: ref) 'type'
-		some(t) then ms.types.listAt(ast.typeList(ms.types, t: t))[ast.typeIndex(ms.types, t: t)].refused = true
+		some(t) then (try ms.types.listAt(ast.typeList(ms.types, t: t)).get(ast.typeIndex(ms.types, t: t)) otherwise panic("listAt: index out of range")).refused = true
 		none then break
 	end 'type'
 end 'refuseDeclType'
@@ -793,7 +793,7 @@ function refuseDuplicate(mutates m ast.ParsedModule, consumes dName String, dOff
 		none then break
 	end 'owner'
 	pushDuplicateDecl(m, dName: dName, dOff: dOff, ord: ord, prevOrd: prevOrd, modID: modID, errs: errs)
-	errs[try errs.count() - 1 otherwise panic("the duplicate was reported")].recovered = true
+	(try errs.get(try errs.count() - 1 otherwise panic("the duplicate was reported")) otherwise panic("errs: index out of range")).recovered = true
 	abandonDecl(m, ord: prevOrd)
 	abandonDecl(m, ord: ord)
 end 'refuseDuplicate'
@@ -837,7 +837,7 @@ function pushDuplicateDecl(m ast.ParsedModule, consumes dName String, dOff diag.
 		diag.pushSiteError(errs, code: diag.errDuplicateTypeAlias, message: diag.duplicateAlias(dName), module: modID, offset: dOff)
 		// Each file's typealias is its own type to the file's code (resolve's Resolver.fileAliases), so the check goes on.
 		let prevFile = ast.findFileIndex(m.files, offset: m.declAt(prevOrd as Count).offset(m.tree))
-		if ast.findFileIndex(m.files, offset: dOff) != prevFile then errs[try errs.count() - 1 otherwise panic("the typealias was reported")].recovered = true
+		if ast.findFileIndex(m.files, offset: dOff) != prevFile then (try errs.get(try errs.count() - 1 otherwise panic("the typealias was reported")) otherwise panic("errs: index out of range")).recovered = true
 		return
 	end 'aliases'
 	diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: diag.duplicateDefinition(dName, keyword: m.declAt(prevOrd as Count).keyword()), module: modID, offset: dOff)

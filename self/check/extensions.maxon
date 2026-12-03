@@ -173,7 +173,7 @@ function declareInterfaceExtension(mutates c Checker, p ast.Project, mutates ms 
 	end 'conforms'
 	let selfParam = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: "Self"))
 	let bound = ast.selfType(ms.types, reads: p.types, declTy: iface)
-	ms.types.listAt(ast.typeList(ms.types, t: selfParam))[ast.typeIndex(ms.types, t: selfParam)].bounds.push(ast.ParamBound.make(selfParam, ifaceTy: bound))
+	(try ms.types.listAt(ast.typeList(ms.types, t: selfParam)).get(ast.typeIndex(ms.types, t: selfParam)) otherwise panic("listAt: index out of range")).bounds.push(ast.ParamBound.make(selfParam, ifaceTy: bound))
 	(try (try ms.types.lists.get(ast.typeList(ms.types, t: selfParam)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: selfParam)) otherwise panic("check: a type is not in its list")).mayBorrow = true
 	for i in 0 upto xd.methods.count() 'methods'
 		addExtensionMethod(c, p: p, ms: ms, xd: xd, method: xd.methods.get(i).clone(), nt: selfParam, key: iface, declared: declared, errs: errs)

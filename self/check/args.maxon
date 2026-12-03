@@ -97,12 +97,12 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		end 'positional' else if seen == 0 and label == "" 'first'
 			slot = 0
 		end 'first' else if label == "" and seen < specs.count() and specs.get(seen).has(ast.ParamFlag.mayOmitLabel) 'placed'
-			if ordered[slot] != 0 'taken'
+			if (try ordered.get(slot) otherwise panic("ordered: index out of range")) != 0 'taken'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallArgMissingLabel, msg: diag.argMissingLabel(), errs: errs)
 				return ordered
 			end 'taken'
 		end 'placed' else 'labelled'
-			if seen == 0 and not specs[0].hasDefault() and not specs[0].has(ast.ParamFlag.labelled) 'noDefault'
+			if seen == 0 and not (try specs.get(0) otherwise panic("specs: index out of range")).hasDefault() and not (try specs.get(0) otherwise panic("specs: index out of range")).has(ast.ParamFlag.labelled) 'noDefault'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallFirstArgNamed, msg: diag.firstArgNamed(), errs: errs)
 				return ordered
 			end 'noDefault'
@@ -119,7 +119,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 				some(j) then slot = j
 				none then break
 			end 'slotOf'
-			if ordered[slot] != 0 'duplicate'
+			if (try ordered.get(slot) otherwise panic("ordered: index out of range")) != 0 'duplicate'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallDuplicateArg, msg: diag.argDuplicate(label, callee: callee), errs: errs)
 				return ordered
 			end 'duplicate'
@@ -128,7 +128,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		seen = try seen + 1 otherwise seen
 	end 'args'
 	for j in 0 upto specs.count() 'required'
-		if ordered[j] == 0 and not specs.get(j).hasDefault() 'missing'
+		if (try ordered.get(j) otherwise panic("ordered: index out of range")) == 0 and not specs.get(j).hasDefault() 'missing'
 			failArity(c, p: p, ms: ms, call: call, callee: callee, specs: specs, given: given, receivers: receivers, errs: errs)
 			return ordered
 		end 'missing'
@@ -175,7 +175,7 @@ end 'checkArgExpecting'
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
 	var passed = true
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 'defaulted'
+		if (try ordered.get(i) otherwise panic("ordered: index out of range")) == 0 'defaulted'
 			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs.get(i), errs: errs) then passed = false
 			continue 'each'
 		end 'defaulted'
@@ -185,11 +185,11 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			continue 'each'
 		end 'refused'
 		if not argsChecked 'type'
-			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: argumentWant(specs.get(i)), errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: try ordered.get(i) otherwise panic("ordered: index out of range"), want: argumentWant(specs.get(i)), errs: errs) == ast.noType 'failed'
 				return false
 			end 'failed'
 		end 'type'
-		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: try ordered.get(i) otherwise panic("ordered: index out of range"), callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
 	return passed
 end 'bindOrdered'
@@ -199,11 +199,11 @@ end 'bindOrdered'
 function coerceEachArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, payload bool, mutates errs diag.ErrorList) returns bool
 	var passed = true
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 'defaulted'
+		if (try ordered.get(i) otherwise panic("ordered: index out of range")) == 0 'defaulted'
 			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs.get(i), errs: errs) then passed = false
 			continue 'each'
 		end 'defaulted'
-		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: try ordered.get(i) otherwise panic("ordered: index out of range"), callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
 	return passed
 end 'coerceEachArg'
@@ -461,7 +461,7 @@ function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.
 end 'unifyType'
 
 function fixArg(p ast.Project, ms ast.ModuleState, arg ast.TypeID, index Count, mutates args ast.TypeIDList)
-	if args[index] == ast.noType and nameable(p, ms: ms, t: arg) 'fix'
+	if (try args.get(index) otherwise panic("args: index out of range")) == ast.noType and nameable(p, ms: ms, t: arg) 'fix'
 		try args.set(index, value: arg) otherwise panic("check: no element {index} in args")
 	end 'fix'
 end 'fixArg'
@@ -477,7 +477,7 @@ end 'unifyAll'
 // 'implements Cursor with ...' of S, in its own declaration or an extension's.
 function unifyBounds(p ast.Project, mutates ms ast.ModuleState, from diag.ModuleID, params ast.TypeIDList, mutates args ast.TypeIDList)
 	for i in 0 upto params.count() 'each'
-		let arg = args[i]
+		let arg = try args.get(i) otherwise panic("args: index out of range")
 		if arg == ast.noType or not typeIsNominal(ms.types, reads: p.types, t: arg) then continue 'each'
 		let bounds = ast.typeEntry(ms.types, reads: p.types, t: params.get(i)).bounds.clone()
 		for bi in 0 upto bounds.count() 'bounds'
@@ -509,8 +509,8 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 	joinDirectArgs(c, p: p, ms: ms, node: node, callee: callee, params: params, specs: specs, ordered: ordered, args: args, errs: errs)
 	if failedSince(errs, mark: mark) then return args
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 then continue 'each'
-		unifyType(p, ms: ms, param: specs.get(i).ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
+		if (try ordered.get(i) otherwise panic("ordered: index out of range")) == 0 then continue 'each'
+		unifyType(p, ms: ms, param: specs.get(i).ty, arg: ast.nodeType(c.typing, node: try ordered.get(i) otherwise panic("ordered: index out of range")), params: params, args: args)
 	end 'each'
 	unifyBounds(p, ms: ms, from: c.modID, params: params, args: args)
 	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
@@ -538,8 +538,8 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 		var joined = ast.noType
 		var aliases = 0 as Count
 		for i in 0 upto specs.count() 'given'
-			if ordered[i] == 0 or specs.get(i).ty != params.get(pi) then continue 'given'
-			let given = ast.nodeType(c.typing, node: ordered[i])
+			if (try ordered.get(i) otherwise panic("ordered: index out of range")) == 0 or specs.get(i).ty != params.get(pi) then continue 'given'
+			let given = ast.nodeType(c.typing, node: try ordered.get(i) otherwise panic("ordered: index out of range"))
 			if given == ast.noType or not nameable(p, ms: ms, t: given) or given == joined then continue 'given'
 			if joined == ast.noType 'first'
 				joined = given
@@ -630,9 +630,9 @@ function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID
 	for i in 0 upto filled.count() 'each'
 		var arg = filled.get(i)
 		if arg == ast.noType then arg = try spans.get(i) otherwise ast.noType
-		if arg == ast.noType and erasable.contains(params[i]) then arg = p.builtins.erasedTy
+		if arg == ast.noType and erasable.contains(try params.get(i) otherwise panic("params: index out of range")) then arg = p.builtins.erasedTy
 		if arg == ast.noType 'open'
-			checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code.clone(), msg: "the type argument '{ast.typeEntry(ms.types, reads: p.types, t: params[i]).name}' of '{callee}' is fixed neither by the arguments nor by where the result goes: pass an argument whose type names it, use the result where its type is declared (a return, an argument, an assignment), or call it through a typealias of the instance", cause: cause, errs: errs)
+			checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code.clone(), msg: "the type argument '{ast.typeEntry(ms.types, reads: p.types, t: try params.get(i) otherwise panic("params: index out of range")).name}' of '{callee}' is fixed neither by the arguments nor by where the result goes: pass an argument whose type names it, use the result where its type is declared (a return, an argument, an assignment), or call it through a typealias of the instance", cause: cause, errs: errs)
 			return filled
 		end 'open'
 		chosen.push(arg)

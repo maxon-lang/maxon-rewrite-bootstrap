@@ -263,7 +263,7 @@ export function moduleBodies(mutates state ModuleState, p ast.Project, mutates e
 	let names = state.checker.deferredNames.clone()
 	let heads = state.checker.deferredHeads.clone()
 	for i in 0 upto names.count() 'names'
-		state.unit.ownTree.becomeName(names.get(i), head: heads[i])
+		state.unit.ownTree.becomeName(names.get(i), head: try heads.get(i) otherwise panic("heads: index out of range"))
 	end 'names'
 	let functions = state.functions.clone()
 	checkBodies(state.checker, p: p, ms: state.unit, declared: functions, errs: errs)

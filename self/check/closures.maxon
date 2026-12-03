@@ -251,13 +251,13 @@ function enterClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	for i in 0 upto types.count() 'params'
 		let param = ms.tree().listAt(paramsRef, index: i) as ast.NodeID
 		let name = ast.closureParamName(ms.tree(), id: param).clone()
-		ms.funcs.listAt(ast.funcList(ms.funcs, f: fid))[ast.funcIndex(ms.funcs, f: fid)].params.push(ast.ParamSpec.make(name.clone(), ty: types.get(i), conv: convs[i]))
-		ms.funcs.listAt(ast.funcList(ms.funcs, f: fid))[ast.funcIndex(ms.funcs, f: fid)].paramTypes.push(types.get(i))
+		(try ms.funcs.listAt(ast.funcList(ms.funcs, f: fid)).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("listAt: index out of range")).params.push(ast.ParamSpec.make(name.clone(), ty: types.get(i), conv: try convs.get(i) otherwise panic("convs: index out of range")))
+		(try ms.funcs.listAt(ast.funcList(ms.funcs, f: fid)).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("listAt: index out of range")).paramTypes.push(types.get(i))
 		if name == "_" 'anonymous'
 			ast.pushParamLocal(ms, f: fid, l: ast.noLocal)
 			continue 'params'
 		end 'anonymous'
-		var local = ast.LocalEntry.make(name, ty: types.get(i), isVar: false, isParam: true, conv: convs[i], definedAt: param)
+		var local = ast.LocalEntry.make(name, ty: types.get(i), isVar: false, isParam: true, conv: try convs.get(i) otherwise panic("convs: index out of range"), definedAt: param)
 		local.paramIndex = i + 1
 		let id = bindLocal(c, p: p, ms: ms, entry: local, off: offsetOf(c, p: p, ms: ms, node: param), errs: errs)
 		ast.pushParamLocal(ms, f: fid, l: id)
@@ -314,8 +314,8 @@ function callValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	var info = ast.CallInfo.make(ast.CallKind.callValue, fn: ast.noFunc, receiverTy: t)
 	for i in 0 upto n 'args'
 		let value = ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: i) as ast.NodeID)
-		if checkExpecting(c, p: p, ms: ms, e: value, want: specs[i].ty, errs: errs) == ast.noType then return ast.noType
-		if not coerceArg(c, p: p, ms: ms, call: call, value: value, callee: nameOfType(p, ms: ms, t: t), spec: specs[i], payload: false, errs: errs) 'badArg'
+		if checkExpecting(c, p: p, ms: ms, e: value, want: (try specs.get(i) otherwise panic("specs: index out of range")).ty, errs: errs) == ast.noType then return ast.noType
+		if not coerceArg(c, p: p, ms: ms, call: call, value: value, callee: nameOfType(p, ms: ms, t: t), spec: try specs.get(i) otherwise panic("specs: index out of range"), payload: false, errs: errs) 'badArg'
 			return ast.noType
 		end 'badArg'
 		info.ordered.push(value)

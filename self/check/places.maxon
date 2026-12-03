@@ -197,7 +197,7 @@ type RangeState
 
 	// at is what is known of an integer place, if anything beyond its type.
 	function at(p Place) returns Option with Span
-		if p.isLocal() then return Option.some(spans[p.root].clone())
+		if p.isLocal() then return Option.some((try spans.get(p.root) otherwise panic("spans: index out of range")).clone())
 		for i in 0 upto fields.count() 'each'
 			if fields.get(i).at.same(p) then return Option.some(fields.get(i).span.clone())
 		end 'each'
@@ -242,13 +242,13 @@ type RangeState
 		self.relate(v, lo: w, gap: by)
 		self.relate(w, lo: v, gap: by.neg())
 		for i in 0 upto n 'copies'
-			if relations[i].lo.same(w) and not relations[i].hi.overlaps(v) 'above'
-				let hi = relations[i].hi.clone()
-				let gap = relations[i].gap.sub(by)
+			if (try relations.get(i) otherwise panic("relations: index out of range")).lo.same(w) and not (try relations.get(i) otherwise panic("relations: index out of range")).hi.overlaps(v) 'above'
+				let hi = (try relations.get(i) otherwise panic("relations: index out of range")).hi.clone()
+				let gap = (try relations.get(i) otherwise panic("relations: index out of range")).gap.sub(by)
 				self.relate(hi, lo: v, gap: gap)
-			end 'above' else if relations[i].hi.same(w) and not relations[i].lo.overlaps(v) 'below'
-				let lo = relations[i].lo.clone()
-				let gap = relations[i].gap.add(by)
+			end 'above' else if (try relations.get(i) otherwise panic("relations: index out of range")).hi.same(w) and not (try relations.get(i) otherwise panic("relations: index out of range")).lo.overlaps(v) 'below'
+				let lo = (try relations.get(i) otherwise panic("relations: index out of range")).lo.clone()
+				let gap = (try relations.get(i) otherwise panic("relations: index out of range")).gap.add(by)
 				self.relate(v, lo: lo, gap: gap)
 			end 'below'
 		end 'copies'
@@ -299,7 +299,7 @@ type RangeState
 	// knownSpan is what the state knows of a place that a relation names, for bounding another through it: a local's span
 	// is always held, and a count lies between 0 and maxElementCount where nothing else is known.
 	function knownSpan(p Place) returns Option with Span
-		if p.isLocal() then return Option.some(spans[p.root].clone())
+		if p.isLocal() then return Option.some((try spans.get(p.root) otherwise panic("spans: index out of range")).clone())
 		match consumes self.at(p) 'known'
 			some(s) then return Option.some(s)
 			none then break
@@ -434,12 +434,12 @@ type RangeState
 	function bridge(mutates self, gone Gone)
 		let n = relations.count()
 		for i in 0 upto n 'above'
-			if gone.isGone(relations[i].lo) and not gone.isGone(relations[i].hi) 'through'
+			if gone.isGone((try relations.get(i) otherwise panic("relations: index out of range")).lo) and not gone.isGone((try relations.get(i) otherwise panic("relations: index out of range")).hi) 'through'
 				for j in 0 upto n 'below'
-					if relations[j].hi.same(relations[i].lo) and not gone.isGone(relations[j].lo) and not relations[j].lo.same(relations[i].hi) 'bridged'
-						let hi = relations[i].hi.clone()
-						let lo = relations[j].lo.clone()
-						let gap = relations[i].gap.add(relations[j].gap)
+					if (try relations.get(j) otherwise panic("relations: index out of range")).hi.same((try relations.get(i) otherwise panic("relations: index out of range")).lo) and not gone.isGone((try relations.get(j) otherwise panic("relations: index out of range")).lo) and not (try relations.get(j) otherwise panic("relations: index out of range")).lo.same((try relations.get(i) otherwise panic("relations: index out of range")).hi) 'bridged'
+						let hi = (try relations.get(i) otherwise panic("relations: index out of range")).hi.clone()
+						let lo = (try relations.get(j) otherwise panic("relations: index out of range")).lo.clone()
+						let gap = (try relations.get(i) otherwise panic("relations: index out of range")).gap.add((try relations.get(j) otherwise panic("relations: index out of range")).gap)
 						self.relate(hi, lo: lo, gap: gap)
 					end 'bridged'
 				end 'below'
@@ -513,12 +513,12 @@ type RangeState
 				opaque = true
 			end 'opaque' else if scans.effectAt(i).at.isLocal() 'written'
 				let slot = scans.effectAt(i).at.root
-				try spans.set(slot, value: wide[slot].clone()) otherwise panic("ranges: no element {slot} in spans")
+				try spans.set(slot, value: (try wide.get(slot) otherwise panic("wide: index out of range")).clone()) otherwise panic("ranges: no element {slot} in spans")
 			end 'written'
 		end 'locals'
 		if opaque 'assignable'
 			for slot in 0 upto spans.count() 'slots'
-				if mutable[slot] != 0 then spans.set(slot, value: wide[slot].clone())
+				if (try mutable.get(slot) otherwise panic("mutable: index out of range")) != 0 then spans.set(slot, value: (try wide.get(slot) otherwise panic("wide: index out of range")).clone())
 			end 'slots'
 		end 'assignable'
 		var keptFields = 0 as Count
@@ -710,13 +710,13 @@ type LoopScans
 
 	function effectOn(loop Count, q Place, mutable ByteArray) returns ast.CountEffect
 		var out = ast.CountEffect.countKeep
-		for i in loops[loop].first upto loops[loop].past 'effects'
+		for i in (try loops.get(loop) otherwise panic("loops: index out of range")).first upto (try loops.get(loop) otherwise panic("loops: index out of range")).past 'effects'
 			var one = ast.CountEffect.countKeep
-			if effects[i].opaque 'opaque'
-				if mutable[q.root] != 0 then one = ast.CountEffect.countChange
-			end 'opaque' else if q.isCountOf(effects[i].at) and not isCountOfAny(q, tables: effects[i].spared) 'count'
-				one = loopDirection(effects[i].effect)
-			end 'count' else if effects[i].touches(q) 'overlaps'
+			if (try effects.get(i) otherwise panic("effects: index out of range")).opaque 'opaque'
+				if (try mutable.get(q.root) otherwise panic("mutable: index out of range")) != 0 then one = ast.CountEffect.countChange
+			end 'opaque' else if q.isCountOf((try effects.get(i) otherwise panic("effects: index out of range")).at) and not isCountOfAny(q, tables: (try effects.get(i) otherwise panic("effects: index out of range")).spared) 'count'
+				one = loopDirection((try effects.get(i) otherwise panic("effects: index out of range")).effect)
+			end 'count' else if (try effects.get(i) otherwise panic("effects: index out of range")).touches(q) 'overlaps'
 				one = ast.CountEffect.countChange
 			end 'overlaps'
 			out = mergedDirection(out, b: one)
@@ -914,7 +914,7 @@ type States
 	end 'leastAt'
 
 	function copyOf(mutates self, s Count) returns Count
-		var out = list[s].clone()
+		var out = (try list.get(s) otherwise panic("list: index out of range")).clone()
 		out.kept = false
 		let id = list.count()
 		list.push(out)
@@ -923,24 +923,24 @@ type States
 
 	// joined is the state where the paths of a and b meet, which may be a or b itself. It knows what both know.
 	function joined(mutates self, a Count, b Count) returns Count
-		let aDead = list[a].dead
-		let bDead = list[b].dead
+		let aDead = (try list.get(a) otherwise panic("list: index out of range")).dead
+		let bDead = (try list.get(b) otherwise panic("list: index out of range")).dead
 		if aDead and bDead then return deadState
 		if aDead then return b
 		if bDead or a == b then return a
-		let out = self.state(list[a].spans.count())
-		for i in 0 upto list[a].spans.count() 'spans'
-			let both = list[a].spanAt(i).unionWith(list[b].spanAt(i))
+		let out = self.state((try list.get(a) otherwise panic("list: index out of range")).spans.count())
+		for i in 0 upto (try list.get(a) otherwise panic("list: index out of range")).spans.count() 'spans'
+			let both = (try list.get(a) otherwise panic("list: index out of range")).spanAt(i).unionWith((try list.get(b) otherwise panic("list: index out of range")).spanAt(i))
 			try (try list.get(out) otherwise panic("ranges: no element {out} in list")).spans.set(i, value: both) otherwise panic("ranges: no element {i} in spans")
 		end 'spans'
-		for i in 0 upto list[a].fields.count() 'fields'
-			match consumes list[b].at(list[a].fieldAt(i).at) 'other'
+		for i in 0 upto (try list.get(a) otherwise panic("list: index out of range")).fields.count() 'fields'
+			match consumes (try list.get(b) otherwise panic("list: index out of range")).at((try list.get(a) otherwise panic("list: index out of range")).fieldAt(i).at) 'other'
 				some(other) then joinField(list, out: out, a: a, i: i, other: other)
 				none then break
 			end 'other'
 		end 'fields'
-		for i in 0 upto list[a].relations.count() 'relations'
-			match consumes list[b].gap(list[a].relationAt(i).hi, lo: list[a].relationAt(i).lo) 'other'
+		for i in 0 upto (try list.get(a) otherwise panic("list: index out of range")).relations.count() 'relations'
+			match consumes (try list.get(b) otherwise panic("list: index out of range")).gap((try list.get(a) otherwise panic("list: index out of range")).relationAt(i).hi, lo: (try list.get(a) otherwise panic("list: index out of range")).relationAt(i).lo) 'other'
 				some(gap) then joinRelation(list, out: out, a: a, i: i, other: gap)
 				none then break
 			end 'other'
@@ -955,14 +955,14 @@ end 'States'
 
 // joinField gives the joined state out the field i of a, with the span both a and the other state know of it.
 function joinField(mutates list RangeStateList, out Count, a Count, i Count, other Span)
-	let both = PlaceSpan.make(list[a].fieldAt(i).at.clone(), span: list[a].fieldAt(i).span.unionWith(other))
-	list[out].fields.push(both)
+	let both = PlaceSpan.make((try list.get(a) otherwise panic("list: index out of range")).fieldAt(i).at.clone(), span: (try list.get(a) otherwise panic("list: index out of range")).fieldAt(i).span.unionWith(other))
+	(try list.get(out) otherwise panic("list: index out of range")).fields.push(both)
 end 'joinField'
 
 // joinRelation gives the joined state out the relation i of a, with the gap both a and the other state know of it.
 function joinRelation(mutates list RangeStateList, out Count, a Count, i Count, other ast.I128)
-	let both = Relation.make(list[a].relationAt(i).hi.clone(), lo: list[a].relationAt(i).lo.clone(), gap: ast.minI128(list[a].relationAt(i).gap, b: other))
-	list[out].relations.push(both)
+	let both = Relation.make((try list.get(a) otherwise panic("list: index out of range")).relationAt(i).hi.clone(), lo: (try list.get(a) otherwise panic("list: index out of range")).relationAt(i).lo.clone(), gap: ast.minI128((try list.get(a) otherwise panic("list: index out of range")).relationAt(i).gap, b: other))
+	(try list.get(out) otherwise panic("list: index out of range")).relations.push(both)
 end 'joinRelation'
 
 typealias PlaceSpanList = Array with PlaceSpan

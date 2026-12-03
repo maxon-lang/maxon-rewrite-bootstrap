@@ -193,7 +193,7 @@ end 'pushConsequence'
 // check could raise it.
 export function dropProvisionalSince(mutates errs ErrorList, mark Count)
 	for i in mark upto errs.count() 'each'
-		if errs[i].provisional then errs[i].consequence = true
+		if errs.get(i).provisional then errs.get(i).consequence = true
 	end 'each'
 end 'dropProvisionalSince'
 
@@ -201,7 +201,7 @@ end 'dropProvisionalSince'
 // parser threw there, so its semantic check, which raises the provisional ones, never ran.
 export function dropProvisionalBeside(mutates errs ErrorList)
 	for i in 0 upto errs.count() 'each'
-		if not errs[i].provisional and not errs[i].consequence and (errs[i].halts or codeHalts(errs[i].code)) 'refused'
+		if not (try errs.get(i) otherwise panic("errs: index out of range")).provisional and not (try errs.get(i) otherwise panic("errs: index out of range")).consequence and ((try errs.get(i) otherwise panic("errs: index out of range")).halts or codeHalts((try errs.get(i) otherwise panic("errs: index out of range")).code)) 'refused'
 			dropProvisionalSince(errs, mark: 0 as Count)
 			return
 		end 'refused'
@@ -212,7 +212,7 @@ end 'dropProvisionalBeside'
 // already reported that does not go on, or an error of a code that halts (codeHalts).
 export function haltsSince(errs ErrorList, mark Count) returns bool
 	for i in mark upto errs.count() 'each'
-		if errs[i].halts or (errs[i].consequence and not errs[i].goesOn) or (not errs[i].consequence and codeHalts(errs[i].code)) 'halts'
+		if errs.get(i).halts or (errs.get(i).consequence and not errs.get(i).goesOn) or (not errs.get(i).consequence and codeHalts(errs.get(i).code)) 'halts'
 			return true
 		end 'halts'
 	end 'each'
@@ -223,7 +223,7 @@ end 'haltsSince'
 // already reported.
 export function shownSince(errs ErrorList, mark Count) returns bool
 	for i in mark upto errs.count() 'each'
-		if not errs[i].consequence then return true
+		if not errs.get(i).consequence then return true
 	end 'each'
 	return false
 end 'shownSince'
@@ -268,10 +268,10 @@ export function sortErrors(mutates errs ErrorList)
 		var j = i
 		while j > 0 'shift'
 			let prev = j - 1
-			if errorBefore(errs[j], b: errs[prev]) 'swap'
-				let cur = errs[j].clone()
-				errs[j] = errs[prev].clone()
-				errs[prev] = cur
+			if errorBefore(try errs.get(j) otherwise panic("errs: index out of range"), b: try errs.get(prev) otherwise panic("errs: index out of range")) 'swap'
+				let cur = (try errs.get(j) otherwise panic("errs: index out of range")).clone()
+				try errs.set(j, value: (try errs.get(prev) otherwise panic("errs: index out of range")).clone()) otherwise panic("errs: index out of range")
+				try errs.set(prev, value: cur) otherwise panic("errs: index out of range")
 				j = prev
 			end 'swap' else 'done'
 				break 'shift'
@@ -281,8 +281,8 @@ export function sortErrors(mutates errs ErrorList)
 	// Two stages that refuse one name at one place say the same thing once: the order makes them neighbours.
 	var kept = ErrorList.create(0)
 	for i in 0 upto n 'unique'
-		if kept.count() > 0 and not errorBefore(kept[kept.count() - 1], b: errs[i]) then continue 'unique'
-		kept.push(errs[i].clone())
+		if kept.count() > 0 and not errorBefore(kept.get(kept.count() - 1), b: errs.get(i)) then continue 'unique'
+		kept.push(errs.get(i).clone())
 	end 'unique'
 	if kept.count() != n then errs = kept
 end 'sortErrors'

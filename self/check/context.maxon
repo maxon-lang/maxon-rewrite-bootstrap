@@ -1500,17 +1500,17 @@ export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let at = c.aliasAt if c.declaringAlias else off
 	for i in 0 upto params.count() 'each'
 		// An erased argument meets no bound: the code it is erased in never reads it (inferRest).
-		if args[i] == p.builtins.erasedTy then continue 'each'
+		if (try args.get(i) otherwise panic("args: index out of range")) == p.builtins.erasedTy then continue 'each'
 		let pid = params.get(i)
 		let bCount = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds.count()
 		let stdB = ast.typeEntry(ms.types, reads: p.types, t: pid).boundIface
 		if stdB != ast.noType 'hasStd'
-			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: stdB, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
+			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: try args.get(i) otherwise panic("args: index out of range"), ifaceTy: stdB, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'hasStd'
 		for bi in 0 upto bCount 'eachB'
 			let declared = ast.typeEntry(ms.types, reads: p.types, t: pid).boundAt(bi).ifaceTy
 			let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: params, args: args)
-			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
+			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: try args.get(i) otherwise panic("args: index out of range"), ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'eachB'
 	end 'each'
 end 'queueBounds'
@@ -1539,7 +1539,7 @@ end 'queueMethodBounds'
 // receiverOf is the type of the value that the method is called on at the type arguments args: the type that implements
 // the interface whose extension adds it, or the generic type it is a method of.
 function receiverOf(p ast.Project, ms ast.ModuleState, method ast.FuncID, args ast.TypeIDList) returns ast.TypeID
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).extendedIface != ast.noType then return args[0]
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).extendedIface != ast.noType then return try args.get(0) otherwise panic("args: index out of range")
 	return ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).ownerTy)
 end 'receiverOf'
 
@@ -1558,11 +1558,11 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 		return ast.noType
 	end 'badCount'
 	if base == p.builtins.tableOrigin or base == p.builtins.sideTableOrigin then return instantiateTable(c, p: p, ms: ms, off: off, base: base, written: args, errs: errs)
-	if base == p.builtins.keyRangeOrigin and args[0] != p.builtins.erasedTy then c.pendingKeys.push(PendingKey.make(c.aliasAt if c.declaringAlias else off, key: args[0]))
+	if base == p.builtins.keyRangeOrigin and (try args.get(0) otherwise panic("args: index out of range")) != p.builtins.erasedTy then c.pendingKeys.push(PendingKey.make(c.aliasAt if c.declaringAlias else off, key: try args.get(0) otherwise panic("args: index out of range")))
 	let bk = ast.typeKind(ms.types, reads: p.types, t: base)
 	if bk == ast.TypeKind.builtinFrozen 'fr'
-		if args[0] != ast.noType and not ast.isManagedType(ms.types, reads: p.types, t: args[0]) 'badF'
-			checkFail(c.modID, off: off, code: diag.errFreezeScalar, msg: "'{ast.typeName(ms.types, reads: p.types, t: args[0])}' is a plain value, which is immutable already and copied freely, so there is nothing to freeze: freeze a record, a union, a String or a collection", errs: errs)
+		if (try args.get(0) otherwise panic("args: index out of range")) != ast.noType and not ast.isManagedType(ms.types, reads: p.types, t: try args.get(0) otherwise panic("args: index out of range")) 'badF'
+			checkFail(c.modID, off: off, code: diag.errFreezeScalar, msg: "'{ast.typeName(ms.types, reads: p.types, t: try args.get(0) otherwise panic("args: index out of range"))}' is a plain value, which is immutable already and copied freely, so there is nothing to freeze: freeze a record, a union, a String or a collection", errs: errs)
 			return ast.noType
 		end 'badF'
 	end 'fr'

@@ -340,7 +340,7 @@ function fixTargets(candidates ast.TargetList, files project.SourceFiles) return
 		if files.get(i).text.contains(conditionalMark) then return candidates.clone()
 	end 'files'
 	var first = ast.TargetList.create(0)
-	first.push(candidates[0].clone())
+	first.push((try candidates.get(0) otherwise panic("candidates: index out of range")).clone())
 	return first
 end 'fixTargets'
 
@@ -364,7 +364,7 @@ function prepareFixLibraries(needed Flags) returns FixLibraries
 	let known = ast.knownTargets()
 	var libraries = FixLibraries.create(0)
 	for i in 0 upto known.count() 'targets'
-		if needed[i] 'needed'
+		if (try needed.get(i) otherwise panic("needed: index out of range")) 'needed'
 			var options = Options.new()
 			options.target = known.get(i).clone()
 			libraries.push(SharedLibrary.prepare(options))
@@ -442,7 +442,7 @@ end 'fixOptions'
 function fixProject(prog FixProgram, libraries FixLibraries, options Options) returns ast.Project
 	var p = projectFor(options)
 	if libraries.count() > 0 and project.getsLibrary(prog.root) 'shared'
-		match libraries[knownTargetIndex(options.target)] 'library'
+		match (try libraries.get(knownTargetIndex(options.target)) otherwise panic("libraries: index out of range")) 'library'
 			some(library) then p = library.projectForProgram()
 			none then break
 		end 'library'
@@ -636,10 +636,10 @@ function editsOfFile(edits diag.FixEdits, file String) returns syntax.Edits
 		j = out.count() - 1
 		while j > 0 'shift'
 			let prev = j - 1
-			if out[j].begin >= out[prev].begin then break 'shift'
-			let moved = out[j].clone()
-			out[j] = out[prev].clone()
-			out[prev] = moved
+			if (try out.get(j) otherwise panic("out: index out of range")).begin >= (try out.get(prev) otherwise panic("out: index out of range")).begin then break 'shift'
+			let moved = (try out.get(j) otherwise panic("out: index out of range")).clone()
+			try out.set(j, value: (try out.get(prev) otherwise panic("out: index out of range")).clone()) otherwise panic("out: index out of range")
+			try out.set(prev, value: moved) otherwise panic("out: index out of range")
 			j = prev
 		end 'shift'
 	end 'each'
@@ -663,7 +663,7 @@ function applyChoice(mutates prog FixProgram, choice Choice, mutates changed Fla
 			said = "broken  a fix left {prog.name} unparsable, so its round is undone: {refusal.get(0).format()}\n"
 			return false
 		end 'broken'
-		changed[i] = true
+		try changed.set(i, value: true) otherwise panic("changed: index out of range")
 	end 'files'
 	prog.files = files
 	return true
@@ -830,7 +830,8 @@ end 'FixTally'
 function countIn(mutates keys ast.StringList, mutates counts project.CountList, key String, by Count)
 	for i in 0 upto keys.count() 'known'
 		if keys.get(i) == key 'same'
-			counts[i] = offsetBy(counts[i], by: by)
+			let oldCounts = try counts.get(i) otherwise panic("counts: index out of range")
+			try counts.set(i, value: offsetBy(oldCounts, by: by)) otherwise panic("counts: index out of range")
 			return
 		end 'same'
 	end 'known'
@@ -846,20 +847,20 @@ function countsText(keys ast.StringList, counts project.CountList) returns Strin
 		var at = i
 		while at > 0 'sift'
 			let before = at - 1
-			let a = order[at]
-			let b = order[before]
-			if counts[a] < counts[b] or (counts[a] == counts[b] and not diag.stringLess(keys[a], b: keys[b])) 'ordered'
+			let a = try order.get(at) otherwise panic("order: index out of range")
+			let b = try order.get(before) otherwise panic("order: index out of range")
+			if (try counts.get(a) otherwise panic("counts: index out of range")) < (try counts.get(b) otherwise panic("counts: index out of range")) or ((try counts.get(a) otherwise panic("counts: index out of range")) == (try counts.get(b) otherwise panic("counts: index out of range")) and not diag.stringLess(try keys.get(a) otherwise panic("keys: index out of range"), b: try keys.get(b) otherwise panic("keys: index out of range"))) 'ordered'
 				break 'sift'
 			end 'ordered'
-			order[at] = b
-			order[before] = a
+			try order.set(at, value: b) otherwise panic("order: index out of range")
+			try order.set(before, value: a) otherwise panic("order: index out of range")
 			at = before
 		end 'sift'
 	end 'each'
 	var out = ByteArray.create(0)
 	for i in 0 upto order.count() 'join'
 		if i > 0 then out.append(", ".toByteArray())
-		out.append("{keys[order.get(i)]} {counts[order.get(i)]}".toByteArray())
+		out.append("{try keys.get(order.get(i)) otherwise panic("keys: index out of range")} {try counts.get(order.get(i)) otherwise panic("counts: index out of range")}".toByteArray())
 	end 'join'
 	if order.count() == 0 then return "none"
 	return String.from(out)
@@ -1075,7 +1076,7 @@ function prepareSharedRuntimes(needed Flags) returns SharedRuntimes
 	let known = ast.knownTargets()
 	var shared = SharedRuntimes.create(0)
 	for i in 0 upto known.count() 'targets'
-		if needed[i] 'needed'
+		if (try needed.get(i) otherwise panic("needed: index out of range")) 'needed'
 			shared.push(prepareCachedRuntime(known.get(i), cacheDir: "", sharesLibrary: true, keepsLowered: false))
 		end 'needed' else 'unneeded'
 			shared.push(SharedRuntime.none())
@@ -1087,7 +1088,7 @@ end 'prepareSharedRuntimes'
 // fixTargetOf is the target fix compiles a spec test for when it asks what the test's program reports: the first the test
 // runs for (runTargets), by its place among the compiler's targets, so that the answer is the same on every system.
 function fixTargetOf(test SpecTest) returns Count
-	let target = runTargets(test)[0].name()
+	let target = (try runTargets(test).get(0) otherwise panic("runTargets: index out of range")).name()
 	let known = ast.knownTargets()
 	for i in 0 upto known.count() 'targets'
 		if known.get(i).name() == target then return i
@@ -1107,7 +1108,7 @@ let gateIncludesNetwork = false
 // test. left is that executable when the system kept it from being deleted, and found what the compile reported.
 function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable, mutates found diag.ErrorList) returns Option with CodeMismatch
 	let at = fixTargetOf(test)
-	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[at], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
+	if not test.hasSource or skipReasonFor(test, text: text, target: try ast.knownTargets().get(at) otherwise panic("knownTargets: index out of range"), setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
 		return Option.none
 	end 'unrun'
 	let expected = expectedFirstCode(test, text: text)
@@ -1124,13 +1125,13 @@ end 'codeMismatchOf'
 
 // compileAsRun compiles the source of a test as the runner does, for the test's fix target, to the executable at exe.
 function compileAsRun(shared SharedRuntimes, exe String, test SpecTest, source String, sections SourceSections, mutates errs diag.ErrorList)
-	_ = compileSpecSource(shared[fixTargetOf(test)], exe: exe, test: test, source: source, sections: sections, verifies: false, preemptsFast: false, keepsLowered: false, errs: errs)
+	_ = compileSpecSource(try shared.get(fixTargetOf(test)) otherwise panic("shared: index out of range"), exe: exe, test: test, source: source, sections: sections, verifies: false, preemptsFast: false, keepsLowered: false, errs: errs)
 end 'compileAsRun'
 
 // expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or one of whose
 // expected codes it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
 function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text String) returns Option with String
-	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[fixTargetOf(test)], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
+	if not test.hasSource or skipReasonFor(test, text: text, target: try ast.knownTargets().get(fixTargetOf(test)) otherwise panic("knownTargets: index out of range"), setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
 		return Option.none
 	end 'unrun'
 	let named = namedSkipLine(skips, file: file, test: test.name)

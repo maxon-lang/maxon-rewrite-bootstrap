@@ -927,14 +927,14 @@ export type TypeSlot
 		let n = sealed.count()
 		if l < n then return sealed.get(l).count()
 		if l >= listCount() then return 0
-		return lists[l - n].count()
+		return (try lists.get(l - n) otherwise panic("lists: index out of range")).count()
 	end 'listLength'
 
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed TypeEntry
 		let n = sealed.count()
-		if l < n then return sealed.get(l)[index]
-		return lists[l - n][index]
+		if l < n then return try sealed.get(l).get(index) otherwise panic("sealed: index out of range")
+		return try lists.get(l - n).get(index) otherwise panic("lists: index out of range")
 	end 'entryIn'
 
 	// seal freezes the lists before upTo, which are complete, making the lists before it that the slot has none of yet.
@@ -1825,10 +1825,10 @@ export function instantiateType(mutates tt TypeSlot, reads TypeTable, origin Typ
 		let elements = typeEntry(tt, reads: reads, t: baseOrigin).typeParams.count()
 		var unsized = TypeIDList.create(0)
 		for i in 0 upto elements 'elements'
-			unsized.push(args[i])
+			unsized.push(try args.get(i) otherwise panic("args: index out of range"))
 		end 'elements'
 		let sup = instantiateType(tt, reads: reads, origin: baseOrigin, args: unsized)
-		tt.listAt(typeList(tt, t: id))[typeIndex(tt, t: id)].supertype = sup
+		(try tt.listAt(typeList(tt, t: id)).get(typeIndex(tt, t: id)) otherwise panic("listAt: index out of range")).supertype = sup
 	end 'counted'
 	return id
 end 'instantiateType'
@@ -1935,10 +1935,10 @@ export function tupleOrigin(mutates tt TypeSlot, reads TypeTable, arity Count) r
 	for i in 0 upto arity 'each'
 		var tp = TypeEntry.make(TypeKind.typeParam, name: "T{i}")
 		let param = allocShape(tt, e: tp, word: tupleParamWord(word, index: i))
-		tt.listAt(typeList(tt, t: origin))[typeIndex(tt, t: origin)].typeParams.push(param)
+		(try tt.listAt(typeList(tt, t: origin)).get(typeIndex(tt, t: origin)) otherwise panic("listAt: index out of range")).typeParams.push(param)
 		var field = FieldInfo.make("{i}", ty: param, isVar: true, exported: true, hasDefault: false, defaultExpr: 0 as NodeID, index: i)
 		field.level = Visibility.everyone
-		tt.listAt(typeList(tt, t: origin))[typeIndex(tt, t: origin)].fields.push(field)
+		(try tt.listAt(typeList(tt, t: origin)).get(typeIndex(tt, t: origin)) otherwise panic("listAt: index out of range")).fields.push(field)
 	end 'each'
 	return origin
 end 'tupleOrigin'
@@ -2587,14 +2587,14 @@ export type FuncSlot
 		let n = sealed.count()
 		if l < n then return sealed.get(l).count()
 		if l >= listCount() then return 0
-		return lists[l - n].count()
+		return (try lists.get(l - n) otherwise panic("lists: index out of range")).count()
 	end 'listLength'
 
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed FuncEntry
 		let n = sealed.count()
-		if l < n then return sealed.get(l)[index]
-		return lists[l - n][index]
+		if l < n then return try sealed.get(l).get(index) otherwise panic("sealed: index out of range")
+		return try lists.get(l - n).get(index) otherwise panic("lists: index out of range")
 	end 'entryIn'
 
 	// seal freezes the lists before upTo, which are complete, as TypeSlot.seal does.

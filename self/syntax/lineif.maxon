@@ -45,7 +45,7 @@ function holdsOffset(offsets Offsets, begin Count, until Count) returns bool
 	var high = offsets.count()
 	while low < high 'search'
 		let middle = low + (high - low) / 2
-		if offsets[middle] < begin 'below'
+		if (try offsets.get(middle) otherwise panic("offsets: index out of range")) < begin 'below'
 			low = after(middle)
 		end 'below' else 'atOrAbove'
 			high = middle

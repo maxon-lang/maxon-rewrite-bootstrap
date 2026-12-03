@@ -16,7 +16,7 @@ export function findFileIndex(files FileSpanList, offset diag.U32) returns Count
 	var hi = n
 	while lo < hi 'bs'
 		let mid = lo + (hi - lo) / 2
-		if files[mid].start <= offset 'le'
+		if (try files.get(mid) otherwise panic("files: index out of range")).start <= offset 'le'
 			lo = mid + 1
 		end 'le' else 'gt'
 			hi = mid
@@ -61,26 +61,26 @@ end 'locateTextOffset'
 // knows its file is: at the end of a file, the offset is also where the next one starts.
 export function locateInFile(text String, files FileSpanList, file Count, offset diag.U32) returns ErrorLocation
 	var target = offset as Count
-	let beginPos = files[file].start as Count
-	var endPos = files[file].endOff as Count
+	let beginPos = (try files.get(file) otherwise panic("files: index out of range")).start as Count
+	var endPos = (try files.get(file) otherwise panic("files: index out of range")).endOff as Count
 	let textLen = text.byteLength()
 	if endPos > textLen then endPos = textLen
 	if target < beginPos then target = beginPos
 	if target > endPos then target = endPos
 	// The line is the last whose start is at or before target; the first starts at beginPos.
 	var lo = 0 as Count
-	var hi = files[file].lineStarts.count()
+	var hi = (try files.get(file) otherwise panic("files: index out of range")).lineStarts.count()
 	while hi > lo and hi - lo > 1 'search'
 		let mid = lo + (hi - lo) / 2
-		if files[file].lineStartAt(mid) <= target 'atOrBefore'
+		if (try files.get(file) otherwise panic("files: index out of range")).lineStartAt(mid) <= target 'atOrBefore'
 			lo = mid
 		end 'atOrBefore' else 'after'
 			hi = mid
 		end 'after'
 	end 'search'
 	let line = try lo + 1 otherwise panic("positions: a line past memory")
-	let col = try (target - files[file].lineStartAt(lo)) + 1 otherwise panic("positions: an offset before its line")
-	return ErrorLocation.make(files[file].path.clone(), line: line, col: col)
+	let col = try (target - (try files.get(file) otherwise panic("files: index out of range")).lineStartAt(lo)) + 1 otherwise panic("positions: an offset before its line")
+	return ErrorLocation.make((try files.get(file) otherwise panic("files: index out of range")).path.clone(), line: line, col: col)
 end 'locateInFile'
 
 export function locateModuleOffset(m Module, offset diag.U32) returns ErrorLocation
@@ -299,7 +299,7 @@ end 'qualifyHint'
 // as maxon refuses a declaration that its visibility does not reach (E3008).
 export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns String
 	let m = e.site.module
-	if e.unqualified == "" or m == diag.stdlibID or modIndex(m) >= mods.count() or mods[modIndex(m)].isLibrary 'notProgram'
+	if e.unqualified == "" or m == diag.stdlibID or modIndex(m) >= mods.count() or (try mods.get(modIndex(m)) otherwise panic("mods: index out of range")).isLibrary 'notProgram'
 		return ""
 	end 'notProgram'
 	let from = modIndex(m)
@@ -309,12 +309,12 @@ export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns St
 		if i == from or mods.get(i).isLibrary then continue 'each'
 		if not mods.get(i).names.has(e.unqualified) then continue 'each'
 		let level = levelOf(mods.get(i), name: e.unqualified)
-		if declaresConstant(mods.get(i), name: e.unqualified) or isVisible(level, owner: mods.get(i).id, ownerPath: mods.get(i).path, from: m, fromPath: mods[from].path) 'reached'
+		if declaresConstant(mods.get(i), name: e.unqualified) or isVisible(level, owner: mods.get(i).id, ownerPath: mods.get(i).path, from: m, fromPath: (try mods.get(from) otherwise panic("mods: index out of range")).path) 'reached'
 			return ""
 		end 'reached'
 		hiders = hiders + 1
 		if why == "" 'first'
-			why = notVisibleText(e.unqualified, v: level, ownerWord: describeModuleOf(mods.get(i)), tree: parentPath(mods.get(i).path), fromWord: describeModuleOf(mods[from]))
+			why = notVisibleText(e.unqualified, v: level, ownerWord: describeModuleOf(mods.get(i)), tree: parentPath(mods.get(i).path), fromWord: describeModuleOf(try mods.get(from) otherwise panic("mods: index out of range")))
 		end 'first'
 	end 'each'
 	// A name that two modules each keep to themselves is no one declaration's, so it stays unknown, as maxon finds no callee.
@@ -363,10 +363,10 @@ function locateFix(mods ModuleList, mutates fix diag.Fix) returns bool
 		let module = fix.edits.get(i).module
 		if module < 0 or module as Count >= mods.count() then return false
 		let m = module as Count
-		if mods[m].files.count() == 0 then return false
-		let file = findFileIndex(mods[m].files, offset: fix.edits.get(i).begin)
-		let start = mods[m].fileAt(file).start as Count
-		fix.edits.get(i).file = mods[m].fileAt(file).path.clone()
+		if (try mods.get(m) otherwise panic("mods: index out of range")).files.count() == 0 then return false
+		let file = findFileIndex((try mods.get(m) otherwise panic("mods: index out of range")).files, offset: fix.edits.get(i).begin)
+		let start = (try mods.get(m) otherwise panic("mods: index out of range")).fileAt(file).start as Count
+		fix.edits.get(i).file = (try mods.get(m) otherwise panic("mods: index out of range")).fileAt(file).path.clone()
 		fix.edits.get(i).fileBegin = try (fix.edits.get(i).begin as Count) - start otherwise panic("positions: a fix before its file")
 		fix.edits.get(i).fileUntil = try (fix.edits.get(i).until as Count) - start otherwise panic("positions: a fix before its file")
 	end 'edits'

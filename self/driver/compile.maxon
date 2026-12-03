@@ -532,9 +532,9 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 		m = after(m)
 	end 'modules'
 	for i in 0 upto errs.count() 'errors'
-		let name = errs[i].unqualified.clone()
+		let name = errs.get(i).unqualified.clone()
 		if name == "" then continue 'errors'
-		let from = errs[i].site.module
+		let from = errs.get(i).site.module
 		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.moduleAt(ast.modIndex(from)).isLibrary then continue 'errors'
 		var level = ast.Visibility.unexported
 		var owner = hidden.getOr(name, fallback: p.modules.count())
@@ -543,10 +543,10 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 			owner = exported.getOr(name, fallback: p.modules.count())
 		end 'export'
 		if owner < p.modules.count() 'hidden'
-			errs[i].code = diag.errNotExported.clone()
-			errs[i].message = ast.notVisible(p, name: name, v: level, owner: p.modules.get(owner).id, from: from)
-			errs[i].site.offset = errs[i].unqualifiedAt
-			errs[i].unqualified = ""
+			errs.get(i).code = diag.errNotExported.clone()
+			errs.get(i).message = ast.notVisible(p, name: name, v: level, owner: p.modules.get(owner).id, from: from)
+			errs.get(i).site.offset = errs.get(i).unqualifiedAt
+			errs.get(i).unqualified = ""
 		end 'hidden'
 	end 'errors'
 end 'hiddenInLibrary'

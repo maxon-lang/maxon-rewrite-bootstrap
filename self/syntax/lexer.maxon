@@ -612,7 +612,7 @@ type Lexer
 	function isIntegerBeforePoint(src Source, kind TokenKind, start Count, stop Count) returns bool
 		if kind == TokenKind.floatNumber 'float'
 			let n = tokens.count()
-			return n > 0 and tokens[before(n)].kind == TokenKind.dot
+			return n > 0 and (try tokens.get(before(n)) otherwise panic("tokens: index out of range")).kind == TokenKind.dot
 		end 'float'
 		if kind != TokenKind.noToken then return false
 		let first = src.text.byteAt(start)

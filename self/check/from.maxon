@@ -202,7 +202,7 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 		args = openArgs(generics.count())
 		let element = growableElement(p, ms: ms, element: ast.typeArgAt(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: value), index: 0))
 		match consumes indexOfType(generics, t: ast.typeArgAt(ms.types, reads: p.types, t: declared, index: 0)) 'elementParam'
-			some(i) then args[i] = element
+			some(i) then try args.set(i, value: element) otherwise panic("args: index out of range")
 			none then break
 		end 'elementParam'
 		let mark = errs.count()
@@ -216,8 +216,8 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 	var elementArgs = ast.TypeIDList.create(0)
 	elementArgs.push(ast.typeArgAt(ms.types, reads: p.types, t: conformance, index: 0))
 	let want = instantiateGeneric(c, p: p, ms: ms, off: off, orig: p.builtins.arrayOrigin, args: elementArgs, errs: errs)
-	if given[0].ty != want 'otherElement'
-		failAt(c, p: p, ms: ms, node: head, code: diag.errTypeMismatch, msg: "'{name}.{initName}' takes '{nameOfType(p, ms: ms, t: given[0].ty)}', where 'implements {arrayLiteralInterface}' states '{nameOfType(p, ms: ms, t: want)}'", errs: errs)
+	if (try given.get(0) otherwise panic("given: index out of range")).ty != want 'otherElement'
+		failAt(c, p: p, ms: ms, node: head, code: diag.errTypeMismatch, msg: "'{name}.{initName}' takes '{nameOfType(p, ms: ms, t: (try given.get(0) otherwise panic("given: index out of range")).ty)}', where 'implements {arrayLiteralInterface}' states '{nameOfType(p, ms: ms, t: want)}'", errs: errs)
 		return ast.noType
 	end 'otherElement'
 	if checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs) == ast.noType then return ast.noType

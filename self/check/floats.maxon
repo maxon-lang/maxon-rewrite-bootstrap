@@ -34,9 +34,9 @@ function callTrunc(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	let mark = errs.count()
 	let ordered = orderArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, errs: errs)
 	if failedSince(errs, mark: mark) then return ast.noType
-	if checkExpecting(c, p: p, ms: ms, e: ordered[0], want: ast.noType, errs: errs) == ast.noType then return ast.noType
+	if checkExpecting(c, p: p, ms: ms, e: try ordered.get(0) otherwise panic("ordered: index out of range"), want: ast.noType, errs: errs) == ast.noType then return ast.noType
 	var typed = info
-	let integer = truncatedInteger(c, p: p, ms: ms, arg: ordered[0])
+	let integer = truncatedInteger(c, p: p, ms: ms, arg: try ordered.get(0) otherwise panic("ordered: index out of range"))
 	if integer != ast.noType 'identity'
 		typed.ordered = ordered.clone()
 		(try typed.paramSpecs.get(0) otherwise panic("check: trunc has no parameter")).ty = integer

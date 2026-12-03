@@ -22,13 +22,13 @@ function rangeAssumeRequires(mutates r Ranges, p ast.Project, ms ast.ModuleState
 	if n == 0 then return
 	let terms = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).preconditions.clone()
 	for i in 0 upto n 'terms'
-		let x = ownSide(r, p: p, ms: ms, side: terms[i].x)
-		let y = ownSide(r, p: p, ms: ms, side: terms[i].y)
+		let x = ownSide(r, p: p, ms: ms, side: (try terms.get(i) otherwise panic("terms: index out of range")).x)
+		let y = ownSide(r, p: p, ms: ms, side: (try terms.get(i) otherwise panic("terms: index out of range")).y)
 		if x.isSome() and y.isSome() 'known'
 			let xs = x.unwrap()
 			let ys = y.unwrap()
-			rangeAssume(r, x: xs, op: terms[i].op, y: ys)
-			rangeAssume(r, x: ys, op: flippedComparison(terms[i].op), y: xs)
+			rangeAssume(r, x: xs, op: (try terms.get(i) otherwise panic("terms: index out of range")).op, y: ys)
+			rangeAssume(r, x: ys, op: flippedComparison((try terms.get(i) otherwise panic("terms: index out of range")).op), y: xs)
 		end 'known'
 	end 'terms'
 end 'rangeAssumeRequires'
@@ -142,11 +142,11 @@ function rangeProvePreconditions(mutates r Ranges, p ast.Project, ms ast.ModuleS
 	if n == 0 or r.probing or r.failed or isDead(r, s: r.st) then return
 	let terms = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: owner).preconditions.clone()
 	for i in 0 upto n 'terms'
-		let x = callSide(r, p: p, ms: ms, side: terms[i].x, info: info, receiver: receiver, since: since)
-		let y = callSide(r, p: p, ms: ms, side: terms[i].y, info: info, receiver: receiver, since: since)
-		let compared = x.isSome() and y.isSome() and r.states.listAt(r.st).provesCompared(x.unwrap(), op: terms[i].op, y: y.clone().unwrap())
-		if not compared and not provesStoredTie(r, p: p, ms: ms, term: terms[i], info: info, y: y) 'unproven'
-			rangeRaise(r, p: p, ms: ms, node: e, code: diag.errRequiresUnproven, msg: unprovenText(p, ms: ms, owner: owner, term: terms[i], info: info, receiver: receiver))
+		let x = callSide(r, p: p, ms: ms, side: (try terms.get(i) otherwise panic("terms: index out of range")).x, info: info, receiver: receiver, since: since)
+		let y = callSide(r, p: p, ms: ms, side: (try terms.get(i) otherwise panic("terms: index out of range")).y, info: info, receiver: receiver, since: since)
+		let compared = x.isSome() and y.isSome() and r.states.listAt(r.st).provesCompared(x.unwrap(), op: (try terms.get(i) otherwise panic("terms: index out of range")).op, y: y.clone().unwrap())
+		if not compared and not provesStoredTie(r, p: p, ms: ms, term: try terms.get(i) otherwise panic("terms: index out of range"), info: info, y: y) 'unproven'
+			rangeRaise(r, p: p, ms: ms, node: e, code: diag.errRequiresUnproven, msg: unprovenText(p, ms: ms, owner: owner, term: try terms.get(i) otherwise panic("terms: index out of range"), info: info, receiver: receiver))
 			return
 		end 'unproven'
 	end 'terms'

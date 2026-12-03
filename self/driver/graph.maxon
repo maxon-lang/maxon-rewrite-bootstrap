@@ -140,18 +140,18 @@ type TaskGraph
 			let id = tasks.count()
 			let firstInput = inputs.count()
 			if groupOfModules 'previous'
-				inputs.push(moduleTask[m])
+				inputs.push(try moduleTask.get(m) otherwise panic("moduleTask: index out of range"))
 			end 'previous' else 'project'
 				inputs.append(group.clone())
 			end 'project'
 			if readsNamedModules(stage) 'named'
-				for d in deps[m] 'deps'
+				for d in (try deps.get(m) otherwise panic("deps: index out of range")) 'deps'
 					if d >= first then inputs.push(namedTask(stage, module: d, by: m))
 				end 'deps'
 			end 'named'
 			let inputCount = inputs.count() - firstInput
 			tasks.push(Task.make(stage, module: m, firstInput: firstInput, inputCount: inputCount))
-			moduleTask[m] = id
+			try moduleTask.set(m, value: id) otherwise panic("moduleTask: index out of range")
 			added.push(id)
 		end 'modules'
 		group = added
@@ -213,13 +213,13 @@ type TaskGraph
 		inputs.append(before.clone())
 		inputs.append(also.clone())
 		tasks.push(Task.make(stage, module: module, firstInput: firstInput, inputCount: inputs.count() - firstInput))
-		moduleTask[module] = id
+		try moduleTask.set(module, value: id) otherwise panic("moduleTask: index out of range")
 		return id
 	end 'addTaskAfter'
 
 	// namedTask is the task of stage of module, which module by names and which order put before it.
 	function namedTask(stage Stage, module Count, by Count) returns Count
-		let id = moduleTask[module]
+		let id = try moduleTask.get(module) otherwise panic("moduleTask: index out of range")
 		if id >= tasks.count() or tasks.get(id).stage != stage or tasks.get(id).module != module 'missing'
 			panic("driver: module {by} comes before module {module}, which it names")
 		end 'missing'
@@ -228,7 +228,7 @@ type TaskGraph
 
 	// inputAt is the k-th input of task.
 	function inputAt(task Count, k Count) returns Count
-		return inputs[try tasks[task].firstInput + k otherwise panic("driver: a task's inputs end past memory")]
+		return try inputs.get(try (try tasks.get(task) otherwise panic("tasks: index out of range")).firstInput + k otherwise panic("driver: a task's inputs end past memory")) otherwise panic("inputs: index out of range")
 	end 'inputAt'
 
 	// dependents are, by task, the tasks that wait on it, in the order they were added.
@@ -241,7 +241,7 @@ type TaskGraph
 		for t in 0 upto tasks.count() 'waiters'
 			for k in 0 upto tasks.get(t).inputCount 'inputs'
 				let input = inputAt(t, k: k)
-				waiting[input].push(t)
+				(try waiting.get(input) otherwise panic("waiting: index out of range")).push(t)
 			end 'inputs'
 		end 'waiters'
 		return waiting

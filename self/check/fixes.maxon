@@ -927,7 +927,7 @@ end 'unusedName'
 
 function isLocalName(locals ast.LocalEntryList, ids ast.LocalIDList, name String) returns bool
 	for i in 0 upto ids.count() 'each'
-		if locals[ids.get(i) as Count].name == name then return true
+		if (try locals.get(ids.get(i) as Count) otherwise panic("locals: index out of range")).name == name then return true
 	end 'each'
 	return false
 end 'isLocalName'

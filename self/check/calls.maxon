@@ -88,7 +88,7 @@ function refuseConstantCall(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		return
 	end 'scalar'
 	if refusesCallee(scratch) 'callee'
-		errs.push(scratch[0].clone())
+		errs.push((try scratch.get(0) otherwise panic("scratch: index out of range")).clone())
 		return
 	end 'callee'
 	let written = writtenCallee(c, p: p, ms: ms, callee: callee, errs: errs)
@@ -1184,8 +1184,8 @@ end 'callFunction'
 // and the error that refused the signature is the one reported. The body halts at the call.
 function callsRefused(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mark Count, mutates errs diag.ErrorList)
 	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).refused or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).paramsKnown then return
-	let code = errs[mark].code.clone()
-	let message = errs[mark].message.clone()
+	let code = (try errs.get(mark) otherwise panic("errs: index out of range")).code.clone()
+	let message = (try errs.get(mark) otherwise panic("errs: index out of range")).message.clone()
 	errs.truncate(mark)
 	diag.pushConsequence(errs, code: code, message: message, module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: call))
 end 'callsRefused'
@@ -1278,8 +1278,8 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		ordered = orderArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: receiverCount(p, ms: ms, f: target), errs: errs)
 		if failedSince(errs, mark: mark) then return ast.noType
 		for i in 0 upto specs.count() 'typed'
-			if ordered[i] == 0 then continue 'typed'
-			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs.get(i).ty, errs: errs) == ast.noType 'failed'
+			if (try ordered.get(i) otherwise panic("ordered: index out of range")) == 0 then continue 'typed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: try ordered.get(i) otherwise panic("ordered: index out of range"), want: specs.get(i).ty, errs: errs) == ast.noType 'failed'
 				return ast.noType
 			end 'failed'
 		end 'typed'
@@ -1417,14 +1417,14 @@ function refusePayloadNames(mutates c Checker, p ast.Project, ms ast.ModuleState
 			end 'unknown'
 		end 'labelled'
 		if slot >= specs.count() then return false
-		if given[slot] != 0 'twice'
+		if (try given.get(slot) otherwise panic("given: index out of range")) != 0 'twice'
 			failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(specs.get(slot).name.clone(), typeName: unionName.clone()), errs: errs)
 			return true
 		end 'twice'
 		try given.set(slot, value: arg) otherwise panic("check: no element {slot} in given")
 	end 'each'
 	for j in 0 upto specs.count() 'missing'
-		if given[j] == 0 'left'
+		if (try given.get(j) otherwise panic("given: index out of range")) == 0 'left'
 			failAt(c, p: p, ms: ms, node: call, code: diag.errFieldNotInitialized, msg: diag.payloadNotInitialized(specs.get(j).name.clone(), typeName: unionName.clone()), errs: errs)
 			return true
 		end 'left'
