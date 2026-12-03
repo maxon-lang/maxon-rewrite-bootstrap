@@ -52,6 +52,9 @@ test 'the small table generates its constants, its encoders, its predicates and 
 	expectCode(code, want: "\t\t513 then encodeArm64CmpRegImm(code, left: a, imm: try imm as Arm64Imm12 otherwise panic(\"backend: the immediate of CmpRegImm does not fit it\"))\n")
 	expectCode(code, want: "\t\t517 then encodeArm64B(code, rel: 0)\n")
 	expectCode(code, want: "\t\t3 gives Arm64Register.x18\n")
+	let golden = try generateGolden(smallTable(), file: registers()) otherwise panic("the small table is refused: {tableProblem(smallTable())}")
+	expectCode(golden, want: "\t\t\"AddRegReg\" then encodeArm64AddRegReg(code, dest: arm64GoldenRegister(vals, at: 0), left: arm64GoldenRegister(vals, at: 1), right: arm64GoldenRegister(vals, at: 2))\n")
+	expectCode(golden, want: "\tout.push(\"AddRegReg r r r\")\n")
 end 'the small table generates its constants, its encoders, its predicates and its machine encoder'
 
 test 'a row the reader cannot read is refused at its line'

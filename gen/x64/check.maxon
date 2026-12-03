@@ -252,4 +252,25 @@ function checkTwins(t Table) throws Problem
 		if reuses(tw) or tw.commutes then throw Problem.at(f.line, what: "the twin {name} of {f.name} reuses a register, which a VEX form has no need to")
 		if hasDef(f) != hasDef(tw) then throw Problem.at(f.line, what: "{f.name} and its twin {name} do not both define a register")
 	end 'forms'
+	try checkLegacyOnly(t)
+	try checkWide(t)
 end 'checkTwins'
+
+// checkLegacyOnly refuses a table whose xmm forms with no VEX encoding are other than the SHA extensions', which alone have none.
+function checkLegacyOnly(t Table) throws Problem
+	for f in t.forms 'forms'
+		let isSha = f.mnemonic.startsWith("sha")
+		if f.legacyOnly and not isSha then throw Problem.at(f.line, what: "{f.name} is legacy only and is no SHA form")
+		if isSha and not f.legacyOnly then throw Problem.at(f.line, what: "{f.name} is a SHA form and has a twin")
+	end 'forms'
+end 'checkLegacyOnly'
+
+// checkWide refuses a wide row that names a form with no twin, or one that reads the read-only data, whose vectors are 16 bytes.
+function checkWide(t Table) throws Problem
+	for (i, name) in t.wide.enumerated() 'wide'
+		let line = try t.wideLines.get(i) otherwise panic("x64: a wide row with no line")
+		let f = try formByName(t.forms, name: name, line: line)
+		if not hasTwin(f) then throw Problem.at(line, what: "{name} is named by wideLegacy and has no twin to have a 256-bit counterpart of")
+		if hasKind(f, kind: Kind.rip) then throw Problem.at(line, what: "{name} is named by wideLegacy and reads the read-only data, whose vectors are 16 bytes")
+	end 'wide'
+end 'checkWide'

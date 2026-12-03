@@ -47,6 +47,11 @@ test 'the small table generates its encoders, its twins, its choice and its sequ
 	expectCode(code, want: "export function chooseAddRegImm(imm Imm32) returns X64Form\n")
 	expectCode(code, want: "\tencodeSetccReg(code, cond: cond, dest: X64Register.rax)\n")
 	expectCode(code, want: "\t\t0 then encodeMovRegReg(code, dest: a, src: b)\n")
+	let golden = try generateGolden(smallTable(), file: registers()) otherwise panic("the small table is refused: {tableProblem(smallTable())}")
+	expectCode(golden, want: "\t\t\"MovRegReg\" then encodeMovRegReg(code, dest: x64GoldenRegister(vals, at: 0), src: x64GoldenRegister(vals, at: 1))\n")
+	expectCode(golden, want: "\tout.push(\"XorpsRegReg VxorpsRegRegReg dup\")\n")
+	expectCode(golden, want: "\tout.push(\"VxorpsRegRegReg VxorpsYmmRegRegReg\")\n")
+	expectCode(golden, want: "\tout.push(\"AddRegImm AddRegImm8 AddRegImm32\")\n")
 end 'the small table generates its encoders, its twins, its choice and its sequence'
 
 test 'a row the reader cannot read is refused at its line'
@@ -65,4 +70,7 @@ test 'a table that contradicts itself is refused at the row of the contradiction
 	expectProblem(changed("cond\tless\t0xC", new: "cond\tless\t0xD"), want: "self/backend/x64.tsv:13: condition code less is 0xD, and MCond's case 12 is less")
 	expectProblem(changed("\tSetccReg\tcond rax", new: "\tSetccReg\tcond"), want: "self/backend/x64.tsv:39: sequence SetccRax: SetccReg takes 2 arguments, not 1")
 	expectProblem(changed("\treadsFlags\t", new: "\t-\t"), want: "self/backend/x64.tsv: readsFlags is true of no form or of every form")
+	expectProblem(changed("\t0F 57\t/r\t-\tcommutes", new: "\t0F 57\t/r\t-\tcommutes legacyOnly"), want: "self/backend/x64.tsv:33: XorpsRegReg is legacy only and is no SHA form")
+	expectProblem(changed("\txorps\t", new: "\tsha1xorps\t").replaceFirst("wide\tXorpsRegReg\n", with: ""), want: "self/backend/x64.tsv:33: XorpsRegReg is a SHA form and has a twin")
+	expectProblem(changed("wide\tXorpsRegReg", new: "wide\tMovRegReg"), want: "self/backend/x64.tsv:37: MovRegReg is named by wideLegacy and has no twin to have a 256-bit counterpart of")
 end 'a table that contradicts itself is refused at the row of the contradiction'

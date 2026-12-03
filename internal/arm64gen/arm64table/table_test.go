@@ -223,7 +223,7 @@ func branchVals(f form, pad int) [][]int64 {
 
 // goldenFile holds the words that the Go toolchain's arm64 assembler wrote for every encoding the test compares the
 // table with (golden_test.go captures them): a line is a key, " = " and the bytes in hex.
-const goldenFile = "testdata/assembler.golden"
+const goldenFile = "../../../self/backend/testdata/arm64.golden"
 
 func readGolden(t *testing.T) map[string][]byte {
 	t.Helper()

@@ -592,7 +592,7 @@ func immediateSpread(k kind) []int64 {
 // goldenFile holds the bytes that the Go compiler's assembler wrote for every encoding these tests compare the table
 // with, captured from it before it was removed: a line is a key, " = " and the bytes in hex. The table was proved
 // against that assembler, and stays proved against what it wrote.
-const goldenFile = "testdata/assembler.golden"
+const goldenFile = "../../../self/backend/testdata/x64.golden"
 
 // branchPads are the bytes put between a label and a branch back to it.
 var branchPads = []int{0, 1, 5, 127, 128, 1000, 70000}
