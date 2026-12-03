@@ -86,6 +86,9 @@ function	Builtins	processIsAlive	static	_ Natural	Bool	-	ProcessIsAlive	-	Proces
 function	Builtins	processNamespace	static	-	ManagedMemory with Byte	-	ProcessNamespace	-	Process.namespace()
 function	Builtins	processEndDescendants	static	mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessEndDescendants	-	Process.endDescendants()
 function	Builtins	executablePath	static	-	ManagedMemory with Byte	-	ProcessExecutablePathBytes	-	Process.executablePath()
+# hostname is the floor of the library's Process.hostname, which is no maxon function: a fresh buffer of the bytes of the
+# machine's name as Go's os.Hostname gives it, empty where the host cannot say.
+function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	Process.hostname()
 # The floors of maxon's debugger and sampler surface, stdlib/system/debuggee (maxon's stdlib/Debuggee.maxon and
 # Sampler.maxon over its Compiler/Runtime/ProfileRuntime.maxon and DebugHostRuntime.maxon): words in and a word out, as
 # maxon's machine-word intrinsics are, each argument a MachineWord, which any integer goes into as its bits, and each result a

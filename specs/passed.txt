@@ -149,10 +149,10 @@ array-cursor.md: error.cursor-advance-by-a-written-negative-step-is-refused
 array-cursor.md: error.cursor-retreat-by-a-written-negative-step-is-refused
 array-declared-record.md: error.the-library-arrays-index-refuses-a-string
 array-element-drop-stamp.md: a-local-array-of-inline-records-owns-nothing-to-release
-array-element-drop-stamp.md: a-local-array-of-promises-reclaims-an-unawaited-element @arm64-macos
+array-element-drop-stamp.md: a-local-array-of-promises-reclaims-an-unawaited-element
 array-element-drop-stamp.md: a-local-array-of-records-holding-a-promise-reclaims-an-unawaited-element
 array-element-drop-stamp.md: a-local-array-of-records-holding-a-string-releases-its-element
-array-element-drop-stamp.md: a-local-array-of-throwing-promises-reclaims-an-unawaited-element @arm64-macos
+array-element-drop-stamp.md: a-local-array-of-throwing-promises-reclaims-an-unawaited-element
 array-element-drop-stamp.md: a-local-array-of-tuples-holding-a-promise-reclaims-an-unawaited-element
 array-element-drop-stamp.md: a-local-array-of-unions-carrying-a-promise-reclaims-an-unawaited-element
 array-element-enum-identity.md: a-literal-of-one-enum
@@ -625,13 +625,13 @@ async-await.md: async-await.a-named-function-that-only-reads-its-promise-leaves-
 async-await.md: async-await.a-parameter-stored-on-one-branch-only-runs-clean
 async-await.md: async-await.a-popped-promise-can-be-stored-in-a-field
 async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-a-field
-async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-a-map @arm64-macos
+async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-a-map
 async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-an-array
 async-await.md: async-await.a-promise-awaiting-function-called-through-a-function-value-awaits-the-promise
 async-await.md: async-await.a-promise-parameter-can-be-stored-by-a-parenthesised-assignment
 async-await.md: async-await.a-promise-parameter-can-be-stored-by-an-instance-method
 async-await.md: async-await.a-promise-parameter-can-be-stored-in-a-field
-async-await.md: async-await.a-promise-parameter-can-be-stored-in-a-map @arm64-macos
+async-await.md: async-await.a-promise-parameter-can-be-stored-in-a-map
 async-await.md: async-await.a-promise-parameter-can-be-stored-in-a-tuple
 async-await.md: async-await.a-promise-parameter-can-be-stored-in-an-array
 async-await.md: async-await.a-promise-parameter-forwarded-to-a-callee-that-only-reads-it-stays-with-the-caller
@@ -661,7 +661,7 @@ async-await.md: async-await.error.a-moved-string-var-assigned-a-call-nothing-dec
 async-await.md: async-await.error.a-moved-struct-var-assigned-a-call-nothing-declares-is-undefined
 async-await.md: async-await.error.a-parameter-stored-twice-is-use-after-move
 async-await.md: async-await.error.a-promise-parameter-is-stored-only-under-a-type-that-agrees-with-its-own
-async-await.md: async-await.error.a-promise-stored-in-a-map-cannot-be-read-back-out @arm64-macos
+async-await.md: async-await.error.a-promise-stored-in-a-map-cannot-be-read-back-out
 async-await.md: async-await.error.a-promise-used-after-it-was-pushed-by-a-callee-is-use-after-move
 async-await.md: async-await.error.a-promise-used-after-it-was-stored-in-a-field-by-a-callee-is-use-after-move
 async-await.md: async-await.error.a-promise-var-rearmed-on-one-branch-with-a-spawn-of-nothing-is-undefined
@@ -669,7 +669,7 @@ async-await.md: async-await.error.a-promise-var-rearmed-with-a-spawn-of-nothing-
 async-await.md: async-await.error.a-spawn-of-an-undeclared-function-that-is-never-awaited-is-undefined
 async-await.md: async-await.error.a-spawn-of-nothing-stored-in-a-promise-array-is-undefined
 async-await.md: async-await.error.a-stored-parameter-awaited-afterwards-is-use-after-move
-async-await.md: async-await.error.a-throwing-promise-given-to-a-map-of-plain-promises-is-refused @arm64-macos
+async-await.md: async-await.error.a-throwing-promise-given-to-a-map-of-plain-promises-is-refused
 async-await.md: async-await.error.a-throwing-promise-given-to-a-parameter-that-omits-its-error-is-refused
 async-await.md: async-await.error.a-throwing-promise-parameter-cannot-be-stored-under-a-type-that-omits-its-error
 async-await.md: async-await.error.a-try-await-of-a-binding-of-a-call-nothing-declares-is-undefined
@@ -781,7 +781,7 @@ async-promise-drop.md: async-promise-drop.await-rearmed-var
 async-promise-drop.md: async-promise-drop.branch-await-one-drop-other
 async-promise-drop.md: async-promise-drop.completed-sibling-drop-no-leak
 async-promise-drop.md: async-promise-drop.error.a-coroutine-that-reads-a-promise-can-outlive-the-frame-that-owns-it
-async-promise-drop.md: async-promise-drop.error.a-map-iterator-over-promise-values @arm64-macos
+async-promise-drop.md: async-promise-drop.error.a-map-iterator-over-promise-values
 async-promise-drop.md: async-promise-drop.error.a-promise-element-read-through-a-borrow-door
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-in-every-iteration-of-a-loop-is-used-after-its-move
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-inside-a-loop-that-may-not-run-is-refused
@@ -4157,7 +4157,7 @@ generic-types.md: condition-form-try-over-a-substituted-return-whose-receiver-is
 generic-types.md: error.a-bare-generic-factory-argument-from-an-undefined-call-is-the-only-report
 generic-types.md: error.a-closure-over-a-nested-alias-of-an-unfixed-type-parameter-is-not-typed
 generic-types.md: error.a-concrete-factory-stores-a-promise-argument-in-a-loop
-generic-types.md: error.a-concrete-factory-stores-a-promise-argument-twice @arm64-macos
+generic-types.md: error.a-concrete-factory-stores-a-promise-argument-twice
 generic-types.md: error.a-directory-qualified-generic-base-that-is-not-generic
 generic-types.md: error.a-directory-qualified-generic-base-the-directory-does-not-export
 generic-types.md: error.a-field-chain-through-a-builtin-instance-field-is-still-refused
@@ -5378,12 +5378,12 @@ managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
 managed-socket.md: managed-socket.connect-bad-host
 managed-socket.md: managed-socket.error-direct-construction
 managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier
-map-promise-values.md: a-local-map-of-promises-reclaims-a-removed-entry @arm64-macos
-map-promise-values.md: a-map-literal-bound-promise-is-reclaimed-at-scope-exit @arm64-macos
-map-promise-values.md: a-map-literal-promise-is-reclaimed-at-scope-exit @arm64-macos
+map-promise-values.md: a-local-map-of-promises-reclaims-a-removed-entry
+map-promise-values.md: a-map-literal-bound-promise-is-reclaimed-at-scope-exit
+map-promise-values.md: a-map-literal-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit
-map-promise-values.md: a-map-upserted-promise-is-reclaimed-at-scope-exit @arm64-macos
+map-promise-values.md: a-map-upserted-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-upserted-union-carrying-a-promise-is-reclaimed-at-scope-exit
 map-struct-bytearray.md: map-struct-with-bytearray-field

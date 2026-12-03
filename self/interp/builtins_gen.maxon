@@ -919,6 +919,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsExecutablePathBytes(vm, f: f, x: x)
 		return
 	end 'rtOsExecutablePathBytes'
+	if symbol == ir.Rt.rtOsHostname 'rtOsHostname'
+		try entryOsHostname(vm, f: f, x: x)
+		return
+	end 'rtOsHostname'
 	if symbol == ir.Rt.rtPagesReserve 'rtPagesReserve'
 		entryPagesReserve(vm, f: f, x: x)
 		return

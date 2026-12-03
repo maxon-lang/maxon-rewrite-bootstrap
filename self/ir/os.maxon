@@ -229,6 +229,11 @@ function lowerProcessExecutablePathBytes(mutates l Lowerer, p ast.Project, ms as
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsExecutablePathBytes, kind: IrKind.kindManaged, args: RegList.create(0))
 end 'lowerProcessExecutablePathBytes'
 
+// lowerProcessHostname is a fresh byte array of the machine's name, which __Builtins.hostname gives.
+function lowerProcessHostname(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsHostname, kind: IrKind.kindManaged, args: RegList.create(0))
+end 'lowerProcessHostname'
+
 // lowerProcessEndDescendants ends the process's descendants and writes their report into the buffer it is given.
 function lowerProcessEndDescendants(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let buffer = try args.get(0) otherwise panic("processEndDescendants takes two arguments, which the checker has seen")

@@ -165,9 +165,9 @@ function entryOsExecutablePathBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveRef(vm, x: x, o: made)
 end 'entryOsExecutablePathBytes'
 
-// The liveness of a process, the name of its pid space and the end of its descendants halt: the compiler's seed has none of them
-// to ask its own process, and a program the interpreter runs would end the interpreter's descendants, so a program that asks says
-// `// native-only`.
+// The liveness of a process, the name of its pid space, the end of its descendants and the machine's name halt: the compiler's
+// seed has none of them to ask its own process, and a program the interpreter runs would end the interpreter's descendants, so a
+// program that asks says `// native-only`.
 function entryOsProcessIsAlive(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.isAlive is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessIsAlive'
@@ -175,6 +175,10 @@ end 'entryOsProcessIsAlive'
 function entryOsProcessNamespace(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.namespace is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessNamespace'
+
+function entryOsHostname(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "Process.hostname is not run by the interpreter: mark the program native-only")
+end 'entryOsHostname'
 
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")

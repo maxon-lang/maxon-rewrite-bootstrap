@@ -538,6 +538,14 @@ end 'foundReport'
 		free(found)
 		return needed if complete else endFailed
 	end 'hostEndDescendants'
+
+	// cLengthWithin is the length of the zero-terminated text at an address, at most a number of bytes.
+	function cLengthWithin(address Count, most Count) returns Count
+		for i in 0 upto most 'bytes'
+			if __Raw.loadByte(address, offset: i) == terminatorByte then return i
+		end 'bytes'
+		return most
+	end 'cLengthWithin'
 #endif
 
 #if os(Linux)
@@ -892,6 +900,44 @@ end 'foundReport'
 		free(buffer)
 		return bytes
 	end 'osProcessNamespace'
+
+	let hostnameFile = "/proc/sys/kernel/hostname"
+
+	// hostnameRoomBytes is the room Go's os.Hostname reads a name into, enough for a DNS name and for a struct new_utsname.
+	let hostnameRoomBytes = 512 as Count
+
+	let hostnameLineFeed = 0x0A as Byte
+
+	// osHostname is the machine's name as Go's os.Hostname (os/sys_linux.go) finds it: the nodename uname gives, when it is not
+	// empty and short enough to be whole, and else the first read of /proc/sys/kernel/hostname with its line feed dropped.
+	function osHostname() returns Count
+		let bytes = bytesNew()
+		let room = alloc(hostnameRoomBytes)
+		let answered = __Raw.syscall1(linuxSysUname, arg1: room)
+		let nodename = __Raw.wrappingAdd(room, right: linuxUtsnameNodenameOffset)
+		let nodenameLength = cLengthWithin(nodename, most: linuxUtsnameLengthMost + 1)
+		if not failed(answered) and nodenameLength != 0 and nodenameLength < linuxUtsnameLengthMost 'whole'
+			appendBytesOf(bytes, address: nodename, length: nodenameLength)
+			free(room)
+			return bytes
+		end 'whole'
+		let path = cStringOf(hostnameFile)
+		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
+		free(path)
+		if failed(fd) 'unopened'
+			free(room)
+			return bytes
+		end 'unopened'
+		let got = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: room, arg3: hostnameRoomBytes)
+		closeFd(fd)
+		if not failed(got) and got != 0 'read'
+			let last = got - 1
+			let length = last if __Raw.loadByte(room, offset: last) == hostnameLineFeed else got
+			appendBytesOf(bytes, address: room, length: length)
+		end 'read'
+		free(room)
+		return bytes
+	end 'osHostname'
 #endif
 
 #if os(macOS)
@@ -1214,14 +1260,6 @@ end 'foundReport'
 		return list
 	end 'adoptRound'
 
-	// cLengthWithin is the length of the zero-terminated text at an address, at most a number of bytes.
-	function cLengthWithin(address Count, most Count) returns Count
-		for i in 0 upto most 'bytes'
-			if __Raw.loadByte(address, offset: i) == terminatorByte then return i
-		end 'bytes'
-		return most
-	end 'cLengthWithin'
-
 	let bootSessionName = "kern.bootsessionuuid"
 
 	let uuidRoomBytes = 64 as Count
@@ -1239,6 +1277,25 @@ end 'foundReport'
 		free(room)
 		return bytes
 	end 'osProcessNamespace'
+
+	let hostnameSysctlName = "kern.hostname"
+
+	// osHostname is kern.hostname, read as Go's os.Hostname does with syscall.Sysctl (syscall/syscall_bsd.go): the size the
+	// value needs first, then the value, whose terminator is not part of the name.
+	function osHostname() returns Count
+		let bytes = bytesNew()
+		let name = cStringOf(hostnameSysctlName)
+		var size = 0 as Count
+		if intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: 0, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0)) == 0 and size != 0 'sized'
+			let room = alloc(size)
+			if intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: room, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0)) == 0 'read'
+				appendBytesOf(bytes, address: room, length: cLengthWithin(room, most: size))
+			end 'read'
+			free(room)
+		end 'sized'
+		free(name)
+		return bytes
+	end 'osHostname'
 #endif
 
 #if os(Windows)
@@ -1458,6 +1515,44 @@ end 'foundReport'
 		free(key)
 		return bytes
 	end 'osProcessNamespace'
+
+	// hostnameFirstUnits is the size in units of the buffer Go's os.Hostname (os/sys_windows.go) asks GetComputerNameExW with
+	// first.
+	let hostnameFirstUnits = 64 as Count
+
+	// hostnameRoom is a block for a name of units UTF-16 units, and after them the room for the same units as UTF-8.
+	function hostnameRoom(units Count) returns Count
+		return alloc(entriesBytes(units, each: wideUnitBytes + maxUtf8BytesPerUnit))
+	end 'hostnameRoom'
+
+	// hostnameAsk asks GetComputerNameExW for the machine's physical DNS host name into room, which holds units units: it
+	// answers whether it did, and sets units to the units the name has, or, when the room was too small (ERROR_MORE_DATA), to
+	// the units it needs with its terminator.
+	function hostnameAsk(room Count, unitsAddress Count) returns bool
+		return dword(__Raw.callImport3("GetComputerNameExW", arg1: windowsComputerNamePhysicalDnsHostname, arg2: room, arg3: unitsAddress)) != 0
+	end 'hostnameAsk'
+
+	// osHostname is the machine's physical DNS host name as UTF-8. Where the first buffer is too small, it asks once more with the
+	// size the first answer gave, as the API's sizing protocol has it, and Go's loop does.
+	function osHostname() returns Count
+		let bytes = bytesNew()
+		var units = hostnameFirstUnits as Count
+		var room = hostnameRoom(units)
+		var named = hostnameAsk(room, unitsAddress: __Raw.addressOf(units))
+		if not named and win32Error() == errorMoreData 'larger'
+			free(room)
+			units = dword(units)
+			room = hostnameRoom(units)
+			named = hostnameAsk(room, unitsAddress: __Raw.addressOf(units))
+		end 'larger'
+		if named 'read'
+			let count = dword(units)
+			let narrow = __Raw.wrappingAdd(room, right: entriesBytes(count, each: wideUnitBytes))
+			appendBytesOf(bytes, address: narrow, length: utf8FromUtf16(room, units: count, dst: narrow))
+		end 'read'
+		free(room)
+		return bytes
+	end 'osHostname'
 #endif
 
 // forceSegfault is maxon's __Builtins.forceSegfault(): a store through address 0, which the fault handler turns into maxon's
