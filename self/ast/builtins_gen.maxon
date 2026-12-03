@@ -3831,6 +3831,8 @@ end 'libraryNativeDrop'
 // libraryOsHandle is whether the type the library declares by the name is an OS handle, which a value cannot cross to another
 // green thread with (ast.unsendable's one rule).
 export function libraryOsHandle(name String) returns bool
+	if name == "__ManagedPages" then return true
+	if name == "__ManagedHandle" then return true
 	if name == "__ManagedPin" then return true
 	return false
 end 'libraryOsHandle'

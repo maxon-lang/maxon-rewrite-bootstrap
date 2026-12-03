@@ -622,6 +622,17 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	end 'blocks'
 end 'requireParallelRead'
 
+// requireParallelElement refuses a parallel loop over an array whose elements cannot be read on another thread, which each
+// iteration's processor does, by the rule of what the body reads from around it (ast.unsharable): an OS handle bound to its
+// green thread, a promise, or a value that holds one.
+function requireParallelElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, elem ast.TypeID, mutates errs diag.ErrorList) returns bool
+	if ast.mentionsTypeParam(ms.types, reads: p.types, t: elem) then return true
+	let why = ast.unsharable(ms.types, reads: p.types, t: elem)
+	if why == "" then return true
+	failAt(c, p: p, ms: ms, node: s, code: diag.errParallelCapture, msg: "a parallel loop lends each element of the array it walks to an iteration on another thread, and an element, {describeType(p, ms: ms, t: elem)}, cannot be read there: {why}; walk an Array of what crosses, or use a plain 'for'", errs: errs)
+	return false
+end 'requireParallelElement'
+
 function leaveForBody(mutates c Checker)
 	popScope(c)
 	popBlock(c)
@@ -692,6 +703,7 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if kind == ast.TypeKind.builtinArray 'inPlace'
 		let elem = typeElemType(p, ms: ms, ownerTy: t)
 		lent = ast.isManagedType(ms.types, reads: p.types, t: elem)
+		if ast.forStmtIsParallel(ms.tree(), id: s) and not requireParallelElement(c, p: p, ms: ms, s: s, elem: elem, errs: errs) then return ast.noType
 		return elem
 	end 'inPlace'
 	// A view of an array lends each element of its run where it stands, read-only, as an array's loop lends its own.

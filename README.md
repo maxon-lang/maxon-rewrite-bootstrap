@@ -6784,8 +6784,9 @@ What the body may do is proved by the checker from the borrow rules, with no run
   `mutates self` call, an await of a promise from around it.
 - It does not name the array whose elements it lends to be changed (`E3962`): another iteration is changing it.
 - What it reads from around it is read from several threads at once, so it is what crosses (`ast.unsharable`: as
-  `ast.unsendable`, borrows allowed, since the loop ends before what they borrow from does): no promise (`E3963`); an
-  interface value is read freely, since what its box holds crossed when it was put there.
+  `ast.unsendable`, borrows allowed, since the loop ends before what they borrow from does): no promise and no OS handle
+  bound to its green thread (`E3963`); an interface value is read freely, since what its box holds crossed when it was put there.
+  The elements of an array it walks are read on those threads too, so an array of what does not cross is `E3963` at the loop.
 - `continue` of the loop ends one iteration; `break` of it, a jump to a loop around it, and `return` are `E3961`,
   which says to throw an error to stop the loop or to record what was found in the element. A `break` or `continue`
   of a loop inside the body is a plain one.
@@ -8220,8 +8221,9 @@ their rule).
   green thread that took it, so a value that reaches one does not cross to another thread: a message parameter, a factory
   parameter, a reply, and a value held in a record, a union, an array or at an interface type are `E3217` (a `freeze` of one is
   `E3171`), as maxon's walk refuses what reaches a handle of its compiler-owned set. The rule is `ast.unsendable`'s alone, which
-  reads the `OsHandle` column of `rawLibraryTypes` in `internal/builtingen/table.go` (set for `__ManagedPin` only: maxon refuses
-  a file, a directory, pages and a handle as well, and lets a socket move; see the note below). Its token is the green thread that took the pin
+  reads the `OsHandle` column of `rawLibraryTypes` in `internal/builtingen/table.go` (set for `__ManagedPin`, and for the
+  debugger's and sampler's `__ManagedPages` and `__ManagedHandle`, so a `ProcessTrace`, a `DebugPort` or a `SampledProcess` stays
+  with its green thread too: maxon refuses a file and a directory as well, and lets a socket move; see the note below). Its token is the green thread that took the pin
   (the library tiers' `__Builtins.pinToMachine()`, `rt.pinToken`, which `Scheduler.pinToMachine()`'s `rt.pin` is the boolean
   form of; `0` off a green thread, `1` in a program without the scheduler, the interpreter's thread number from 1), and its
   release (`__Builtins.unpinFromMachineOf`, `rt.unpinToken`) is a fatal error with maxon's three messages when the code is on no

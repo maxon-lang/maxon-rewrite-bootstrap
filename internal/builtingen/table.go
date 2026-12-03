@@ -96,9 +96,9 @@ var rawLibraryTypes = []struct {
 	// __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
 	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}, false},
 	// __ManagedPages is maxon's reservation of pages of their own, which the debugger's and the sampler's scratch regions hold.
-	{"__ManagedPages", "stdlib/system/debuggee/managedPages.maxon", []string{"reserve", "base", "bytes", "lend", "release"}, rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}, false},
+	{"__ManagedPages", "stdlib/system/debuggee/managedPages.maxon", []string{"reserve", "base", "bytes", "lend", "release"}, rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}, true},
 	// __ManagedHandle is maxon's owned OS handle of the sampler: a process, a thread or a timer.
-	{"__ManagedHandle", "stdlib/system/debuggee/managedHandle.maxon", []string{"adopting", "timer", "handle", "release"}, rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}, false},
+	{"__ManagedHandle", "stdlib/system/debuggee/managedHandle.maxon", []string{"adopting", "timer", "handle", "release"}, rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}, true},
 	// __ManagedPin is maxon's pin of a green thread to its machine, which MachinePin holds: a thread's own, so it never crosses.
 	{"__ManagedPin", "stdlib/system/machinepin/managedPin.maxon", []string{"acquire", "token", "surrender", "release"}, rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}, true},
 }
