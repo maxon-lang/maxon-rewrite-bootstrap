@@ -1,6 +1,6 @@
 // Package target reads the target table, self/backend/targets.tsv, for the Go generators that take their registers from it
 // until their ports to gen/: internal/x64gen and internal/arm64gen (their register enums and allocation), and
-// internal/machinegen (the machine IR's register files). gen/target checks the table and writes the Maxon declarations of
+// what x64table and arm64table give internal/rulegen. gen/target checks the table and writes the Maxon declarations of
 // the targets from it, so this reader takes only what those generators read, and panics on a row it cannot read.
 package target
 

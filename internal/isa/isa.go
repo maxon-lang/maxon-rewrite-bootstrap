@@ -1,5 +1,5 @@
 // Package isa is an instruction set as the generators see it: the forms that instruction selection rules name and the
-// roles of their encoders' parameters (internal/rulegen), and what the machine IR asks of each form (internal/machinegen,
+// roles of their encoders' parameters (internal/rulegen), and what the machine IR asks of each form (gen/machine's port,
 // which numbers the forms of every instruction set in one space of FormIDs). Each instruction set's table package
 // implements ISA (internal/x64gen/x64table), and internal/machines lists them.
 package isa

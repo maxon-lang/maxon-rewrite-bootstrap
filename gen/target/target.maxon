@@ -116,6 +116,10 @@ export type MachineTarget
 	export var floatResult as String
 	export var error as String
 
+	export static function make(consumes name String, consumes file RegisterFile, consumes result String, consumes secondResult String, consumes floatResult String, consumes error String) returns MachineTarget
+		return MachineTarget{name: name, file: file, result: result, secondResult: secondResult, floatResult: floatResult, error: error}
+	end 'make'
+
 	static function of(t Target) returns MachineTarget
 		for c in t.conventions 'conventions'
 			if c.role == Role.internal then return MachineTarget{name: t.name.clone(), file: RegisterFile.of(t), result: c.result.clone(), secondResult: c.secondResult.clone(), floatResult: c.floatResult.clone(), error: c.error.clone()}

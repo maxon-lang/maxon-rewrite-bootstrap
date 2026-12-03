@@ -1,5 +1,5 @@
 // Package x64table reads the x64 instruction table, self/backend/x64.tsv, for the Go generators that read the instruction
-// sets until their ports to gen/: internal/machinegen and internal/rulegen, through isa.ISA. gen/x64 writes the encoder,
+// sets until their ports to gen/: internal/rulegen, through isa.ISA. gen/x64 writes the encoder,
 // self/backend/x64_gen.maxon, from the same table; this package keeps its check, so that a table it refuses is refused here
 // with the same message.
 //

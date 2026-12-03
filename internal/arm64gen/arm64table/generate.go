@@ -1,5 +1,5 @@
 // Package arm64table reads the arm64 instruction table, self/backend/arm64.tsv, for the Go generators that read the
-// instruction sets until their ports to gen/: internal/machinegen and internal/rulegen, through isa.ISA. gen/arm64 writes
+// instruction sets until their ports to gen/: internal/rulegen, through isa.ISA. gen/arm64 writes
 // the encoder, self/backend/arm64_gen.maxon, from the same table; this package keeps its check, so that a table it refuses
 // is refused here with the same message.
 //

@@ -1,6 +1,5 @@
 // Package machines lists the instruction sets the backend writes code for, in the order of the targets of the target table
-// (self/backend/targets.tsv): the generators of instruction selection (internal/rulegen) and of the machine IR's tables
-// (internal/machinegen) read each through internal/isa.
+// (self/backend/targets.tsv): the generator of instruction selection (internal/rulegen) reads each through internal/isa.
 package machines
 
 import (
