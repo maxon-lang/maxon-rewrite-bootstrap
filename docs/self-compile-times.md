@@ -490,6 +490,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 24a16981 | A try that panics with a constant message makes a get, set, first or last of an array the checked element entry a subscript is, carrying the panic | 203762 | 2613 | 2610 | 2554 | 8309557 | 802.2 | 829.8 | desky x64-windows |  | 1765 |
 | 2026-12-02 | b7cbaf8e | The instructions of an IR function are read and written through IrFunction.instrAt, not a subscript | 203769 | 2587 | 2646 | 2534 | 8319285 | 800.7 | 830.4 | desky x64-windows |  | 1804 |
 | 2026-12-02 | c5e78168 | The detached lowering of __DebugStream's enabled and emitters in one function | 204030 | 2956 | 3019 | 2662 | 8330037 | 793.2 | 821.4 | desky x64-windows | C2 +4.3%, ms per 1000 lines +4.1%, Cached +3.3% | 1864 |
+| 2026-12-02 | a810bfd1 | A fault beside the stack pointer is a stack overflow only when the stack pointer is beside the guard of a known stack | 204135 | 1681 | 1655 | 1659 | 8120068 | 808.0 | — | joyces-macbook-pro.local arm64-macos |  | 1092 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
