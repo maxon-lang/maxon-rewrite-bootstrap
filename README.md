@@ -876,6 +876,12 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   - `collections`: `array` (the methods of `Array` and its sorts), `list`, `map`, `set`, `range`, `slotmap`, `cell`;
   - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`, `log`, `build` (maxon's `Build` and `BuildConfig`, which describe a build as JSON to the file `MAXON_BUILD_DESCRIPTION` names, or to standard output when it is unset), `commandline` (maxon's option helpers of `CommandLine`: `readOptionalIntArgument`, `optionValue`, `getOptionValue`).
 
+  Files of maxon's library with no module of their own here: `Print.maxon` and `PrintError.maxon`, since `print` and
+  `printError` are built in (see "The subset"); `helpers/string/views.maxon`, since `ByteView`, `CodepointView` and `UTF16View`
+  are built-in records (`self/ast/builtins_types.tsv`); `OwnerLatch.maxon`, a close flag over a `SharedValue`, which goes with
+  it (see "There is no `SharedValue`"); and `helpers/stream/contentLengthFrame.maxon`, the Content-Length framing of a
+  stream that maxon's language server reads, which comes with the language server, after the cutover.
+
   **A group directory is a namespace for naming and nothing else.** A module of the library is named, by the library's own
   code, by the last name of its path (`chacha` for `stdlib/crypto/chacha`: `chacha.Key`) wherever no other module of the
   library ends its path with it, and by its whole path below the library's root (`crypto.chacha.Key`) anywhere; the library
@@ -8392,9 +8398,8 @@ their rule).
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
   that hold, and `debugstream` is never on. A `test` of a module's `.maxtest` file runs under `minimaxon test`, which takes maxon's
-  `maxon test [target] [<directory> | <file.maxtest>]` (`self/driver/unittests.maxon`), but not yet as maxon's runner does: one
-  executable calls every test in order and the first panic ends it, with none of maxon's options (`--filter`, `--list`, `--json`
-  and the rest), outcome states or process per file (`TestFailure` and `Expect` are ported). A test of a program is checked and
+  `maxon test [target] [<directory> | <file.maxtest>]` (`self/driver/unittests.maxon`) with its runner's options, outcome states
+  and process per file (see "Tests" and the `test` command; the differences are the entries on `test` above). A test of a program is checked and
   left out of the program, and a `.maxtest` file is read only by a compile of tests or where a project names its files itself (a
   spec test).
   There is no top-level `default` (`default Key = value`, which Maxon reads with `Key.current()` and `Key.register(value)`): it
