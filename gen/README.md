@@ -12,7 +12,8 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
 | `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and stay with `internal/machinegen`: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
 | `x64/` | the port of `internal/x64gen`: the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction); the VEX twins and their 256-bit counterparts are derived from the legacy rows, as the Go derived them |
-| `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, and a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares) |
+| `arm64/` | the port of `internal/arm64gen`: the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction); the helpers and the ladder are text, as the Go's were |
+| `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
 Every generator runs from the repository's root and names its files from there.
@@ -90,6 +91,11 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `sequence` and `step` (its header describes each). What is derived from rows stays code: the VEX twins of the legacy xmm
   forms and their 256-bit counterparts (`x64/forms.maxon`), placed where the `twins` row is. `internal/x64gen/x64table` reads the
   same TSV for internal/machinegen and internal/rulegen until their ports.
+- **The arm64 table** is `self/backend/arm64.tsv`, of the kinds `const`, `pattern` (a constant written as 64 bits), `cond`, `form`
+  and `operand` (its header describes each); an operand row gives its field's bit and width, its access and its attributes
+  (`vector`, `stack`, `signed`, `invert`), so the Go's constructors of operands (`threeReg`, `load`, the widths' loops) are rows.
+  The helpers every encoder is written with and the ladder stay code, text functions of `arm64/helpers.maxon`.
+  `internal/arm64gen/arm64table` reads the same TSV for internal/machinegen and internal/rulegen until their ports.
 - **A Go generator that reads a ported table** reads the same TSV until its own port: `internal/target` reads
   `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen/x64table`,
   `internal/arm64gen` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that

@@ -51,57 +51,14 @@ func emitTypes(b *strings.Builder) {
 	b.WriteString("end 'Arm64Register'\n\n")
 }
 
-// constant is a name and the value that the generated Maxon gives it, as a bit pattern where pattern says so.
-type constant struct {
-	name    string
-	value   uint64
-	pattern bool
-}
-
-var constants = []constant{
-	{"arm64WordBytes", wordBytes, false},
-	{"arm64ByteBits", 8, false},
-	{"arm64ByteMask", 0xFF, true},
-	{"arm64Halfwords", 4, false},
-	{"arm64HalfwordBits", imm16Bits, false},
-	{"arm64HalfwordMask", 0xFFFF, true},
-	{"arm64WordBits", 64, false},
-	{"arm64SignBit", 1 << 63, true},
-	{"arm64AllOnes", 1<<64 - 1, true},
-	{"arm64LowBit", 1, true},
-	{"arm64SmallestElement", 2, false},
-	{"arm64LogicalFieldMask", 1<<sixBits - 1, true},
-	{"arm64LogicalNAt", 2 * sixBits, false},
-	{"arm64LogicalImmrAt", sixBits, false},
-	{"arm64ImmsBits", sixBits, false},
-	{"arm64OppositeCondition", 1, true},
-	{"arm64ImmloBits", immloBits, false},
-	{"arm64ImmloMask", 1<<immloBits - 1, true},
-	{"arm64ImmloAt", immloAt, false},
-	{"arm64ImmhiAt", immhiAt, false},
-	{"arm64AddressBits", address21, false},
-	// The fields that a label or the link patches: a branch's distance in words, adrp's pages and the low bits of an address
-	// after it, and the immediate of add and sub, which a wide one is split into.
-	{"arm64Imm26At", imm26At, false},
-	{"arm64Imm26Bits", imm26Bits, false},
-	{"arm64Imm19At", imm19At, false},
-	{"arm64Imm19Bits", imm19Bits, false},
-	{"arm64Imm12At", imm12At, false},
-	{"arm64Imm12Bits", imm12Bits, false},
-	{"arm64PageOffsetBits", pageOffsetBits, false},
-	{"arm64AddressMask", uint64(bitsAt(immloAt, immloBits) | bitsAt(immhiAt, address21-immloBits)), true},
-}
-
 func emitConstants(b *strings.Builder) {
 	for _, c := range constants {
 		if c.pattern {
 			fmt.Fprintf(b, "let %s = 0x%X as Arm64Bits\n\n", c.name, c.value)
 		} else {
-			fmt.Fprintf(b, "let %s = %d\n\n", c.name, c.value)
+			fmt.Fprintf(b, "let %s = %d\n\n", c.name, int64(c.value))
 		}
 	}
-	lo, hi := unitRange(address("rel"))
-	fmt.Fprintf(b, "let arm64AddressLow = %d\n\nlet arm64AddressHigh = %d\n\n", lo, hi)
 }
 
 // emitConditions writes the arm64 code of each condition of the machine IR.

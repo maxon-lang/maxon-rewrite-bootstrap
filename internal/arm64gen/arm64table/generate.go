@@ -1,4 +1,4 @@
-// Package arm64table is the arm64 instruction table (table.go) and the generator of self/backend's arm64 encoder from
+// Package arm64table reads the arm64 instruction table, self/backend/arm64.tsv (read.go), and is the generator of self/backend's arm64 encoder from
 // it: the register enum, one encoder function per form that appends the instruction's word to a code buffer, the
 // encodings of the immediates that are not a plain field (a logical immediate, a scaled offset, a split distance), the
 // ladder that sets a register to any word, the form enum and its FormIDs, and the encoder of a machine instruction.
@@ -25,8 +25,13 @@ type tableError struct{ msg string }
 
 func (e *tableError) Error() string { return e.msg }
 
+// fail refuses the table with a message that names it and the line of the row it is at (failLine), if any.
 func fail(format string, args ...any) {
-	panic(&tableError{fmt.Sprintf(format, args...)})
+	at := tablePath
+	if failLine > 0 {
+		at = fmt.Sprintf("%s:%d", tablePath, failLine)
+	}
+	panic(&tableError{at + ": " + fmt.Sprintf(format, args...)})
 }
 
 // Generate is the Maxon of the encoder, or the error of a row it cannot make code of.
@@ -143,6 +148,7 @@ func machineForms() []form {
 func check() {
 	seen := map[string]bool{}
 	for _, f := range forms {
+		failLine = f.line
 		if seen[f.name] {
 			fail("%s is declared twice", f.name)
 		}
@@ -152,11 +158,13 @@ func check() {
 			checkAlloc(f)
 		}
 	}
+	failLine = 0
 	if len(machineForms()) > isa.FormRange {
 		fail("arm64 has %d forms, past the %d FormIDs of an instruction set", len(machineForms()), isa.FormRange)
 	}
 	checkEffects()
 	checkConditions()
+	failLine = 0
 }
 
 // checkConditions refuses a table whose conditions are not the machine IR's in order, or whose code cset cannot invert.
@@ -165,6 +173,7 @@ func checkConditions() {
 		fail("the table has %d conditions and the machine IR %d", len(conditions), len(isa.Conditions))
 	}
 	for i, c := range conditions {
+		failLine = c.line
 		if c.name != isa.Conditions[i] {
 			fail("condition %d is %s, and MCond's case %d is %s", i, c.name, i, isa.Conditions[i])
 		}

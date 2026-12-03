@@ -4,22 +4,9 @@
 
 let tablePath = "self/backend/x64.tsv"
 
-let noneCell = "-"
-
 let archName = "x64"
 
-let hexDigits = "0123456789ABCDEF"
-
-// maxDigits is the most digits a number of the table has, so that none overflows a word.
-let maxDigits = 15
-
 let hexBase = 16
-
-let decimalBase = 10
-
-let minus = "-"
-
-let hexStart = "0x"
 
 // Kind is what an operand is.
 enum Kind
@@ -301,7 +288,7 @@ function readTable(src String, registers StringArray, vectorRegisters StringArra
 			t.wide.push(row.column(1))
 			t.wideLines.push(row.line)
 		end 'wide' else if kind == "choice" 'choice'
-			t.choices.push(Choice.make(row.column(1), alternatives: words(row.column(2)), line: row.line))
+			t.choices.push(Choice.make(row.column(1), alternatives: tsv.words(row.column(2)), line: row.line))
 		end 'choice' else if kind == "sequence" 'sequence'
 			t.sequences.push(Sequence.make(row.column(1), line: row.line))
 			ownerForm = false
@@ -312,7 +299,7 @@ function readTable(src String, registers StringArray, vectorRegisters StringArra
 			if ownerSequence and t.sequences.count() > 0 'last'
 				var last = t.sequences.pop()
 				named = last.name == owner
-				if named then last.steps.push(Step.make(row.column(2), args: words(row.column(3))))
+				if named then last.steps.push(Step.make(row.column(2), args: tsv.words(row.column(3))))
 				t.sequences.push(last)
 			end 'last'
 			if not named then throw Problem.at(row.line, what: "{owner} is not the sequence above")
@@ -352,12 +339,12 @@ function readForm(row tsv.Row) returns Form throws Problem
 	end 'operands' else if m.byteLength() == 2 and m.byteAt(0) == slashByte and isDigit(m.byteAt(1)) 'digit'
 		f.modrm = ModRm.digit
 		f.digit = try (m.byteAt(1) - zeroByte) as Count otherwise panic("x64: a digit below 0")
-	end 'digit' else if m != noneCell 'unknown'
+	end 'digit' else if m != tsv.noneCell 'unknown'
 		throw Problem.at(row.line, what: "{m} is no ModRM byte")
 	end 'unknown'
 	let vex = row.column(6)
-	if vex != noneCell then try readVex(f, cell: vex, line: row.line)
-	for w in words(row.column(7)) 'flags'
+	if vex != tsv.noneCell then try readVex(f, cell: vex, line: row.line)
+	for w in tsv.words(row.column(7)) 'flags'
 		if w == "rexW" 'rexW'
 			f.rexW = true
 		end 'rexW' else if w == "commutes" 'commutes'
@@ -374,7 +361,7 @@ function readForm(row tsv.Row) returns Form throws Problem
 			throw Problem.at(row.line, what: "{w} is no flag of a form")
 		end 'unknown'
 	end 'flags'
-	for w in words(row.column(8)) 'effects'
+	for w in tsv.words(row.column(8)) 'effects'
 		if w == "setsFlags" 'sets'
 			f.effects.setsFlags = true
 		end 'sets' else if w == "readsFlags" 'readsFlags'
@@ -387,15 +374,15 @@ function readForm(row tsv.Row) returns Form throws Problem
 			throw Problem.at(row.line, what: "{w} is no effect")
 		end 'unknown'
 	end 'effects'
-	f.fixedUses = words(row.column(9))
-	f.fixedDefs = words(row.column(10))
-	f.clobbers = words(row.column(11))
+	f.fixedUses = tsv.words(row.column(9))
+	f.fixedDefs = tsv.words(row.column(10))
+	f.clobbers = tsv.words(row.column(11))
 	return f
 end 'readForm'
 
 // readVex reads a vex cell into a form: its pp, its map and 256 for the length of a ymm register.
 function readVex(mutates f Form, cell String, line Count) throws Problem
-	let ws = words(cell)
+	let ws = tsv.words(cell)
 	let n = ws.count()
 	if n < 2 or n > 3 then throw Problem.at(line, what: "{cell} is no VEX prefix")
 	if n == 3 and (try ws.get(2) otherwise panic("x64: a third word")) != "256" then throw Problem.at(line, what: "{cell} is no VEX prefix")
@@ -466,7 +453,7 @@ function readOperand(row tsv.Row) returns Operand throws Problem
 		field = Field.opcode
 	end 'opcode' else if fl == "vvvv" 'vvvv'
 		field = Field.vvvv
-	end 'vvvv' else if fl != noneCell 'unknown'
+	end 'vvvv' else if fl != tsv.noneCell 'unknown'
 		throw Problem.at(row.line, what: "{fl} is no field")
 	end 'unknown'
 	let ac = row.column(5)
@@ -477,20 +464,14 @@ function readOperand(row tsv.Row) returns Operand throws Problem
 		access = Access.write
 	end 'write' else if ac == "readWrite" 'readWrite'
 		access = Access.readWrite
-	end 'readWrite' else if ac != noneCell 'unknown'
+	end 'readWrite' else if ac != tsv.noneCell 'unknown'
 		throw Problem.at(row.line, what: "{ac} is no access")
 	end 'unknown'
 	var scale = 0 as FullRangeInt
 	let sc = row.column(6)
-	if sc != noneCell then scale = try number(sc, line: row.line)
+	if sc != tsv.noneCell then scale = try number(sc, line: row.line)
 	return Operand.make(row.column(2), kind: kind, field: field, byteReg: byteReg, vector: vector, access: access, scale: scale)
 end 'readOperand'
-
-// words are the words of a cell, none where it is noneCell.
-function words(cell String) returns StringArray
-	if cell == noneCell then return StringArray.create(0)
-	return tsv.fields(cell)
-end 'words'
 
 let slashByte = 47 as Byte
 
@@ -502,43 +483,18 @@ function isDigit(c Byte) returns bool
 	return c >= zeroByte and c <= nineByte
 end 'isDigit'
 
-// digitOf is the value of a byte of hexDigits, or base where it is none of the first base.
-function digitOf(c Byte, base Count) returns Count
-	for i in 0 upto base 'digits'
-		if hexDigits.byteAt(i) == c then return i
-	end 'digits'
-	return base
-end 'digitOf'
-
 // number is a cell's integer: decimal, or hexadecimal after 0x, with an optional minus sign.
 function number(cell String, line Count) returns FullRangeInt throws Problem
-	var digits = cell.clone()
-	let negative = digits.startsWith(minus)
-	if negative then digits = tsv.withoutPrefix(digits, prefix: minus)
-	var base = decimalBase as Count
-	if digits.startsWith(hexStart) 'hex'
-		digits = tsv.withoutPrefix(digits, prefix: hexStart)
-		base = hexBase
-	end 'hex'
-	let n = digits.byteLength()
-	if n == 0 or n > maxDigits then throw Problem.at(line, what: "{cell} is no number")
-	var v = 0 as FullRangeInt
-	for i in 0 upto n 'digits'
-		let d = digitOf(digits.byteAt(i), base: base)
-		if d >= base then throw Problem.at(line, what: "{cell} is no number")
-		v = try v * (base as FullRangeInt) + (d as FullRangeInt) otherwise panic("x64: a number of the digits a word holds")
-	end 'digits'
-	if negative then return try 0 - v otherwise panic("x64: a number of the digits a word holds")
-	return v
+	return try tsv.integer(cell) otherwise throw Problem.at(line, what: "{cell} is no number")
 end 'number'
 
-// hexBytes are a cell's bytes, each two hexadecimal digits, none where it is noneCell.
+// hexBytes are a cell's bytes, each two hexadecimal digits, none where it is tsv.noneCell.
 function hexBytes(cell String, line Count) returns Bytes throws Problem
 	var out = Bytes.create(0)
-	for w in words(cell) 'words'
+	for w in tsv.words(cell) 'words'
 		if w.byteLength() != 2 then throw Problem.at(line, what: "{w} is no byte")
-		let high = digitOf(w.byteAt(0), base: hexBase)
-		let low = digitOf(w.byteAt(1), base: hexBase)
+		let high = tsv.hexDigit(w.byteAt(0), base: hexBase)
+		let low = tsv.hexDigit(w.byteAt(1), base: hexBase)
 		if high >= hexBase or low >= hexBase then throw Problem.at(line, what: "{w} is no byte")
 		out.push(high * hexBase + low)
 	end 'words'

@@ -145,7 +145,7 @@ func hasPatchField(f form) bool {
 // instead of keeping its result in a register or a spill slot.
 func rematerializable(f form) bool {
 	d, ok := f.defOperand()
-	return ok && d.access == write && len(f.uses()) == 0 && f.effects == noEffects &&
+	return ok && d.access == write && len(f.uses()) == 0 && f.effects == (effects{}) &&
 		len(f.fixedUses) == 0 && len(f.fixedDefs) == 0 && len(f.clobbers) == 0 && !f.call && !f.ret && !hasPatchField(f)
 }
 

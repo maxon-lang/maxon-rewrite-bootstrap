@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | ir | library | target | x64]"
+let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | ir | library | target | x64 | arm64]"
 
 let diagName = "diag"
 
@@ -21,6 +21,8 @@ let targetName = "target"
 
 let x64Name = "x64"
 
+let arm64Name = "arm64"
+
 function main() returns ExitCode
 	var rest = StringArray.create(0)
 	for (i, arg) in CommandLine.args().enumerated() 'args'
@@ -29,7 +31,7 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	var only = ""
 	if args.count() >= 2 then only = args.get(1).clone()
-	if only != "" and only != diagName and only != grammarName and only != irName and only != libraryName and only != targetName and only != x64Name 'unknown'
+	if only != "" and only != diagName and only != grammarName and only != irName and only != libraryName and only != targetName and only != x64Name and only != arm64Name 'unknown'
 		printError("gen: no generator {only}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
@@ -69,5 +71,11 @@ function main() returns ExitCode
 			return exitFailed
 		end 'failed'
 	end 'x64'
+	if only == "" or only == arm64Name 'arm64'
+		try arm64.run(rest) otherwise (error) 'failed'
+			printError("gen {arm64Name}: {error.text()}\n")
+			return exitFailed
+		end 'failed'
+	end 'arm64'
 	return exitOK
 end 'main'
