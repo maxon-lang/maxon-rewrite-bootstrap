@@ -116,12 +116,12 @@ function infoError(path FilePath) returns String
 end 'infoError'
 
 // lateIn2020 is a time in Unix seconds that a file written now is later than.
-let lateIn2020 = 1600000000
+let lateIn2020 = Timestamp.fromUnixSeconds(1600000000)
 
 // createdAfter2020 is whether the file was made after 2020: the system reports when, which it does for a file just made here.
 function createdAfter2020(info FileInfo) returns bool
 	return match info.createdTime 'created'
-		time(seconds) gives seconds > lateIn2020
+		time(stamp) gives stamp > lateIn2020
 		notReported gives false
 	end 'created'
 end 'createdAfter2020'

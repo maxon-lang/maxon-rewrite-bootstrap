@@ -409,9 +409,10 @@ entry	OsWriteBinaryModeSpan	rt.os.writeBinaryModeSpan	Os	call	change	(path Strin
 entry	OsRename	rt.os.rename	Os	call	change	(from String, to String, error): replaces what is at to
 entry	OsRenameNew	rt.os.renameNew	Os	call	change	(from String, to String, error): fails alreadyExists where something is at to, the check and the move one step
 entry	OsDelete	rt.os.delete	Os	call	change	(path String, error)
-entry	OsFileInfo	rt.os.fileInfo	Os	call	change	(path String, size, created, accessed, attributes, error) -> modified: the times in Unix seconds, and the attributes as a word whose bit 0 is whether the path is a directory, bit 1 whether it is read-only and bit 2 whether the system does not report when the file was made, which leaves `created` 0
 entry	OsFileMode	rt.os.fileMode	Os	call	change	(path String, followLinks bool, error) -> word: bits 0 to 11 the permission bits, bits 12 to 15 the kind (0 regular, 1 directory, 2 symbolic link, 3 named pipe, 4 socket, 5 device, 6 character device, 7 irregular) and bit 16 whether the system has no permission bits, which leaves bits 0 to 11 0
 entry	OsReadLink	rt.os.readLink	Os	call	change	(path String, error) -> String: the text a symbolic link holds, which the error's notALink case is where the path is no link
+entry	OsFileStat	rt.os.fileStat	Os	call	change	(path String, size, created, createdNanos, accessed, accessedNanos, modifiedNanos, attributes, error) -> modified: each time as the Unix seconds of the word, a signed count, and the nanoseconds past them, which are as fine as the file system gives (Windows' multiples of 100); the attributes as a word whose bit 0 is whether the path is a directory, bit 1 whether it is read-only and bit 2 whether the system does not report when the file was made, which leaves `created` and `createdNanos` 0
+entry	OsSetTimes	rt.os.setTimes	Os	call	change	(path String, accessed, accessedNanos, modified, modifiedNanos, error): sets the times a file was last read and written, each the Unix seconds of a signed word and the nanoseconds past them, to the file system's own resolution, of what a symbolic link names, and fails failed for a time past what the file system holds
 entry	OsIsDirectory	rt.os.isDirectory	Os	call	change	(path String) -> bool
 entry	OsExists	rt.os.exists	Os	call	change	(path String) -> bool: whether a file or a directory is at the path
 entry	OsCreateDirectory	rt.os.createDirectory	Os	call	change	(path String) -> bool: makes the missing parents too, and is whether the directory is there after it
@@ -861,9 +862,10 @@ function	OsWriteBinaryModeSpan	osWriteBinaryModeSpan(path String, content Count,
 function	OsRename	osRename(source String, destination String, errorAddress Count)
 function	OsRenameNew	osRenameNew(source String, destination String, errorAddress Count)
 function	OsDelete	osDelete(path String, errorAddress Count)
-function	OsFileInfo	osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) Count
 function	OsFileMode	osFileMode(path String, followLinks Bool, errorAddress Count) Count
 function	OsReadLink	osReadLink(path String, errorAddress Count) String
+function	OsFileStat	osFileStat(path String, size Count, created Count, createdNanos Count, accessed Count, accessedNanos Count, modifiedNanos Count, attributes Count, errorAddress Count) Count
+function	OsSetTimes	osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
 function	OsIsDirectory	osIsDirectory(path String) Bool
 function	OsExists	osExists(path String) Bool
 function	OsCreateDirectory	osCreateDirectory(path String) Bool

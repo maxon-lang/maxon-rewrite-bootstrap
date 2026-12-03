@@ -870,63 +870,6 @@
 		endDirectoryDelete(errorAddress, osError: osErrorOf(result), notDirectory: linuxEnotdir, path: path)
 	end 'osDeleteDirectory'
 
-	// negativeWordBit is set in a word that holds a negative number, such as the seconds of a time before 1970.
-	let negativeWordBit = 0x8000000000000000 as Count
-
-	// secondsAt is the seconds of the timestamp at an offset of a struct stat or a struct statx, or 0 for a time before 1970, as
-	// the Windows entry gives.
-	function secondsAt(record Count, offset Count) returns Count
-		let seconds = __Raw.loadWord(record, offset: offset)
-		if (seconds and negativeWordBit) != 0 then return 0
-		return seconds
-	end 'secondsAt'
-
-	// storeBirthTime stores at created the seconds of when the file at cPath was made and gives 0, or stores 0 and gives
-	// infoNotReportedFlag when the system does not report it: a file system that records none leaves STATX_BTIME out of stx_mask,
-	// and a kernel without statx refuses the call. A struct stat has no birth time, and the inode's change time is not one.
-	function storeBirthTime(cPath Count, created Count) returns Count
-		let record = alloc(linuxStatxBytes)
-		enterBlocking()
-		let result = __Raw.syscall5(linuxSysStatx, arg1: atCwd(), arg2: cPath, arg3: noFlags, arg4: linuxStatxBirthTime, arg5: record)
-		exitBlocking()
-		var seconds = 0 as Count
-		var flag = infoNotReportedFlag as Count
-		if not failed(result) and (__Raw.loadWord32(record, offset: linuxStatxMaskOffset) and linuxStatxBirthTime) != 0 'reported'
-			seconds = secondsAt(record, offset: linuxStatxCreatedOffset)
-			flag = 0
-		end 'reported'
-		free(record)
-		__Raw.storeWord(created, offset: 0, value: seconds)
-		return flag
-	end 'storeBirthTime'
-
-	// osFileInfo is the time a file was last written, in Unix seconds, and stores its size, the time it was made and last
-	// read and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag, infoNotReportedFlag) at the addresses given.
-	function osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) returns Count
-		let cPath = cPathOf(path)
-		let record = alloc(linuxStatBytes)
-		let osError = osErrorOf(statCString(cPath, stat: record))
-		if osError != 0 'failed'
-			free(cPath)
-			free(record)
-			endWithError(errorAddress, osError: osError, table: infoFailures())
-			return 0
-		end 'failed'
-		let mode = __Raw.loadWord32(record, offset: linuxStatModeOffset)
-		var flags = 0 as Count
-		if (mode and linuxModeTypeMask) == linuxModeDirectory then flags = flags or infoDirectoryFlag
-		if (mode and linuxModeOwnerWrite) == 0 then flags = flags or infoReadOnlyFlag
-		flags = flags or storeBirthTime(cPath, created: created)
-		free(cPath)
-		__Raw.storeWord(size, offset: 0, value: __Raw.loadWord(record, offset: linuxStatSizeOffset))
-		__Raw.storeWord(accessed, offset: 0, value: secondsAt(record, offset: linuxStatAccessedOffset))
-		__Raw.storeWord(attributes, offset: 0, value: flags)
-		let modified = secondsAt(record, offset: linuxStatModifiedOffset)
-		free(record)
-		succeed(errorAddress)
-		return modified
-	end 'osFileInfo'
-
 	// osFileMode is the word of a file's kind and permission bits (posixModeWord), of the link itself where followLinks is
 	// false, as lstat reads it.
 	function osFileMode(path String, followLinks bool, errorAddress Count) returns Count
@@ -948,6 +891,77 @@
 		succeed(errorAddress)
 		return posixModeWord(mode)
 	end 'osFileMode'
+
+	// storeCreatedTime stores at created and createdNanos the time when the file at cPath was made, whole seconds and the nanoseconds
+	// past them, and gives 0, or stores 0 and 0 and gives infoNotReportedFlag when the system does not report it: a file system that
+	// records none leaves STATX_BTIME out of stx_mask, and a kernel without statx refuses the call. A struct stat has no birth time,
+	// and the inode's change time is not one.
+	function storeCreatedTime(cPath Count, created Count, createdNanos Count) returns Count
+		let record = alloc(linuxStatxBytes)
+		enterBlocking()
+		let result = __Raw.syscall5(linuxSysStatx, arg1: atCwd(), arg2: cPath, arg3: noFlags, arg4: linuxStatxBirthTime, arg5: record)
+		exitBlocking()
+		var seconds = 0 as Count
+		var nanos = 0 as Count
+		var flag = infoNotReportedFlag as Count
+		if not failed(result) and (__Raw.loadWord32(record, offset: linuxStatxMaskOffset) and linuxStatxBirthTime) != 0 'reported'
+			seconds = __Raw.loadWord(record, offset: linuxStatxCreatedOffset)
+			nanos = __Raw.loadWord32(record, offset: linuxStatxCreatedNanosOffset)
+			flag = 0
+		end 'reported'
+		free(record)
+		__Raw.storeWord(created, offset: 0, value: seconds)
+		__Raw.storeWord(createdNanos, offset: 0, value: nanos)
+		return flag
+	end 'storeCreatedTime'
+
+	// osFileStat is the time a file was last written, in Unix seconds, a signed word that is negative before 1970 as the kernel keeps
+	// it, and stores its size, the times it was made and last read (each as its seconds and the nanoseconds past them), the
+	// nanoseconds of the time last written and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag, infoNotReportedFlag)
+	// at the addresses given.
+	function osFileStat(path String, size Count, created Count, createdNanos Count, accessed Count, accessedNanos Count, modifiedNanos Count, attributes Count, errorAddress Count) returns Count
+		let cPath = cPathOf(path)
+		let record = alloc(linuxStatBytes)
+		let osError = osErrorOf(statCString(cPath, stat: record))
+		if osError != 0 'failed'
+			free(cPath)
+			free(record)
+			endWithError(errorAddress, osError: osError, table: infoFailures())
+			return 0
+		end 'failed'
+		let mode = __Raw.loadWord32(record, offset: linuxStatModeOffset)
+		var flags = 0 as Count
+		if (mode and linuxModeTypeMask) == linuxModeDirectory then flags = flags or infoDirectoryFlag
+		if (mode and linuxModeOwnerWrite) == 0 then flags = flags or infoReadOnlyFlag
+		flags = flags or storeCreatedTime(cPath, created: created, createdNanos: createdNanos)
+		free(cPath)
+		__Raw.storeWord(size, offset: 0, value: __Raw.loadWord(record, offset: linuxStatSizeOffset))
+		__Raw.storeWord(accessed, offset: 0, value: __Raw.loadWord(record, offset: linuxStatAccessedOffset))
+		__Raw.storeWord(accessedNanos, offset: 0, value: __Raw.loadWord32(record, offset: linuxStatAccessedNanosOffset))
+		__Raw.storeWord(attributes, offset: 0, value: flags)
+		__Raw.storeWord(modifiedNanos, offset: 0, value: __Raw.loadWord32(record, offset: linuxStatModifiedNanosOffset))
+		let modified = __Raw.loadWord(record, offset: linuxStatModifiedOffset)
+		free(record)
+		succeed(errorAddress)
+		return modified
+	end 'osFileStat'
+
+	// osSetTimes sets the times a file was last read and written, as Go's os.Chtimes does: utimensat on what a link names, which
+	// keeps the nanoseconds as far as the file system does. A time the file system cannot hold fails.
+	function osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
+		let cPath = cPathOf(path)
+		let times = alloc(linuxTimespecBytes + linuxTimespecBytes)
+		__Raw.storeWord(times, offset: 0, value: accessed)
+		__Raw.storeWord(times, offset: linuxTimespecNanosOffset, value: accessedNanos)
+		__Raw.storeWord(times, offset: linuxTimespecBytes, value: modified)
+		__Raw.storeWord(times, offset: linuxTimespecBytes + linuxTimespecNanosOffset, value: modifiedNanos)
+		enterBlocking()
+		let result = __Raw.syscall4(linuxSysUtimensat, arg1: atCwd(), arg2: cPath, arg3: times, arg4: noFlags)
+		exitBlocking()
+		free(times)
+		free(cPath)
+		endWithError(errorAddress, osError: osErrorOf(result), table: infoFailures())
+	end 'osSetTimes'
 
 	// osReadLink is the text a symbolic link holds, by readlinkat: EINVAL, a path that is no link, is notALink.
 	function osReadLink(path String, errorAddress Count) returns String

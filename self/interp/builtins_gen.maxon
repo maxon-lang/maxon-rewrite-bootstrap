@@ -1219,10 +1219,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsDelete(vm, f: f, x: x)
 		return
 	end 'rtOsDelete'
-	if symbol == ir.Rt.rtOsFileInfo 'rtOsFileInfo'
-		try entryOsFileInfo(vm, f: f, x: x)
-		return
-	end 'rtOsFileInfo'
 	if symbol == ir.Rt.rtOsFileMode 'rtOsFileMode'
 		try entryOsFileMode(vm, f: f, x: x)
 		return
@@ -1231,6 +1227,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsReadLink(vm, f: f, x: x)
 		return
 	end 'rtOsReadLink'
+	if symbol == ir.Rt.rtOsFileStat 'rtOsFileStat'
+		try entryOsFileStat(vm, f: f, x: x)
+		return
+	end 'rtOsFileStat'
+	if symbol == ir.Rt.rtOsSetTimes 'rtOsSetTimes'
+		try entryOsSetTimes(vm, f: f, x: x)
+		return
+	end 'rtOsSetTimes'
 	if symbol == ir.Rt.rtOsIsDirectory 'rtOsIsDirectory'
 		try entryOsIsDirectory(vm, f: f, x: x)
 		return

@@ -266,7 +266,7 @@ function posixModeKind(fileType Count) returns ModeKind
 	return modeKindIrregular
 end 'posixModeKind'
 
-// The bits of the attributes word that osFileInfo gives, which lowering reads FileInfo's flags from.
+// The bits of the attributes word that osFileStat gives, which lowering reads FileInfo's flags from.
 let infoDirectoryFlag = 1
 
 let infoReadOnlyFlag = 2
@@ -391,8 +391,6 @@ let infoNotReportedFlag = 4
 
 	// A FILETIME counts 100-nanosecond ticks from 1601: these make it Unix seconds.
 	let fileTimeTicksPerSecond = 10000000
-
-	let fileTimeTicksFrom1601To1970 = 116444736000000000
 
 	// longPathUnits is the longest path Windows has, which a buffer for the executable's path or the working directory is
 	// made to hold.
@@ -1491,17 +1489,33 @@ end 'osReadBinary'
 		endWithError(errorAddress, osError: win32, table: directoryDeleteFailures())
 	end 'osDeleteDirectory'
 
-	// unixSecondsOf is the FILETIME at an offset of a record in Unix seconds, or 0 for a time before 1970.
-	function unixSecondsOf(record Count, offset Count) returns Count
-		let ticks = __Raw.loadWord(record, offset: offset)
-		if ticks < fileTimeTicksFrom1601To1970 then return 0
-		return (ticks - fileTimeTicksFrom1601To1970) / fileTimeTicksPerSecond
-	end 'unixSecondsOf'
+	// secondsFrom1601To1970 is how many seconds a FILETIME's 1601 is before the Unix epoch.
+	let secondsFrom1601To1970 = 11644473600
 
-	// osFileInfo is the time a file was last written, in Unix seconds, and stores its size, the times it was made and last
-	// read and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag) at the addresses given. FindFirstFileW reads
-	// the directory's record of the file, as maxon does, so a file that another process holds open is no failure.
-	function osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) returns Count
+	// largestFileTime is the latest FILETIME that Windows takes, a signed 64-bit count of ticks, and largestFileTimeSeconds the
+	// whole seconds of it.
+	let largestFileTime = 0x7FFFFFFFFFFFFFFF
+
+	let largestFileTimeSeconds = 922337203685
+
+	// fileTimeUnixSeconds is the whole Unix seconds of the FILETIME at an offset of a record, a signed word: negative before 1970.
+	function fileTimeUnixSeconds(record Count, offset Count) returns Count
+		let ticks = __Raw.loadWord(record, offset: offset)
+		return __Raw.wrappingSub(ticks / fileTimeTicksPerSecond, right: secondsFrom1601To1970)
+	end 'fileTimeUnixSeconds'
+
+	// fileTimeNanos is the nanoseconds past the whole second of the FILETIME at an offset of a record: a FILETIME counts 100 ns
+	// ticks, so they are a multiple of 100.
+	function fileTimeNanos(record Count, offset Count) returns Count
+		let ticks = __Raw.loadWord(record, offset: offset)
+		return (ticks mod fileTimeTicksPerSecond) * nanosPerFileTimeStep
+	end 'fileTimeNanos'
+
+	// osFileStat gives the time a file was last written as the Unix seconds it returns, and stores its nanoseconds, the size, the times
+	// it was made and last read (each as its seconds and the nanoseconds past them) and a word of its attributes (infoDirectoryFlag,
+	// infoReadOnlyFlag) at the addresses given. A time before 1970 is a negative count of seconds, as Go keeps it. FindFirstFileW
+	// reads the directory's record of the file, as maxon does, so a file that another process holds open is no failure.
+	function osFileStat(path String, size Count, created Count, createdNanos Count, accessed Count, accessedNanos Count, modifiedNanos Count, attributes Count, errorAddress Count) returns Count
 		let widePath = widePathOf(path)
 		let findData = alloc(findDataBytes)
 		var win32 = 0 as Count
@@ -1518,18 +1532,68 @@ end 'osReadBinary'
 		let low = dword(__Raw.loadWord(findData, offset: findDataSizeLowOffset))
 		let highPart = try high shl dwordBits otherwise panic("a file's size is past a word")
 		__Raw.storeWord(size, offset: 0, value: highPart or low)
-		__Raw.storeWord(created, offset: 0, value: unixSecondsOf(findData, offset: findDataCreatedOffset))
-		__Raw.storeWord(accessed, offset: 0, value: unixSecondsOf(findData, offset: findDataAccessedOffset))
+		__Raw.storeWord(created, offset: 0, value: fileTimeUnixSeconds(findData, offset: findDataCreatedOffset))
+		__Raw.storeWord(createdNanos, offset: 0, value: fileTimeNanos(findData, offset: findDataCreatedOffset))
+		__Raw.storeWord(accessed, offset: 0, value: fileTimeUnixSeconds(findData, offset: findDataAccessedOffset))
+		__Raw.storeWord(accessedNanos, offset: 0, value: fileTimeNanos(findData, offset: findDataAccessedOffset))
 		let raw = dword(__Raw.loadWord(findData, offset: findDataAttributesOffset))
 		var flags = 0 as Count
 		if (raw and fileAttributeDirectory) != 0 then flags = flags or infoDirectoryFlag
 		if (raw and fileAttributeReadOnly) != 0 then flags = flags or infoReadOnlyFlag
 		__Raw.storeWord(attributes, offset: 0, value: flags)
-		let modified = unixSecondsOf(findData, offset: findDataModifiedOffset)
+		__Raw.storeWord(modifiedNanos, offset: 0, value: fileTimeNanos(findData, offset: findDataModifiedOffset))
+		let modified = fileTimeUnixSeconds(findData, offset: findDataModifiedOffset)
 		free(findData)
 		succeed(errorAddress)
 		return modified
-	end 'osFileInfo'
+	end 'osFileStat'
+
+	// fileWriteAttributes is FILE_WRITE_ATTRIBUTES, the right to set a file's times, which is all that Go's os.Chtimes opens a file
+	// for.
+	let fileWriteAttributes = 0x100
+
+	// fileTimePairBytes is the room of the two FILETIMEs that osSetTimes gives SetFileTime.
+	let fileTimePairBytes = 16
+
+	// noCreationTime is the null pointer that SetFileTime takes for the time the file was made, which is left as it is.
+	let noCreationTime = 0
+
+	// storeFileTime stores at an address the FILETIME of a time, the Unix seconds of a signed word and the nanoseconds past them
+	// cut to the 100 ns that a FILETIME keeps, and is whether it could: a time before 1601 or past largestFileTime cannot.
+	function storeFileTime(seconds Count, nanos Count, at Count) returns bool
+		// A second before 1601 wraps to a word past every FILETIME's seconds.
+		let sinceEpoch1601 = __Raw.wrappingAdd(seconds, right: secondsFrom1601To1970)
+		if sinceEpoch1601 > largestFileTimeSeconds then return false
+		let wholeTicks = sinceEpoch1601 * fileTimeTicksPerSecond
+		let fileTime = wholeTicks + nanos / nanosPerFileTimeStep
+		if fileTime > largestFileTime then return false
+		__Raw.storeWord(at, offset: 0, value: fileTime)
+		return true
+	end 'storeFileTime'
+
+	// osSetTimes sets the times a file was last read and written, as Go's os.Chtimes does: the file a link names opened for
+	// FILE_WRITE_ATTRIBUTES, a directory too, and SetFileTime on its handle, which keeps 100 ns. A time past a FILETIME fails.
+	function osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
+		let times = alloc(fileTimePairBytes)
+		if not storeFileTime(accessed, nanos: accessedNanos, at: times) or not storeFileTime(modified, nanos: modifiedNanos, at: __Raw.wrappingAdd(times, right: wordBytes)) 'range'
+			free(times)
+			failWith(errorAddress, errorCase: infoFailed)
+			return
+		end 'range'
+		var win32 = 0 as Count
+		let handle = openWide(widePathOf(path), access: fileWriteAttributes, share: fileShareAll, disposition: openExisting, flags: fileFlagBackupSemantics, win32Address: __Raw.addressOf(win32))
+		if handle == invalidHandle 'refused'
+			free(times)
+			endWithError(errorAddress, osError: win32, table: infoFailures())
+			return
+		end 'refused'
+		enterBlocking()
+		if dword(__Raw.callImport4("SetFileTime", arg1: handle, arg2: noCreationTime, arg3: times, arg4: __Raw.wrappingAdd(times, right: wordBytes))) == 0 then win32 = win32Error()
+		exitBlocking()
+		free(times)
+		closeHandle(handle)
+		endWithError(errorAddress, osError: win32, table: infoFailures())
+	end 'osSetTimes'
 
 	// osFileMode is the word of a file's kind (see modeKindShift), its permission bits not reported, which Windows has none
 	// of: the file a link names opened as directoryResolve opens it and asked its type and attributes, or, where followLinks

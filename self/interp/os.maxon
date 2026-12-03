@@ -437,14 +437,20 @@ function entryOsDelete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try errorWord(vm, f: f, x: x, word: word)
 end 'entryOsDelete'
 
-// The places of rt.os.fileInfo's arguments that it stores what it found at, and the bits of its attributes word.
+// The places of rt.os.fileStat's arguments that it stores what it found at, and the bits of its attributes word.
 let infoSizeArg = 1
 
 let infoCreatedArg = 2
 
-let infoAccessedArg = 3
+let infoCreatedNanosArg = 3
 
-let infoAttributesArg = 4
+let infoAccessedArg = 4
+
+let infoAccessedNanosArg = 5
+
+let infoModifiedNanosArg = 6
+
+let infoAttributesArg = 7
 
 let infoDirectoryFlag = 1 as ir.Word
 
@@ -460,29 +466,38 @@ function storeNumber(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, n 
 	try vm.h.cellR.set(cell, value: 0) otherwise panic("Heap.cellR: an index past the end")
 end 'storeNumber'
 
-// wordOf is a size or a time as the word an entry gives it in.
+// wordOf is a size or a mode as the word an entry gives it in.
 function wordOf(n Count) returns ir.Word
-	return try n as ir.Word otherwise panic("interp: a file's size or time past a word")
+	return try n as ir.Word otherwise panic("interp: a file's size or mode past a word")
 end 'wordOf'
 
-function entryOsFileInfo(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+// entryOsFileStat gives the times of a file as the seconds and the nanoseconds past them, which the host's File.info reads.
+function entryOsFileStat(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
 	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	var size = 0 as ir.Word
 	var modified = 0 as ir.Word
+	var modifiedNanos = 0 as ir.Word
 	var created = 0 as ir.Word
+	var createdNanos = 0 as ir.Word
 	var accessed = 0 as ir.Word
+	var accessedNanos = 0 as ir.Word
 	var flags = 0 as ir.Word
 	try 'info'
 		let info = File.info(path)
 		size = wordOf(info.size as Count)
-		modified = wordOf(info.modifiedTime as Count)
+		modified = info.modifiedTime.seconds as ir.Word
+		modifiedNanos = info.modifiedTime.nanos as ir.Word
+		var madeAt = Timestamp.fromUnixSeconds(0)
 		match info.createdTime 'created'
-			time(seconds) then created = wordOf(seconds as Count)
+			time(stamp) then madeAt = stamp.clone()
 			notReported then flags = flags or infoNotReportedFlag
 		end 'created'
-		accessed = wordOf(info.accessedTime as Count)
+		created = madeAt.seconds as ir.Word
+		createdNanos = madeAt.nanos as ir.Word
+		accessed = info.accessedTime.seconds as ir.Word
+		accessedNanos = info.accessedTime.nanos as ir.Word
 		if info.isDirectory then flags = flags or infoDirectoryFlag
 		if info.isReadOnly then flags = flags or infoReadOnlyFlag
 	end 'info' otherwise (e) 'failed'
@@ -497,11 +512,14 @@ function entryOsFileInfo(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if word == 0 'found'
 		try storeNumber(vm, f: f, x: x, index: infoSizeArg, n: size)
 		try storeNumber(vm, f: f, x: x, index: infoCreatedArg, n: created)
+		try storeNumber(vm, f: f, x: x, index: infoCreatedNanosArg, n: createdNanos)
 		try storeNumber(vm, f: f, x: x, index: infoAccessedArg, n: accessed)
+		try storeNumber(vm, f: f, x: x, index: infoAccessedNanosArg, n: accessedNanos)
+		try storeNumber(vm, f: f, x: x, index: infoModifiedNanosArg, n: modifiedNanos)
 		try storeNumber(vm, f: f, x: x, index: infoAttributesArg, n: flags)
 		giveNum(vm, x: x, n: modified)
 	end 'found'
-end 'entryOsFileInfo'
+end 'entryOsFileStat'
 
 // entryOsFileMode is the word of a file's kind and permission bits, of the link itself where its second argument says not
 // to follow links, which the host's File.modeWord reads.
@@ -544,6 +562,39 @@ function entryOsReadLink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try errorWord(vm, f: f, x: x, word: word)
 	if word == 0 then giveText(vm, x: x, text: text)
 end 'entryOsReadLink'
+
+// The places of rt.os.setTimes's arguments that hold the seconds of the time last read and of the time last written.
+let setTimesAccessedArg = 1
+
+let setTimesModifiedArg = 3
+
+// timestampArg is the Timestamp of the two words of an entry's arguments at index and the next: the Unix seconds and the nanoseconds
+// past them.
+function timestampArg(vm Vm, f ir.IrFunction, x ir.Instr, index Count) returns Timestamp
+	let seconds = argNum(vm, f: f, x: x, i: index) as UnixSeconds
+	let nanos = try argNum(vm, f: f, x: x, i: ir.succ(index)) as NanosOfSecond otherwise panic("interp: the nanoseconds of a time past a second")
+	return Timestamp.create(seconds, nanos: nanos)
+end 'timestampArg'
+
+// entryOsSetTimes sets the times a file was last read and written, in the interpreter's own file layer: the host's File.setTimes.
+function entryOsSetTimes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
+	let accessed = timestampArg(vm, f: f, x: x, index: setTimesAccessedArg)
+	let modified = timestampArg(vm, f: f, x: x, index: setTimesModifiedArg)
+	var word = 0 as ir.Word
+	try 'set'
+		File.setTimes(path, accessedTime: accessed, modifiedTime: modified)
+	end 'set' otherwise (e) 'failed'
+		match e 'kind'
+			notFound then word = caseWord(ast.errorInfoNotFound)
+			accessDenied then word = caseWord(ast.errorInfoAccessDenied)
+			busy then word = caseWord(ast.errorInfoBusy)
+			failed then word = caseWord(ast.errorInfoFailed)
+		end 'kind'
+	end 'failed'
+	try errorWord(vm, f: f, x: x, word: word)
+end 'entryOsSetTimes'
 
 // entryOsExists is whether a file or a directory is at a path, which the host can give the information of.
 function entryOsExists(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

@@ -8,7 +8,7 @@
 
 function createdText(info FileInfo) returns String
 	return match info.createdTime 'created'
-		time(seconds) gives "time {seconds}"
+		time(stamp) gives "time {stamp}"
 		notReported gives "notReported"
 	end 'created'
 end 'createdText'

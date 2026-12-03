@@ -277,6 +277,47 @@ function rewriteToStringCalls(toks Tokens) returns Tokens
 	return out
 end 'rewriteToStringCalls'
 
+// rewriteTimestampCasts writes maxon's `x as Timestamp`, a count of whole Unix seconds read as a moment, as the constructor
+// `Timestamp.fromUnixSeconds(x)`: minimaxon's Timestamp is a record of seconds and nanoseconds, which no cast makes.
+function rewriteTimestampCasts(toks Tokens) returns Tokens
+	var i = 1 as Count
+	while (i + 1) < toks.count() 'each'
+		if isWordAt(toks, at: i, word: "as") and isWordAt(toks, at: i + 1, word: "Timestamp") and textAt(toks, at: i + 2) != "." 'cast'
+			let start = receiverStart(toks, last: i - 1)
+			if start.found 'operand'
+				var out = tokensBetween(toks, start: 0, stop: start.at)
+				out.push(ident("Timestamp"))
+				out.push(punct("."))
+				out.push(ident("fromUnixSeconds"))
+				out.push(punct("("))
+				out.append(tokensBetween(toks, start: start.at, stop: i))
+				out.push(punct(")"))
+				out.append(tokensFrom(toks, start: i + 2))
+				return rewriteTimestampCasts(out)
+			end 'operand'
+		end 'cast'
+		i = i + 1
+	end 'each'
+	return toks.clone()
+end 'rewriteTimestampCasts'
+
+// rewriteTimeReads writes maxon's `info.modifiedTime as Count` and `info.accessedTime as Count`, a file's time read as a count
+// of whole Unix seconds, as the read of the `seconds` of the Timestamp, which is a record here.
+function rewriteTimeReads(toks Tokens) returns Tokens
+	var out = Tokens.create(0)
+	var i = 0 as Count
+	while i < toks.count() 'each'
+		let t = toks.get(i).clone()
+		out.push(t.clone())
+		if t.kind == TokKind.ident and (t.text == "modifiedTime" or t.text == "accessedTime") and i > 0 and textAt(toks, at: i - 1) == "." and isWordAt(toks, at: i + 1, word: "as") 'read'
+			out.push(punct("."))
+			out.push(ident("seconds"))
+		end 'read'
+		i = i + 1
+	end 'each'
+	return out
+end 'rewriteTimeReads'
+
 // isReceiverWord is whether a token is a name an operand may be: one minimaxon does not reserve, or self.
 function isReceiverWord(t Token) returns bool
 	return t.kind == TokKind.ident and (not isReservedWord(t.text) or t.text == "self")

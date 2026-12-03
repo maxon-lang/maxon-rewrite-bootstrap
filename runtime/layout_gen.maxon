@@ -1224,6 +1224,9 @@ let linuxClockBoottime = 7 as Count
 // linuxTimespecBytes is a timespec: the seconds, then the nanoseconds, a word each.
 let linuxTimespecBytes = 16 as Count
 
+// linuxTimespecNanosOffset is where a timespec holds its nanoseconds, after its seconds.
+let linuxTimespecNanosOffset = 8 as Count
+
 // linuxAtCwdNegated is AT_FDCWD, -100, negated: the directory fd of a path relative to the working directory.
 let linuxAtCwdNegated = 100 as Count
 
@@ -1302,8 +1305,14 @@ let linuxSeekCur = 1 as Count
 // linuxStatAccessedOffset is where a struct stat holds st_atim, whose first word is its seconds.
 let linuxStatAccessedOffset = 72 as Count
 
+// linuxStatAccessedNanosOffset is where a struct stat holds the nanoseconds of st_atim, whose low 32 bits are all that they use.
+let linuxStatAccessedNanosOffset = 80 as Count
+
 // linuxStatModifiedOffset is where a struct stat holds st_mtim, whose first word is its seconds.
 let linuxStatModifiedOffset = 88 as Count
+
+// linuxStatModifiedNanosOffset is where a struct stat holds the nanoseconds of st_mtim, whose low 32 bits are all that they use.
+let linuxStatModifiedNanosOffset = 96 as Count
 
 // linuxStatxBytes is the size of a struct statx.
 let linuxStatxBytes = 256 as Count
@@ -1313,6 +1322,9 @@ let linuxStatxMaskOffset = 0 as Count
 
 // linuxStatxCreatedOffset is where a struct statx holds stx_btime, whose first word is its seconds.
 let linuxStatxCreatedOffset = 80 as Count
+
+// linuxStatxCreatedNanosOffset is where a struct statx holds the nanoseconds of stx_btime, 32 bits.
+let linuxStatxCreatedNanosOffset = 88 as Count
 
 // linuxStatxBirthTime is STATX_BTIME: asked for in the mask of a statx, and set in stx_mask when the file system records when a file was made.
 let linuxStatxBirthTime = 2048 as Count
@@ -1503,14 +1515,29 @@ let macosStatModeOffset = 4 as Count
 // macosStatAccessedOffset is where a struct stat holds st_atimespec, whose first word is its seconds.
 let macosStatAccessedOffset = 32 as Count
 
+// macosStatAccessedNanosOffset is where a struct stat holds the nanoseconds of st_atimespec, whose low 32 bits are all that they use.
+let macosStatAccessedNanosOffset = 40 as Count
+
 // macosStatModifiedOffset is where a struct stat holds st_mtimespec, whose first word is its seconds.
 let macosStatModifiedOffset = 48 as Count
+
+// macosStatModifiedNanosOffset is where a struct stat holds the nanoseconds of st_mtimespec, whose low 32 bits are all that they use.
+let macosStatModifiedNanosOffset = 56 as Count
 
 // macosStatCreatedOffset is where a struct stat holds st_birthtimespec, the time the file was made, whose first word is its seconds.
 let macosStatCreatedOffset = 80 as Count
 
+// macosStatCreatedNanosOffset is where a struct stat holds the nanoseconds of st_birthtimespec, whose low 32 bits are all that they use.
+let macosStatCreatedNanosOffset = 88 as Count
+
 // macosStatSizeOffset is where a struct stat holds st_size.
 let macosStatSizeOffset = 96 as Count
+
+// macosTimespecNanosOffset is where a timespec holds its nanoseconds, after its seconds.
+let macosTimespecNanosOffset = 8 as Count
+
+// macosAtCwdNegated is AT_FDCWD, -2, negated: the directory fd of a path relative to the working directory.
+let macosAtCwdNegated = 2 as Count
 
 // macosModeTypeMask is S_IFMT: the bits of st_mode that say what a file is.
 let macosModeTypeMask = 61440 as Count
@@ -1974,6 +2001,9 @@ let entryLinkOffset = 48 as Count
 	// linuxSysReadlinkat is readlinkat(directory fd, path, buffer, size).
 	let linuxSysReadlinkat = 78 as Count
 
+	// linuxSysUtimensat is utimensat(directory fd, path, times, flags): the times a file was last read and written, as two timespecs.
+	let linuxSysUtimensat = 88 as Count
+
 	// linuxSysDup3 is dup3(old fd, new fd, flags).
 	let linuxSysDup3 = 24 as Count
 
@@ -2216,6 +2246,9 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysReadlinkat is readlinkat(directory fd, path, buffer, size).
 	let linuxSysReadlinkat = 267 as Count
+
+	// linuxSysUtimensat is utimensat(directory fd, path, times, flags): the times a file was last read and written, as two timespecs.
+	let linuxSysUtimensat = 280 as Count
 
 	// linuxSysDup3 is dup3(old fd, new fd, flags).
 	let linuxSysDup3 = 292 as Count

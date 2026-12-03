@@ -111,9 +111,9 @@ prim	InstantMs	b.instantMsTy
 prim	ThreadCpuTicks	b.threadCpuTicksTy
 prim	UnixSeconds	b.unixSecondsTy
 prim	UnixNanos	b.unixNanosTy
+prim	NanosOfSecond	b.nanosOfSecondTy
 prim	FileSize	b.fileSizeTy
 prim	Pid	b.pidTy
-prim	Timestamp	b.timestampTy
 prim	SchedulerEventCount	b.schedulerEventCountTy
 prim	SourceLineNumber	b.sourceLineNumberTy
 prim	ReportedCapacity	b.reportedCapacityTy
@@ -209,6 +209,10 @@ ranged	ThreadCpuTicks	threadCpuTicksTy	I128.zero()	I128.u64Max()	-	-	-
 ranged	UnixSeconds	unixSecondsTy	I128.i64Min()	I128.i64Max()	-	-	-
 ranged	UnixNanos	unixNanosTy	I128.i64Min()	I128.i64Max()	-	-	-
 
+# NanosOfSecond is minimaxon's own: the nanoseconds of a Timestamp past its whole second, which is below a billion whatever
+# the second, so that no Timestamp is out of its form.
+ranged	NanosOfSecond	nanosOfSecondTy	I128.zero()	I128.fromCount(999999999 as Count)	-	-	-
+
 # Word64, Word32 and Word16 are minimaxon's names of the bit patterns that a word of that many bits read from bytes is, whose
 # arithmetic wraps (OrderedWord, maxon's name of the 64-bit one, is the same type under the typealias below), and HashDigest
 # a seeded 64-bit digest (maxon's stdlib/Hasher.maxon), which the hash intrinsics give and take.
@@ -217,13 +221,11 @@ ranged	Word32	word32Ty	-	-	-	32	-
 ranged	Word16	word16Ty	-	-	-	16	-
 ranged	HashDigest	hashDigestTy	-	-	-	64	-
 
-# FileSize and Timestamp are maxon's (stdlib/File.maxon): a size in bytes, and a moment in whole Unix seconds, which
-# FileInfo's fields are.
 # SourceLineNumber is maxon's (stdlib/Builtins.maxon): what a parameter that defaults to `__line__` is declared as, from line
 # 1 to the largest of the 32 bits that count lines.
 ranged	SourceLineNumber	sourceLineNumberTy	I128.one()	I128.fromCount(2147483647 as Count)	-	-	-
+# FileSize is maxon's (stdlib/File.maxon): a size in bytes, which FileInfo's size is.
 ranged	FileSize	fileSizeTy	I128.zero()	I128.u64Max()	-	-	-
-ranged	Timestamp	timestampTy	I128.zero()	I128.u64Max()	-	-	-
 
 # Pid is maxon's (stdlib/Subprocess.maxon): a process id, which Process.id gives, an unsigned 64-bit integer.
 ranged	Pid	pidTy	I128.zero()	I128.u64Max()	-	-	-
@@ -412,7 +414,15 @@ field	CollectedOutput	var stdout String
 field	CollectedOutput	var stderr String
 field	CollectedOutput	private let code ExitCode
 
-# FileInfo is maxon's: the size and the times of a file, in Unix seconds on the file system's clock, and its attributes.
+# Timestamp is a moment on the file system's clock as Go's time.Time holds one: the whole Unix seconds, before 1970 negative,
+# and the nanoseconds past that second. maxon's is a count of whole seconds (stdlib/File.maxon). A record of two words that
+# are no box (README, "Layouts"), whose methods and conformances are the library's (stdlib/core/Timestamp.maxon,
+# stdlib/system/clock).
+record	Timestamp	Timestamp	-	-	-
+field	Timestamp	let seconds UnixSeconds
+field	Timestamp	let nanos NanosOfSecond
+
+# FileInfo is maxon's: the size and the times of a file on the file system's clock, and its attributes.
 record	FileInfo	FileInfo	-	-	-
 field	FileInfo	let size FileSize
 field	FileInfo	let modifiedTime Timestamp
@@ -455,7 +465,7 @@ case	WaitDeadline	none	WaitDeadlineNone
 case	WaitDeadline	within	WaitDeadlineWithin
 payload	WaitDeadline	within	timeoutMs Count
 
-# FileCreatedTime is when a file was made: the Unix seconds on its file system's clock, or notReported where the system gives no
+# FileCreatedTime is when a file was made: a Timestamp on its file system's clock, or notReported where the system gives no
 # birth time (a Linux file system that records none, or a kernel without statx). maxon's FileInfo gives a Timestamp there.
 union	FileCreatedTime	FileCreatedTime	-
 case	FileCreatedTime	time	FileCreatedTimeTime

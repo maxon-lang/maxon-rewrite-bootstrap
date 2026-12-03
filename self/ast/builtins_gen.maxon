@@ -62,6 +62,10 @@ export let collectedOutputStderrField = 1 as Count
 
 export let collectedOutputCodeField = 2 as Count
 
+export let timestampSecondsField = 0 as Count
+
+export let timestampNanosField = 1 as Count
+
 export let fileInfoSizeField = 0 as Count
 
 export let fileInfoModifiedTimeField = 1 as Count
@@ -577,6 +581,7 @@ export enum Intrinsic
 	intrFileInfo
 	intrFileModeWord
 	intrFileReadLink
+	intrFileSetTimes
 	intrDirectoryIsDirectory
 	intrDirectoryCreate
 	intrDirectoryCurrentPath
@@ -1341,6 +1346,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrFileInfo or
 		intrFileModeWord or
 		intrFileReadLink or
+		intrFileSetTimes or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -1995,6 +2001,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrFileInfo or
 		intrFileModeWord or
 		intrFileReadLink or
+		intrFileSetTimes or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -2672,6 +2679,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrFileInfo or
 		intrFileModeWord or
 		intrFileReadLink or
+		intrFileSetTimes or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -3298,6 +3306,7 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrFileInfo or
 		intrFileModeWord or
 		intrFileReadLink or
+		intrFileSetTimes or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -4230,13 +4239,13 @@ function declareStdAliases(mutates tt TypeSlot, reads TypeTable, mutates std Par
 	b.threadCpuTicksTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "ThreadCpuTicks", lo: I128.zero(), hi: I128.u64Max())
 	b.unixSecondsTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "UnixSeconds", lo: I128.i64Min(), hi: I128.i64Max())
 	b.unixNanosTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "UnixNanos", lo: I128.i64Min(), hi: I128.i64Max())
+	b.nanosOfSecondTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "NanosOfSecond", lo: I128.zero(), hi: I128.fromCount(999999999 as Count))
 	b.word64Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word64", width: 64)
 	b.word32Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word32", width: 32)
 	b.word16Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word16", width: 16)
 	b.hashDigestTy = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "HashDigest", width: 64)
 	b.sourceLineNumberTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "SourceLineNumber", lo: I128.one(), hi: I128.fromCount(2147483647 as Count))
 	b.fileSizeTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "FileSize", lo: I128.zero(), hi: I128.u64Max())
-	b.timestampTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Timestamp", lo: I128.zero(), hi: I128.u64Max())
 	b.pidTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Pid", lo: I128.zero(), hi: I128.u64Max())
 	b.schedulerEventCountTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "SchedulerEventCount", lo: I128.zero(), hi: I128.u64Max())
 end 'declareStdAliases'
@@ -4373,6 +4382,7 @@ function declareBuiltinTypesPart0(mutates tt TypeSlot, reads TypeTable, mutates 
 	names18.push("K")
 	b.keyRangeOrigin = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "KeyRange", paramNames: names18)
 	b.collectedOutputTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "CollectedOutput", paramNames: StringList.create(0))
+	b.timestampTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Timestamp", paramNames: StringList.create(0))
 	b.fileInfoTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileInfo", paramNames: StringList.create(0))
 	b.subprocessTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Subprocess", paramNames: StringList.create(0))
 	b.debuggeeTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Debuggee", paramNames: StringList.create(0))
@@ -4415,6 +4425,8 @@ function declareBuiltinTypesPart0(mutates tt TypeSlot, reads TypeTable, mutates 
 	addRecordField(tt, reads: reads, owner: b.collectedOutputTy, name: "stdout", ty: b.stringTy, isVar: true, exported: true)
 	addRecordField(tt, reads: reads, owner: b.collectedOutputTy, name: "stderr", ty: b.stringTy, isVar: true, exported: true)
 	addRecordField(tt, reads: reads, owner: b.collectedOutputTy, name: "code", ty: b.exitCodeTy, isVar: false, exported: false)
+	addRecordField(tt, reads: reads, owner: b.timestampTy, name: "seconds", ty: b.unixSecondsTy, isVar: false, exported: true)
+	addRecordField(tt, reads: reads, owner: b.timestampTy, name: "nanos", ty: b.nanosOfSecondTy, isVar: false, exported: true)
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "size", ty: b.fileSizeTy, isVar: false, exported: true)
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "modifiedTime", ty: b.timestampTy, isVar: false, exported: true)
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "createdTime", ty: b.fileCreatedTimeTy, isVar: false, exported: true)
@@ -4444,6 +4456,10 @@ function declareBuiltinTypesPart0(mutates tt TypeSlot, reads TypeTable, mutates 
 	names26.push("indexOutOfBounds")
 	names26.push("emptySlot")
 	b.arrayErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ArrayError", cases: names26)
+end 'declareBuiltinTypesPart0'
+
+// declareBuiltinTypesPart1 is part 1 of the rows of declareBuiltinTypes (partLines).
+function declareBuiltinTypesPart1(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)
 	var names27 = StringList.create(0)
 	names27.push("indexOutOfBounds")
 	names27.push("emptySlot")
@@ -4454,10 +4470,6 @@ function declareBuiltinTypesPart0(mutates tt TypeSlot, reads TypeTable, mutates 
 	names27.push("invalidByteRange")
 	names27.push("invalidAllocation")
 	b.managedMemoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedMemoryError", cases: names27)
-end 'declareBuiltinTypesPart0'
-
-// declareBuiltinTypesPart1 is part 1 of the rows of declareBuiltinTypes (partLines).
-function declareBuiltinTypesPart1(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)
 	var names28 = StringList.create(0)
 	names28.push("invalidCharacter")
 	names28.push("notFileURL")
@@ -4608,6 +4620,10 @@ function declareBuiltinTypesPart1(mutates tt TypeSlot, reads TypeTable, mutates 
 	var names50 = StringList.create(0)
 	names50.push("notAscii")
 	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names50)
+end 'declareBuiltinTypesPart1'
+
+// declareBuiltinTypesPart2 is part 2 of the rows of declareBuiltinTypes (partLines).
+function declareBuiltinTypesPart2(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)
 	var names51 = StringList.create(0)
 	names51.push("notFound")
 	names51.push("invalidIndex")
@@ -4616,10 +4632,6 @@ function declareBuiltinTypesPart1(mutates tt TypeSlot, reads TypeTable, mutates 
 	names52.push("exhausted")
 	names52.push("atStart")
 	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names52)
-end 'declareBuiltinTypesPart1'
-
-// declareBuiltinTypesPart2 is part 2 of the rows of declareBuiltinTypes (partLines).
-function declareBuiltinTypesPart2(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)
 	var names53 = StringList.create(0)
 	names53.push("otherType")
 	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names53)
@@ -5912,6 +5924,12 @@ function declareFileMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fun
 	ps23.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
 	let f24 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileReadLink, name: "readLink", isStatic: true, selfConv: Convention.convLet, ret: b.stringTy, params: ps23, listed: true)
 	builtinThrows(ft, f: f24, errTy: b.fileLinkErrorTy)
+	var ps25 = ParamSpecList.create(0)
+	ps25.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	ps25.push(ParamSpec.make("accessedTime", ty: b.timestampTy, conv: Convention.convLet))
+	ps25.push(ParamSpec.make("modifiedTime", ty: b.timestampTy, conv: Convention.convLet))
+	let f26 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileSetTimes, name: "setTimes", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps25, listed: true)
+	builtinThrows(ft, f: f26, errTy: b.fileInfoErrorTy)
 end 'declareFileMethods'
 
 function declareDirectoryMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

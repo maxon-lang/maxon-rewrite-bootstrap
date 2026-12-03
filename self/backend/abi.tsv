@@ -584,6 +584,7 @@ const	linuxSysOpenat	257	plain	runtime	56	openat(directory fd, path, flags, mode
 const	linuxSysNewfstatat	262	plain	runtime	79	newfstatat(directory fd, path, stat, flags).
 const	linuxSysStatx	332	plain	runtime	291	statx(directory fd, path, flags, mask, statx): the time a file was made, which a struct stat has no field for.
 const	linuxSysReadlinkat	267	plain	runtime	78	readlinkat(directory fd, path, buffer, size).
+const	linuxSysUtimensat	280	plain	runtime	88	utimensat(directory fd, path, times, flags): the times a file was last read and written, as two timespecs.
 const	linuxSysDup3	292	plain	runtime	24	dup3(old fd, new fd, flags).
 const	linuxSysPipe2	293	plain	runtime	59	pipe2(fds, flags).
 const	linuxSysFcntl	72	plain	runtime	25	fcntl(fd, command, argument).
@@ -707,6 +708,7 @@ const	linuxClockMonotonic	1	plain	runtime	-	CLOCK_MONOTONIC.
 const	linuxClockThreadCpu	3	plain	runtime	-	CLOCK_THREAD_CPUTIME_ID: the CPU time of the calling thread.
 const	linuxClockBoottime	7	plain	runtime	-	CLOCK_BOOTTIME: the time since the machine booted, suspended time included.
 const	linuxTimespecBytes	16	plain	runtime	-	a timespec: the seconds, then the nanoseconds, a word each.
+const	linuxTimespecNanosOffset	8	plain	runtime	-	where a timespec holds its nanoseconds, after its seconds.
 
 # Files.
 const	linuxAtCwdNegated	100	plain	runtime	-	AT_FDCWD, -100, negated: the directory fd of a path relative to the working directory.
@@ -738,10 +740,13 @@ const	linuxStatModeOffset	24	plain	runtime	16	where a struct stat holds st_mode,
 const	linuxStatSizeOffset	48	plain	runtime	-	where a struct stat holds st_size.
 const	linuxSeekCur	1	plain	runtime	-	SEEK_CUR: an lseek from the file's position, which an lseek of 0 reads.
 const	linuxStatAccessedOffset	72	plain	runtime	-	where a struct stat holds st_atim, whose first word is its seconds.
+const	linuxStatAccessedNanosOffset	80	plain	runtime	-	where a struct stat holds the nanoseconds of st_atim, whose low 32 bits are all that they use.
 const	linuxStatModifiedOffset	88	plain	runtime	-	where a struct stat holds st_mtim, whose first word is its seconds.
+const	linuxStatModifiedNanosOffset	96	plain	runtime	-	where a struct stat holds the nanoseconds of st_mtim, whose low 32 bits are all that they use.
 const	linuxStatxBytes	256	plain	runtime	-	the size of a struct statx.
 const	linuxStatxMaskOffset	0	plain	runtime	-	where a struct statx holds stx_mask, 32 bits: the fields the kernel filled.
 const	linuxStatxCreatedOffset	80	plain	runtime	-	where a struct statx holds stx_btime, whose first word is its seconds.
+const	linuxStatxCreatedNanosOffset	88	plain	runtime	-	where a struct statx holds the nanoseconds of stx_btime, 32 bits.
 const	linuxStatxBirthTime	0x800	plain	runtime	-	STATX_BTIME: asked for in the mask of a statx, and set in stx_mask when the file system records when a file was made.
 const	linuxModeTypeMask	0xF000	plain	runtime	-	S_IFMT: the bits of st_mode that say what a file is.
 const	linuxModeDirectory	0x4000	plain	runtime	-	S_IFDIR.
@@ -824,9 +829,14 @@ const	macosStatDeviceOffset	0	plain	runtime	-	where a struct stat holds st_dev, 
 const	macosStatInodeOffset	8	plain	runtime	-	where a struct stat holds st_ino, the file's inode on its device, 64 bits.
 const	macosStatModeOffset	4	plain	runtime	-	where a struct stat holds st_mode, 16 bits.
 const	macosStatAccessedOffset	32	plain	runtime	-	where a struct stat holds st_atimespec, whose first word is its seconds.
+const	macosStatAccessedNanosOffset	40	plain	runtime	-	where a struct stat holds the nanoseconds of st_atimespec, whose low 32 bits are all that they use.
 const	macosStatModifiedOffset	48	plain	runtime	-	where a struct stat holds st_mtimespec, whose first word is its seconds.
+const	macosStatModifiedNanosOffset	56	plain	runtime	-	where a struct stat holds the nanoseconds of st_mtimespec, whose low 32 bits are all that they use.
 const	macosStatCreatedOffset	80	plain	runtime	-	where a struct stat holds st_birthtimespec, the time the file was made, whose first word is its seconds.
+const	macosStatCreatedNanosOffset	88	plain	runtime	-	where a struct stat holds the nanoseconds of st_birthtimespec, whose low 32 bits are all that they use.
 const	macosStatSizeOffset	96	plain	runtime	-	where a struct stat holds st_size.
+const	macosTimespecNanosOffset	8	plain	runtime	-	where a timespec holds its nanoseconds, after its seconds.
+const	macosAtCwdNegated	2	plain	runtime	-	AT_FDCWD, -2, negated: the directory fd of a path relative to the working directory.
 const	macosModeTypeMask	0xF000	plain	runtime	-	S_IFMT: the bits of st_mode that say what a file is.
 const	macosModeDirectory	0x4000	plain	runtime	-	S_IFDIR.
 const	macosModeSocket	0xC000	plain	runtime	-	S_IFSOCK: a socket, which an open file waits on through the event queue.
@@ -997,6 +1007,7 @@ import	fstat	-
 import	stat	-
 import	lstat	-
 import	readlink	-
+import	utimensat	-
 import	mmap	-
 import	munmap	-
 import	mprotect	-

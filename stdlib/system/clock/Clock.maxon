@@ -122,6 +122,42 @@ public type WallClock
 	end 'appendRfc3339Nanos'
 end 'WallClock'
 
+/// A `Timestamp` and the wall clock's counts meet here, as Go's `time.Unix`, `Time.Unix` and `Time.UnixNano` do: a Timestamp is
+/// the whole Unix seconds, negative before 1970, and the nanoseconds past them.
+/// @category System
+extension Timestamp
+	/// The moment `nanos` nanoseconds past the whole second `seconds` after 1970-01-01 UTC.
+	public static function create(seconds UnixSeconds, nanos NanosOfSecond) returns Timestamp
+		return Timestamp{seconds: seconds, nanos: nanos}
+	end 'create'
+
+	/// The moment `seconds` whole seconds after 1970-01-01 UTC, or before it for a negative count.
+	public static function fromUnixSeconds(seconds UnixSeconds) returns Timestamp
+		return Timestamp{seconds: seconds, nanos: 0}
+	end 'fromUnixSeconds'
+
+	/// The moment `nanos` nanoseconds after 1970-01-01 UTC, or before it for a negative count: the seconds are the count divided
+	/// down, rounded toward the past, so the nanoseconds past them are never negative.
+	public static function fromUnixNanos(nanos UnixNanos) returns Timestamp
+		let whole = floorDivide(nanos as CalendarCount, by: NanosPerSecond)
+		let past = try nanosIntoSecond(nanos) as NanosOfSecond otherwise panic("the nanoseconds past a second are below a second")
+		return Timestamp{seconds: whole as UnixSeconds, nanos: past}
+	end 'fromUnixNanos'
+
+	/// The whole seconds since 1970-01-01 UTC, the nanoseconds past them left out; negative before 1970.
+	public function unixSeconds() returns UnixSeconds
+		return seconds
+	end 'unixSeconds'
+
+	/// The nanoseconds since 1970-01-01 UTC; it throws `ArithmeticError.overflow` for a moment more than about 292 years from
+	/// 1970, which a count of nanoseconds in a signed word does not reach.
+	public function unixNanos() returns UnixNanos throws ArithmeticError
+		let scaled = try (seconds as CalendarCount) * NanosPerSecond
+		let total = try scaled + (nanos as CalendarCount)
+		return total as UnixNanos
+	end 'unixNanos'
+end 'Timestamp'
+
 /// Days since 1970-01-01; negative before it.
 public typealias UnixDays = int(i64.min to i64.max)
 

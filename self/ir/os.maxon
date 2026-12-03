@@ -589,6 +589,49 @@ function lowerFileModeWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState,
 	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsFileMode, args: argsOf2(path, b: follow))
 end 'lowerFileModeWord'
 
+// timestampField is the word of a Timestamp at index among its fields (ast.timestampSecondsField, ast.timestampNanosField), read
+// from the words at the address stamp that a record held in place is.
+function timestampField(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, stamp Reg, index Count) returns Reg
+	let t = applyType(l, p: p, ms: ms, t: p.builtins.timestampTy)
+	let word = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newLoadField(word, obj: stamp, offset: recordFieldOffset(ms.types, reads: p.types, owner: t, index: index)))
+	return word
+end 'timestampField'
+
+// nanosPerSecond is what a Timestamp's seconds are scaled by to make the count of nanoseconds that unixNanos gives.
+let nanosPerSecond = 1000000000 as Word
+
+// requireUnixNanos fails a call with the failure at fails unless the Timestamp's seconds and nanoseconds make a count of
+// nanoseconds that a signed word holds, the range of Timestamp.unixNanos.
+function requireUnixNanos(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, stamp Reg, fails BlockID)
+	let seconds = timestampField(l, p: p, ms: ms, stamp: stamp, index: ast.timestampSecondsField)
+	let nanos = timestampField(l, p: p, ms: ms, stamp: stamp, index: ast.timestampNanosField)
+	let scale = konst(l, value: nanosPerSecond)
+	let scaled = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(scaled, op: BinOp.binMul, left: seconds, right: scale, unsigned: false, fail: fails))
+	let total = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(total, op: BinOp.binAdd, left: scaled, right: nanos, unsigned: false, fail: fails))
+end 'requireUnixNanos'
+
+// lowerFileSetTimes sets the times a file was last read and written by the runtime's entry, each as the seconds and the
+// nanoseconds of its Timestamp. A time that is not a count of nanoseconds in a signed word is refused as failed before the
+// system is asked, so that every system answers alike, whatever it does with a time it is given that it cannot hold.
+function lowerFileSetTimes(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let accessed = try args.get(1) otherwise panic("times are set with the time of the last read, which the checker has seen")
+	let modified = try args.get(2) otherwise panic("times are set with the time of the last write, which the checker has seen")
+	let refused = failure(l, p: p, ms: ms, errorCase: ast.errorInfoFailed, err: noReg, errDrop: ast.noType)
+	requireUnixNanos(l, p: p, ms: ms, stamp: accessed, fails: refused)
+	requireUnixNanos(l, p: p, ms: ms, stamp: modified, fails: refused)
+	var all = RegList.create(0)
+	all.push(pathText(l, path: try args.get(0) otherwise panic("times are set at a path, which the checker has seen")))
+	all.push(timestampField(l, p: p, ms: ms, stamp: accessed, index: ast.timestampSecondsField))
+	all.push(timestampField(l, p: p, ms: ms, stamp: accessed, index: ast.timestampNanosField))
+	all.push(timestampField(l, p: p, ms: ms, stamp: modified, index: ast.timestampSecondsField))
+	all.push(timestampField(l, p: p, ms: ms, stamp: modified, index: ast.timestampNanosField))
+	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsSetTimes, args: all)
+	return konst(l, value: 0 as Word)
+end 'lowerFileSetTimes'
+
 // lowerFileReadLink is the text of a symbolic link by the runtime's entry.
 function lowerFileReadLink(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let path = pathText(l, path: try args.first() otherwise panic("a link is read at a path, which the checker has seen"))
@@ -596,7 +639,7 @@ function lowerFileReadLink(mutates l Lowerer, p ast.Project, ms ast.ModuleState,
 	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsReadLink, args: argsOf1(path))
 end 'lowerFileReadLink'
 
-// fileInfoDirectoryShift, fileInfoReadOnlyShift and fileInfoNotReportedShift are where rt.os.fileInfo's attributes word holds
+// fileInfoDirectoryShift, fileInfoReadOnlyShift and fileInfoNotReportedShift are where rt.os.fileStat's attributes word holds
 // its three flags.
 let fileInfoDirectoryShift = 0 as Word
 
@@ -615,50 +658,85 @@ function attributeFlag(mutates l Lowerer, flags Reg, shift Word) returns Reg
 	return bit
 end 'attributeFlag'
 
-// fileCreatedTime is the FileCreatedTime that the seconds and the attributes word of rt.os.fileInfo give: its tag is the
-// notReported flag, as the case time is index 0 and notReported 1, and its box is the time case's, whose payload notReported leaves
-// unread.
-function fileCreatedTime(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, flags Reg, seconds Reg) returns Reg
+// timestampOf is the Timestamp of the words of a time that rt.os.fileStat gave: the whole Unix seconds and the nanoseconds past
+// them, a record held in place, so its value is the address of its two words.
+function timestampOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, seconds Reg, nanos Reg) returns Reg
+	var fields = RegList.create(0)
+	for i in 0 upto succ(ast.timestampNanosField) 'fields'
+		fields.push(noReg)
+	end 'fields'
+	try fields.set(ast.timestampSecondsField, value: seconds) otherwise panic("fields: index out of range")
+	try fields.set(ast.timestampNanosField, value: nanos) otherwise panic("fields: index out of range")
+	return builtinRecord(l, p: p, ms: ms, t: p.builtins.timestampTy, values: fields)
+end 'timestampOf'
+
+// fileCreatedTime is the FileCreatedTime that the time and the attributes word of rt.os.fileStat give: held in the null form of
+// a union with one case that carries a record (UnionForm), the box of the Timestamp of the case time, or 0 for notReported,
+// which the attributes word flags.
+function fileCreatedTime(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, flags Reg, seconds Reg, nanos Reg) returns Reg
 	let t = applyType(l, p: p, ms: ms, t: p.builtins.fileCreatedTimeTy)
-	let box = newReg(l, kind: IrKind.kindManaged)
-	let bytes = caseBoxBytes(ms.types, reads: p.types, owner: t, caseIndex: ast.fileCreatedTimeTime)
-	emit(l, i: newAlloc(box, bytes: bytes, drop: 0))
+	if unionForm(ms.types, reads: p.types, t: t) != UnionForm.unionNull then panic("lower: a FileCreatedTime is the box of a Timestamp or 0")
+	let created = l.b.f.newSlot(IrKind.kindManaged)
 	let notReported = attributeFlag(l, flags: flags, shift: fileInfoNotReportedShift)
-	emit(l, i: newStoreField(box, offset: tagOffset, src: notReported, borrow: false))
-	let secondsOffset = payloadOffset(ms.types, reads: p.types, owner: t, caseIndex: ast.fileCreatedTimeTime, index: payloadField)
-	emit(l, i: newStoreField(box, offset: secondsOffset, src: seconds, borrow: false))
-	return box
+	let absent = l.b.newBlock()
+	let present = l.b.newBlock()
+	let join = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(notReported, ifTrue: absent, ifFalse: present))
+	l.cur = absent
+	let none = newReg(l, kind: IrKind.kindManaged)
+	emit(l, i: newConst(none, value: 0 as Word))
+	emit(l, i: newStoreSlot(created, src: none, borrow: false))
+	goTo(l, target: join)
+	l.cur = present
+	let stamp = timestampOf(l, p: p, ms: ms, seconds: seconds, nanos: nanos)
+	let box = boxed(l, p: p, ms: ms, v: stamp, t: p.builtins.timestampTy)
+	emit(l, i: newStoreSlot(created, src: box, borrow: false))
+	goTo(l, target: join)
+	return fetch(l, slot: created)
 end 'fileCreatedTime'
 
-// lowerFileInfo makes the FileInfo of what the entry stored and returned: the times and the size as they are, and each flag
-// as its bit of the attributes word.
+// lowerFileInfo makes the FileInfo of what the entry stored and returned: each time as a Timestamp of its seconds and
+// nanoseconds, the size as it is, and each flag as its bit of the attributes word.
 function lowerFileInfo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let site = siteOf(l, p: p, node: c.node)
 	let size = l.b.f.newSlot(IrKind.kindScalar)
-	let createdSlot = l.b.f.newSlot(IrKind.kindScalar)
-	let accessed = l.b.f.newSlot(IrKind.kindScalar)
+	let createdSeconds = l.b.f.newSlot(IrKind.kindScalar)
+	let createdNanos = l.b.f.newSlot(IrKind.kindScalar)
+	let accessedSeconds = l.b.f.newSlot(IrKind.kindScalar)
+	let accessedNanos = l.b.f.newSlot(IrKind.kindScalar)
+	let modifiedNanos = l.b.f.newSlot(IrKind.kindScalar)
 	let attributes = l.b.f.newSlot(IrKind.kindScalar)
 	let dst = newReg(l, kind: IrKind.kindScalar)
 	var all = RegList.create(0)
 	all.push(pathText(l, path: try args.get(0) otherwise panic("args: index out of range")))
 	all.push(slotAddr(l, slot: size))
-	all.push(slotAddr(l, slot: createdSlot))
-	all.push(slotAddr(l, slot: accessed))
+	all.push(slotAddr(l, slot: createdSeconds))
+	all.push(slotAddr(l, slot: createdNanos))
+	all.push(slotAddr(l, slot: accessedSeconds))
+	all.push(slotAddr(l, slot: accessedNanos))
+	all.push(slotAddr(l, slot: modifiedNanos))
 	all.push(slotAddr(l, slot: attributes))
-	let modified = failing(l, p: p, ms: ms, site: site, dst: dst, symbol: Rt.rtOsFileInfo, args: all)
+	let modifiedSeconds = failing(l, p: p, ms: ms, site: site, dst: dst, symbol: Rt.rtOsFileStat, args: all)
 	let flags = load(l, slot: attributes)
 	let isDirectory = attributeFlag(l, flags: flags, shift: fileInfoDirectoryShift)
 	let isReadOnly = attributeFlag(l, flags: flags, shift: fileInfoReadOnlyShift)
-	let seconds = load(l, slot: createdSlot)
-	let created = fileCreatedTime(l, p: p, ms: ms, flags: flags, seconds: seconds)
+	let createdWhole = load(l, slot: createdSeconds)
+	let createdPast = load(l, slot: createdNanos)
+	let modifiedPast = load(l, slot: modifiedNanos)
+	let accessedWhole = load(l, slot: accessedSeconds)
+	let accessedPast = load(l, slot: accessedNanos)
+	let sizeWord = load(l, slot: size)
+	let created = fileCreatedTime(l, p: p, ms: ms, flags: flags, seconds: createdWhole, nanos: createdPast)
+	let modified = timestampOf(l, p: p, ms: ms, seconds: modifiedSeconds, nanos: modifiedPast)
+	let accessed = timestampOf(l, p: p, ms: ms, seconds: accessedWhole, nanos: accessedPast)
 	var fields = RegList.create(0)
 	for i in 0 upto succ(ast.fileInfoIsReadOnlyField) 'fields'
 		fields.push(noReg)
 	end 'fields'
-	try fields.set(ast.fileInfoSizeField, value: load(l, slot: size)) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoSizeField, value: sizeWord) otherwise panic("fields: index out of range")
 	try fields.set(ast.fileInfoModifiedTimeField, value: modified) otherwise panic("fields: index out of range")
 	try fields.set(ast.fileInfoCreatedTimeField, value: created) otherwise panic("fields: index out of range")
-	try fields.set(ast.fileInfoAccessedTimeField, value: load(l, slot: accessed)) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoAccessedTimeField, value: accessed) otherwise panic("fields: index out of range")
 	try fields.set(ast.fileInfoIsDirectoryField, value: isDirectory) otherwise panic("fields: index out of range")
 	try fields.set(ast.fileInfoIsReadOnlyField, value: isReadOnly) otherwise panic("fields: index out of range")
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)

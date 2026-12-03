@@ -837,7 +837,7 @@ end 'temporarySuffix'
 function fileTime(path String) returns Option with Count
 	let at = try FilePath.from(path) otherwise return Option.none
 	let info = try File.info(at) otherwise return Option.none
-	return Option.some(info.modifiedTime as Count)
+	return Option.some(try info.modifiedTime.seconds as Count otherwise return Option.none)
 end 'fileTime'
 
 // fileSystemNow is the file system's time now, as the time of a file of the cache at dir that this process writes and

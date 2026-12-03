@@ -17,6 +17,11 @@
 	// noFlags asks a call for nothing special.
 	let noFlags = 0 as Count
 
+	// atCwd is the directory fd of a path relative to the working directory, AT_FDCWD.
+	function atCwd() returns Count
+		return __Raw.wrappingSub(0, right: macosAtCwdNegated)
+	end 'atCwd'
+
 	// fifoPollFirstMs and fifoPollMostMs bound a FIFO read's wait for data (readFileHandle): poll's first timeout, doubled at each
 	// timeout to the most. macOS gives a FIFO's reader no poll event for its last writer's close, so the end of the file is read
 	// when a timeout ends: one of 1 ms reads it at once where the writer closes as it writes its last, as a writer mostly does,
@@ -207,17 +212,6 @@
 		closeFd(fd)
 		return errno
 	end 'writeFile'
-
-	// negativeWordBit is set in a word that holds a negative number, such as the seconds of a time before 1970.
-	let negativeWordBit = 0x8000000000000000 as Count
-
-	// secondsAt is the seconds of the statx timestamp at an offset of a record, or 0 for a time before 1970, as the
-	// Windows entry gives.
-	function secondsAt(record Count, offset Count) returns Count
-		let seconds = __Raw.loadWord(record, offset: offset)
-		if (seconds and negativeWordBit) != 0 then return 0
-		return seconds
-	end 'secondsAt'
 
 	function osIsDirectory(path String) returns bool
 		let cPath = cPathOf(path)
@@ -904,6 +898,24 @@
 		return posixModeWord(mode)
 	end 'osFileMode'
 
+	// osSetTimes sets the times a file was last read and written, as Go's os.Chtimes does: utimensat, which follows a link and
+	// keeps the nanoseconds as far as the file system does, where utimes would cut them to microseconds. A time the file system
+	// cannot hold fails.
+	function osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
+		let cPath = cPathOf(path)
+		let times = alloc(macosTimespecBytes + macosTimespecBytes)
+		__Raw.storeWord(times, offset: 0, value: accessed)
+		__Raw.storeWord(times, offset: macosTimespecNanosOffset, value: accessedNanos)
+		__Raw.storeWord(times, offset: macosTimespecBytes, value: modified)
+		__Raw.storeWord(times, offset: macosTimespecBytes + macosTimespecNanosOffset, value: modifiedNanos)
+		enterBlocking()
+		let result = checkedInt(__Raw.callImport4("utimensat", arg1: atCwd(), arg2: cPath, arg3: times, arg4: noFlags))
+		exitBlocking()
+		free(times)
+		free(cPath)
+		endWithError(errorAddress, osError: osErrorOf(result), table: infoFailures())
+	end 'osSetTimes'
+
 	// linkStat fills stat with what lstat reads of path: of a symbolic link, the link itself.
 	function linkStat(path String, stat Count) returns Count
 		let cPath = cPathOf(path)
@@ -938,10 +950,11 @@
 		return stringOfRoom(text, length: length)
 	end 'osReadLink'
 
-	// osFileInfo is the time a file was last written, in Unix seconds, and stores its size, the times it was made and last
-	// read and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag) at the addresses given. macOS's struct stat
-	// holds the time a file was made.
-	function osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) returns Count
+	// osFileStat is the time a file was last written, in Unix seconds, a signed word that is negative before 1970 as libSystem
+	// keeps it, and stores its size, the times it was made and last read (each as its seconds and the nanoseconds past them), the
+	// nanoseconds of the time last written and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag) at the addresses
+	// given. macOS's struct stat holds the time a file was made.
+	function osFileStat(path String, size Count, created Count, createdNanos Count, accessed Count, accessedNanos Count, modifiedNanos Count, attributes Count, errorAddress Count) returns Count
 		let stat = newStat()
 		let osError = osErrorOf(statPath(path, stat: stat))
 		if osError != 0 'failed'
@@ -954,14 +967,17 @@
 		if (mode and macosModeTypeMask) == macosModeDirectory then flags = flags or infoDirectoryFlag
 		if (mode and macosModeOwnerWrite) == 0 then flags = flags or infoReadOnlyFlag
 		__Raw.storeWord(size, offset: 0, value: statSize(stat))
-		__Raw.storeWord(created, offset: 0, value: secondsAt(stat, offset: macosStatCreatedOffset))
-		__Raw.storeWord(accessed, offset: 0, value: secondsAt(stat, offset: macosStatAccessedOffset))
+		__Raw.storeWord(created, offset: 0, value: __Raw.loadWord(stat, offset: macosStatCreatedOffset))
+		__Raw.storeWord(createdNanos, offset: 0, value: __Raw.loadWord32(stat, offset: macosStatCreatedNanosOffset))
+		__Raw.storeWord(accessed, offset: 0, value: __Raw.loadWord(stat, offset: macosStatAccessedOffset))
+		__Raw.storeWord(accessedNanos, offset: 0, value: __Raw.loadWord32(stat, offset: macosStatAccessedNanosOffset))
 		__Raw.storeWord(attributes, offset: 0, value: flags)
-		let modified = secondsAt(stat, offset: macosStatModifiedOffset)
+		__Raw.storeWord(modifiedNanos, offset: 0, value: __Raw.loadWord32(stat, offset: macosStatModifiedNanosOffset))
+		let modified = __Raw.loadWord(stat, offset: macosStatModifiedOffset)
 		free(stat)
 		succeed(errorAddress)
 		return modified
-	end 'osFileInfo'
+	end 'osFileStat'
 
 	// osList is the path joined to the name of each entry of a directory, `.` and `..` left out, in the order libSystem
 	// gives. readdir gives no entry at the end and on a failure alike, which errno, cleared before it, tells apart.

@@ -24,13 +24,13 @@ function isBuiltinName(name String) returns bool
 	if name == "ThreadCpuTicks" then return true
 	if name == "UnixSeconds" then return true
 	if name == "UnixNanos" then return true
+	if name == "NanosOfSecond" then return true
 	if name == "Word64" then return true
 	if name == "Word32" then return true
 	if name == "Word16" then return true
 	if name == "HashDigest" then return true
 	if name == "SourceLineNumber" then return true
 	if name == "FileSize" then return true
-	if name == "Timestamp" then return true
 	if name == "Pid" then return true
 	if name == "SchedulerEventCount" then return true
 	if name == "Array" then return true
@@ -70,6 +70,7 @@ function isBuiltinName(name String) returns bool
 	if name == "UTF16Iterator" then return true
 	if name == "KeyRange" then return true
 	if name == "CollectedOutput" then return true
+	if name == "Timestamp" then return true
 	if name == "FileInfo" then return true
 	if name == "Subprocess" then return true
 	if name == "Debuggee" then return true

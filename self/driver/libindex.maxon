@@ -115,7 +115,7 @@ function indexSetupOf(p ast.Project, libraryLater Placed, first Count, options O
 			for file in module.filePaths 'files'
 				let path = try FilePath.from(file) otherwise return IndexSetup.off()
 				let info = try File.info(path) otherwise return IndexSetup.off()
-				let written = info.modifiedTime as Count
+				let written = try info.modifiedTime.seconds as Count otherwise return IndexSetup.off()
 				h.addText(file)
 				h.addCount(info.size as Count)
 				h.addCount(written)

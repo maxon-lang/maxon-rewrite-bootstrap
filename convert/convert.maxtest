@@ -189,3 +189,10 @@ test 'the close of a shared segment goes where its drop is the same, and stays w
 	let kept = "function probe(name String) returns ExitCode\n\treturn 0\nend 'probe'\n\nfunction main() returns ExitCode\n\tlet first = try SharedSegment.publish(\"n\", bytes: 4096) otherwise return 6\n\tfirst.close()\n\tprint(\"after \{probe(\"n\")\}\\n\")\n\treturn 0\nend 'main'\n"
 	expectHolds(programConverted(kept).text, part: "has no close()", what: "the kept close")
 end 'the close of a shared segment goes where its drop is the same, and stays with a warning where a later line could tell'
+
+test 'a cast to Timestamp is the constructor of whole seconds and a file time read as a count reads its seconds'
+	let cast = programConverted("function main() returns ExitCode\n\tlet a = WallClock.nowUnixSeconds() as Timestamp\n\tlet b = (x + 1) as Timestamp\n\tlet c = items.get(0).time as Timestamp\n\treturn 0\nend 'main'\n")
+	expectText(cast.text, want: "function main() returns ExitCode\n\tlet a = Timestamp.fromUnixSeconds(WallClock.nowUnixSeconds())\n\tlet b = Timestamp.fromUnixSeconds((x + 1))\n\tlet c = Timestamp.fromUnixSeconds(items.get(0).time)\n\treturn 0\nend 'main'\n", what: "the casts")
+	let read = programConverted("function main() returns ExitCode\n\tlet written = info.modifiedTime as Count\n\tlet seen = info.accessedTime as Count\n\tlet kept = info.modifiedTime\n\treturn 0\nend 'main'\n")
+	expectText(read.text, want: "function main() returns ExitCode\n\tlet written = info.modifiedTime.seconds as Count\n\tlet seen = info.accessedTime.seconds as Count\n\tlet kept = info.modifiedTime\n\treturn 0\nend 'main'\n", what: "the reads")
+end 'a cast to Timestamp is the constructor of whole seconds and a file time read as a count reads its seconds'
