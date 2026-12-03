@@ -80,7 +80,7 @@ func TestNoNameIsOwnedByTwoRowsOfDifferentLives(t *testing.T) {
 func TestEveryPathTheGateWritesIsOwned(t *testing.T) {
 	h := host{target: "x64-windows", exe: ".exe"}
 	kept := []string{
-		h.compiler("minimaxon"), compilerStamp, envRunnerPath(), specResults, specStamp, layoutCachePath, fixedSpecsDir,
+		h.compiler("minimaxon"), filepath.Join(binDirName, "minimaxon.stamp"), envRunnerPath(), specResults, specStamp, layoutCachePath, fixedSpecsDir,
 		filepath.Join(binDirName, "specs-conversion.stamp"), filepath.Join(binDirName, "minimaxon-arm64-linux"),
 		filepath.Join(binDirName, "minimaxon"), filepath.Join(binDirName, "envrun"),
 	}

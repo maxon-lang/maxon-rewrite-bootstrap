@@ -1,7 +1,7 @@
 // Command gate holds the repository's checks in one place for every host the compiler is built on: the gate (check), the
 // suites it runs on a compiler (suites), the renewal of the seeds (seed), the regeneration of specs/ (specs) and of stdlib/
 // (stdlib), the landing of a branch on main (land, land.go) and the day-to-day build (build), each with the one compiler
-// bin/minimaxon (compiler.go). check.ps1, seed.ps1,
+// bin/minimaxon, which gate/ builds and stamps (gate/compilers, maxongate.go). check.ps1, seed.ps1,
 // specs.ps1, stdlib.ps1 and build.ps1 on Windows and check.sh on Linux and macOS only call it, so the hosts cannot drift
 // apart in what they check. A step that cannot run on the host says so and why, and is skipped; every other step that fails
 // stops the command. Every command begins by cleaning bin/ of what no tool owns (bindir.go).
@@ -72,11 +72,19 @@ const usage = `usage:
                                      hash's seed and tier and with the interpreter: the one way to record a spec test that passes
   gate stdlib [--check] <maxon stdlib dir>
                                      regenerate stdlib/ from maxon's library; --check fails when that differs from what is committed
-  gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/
-  gate compiler                      build bin/minimaxon from the seed unless it is built from the sources as they are
+  gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/ (gate/compilers)
+  gate compiler [--from-seed]        build bin/minimaxon from the seed unless it is built from the sources as they are; with
+                                     --from-seed whether or not it is (gate/compilers)
   gate preempt [--runs=<n>]          the stress of fast preemption, run by hand: the compiler built with --fast-preemption builds
                                      self/ n times (30 by default), uncached, three at once, and each build that fails is named
-  gate generate                      run every generator: the Go ones of internal/ and gen/, built by bin/minimaxon (README, "Generated code")
+  gate generate                      run every generator of gen/, built by bin/minimaxon (README, "Generated code")
+  gate program <source>              build the Maxon program of the directory (convert, gen) with bin/minimaxon unless its stamp
+                                     says it is built from its inputs as they are, and print its path (gate/programs)
+  gate selfargs <compiler> <path> [flags...]
+                                     print the arguments that have the compiler build self/ to the path, a line each
+  gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>...
+                                     print the stamp digest of the files at the paths (gate/stamp)
+  gate cache <compiler>              hold the build cache to what an uncached build makes (the gate's step cache)
   gate selfab [--base=<rev>] [--base-compiler=<exe>] [--runs=N] [--full] [--root=.] [--note=TEXT]
                                      compare the build of self/ by two versions of the compiler, A (a revision, HEAD by default)
                                      and B (the working tree), run by hand on a quiet machine (gate/selfab, README "Tools")
@@ -110,6 +118,9 @@ func gate() {
 	h, err := currentHost()
 	if err != nil {
 		fail(err)
+	}
+	if h.seed != "" {
+		gateBuilder = abs(h.seed)
 	}
 	args := os.Args[2:]
 	if (os.Args[1] == "check" || os.Args[1] == "suites") && slices.Contains(args, hostOnlyFlag) {
@@ -195,16 +206,8 @@ func gate() {
 		} else {
 			err = stdlib(h, false, args[0])
 		}
-	case "build":
-		err = build(h)
-	case "compiler":
-		_, err = currentCompiler(h)
-	case "generate":
-		err = regenerateGenerated(h)
-	case preemptCommand:
-		err = preemptMain(h, args)
-	case selfabCommand:
-		err = maxonGate(h, selfabCommand, args)
+	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand:
+		err = maxonGate(os.Args[1], args...)
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

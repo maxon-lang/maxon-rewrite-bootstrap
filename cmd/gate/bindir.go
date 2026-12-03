@@ -39,12 +39,12 @@ const specTestOutputs = "maxon-spec-*"
 // (a compiler built by hand to try something, a profile's map) that no tool reads, and the gate removes it at the start of
 // each command (cleanBin). A tool that writes a new name in bin/ is added here, with the life of what it writes.
 var binOwners = []binOwner{
-	{[]string{"minimaxon", "minimaxon.exe", "minimaxon.stamp"}, "compiler.go: the compiler of every command, and the stamp of what it was built from", keptByOwner},
+	{[]string{"minimaxon", "minimaxon.exe", "minimaxon.stamp"}, "gate/compilers: the compiler of every command, and the stamp of what it was built from", keptByOwner},
 	{[]string{"minimaxon-arm64-linux"}, "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", keptByOwner},
 	{[]string{"envrun", "envrun.exe"}, "suites.go: cmd/envrun, built for each run of the spec tests and the behaviours", keptByOwner},
-	{[]string{converterSource, converterSource + ".exe"}, "converter.go: convert/, built once in each run of the gate that converts the library or the specs", keptByOwner},
-	{[]string{generatorsSource, generatorsSource + ".exe"}, "converter.go: gen/, the generators written in Maxon, built once in each run of the generators", keptByOwner},
-	{[]string{gateSource, gateSource + ".exe"}, "converter.go: gate/, the gate written in Maxon, built in each run of a command of it", keptByOwner},
+	{[]string{converterSource, converterSource + ".exe", converterSource + ".stamp"}, "gate/programs: convert/, built when what it is built from changed, and the stamp of what that was", keptByOwner},
+	{[]string{generatorsSource, generatorsSource + ".exe", generatorsSource + ".stamp"}, "gate/programs: gen/, the generators written in Maxon, built when what they are built from changed, and the stamp of what that was", keptByOwner},
+	{[]string{gateSource, gateSource + ".exe"}, "maxongate.go: gate/, the gate written in Maxon, built by the seed in each run of a command of it", keptByOwner},
 	{[]string{"spec-results.txt", "spec-results.stamp"}, "suites.go (specRun): the results of the last full spec run and what they follow", keptByOwner},
 	{[]string{"specs-conversion.stamp"}, "seed.go (convertSpecsIfStale): what the last conversion of specs/ read and wrote", keptByOwner},
 	{[]string{"specs-fixed"}, "fixcache.go: what fix made of each spec file, one generation of it, replaced in place", keptByOwner},
@@ -59,6 +59,7 @@ var binOwners = []binOwner{
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},
 	{[]string{"selftime-*"}, "selftime.go: the compilers of a timing run", perStep},
 	{[]string{"selfab-c1", "selfab-c1.exe", "selfab-out*"}, "gate/selfab: the compiler of each version that selfab compares, and what it builds", perStep},
+	{[]string{"preempt-fast", "preempt-fast.exe"}, "gate/preempt: the compiler built with --fast-preemption", perStep},
 }
 
 // ownerOf is the owner of an entry of bin/ by its name, or false when none owns it.

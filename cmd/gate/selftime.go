@@ -175,7 +175,7 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 	}
 	defer os.RemoveAll(work)
 	// gate/ is built before the measurement, which it would otherwise take part in.
-	gate, err := gateProgram(h)
+	gate, err := gateProgram()
 	if err != nil {
 		return selfTimeRecord{}, err
 	}

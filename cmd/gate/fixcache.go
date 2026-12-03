@@ -82,9 +82,7 @@ func textDigest(text string) string {
 // readSkipRows takes.
 func fixSources() (string, error) {
 	skipTable, skipSource := abs(skipTablePath), abs(skipSourcePath)
-	return pathsDigestExcept([]string{"self", "runtime", "stdlib", "seed"}, func(file string) bool {
-		return file == skipTable || file == skipSource || strings.HasSuffix(file, moduleTestsExt)
-	})
+	return pathsDigestExcept([]string{"self", "runtime", "stdlib", "seed"}, []string{skipTable, skipSource}, []string{moduleTestsExt})
 }
 
 // fixKey is what a spec file's fixed text follows: its name and text, the rows that name it, the rows that name no file, and

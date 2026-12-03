@@ -128,6 +128,9 @@ type laneStep struct {
 // and other work shared the machine.
 func suites(h host, compilerPath string, args []string) error {
 	run := suiteRun{h: h, compiler: abs(compilerPath)}
+	if gateBuilder == "" {
+		gateBuilder = run.compiler
+	}
 	concurrent := os.Getenv(concurrentVariable) != ""
 	for _, a := range args {
 		switch {
@@ -228,7 +231,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"fuzz concurrent", func() error { return mm("fuzz", "--concurrent", "--native", "--count="+concurrentSeeds) }}, fuzzLane},
 		{step{"benchmarks compile", func() error { return benchmarksCompile(r.compiler, r.testArgs) }}, "builds"},
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
-		{step{"cache", func() error { return cacheTest(r.h, r.compiler) }}, "builds"},
+		{step{cacheCommand, func() error { return maxonGate(cacheCommand, r.compiler) }}, "builds"},
 		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, debugInfoLane},
 		{step{"specs", func() error {
 			return specsRequired(r.h, r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget)

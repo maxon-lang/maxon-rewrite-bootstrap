@@ -7,13 +7,43 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] --compiler=<exe> --converter=<exe> <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs>"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler>"
 
 let selfabCommand = "selfab"
 
 let cachedRebuildCommand = "cachedrebuild"
 
 let stdlibCommand = "stdlib"
+
+let buildCommand = "build"
+
+let compilerCommand = "compiler"
+
+let generateCommand = "generate"
+
+let preemptCommand = "preempt"
+
+let programCommand = "program"
+
+let selfArgsCommand = "selfargs"
+
+let digestCommand = "digest"
+
+let cacheCommand = "cache"
+
+// fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
+let fromSeedFlag = "--from-seed"
+
+let excludeFlag = "--exclude="
+
+let excludeSuffixFlag = "--exclude-suffix="
+
+// commands are the commands of the gate in Maxon.
+function commands() returns StringArray
+	var all = StringArray.create(0)
+	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand])
+	return all
+end 'commands'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
@@ -26,7 +56,7 @@ function main() returns ExitCode
 		return exitUsage
 	end 'none'
 	let command = args.get(1).clone()
-	if command != selfabCommand and command != cachedRebuildCommand and command != stdlibCommand 'unknown'
+	if not commands().contains(command) 'unknown'
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
@@ -36,8 +66,96 @@ function main() returns ExitCode
 	end 'unlocked'
 	if command == selfabCommand then return selfab.run(rest)
 	if command == stdlibCommand then return library.run(rest)
-	return cachedRebuild(rest)
+	if command == preemptCommand then return preempt.run(rest)
+	if command == cachedRebuildCommand then return cachedRebuild(rest)
+	return ended(ran(command, args: rest))
 end 'main'
+
+// ended is the exit of a command that ran to its end or failed, saying the failure.
+function ended(failure String) returns ExitCode
+	if failure == "" then return exitOK
+	print("{failure}\n")
+	return exitFailed
+end 'ended'
+
+// ran runs a command of the compiler, the programs and the stamps, and gives what it failed with, or "".
+function ran(command String, args StringArray) returns String
+	try runCommand(command, args: args) otherwise (error) 'failed'
+		return error.text()
+	end 'failed'
+	return ""
+end 'ran'
+
+function runCommand(command String, args StringArray) throws sys.Failure
+	if command == buildCommand 'build'
+		try requireArgs(args, count: 0)
+		try compilers.Builder.make().build()
+	end 'build' else if command == compilerCommand 'compiler'
+		let builder = compilers.Builder.make()
+		if args.count() == 1 and args.get(0) == fromSeedFlag 'fromSeed'
+			try builder.buildCompiler(compilers.BuildMethod.bySeed)
+			return
+		end 'fromSeed'
+		try requireArgs(args, count: 0)
+		_ = try builder.current()
+	end 'compiler' else if command == generateCommand 'generate'
+		try requireArgs(args, count: 0)
+		try generate()
+	end 'generate' else if command == programCommand 'program'
+		try requireArgs(args, count: 1)
+		let compiler = try compilers.Builder.make().current()
+		let source = try args.get(0) otherwise throw sys.fail(usage)
+		print("{try programs.program(compiler, source: source)}\n")
+	end 'program' else if command == selfArgsCommand 'selfargs'
+		if args.count() < 2 then throw sys.fail(usage)
+		var extra = StringArray.create(0)
+		for (i, arg) in args.enumerated() 'extra'
+			if i > 1 then extra.push(arg.clone())
+		end 'extra'
+		let all = try compilers.Builder.make().selfBuildArgs(args.get(0), path: args.get(1), extra: extra)
+		for arg in all 'print'
+			print("{arg}\n")
+		end 'print'
+	end 'selfargs' else if command == digestCommand 'digest'
+		print("{try digest(args)}\n")
+	end 'digest' else if command == cacheCommand 'cache'
+		try requireArgs(args, count: 1)
+		try cachetest.run(try args.get(0) otherwise throw sys.fail(usage))
+	end 'cache' else 'unknown'
+		panic("gate: a command that main took is not run")
+	end 'unknown'
+end 'runCommand'
+
+function requireArgs(args StringArray, count Count) throws sys.Failure
+	if args.count() != count then throw sys.fail(usage)
+end 'requireArgs'
+
+// generate runs the generators, which write the generated files again from their inputs: those of gen/, built by the compiler of
+// the sources as they are.
+function generate() throws sys.Failure
+	let compiler = try compilers.Builder.make().current()
+	let gen = try programs.program(compiler, source: programs.generatorsSource)
+	let out = try sys.ran("", env: sys.noEnvironment(), name: gen, args: StringArray.create(0))
+	if not out.succeeded then throw sys.fail("{out.output}{gen}: {out.ending}")
+end 'generate'
+
+// digest is the stamp digest of the paths, without the files the flags name.
+function digest(args StringArray) returns String throws sys.Failure
+	var files = StringArray.create(0)
+	var suffixes = StringArray.create(0)
+	var paths = StringArray.create(0)
+	for arg in args 'args'
+		if arg.startsWith(excludeFlag) 'file'
+			files.push(arg.sliceBytes(excludeFlag.byteLength(), endPos: arg.byteLength()).clone())
+		end 'file' else if arg.startsWith(excludeSuffixFlag) 'suffix'
+			suffixes.push(arg.sliceBytes(excludeSuffixFlag.byteLength(), endPos: arg.byteLength()).clone())
+		end 'suffix' else 'path'
+			paths.push(arg.clone())
+		end 'path'
+	end 'args'
+	if paths.count() == 0 then throw sys.fail(usage)
+	return try stamp.pathsDigest(paths, omit: stamp.Omitted.make(files, suffixes: suffixes))
+end 'digest'
 
 // cachedRebuild is the best time of the compiler rebuilding self/ of the tree with a warm build cache after the module's source
 // is touched, runs times, in a copy of the tree (selftouch): it says each run, and last the best in nanoseconds, `best <ns>`,

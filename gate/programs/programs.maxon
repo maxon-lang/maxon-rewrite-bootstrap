@@ -1,0 +1,50 @@
+// The programs of the repository written in Maxon that the gate builds and runs: convert/, the converter of maxon's library and
+// spec tests (README, "The standard library"), and gen/, the generators (gen/README.md). Each is built by the compiler of the
+// sources as they are, into bin/ under its directory's name, and kept there with a stamp of what it was built from, so that a
+// run whose inputs are as they were runs the program it kept and builds nothing, and a landing that rebases between its checks
+// builds the program again from what the rebase left, never running one made before it.
+
+// converterSource is the converter's program.
+export let converterSource = "convert"
+
+// generatorsSource is the program of the generators.
+export let generatorsSource = "gen"
+
+let stampSuffix = ".stamp"
+
+// inputs are what a build of the program of the source directory below root ("" for the gate's own) by the compiler reads: the
+// compiler, the program's own source, and the runtime and the library that every program is compiled with.
+function inputs(root String, compiler String, source String) returns StringArray
+	var all = StringArray.create(0)
+	all.push(compiler.clone())
+	for dir in [source.clone(), "runtime", "stdlib"] 'dirs'
+		all.push(sys.joined(root, rel: dir))
+	end 'dirs'
+	return all
+end 'inputs'
+
+// key is what a built program of the source directory below root stands for: the compiler and the source by name, and the
+// content of every input of the build.
+export function key(root String, compiler String, source String) returns String throws sys.Failure
+	let digest = try stamp.pathsDigest(inputs(root, compiler: compiler, source: source), omit: stamp.Omitted.none())
+	return "{compiler}\n{source}\n{digest}"
+end 'key'
+
+// program is the program of the source directory built by the compiler, in bin/ beside it under the directory's name, built
+// when the stamp beside it is not of its inputs as they are. A build whose inputs changed while it ran leaves no stamp.
+export function program(compiler String, source String) returns String throws sys.Failure
+	try sys.makeDirectories(compilers.binDirectory)
+	let exe = try sys.absolute(compilers.named(source))
+	let stampPath = sys.joined(compilers.binDirectory, rel: "{source}{stampSuffix}")
+	let before = try key("", compiler: compiler, source: source)
+	if File.exists(try sys.pathOf(exe)) and stamp.stampHolds(stampPath, stamp: before) then return exe
+	sys.remove(stampPath)
+	var sourceArgs = StringArray.create(0)
+	sourceArgs.push(source.clone())
+	let args = try compilers.buildArgs(compiler, path: exe, args: sourceArgs)
+	let out = try sys.ran("", env: sys.noEnvironment(), name: compiler, args: args)
+	if not out.succeeded then throw sys.fail("{out.output}{sys.commandText(compiler, args: args)}: {out.ending}")
+	let after = try key("", compiler: compiler, source: source)
+	if after == before then try sys.writeText(stampPath, text: before)
+	return exe
+end 'program'

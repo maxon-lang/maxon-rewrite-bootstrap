@@ -3,55 +3,49 @@
 // minimaxon's language differences raise in it, as for the spec tests. The files are never edited here, and a file of stdlib/
 // that no line names is minimaxon's own, as is a graduated one, which the run leaves alone, but for the curves' tables, which
 // the run computes with the library, converted files and graduated ones (combtables.maxon). With --check it fails when that
-// differs from what is committed, and puts every file back as it was. The Go gate gives it the compiler of the sources as
-// they are and the converter that compiler built.
+// differs from what is committed, and puts every file back as it was. It runs with the compiler of the sources as they are
+// and the converter that compiler built.
 
 let checkFlag = "--check"
-
-let compilerFlag = "--compiler="
-
-let converterFlag = "--converter="
 
 // converterCompilerVariable names the compiler that the converter lays out what it writes with.
 let converterCompilerVariable = "MINIMAXON"
 
-let usage = "usage: gate stdlib [--check] --compiler=<minimaxon> --converter=<convert> <maxon stdlib dir>"
+let usage = "usage: gate stdlib [--check] <maxon stdlib dir>"
 
 // run is the command.
 export function run(args StringArray) returns ExitCode
 	var checkOnly = false
-	var compiler = ""
-	var converter = ""
 	var dirs = StringArray.create(0)
 	for arg in args 'args'
 		if arg == checkFlag 'check'
 			checkOnly = true
-		end 'check' else if arg.startsWith(compilerFlag) 'compiler'
-			compiler = arg.sliceBytes(compilerFlag.byteLength(), endPos: arg.byteLength()).clone()
-		end 'compiler' else if arg.startsWith(converterFlag) 'converter'
-			converter = arg.sliceBytes(converterFlag.byteLength(), endPos: arg.byteLength()).clone()
-		end 'converter' else 'dir'
+		end 'check' else 'dir'
 			dirs.push(arg.clone())
 		end 'dir'
 	end 'args'
-	if dirs.count() != 1 or compiler == "" or converter == "" 'usage'
+	if dirs.count() != 1 'usage'
 		printError("stdlib: name maxon's stdlib directory\n{usage}\n")
 		return 2
 	end 'usage'
-	let tools = Tools.make(compiler, converter: converter)
-	if checkOnly 'check'
-		try check(tools, maxonStdlib: dirs.get(0)) otherwise (error) 'failed'
-			print("{error.text()}\n")
-			return 1
-		end 'failed'
-		return 0
-	end 'check'
-	try convert(tools, maxonStdlib: dirs.get(0), show: true) otherwise (error) 'failed'
+	try regenerate(dirs.get(0), checkOnly: checkOnly) otherwise (error) 'failed'
 		print("{error.text()}\n")
 		return 1
 	end 'failed'
 	return 0
 end 'run'
+
+// regenerate is the regeneration, or with checkOnly its check, by the compiler of the sources as they are and the converter
+// that compiler built.
+function regenerate(maxonStdlib String, checkOnly bool) throws sys.Failure
+	let compiler = try compilers.Builder.make().current()
+	let tools = Tools.make(compiler, converter: try programs.program(compiler, source: programs.converterSource))
+	if checkOnly 'check'
+		try check(tools, maxonStdlib: maxonStdlib)
+		return
+	end 'check'
+	try convert(tools, maxonStdlib: maxonStdlib, show: true)
+end 'regenerate'
 
 // Tools are the programs the regeneration runs: the compiler, which fixes and formats, and the converter.
 type Tools

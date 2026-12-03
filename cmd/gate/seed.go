@@ -472,7 +472,7 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 		return err
 	}
 	defer removeStepOutputs(binDirName, layoutScratchDir)
-	converter, err := converterProgram(compiler)
+	converter, err := converterProgram()
 	if err != nil {
 		return err
 	}

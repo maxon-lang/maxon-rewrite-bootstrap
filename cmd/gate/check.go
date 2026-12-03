@@ -54,7 +54,7 @@ func checkSteps(h host, vetFor []string) []step {
 			return rewritesNothing("go fix", func() error { return quiet(nil, "go", "fix", "./...") })
 		}},
 		{"vet", func() error { return vet(vetFor) }},
-		{compilerFromSeedStep, func() error { return buildCompiler(h, bySeed) }},
+		{compilerFromSeedStep, func() error { return maxonGate(compilerCommand, fromSeedFlag) }},
 		// After the compiler, which builds the generators of gen/: it is built from the generated files as they are committed,
 		// so a stale one is found here and not before.
 		{"generators", func() error { return checkGenerated(h) }},
@@ -127,17 +127,9 @@ func isGeneratedFile(path string) bool {
 }
 
 // regenerateGenerated runs the generators, which write the generated files again from their inputs: those of gen/, built by
-// the compiler of the sources as they are.
+// the compiler of the sources as they are (gate generate).
 func regenerateGenerated(h host) error {
-	compiler, err := currentCompiler(h)
-	if err != nil {
-		return err
-	}
-	gen, err := maxonProgram(compiler, generatorsSource)
-	if err != nil {
-		return err
-	}
-	return quiet(nil, gen)
+	return maxonGate(generateCommand)
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale

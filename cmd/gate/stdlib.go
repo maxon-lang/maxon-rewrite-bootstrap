@@ -14,22 +14,13 @@ const stdlibCommand = "stdlib"
 // (checkStdlib); without it the check is skipped, as the gate cannot assume where maxon is checked out.
 const maxonStdlibVariable = "MAXON_STDLIB"
 
-// stdlib runs gate stdlib of gate/ with the compiler of the sources as they are, built from the seed first when it is not,
-// and the converter that compiler builds.
+// stdlib runs gate stdlib of gate/, which takes the compiler of the sources as they are and the converter that compiler builds.
 func stdlib(h host, checkOnly bool, maxonStdlib string) error {
-	compiler, err := currentCompiler(h)
-	if err != nil {
-		return err
-	}
-	converter, err := converterProgram(compiler)
-	if err != nil {
-		return err
-	}
-	args := []string{"--compiler=" + compiler, "--converter=" + converter}
+	var args []string
 	if checkOnly {
 		args = append(args, "--check")
 	}
-	return maxonGate(h, stdlibCommand, append(args, maxonStdlib))
+	return maxonGate(stdlibCommand, append(args, maxonStdlib)...)
 }
 
 // checkStdlibIfMaxon is the check of stdlib for the directory MAXON_STDLIB names, and says it is skipped where none is named.

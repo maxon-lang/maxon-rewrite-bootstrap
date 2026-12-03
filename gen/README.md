@@ -29,8 +29,8 @@ Every generator runs from the repository's root and names its files from there.
 ## How the gate runs it
 
 `go run ./cmd/gate generate` runs every generator, and the gate's step `generators` runs it and fails when a `*_gen.*` file
-changed. Both build `gen/` with `bin/minimaxon` (`maxonProgram` in `cmd/gate/converter.go`, shared with `convert/`), after the
-step that builds that compiler from the seed: the compiler is built from the generated files as committed, then builds the
+changed. Both build `gen/` with `bin/minimaxon` (`gate/programs`, shared with `convert/`, which keeps the build with a stamp of
+what it was built from and builds nothing while that stays as it is), after the step that builds that compiler from the seed: the compiler is built from the generated files as committed, then builds the
 generators, so there is no cycle, and a stale generated file fails the step. The build cache makes the build of an unchanged
 `gen/` about 0.06 s. The tests (`*.maxtest`) run in the step `generators' tests` (`minimaxon test gen`), and the step
 `layout` holds `gen/` to `fmt`.

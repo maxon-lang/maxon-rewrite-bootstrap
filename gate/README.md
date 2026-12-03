@@ -5,9 +5,14 @@ command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, and `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column |
+| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column, and what the Go asks of it: `program`, `selfargs` and `digest` |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
-| `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run with the compiler and the converter they built |
+| `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
+| `compilers/` | the port of `compiler.go`: `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
+| `programs/` | the port of the memo of `converter.go`: `convert/` and `gen/` built by `bin/minimaxon` into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
+| `stamp/` | the port of the stamps of `times.go`: the SHA-256 digest of files by their full names (`gate digest`), a stamp's short name, and whether a kept stamp holds |
+| `cachetest/` | the port of `cache.go`: `gate cache`, the gate's step that holds the build cache to an uncached build |
+| `preempt/` | the port of `preempt.go`: `gate preempt`, the stress of fast preemption |
 | `listing/` | the port of `internal/listing`: `stdlib/files.txt` |
 | `selftouch/` | the port of `internal/selftouch`: a copy of a checkout with a build cache of its own, whose modules are touched and rebuilt |
 | `hosts/` | the host's target and seed, how a compiler is told the executable it writes, and the check that the machine's lock is held |
@@ -15,9 +20,13 @@ command and per helper:
 
 ## How it runs until the cutover
 
-The Go gate builds `gate/` with `bin/minimaxon` (`gateProgram` in `cmd/gate/converter.go`, the memo keyed by the content of
-what the build reads, as for `gen/` and `convert/`) and runs a ported command as a child (`maxonGate`): `go run ./cmd/gate
-selfab ...`. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
+The Go gate builds `gate/` with the host's seed (`gateProgram` in `cmd/gate/maxongate.go`, once a run while what the build
+reads stays as it is, and handed to the lanes it starts so that none builds it again), since `gate/` owns the compiler that
+every other command uses: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the repository
+(`programs/`). On arm64 Linux, which has no seed, the compiler of the suites builds it. The Go runs a ported command as a child
+(`maxonGate`): `go run ./cmd/gate selfab ...`, and asks it what it shares with commands still in Go: the compiler
+(`gate compiler`), the converter (`gate program convert`), the arguments of a build of `self/` (`gate selfargs`) and the digest
+of a stamp (`gate digest`). The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
 child inherits; a command of `gate/` started without a live holder there refuses to run (`hosts.requireHeavyLock`), since
 taking the lock itself needs a library surface that does not exist yet (a named mutex on Windows, `flock` elsewhere). The
 gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
@@ -32,3 +41,6 @@ the ported one (`gate selftime` runs `gate cachedrebuild` for the cached rebuild
   standard output to the parent's standard error.
 - `gate selfab --note`'s row is dated by the UTC day: the library has no local time.
 - `--base-compiler` is a path from the repository's root, where the Go gate runs every command.
+- A program of the repository (`convert/`, `gen/`) is kept in `bin/` with a stamp of what it was built from, so that a run whose
+  inputs are as they were builds nothing; the Go built it once in each run, the build cache making that cheap.
+- `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.
