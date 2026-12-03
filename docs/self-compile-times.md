@@ -544,6 +544,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | f16231c2 | The build cache writes no file it has again, and a refused or damaged read is a miss | 208025 | 2638 | 2680 | 2531 | 8789301 | 808.4 | 839.9 | desky x64-windows |  | 1760 |
 | 2026-12-03 | d7f9490d | test gives each process maxon's scratch directories and fails a passing test that leaves an entry in them | 208226 | 1769 | 1751 | 1742 | 8532740 | 821.7 | — | joyces-macbook-pro.local arm64-macos |  | 1124 |
 | 2026-12-03 | 1c235a11 | The driver finds the compiler's home once and passes it down; no test of an executable's name | 208241 | 2595 | 2557 | 2547 | 8805557 | 820.4 | 853.0 | desky x64-windows |  | 1758 |
+| 2026-12-03 | 069bdb8d | convert keeps a field's raw buffer, freezes a whole try, hoists a stray typealias, drops an emptied else and maps a field's immutable | 208242 | 1760 | 1770 | 1735 | 8534532 | 820.8 | — | joyces-macbook-pro.local arm64-macos |  | 1136 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
