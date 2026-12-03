@@ -124,6 +124,8 @@ comparisonWritesReceiver	ErrComparisonMethodWrites	'{method}' writes its receive
 requirementWritesParameter	ErrCapabilityConversion	'{method}' writes its parameter '{param}', but '{requirement}' does not declare it `mutable`
 requirementWritesReceiver	ErrCapabilityConversion	'{method}' writes its receiver, but '{requirement}' does not declare `mutable self`
 reservedIdentifier	ErrReservedIdentifier	identifier '{name}' is reserved: declarations starting with '__' are reserved for compiler internals
+reservedSelfParameter	ErrReservedIdentifier	identifier 'self' is reserved: it is the implicit instance receiver and cannot be bound by user code
+blockKeywordRead	ErrUnsupportedFeature	Unsupported: reading '{name}' as a value here — it is a legal DECLARED name, but the token scans that re-derive Maxon's block structure read a bare `{name}` in this position as block structure and have no scope to tell them otherwise. Pass it under a different name, or read a differently-named binding
 unterminatedString	ErrUnterminatedString	Unterminated string literal
 unterminatedBlockComment	ErrUnterminatedBlockComment	Unterminated block comment
 unknownDirective	ErrUnknownDirective	Unknown compiler directive '#{name}'

@@ -38,6 +38,13 @@ function keywordNameMessage(word String) returns String
 	return "'{word}' is a keyword in minimaxon and cannot be used as a name; rename it"
 end 'keywordNameMessage'
 
+// refusedAsInMaxon is whether a parameter named word is refused as maxon refuses it, so that its test tests the same thing
+// here: maxon's parser refuses a bare read of `while`, `for`, `end` and `match` (E2015), which minimaxon refuses too (`E2015`,
+// a `match` as the syntax error of a match with no subject), and a parameter named `self` (E2051), which minimaxon refuses too.
+function refusedAsInMaxon(word String) returns bool
+	return word == "while" or word == "for" or word == "end" or word == "match" or word == "self"
+end 'refusedAsInMaxon'
+
 // unreadParameterMessage words the warning for a parameter named by a keyword that starts an expression or a statement, or by
 // `end`, which minimaxon declares but does not read as a name.
 function unreadParameterMessage(word String) returns String

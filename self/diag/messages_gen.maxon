@@ -590,6 +590,16 @@ export function reservedIdentifier(name String) returns String
 	return "identifier '{name}' is reserved: declarations starting with '__' are reserved for compiler internals"
 end 'reservedIdentifier'
 
+// The text of errReservedIdentifier for: identifier 'self' is reserved: it is the implicit instance receiver and cannot be bound by user code
+export function reservedSelfParameter() returns String
+	return "identifier 'self' is reserved: it is the implicit instance receiver and cannot be bound by user code"
+end 'reservedSelfParameter'
+
+// The text of errUnsupportedFeature for: Unsupported: reading '{name}' as a value here — it is a legal DECLARED name, but the token scans that re-derive Maxon's block structure read a bare `{name}` in this position as block structure and have no scope to tell them otherwise. Pass it under a different name, or read a differently-named binding
+export function blockKeywordRead(name String) returns String
+	return "Unsupported: reading '{name}' as a value here — it is a legal DECLARED name, but the token scans that re-derive Maxon's block structure read a bare `{name}` in this position as block structure and have no scope to tell them otherwise. Pass it under a different name, or read a differently-named binding"
+end 'blockKeywordRead'
+
 // The text of errUnterminatedString for: Unterminated string literal
 export function unterminatedString() returns String
 	return "Unterminated string literal"

@@ -71,7 +71,7 @@ end 'renderCodeTokens'
 
 function isMethodLine(l SourceLine) returns bool
 	let idx = skipModifiers(l.code)
-	return isWordAt(l.code, at: idx, word: "function") and not isClosureLine(l.code, fnIdx: idx)
+	return isWordAt(l.code, at: idx, word: "function") and not declaresNoFunction(l.code, fnIdx: idx)
 end 'isMethodLine'
 
 function isCommentOnlyLine(l SourceLine) returns bool
@@ -166,7 +166,7 @@ function renderFallbackLayout(lines SourceLines) returns String
 				stack.push(Frame.make(l.indent.clone(), kind: Container.inTypeLike))
 			end 'typeLike' else if word == "interface" 'interface'
 				stack.push(Frame.make(l.indent.clone(), kind: Container.inInterface))
-			end 'interface' else if word == "function" and not isClosureLine(l.code, fnIdx: declIdx) 'function'
+			end 'interface' else if word == "function" and not declaresNoFunction(l.code, fnIdx: declIdx) 'function'
 				let inInterface = stack.count() > 0 and (stack.last().kind) == Container.inInterface
 				if not inInterface then stack.push(Frame.make(l.indent.clone(), kind: Container.inFunc))
 			end 'function'

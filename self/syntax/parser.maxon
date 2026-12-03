@@ -417,6 +417,15 @@ type Parser
 		return self.peekIs(TokenKind.label) and not (after(quote) < toks.count() and (try toks.get(after(quote)) otherwise panic("toks: index out of range")).kind == TokenKind.dot)
 	end 'atTryBlock'
 
+	// atIfTry is whether the if here is a conditional try: `try` follows it, or a `let` or a `var` and the name it binds,
+	// where a `let` or a `var` that no name follows reads a parameter so named in the condition of a plain if.
+	function atIfTry() returns bool
+		if self.peekIs(TokenKind.kw_try) then return true
+		if not (self.peekIs(TokenKind.kw_let) or self.peekIs(TokenKind.kw_var)) then return false
+		let name = after(after(pos))
+		return name < toks.count() and toks.get(name).kind == TokenKind.name
+	end 'atIfTry'
+
 	// atLineIf is whether the if here is a single-line if: its line holds a `then`, which a block if's line holds nowhere, since
 	// the arms of a match start on lines of their own.
 	function atLineIf() returns bool
@@ -426,8 +435,26 @@ type Parser
 	// atAssignment is whether the statement here is an assignment, which only the `=` after its target tells from an
 	// expression statement: an expression holds no `=`.
 	function atAssignment() returns bool
-		return self.lineHolds(TokenKind.assign)
+		return self.atExpressionStatement() and self.lineHolds(TokenKind.assign)
 	end 'atAssignment'
+
+	// atStatementKeyword is whether the token here is a keyword that starts a statement and that an operand reads as a
+	// parameter so named.
+	function atStatementKeyword() returns bool
+		return isStatementKeyword(self.cur().kind)
+	end 'atStatementKeyword'
+
+	// atExpressionStatement is whether the single-line statement here may start with an expression: such a keyword starts
+	// a declaration or a block there, which the single-line form does not take.
+	function atExpressionStatement() returns bool
+		return not self.atStatementKeyword()
+	end 'atExpressionStatement'
+
+	// atNameRead is whether the operand here reads a name. A keyword that starts a statement is read as a parameter so
+	// named, but not where a name follows it, as in `let n`: no read is followed by a name, and the keyword keeps its meaning.
+	function atNameRead() returns bool
+		return not self.atStatementKeyword() or not self.peekIs(TokenKind.name)
+	end 'atNameRead'
 
 	// lineHolds is whether a token of the kind is on the line from here to its end.
 	function lineHolds(kind TokenKind) returns bool
@@ -859,7 +886,26 @@ type Parser
 	// only a struct literal's `{` or a member's `.` continues, so a parameter named `Self` is never read either.
 	function readsName(mutates self, t Token) throws SyntaxError
 		if t.kind == TokenKind.kw_Self and not self.at(TokenKind.dot) then throw self.expected("'\{'")
+		if isStatementKeyword(t.kind) and self.startedStatement() then throw self.expected(statementWants(t.kind))
 	end 'readsName'
+
+	// startedStatement is whether the token just taken started a statement: the first of its line. There a keyword that
+	// starts a statement is that statement, whatever follows it, so where the dispatch read it as an operand for want of what
+	// the statement takes next (a `let` alone on its line), it is refused as its statement refuses what stands there.
+	function startedStatement() returns bool
+		let taken = before(pos)
+		return taken == 0 or startsLine((try toks.get(before(taken)) otherwise panic("toks: index out of range")).kind)
+	end 'startedStatement'
+
+	// declaresParam is declares for a parameter, which may not take the name `self`: that is the instance a method receives,
+	// as maxon has it.
+	function declaresParam(mutates self, t Token) throws SyntaxError
+		if t.kind == TokenKind.kw_self and not layoutOnly 'receiver'
+			errors.push(src.errorAt(diag.errReservedIdentifier, message: diag.reservedSelfParameter(), file: self.fileNumber(), offset: t.start as Count))
+			throw SyntaxError.refused
+		end 'receiver'
+		try self.declares(t)
+	end 'declaresParam'
 
 	// initializes is declares for a module-level or static let, whose initializer is parsed next.
 	function initializes(mutates self, t Token) throws SyntaxError
@@ -972,6 +1018,12 @@ type Parser
 		if what == expressionWanted 'expression'
 			// Where an operand is missing maxon reports E2004, as it does a name that names nothing, '_' among them: a
 			// discard is no variable to read.
+			if t.kind == TokenKind.kw_while or t.kind == TokenKind.kw_for or t.kind == TokenKind.kw_end 'blockKeyword'
+				// A parameter may be named by one, but maxon refuses its bare read, as a reader could not tell it from block
+				// structure.
+				errors.push(src.errorAt(diag.errUnsupportedFeature, message: diag.blockKeywordRead(self.text(t)), file: file, offset: t.start as Count))
+				return SyntaxError.refused
+			end 'blockKeyword'
 			let msg = diag.undefinedVariable("_") if t.kind == TokenKind.kw__ else diag.expectedExpression(self.describe(t))
 			errors.push(src.errorAt(diag.errExpressionError, message: msg, file: file, offset: t.start as Count))
 			return SyntaxError.refused
@@ -1160,6 +1212,20 @@ function lexemeEnd(t Token) returns Count
 	if t.kind == TokenKind.label or t.kind == TokenKind.testName then return after(t.endOffset())
 	return t.endOffset()
 end 'lexemeEnd'
+
+// isStatementKeyword is whether kind is a keyword that starts a statement and that an operand reads as a parameter so
+// named.
+function isStatementKeyword(kind TokenKind) returns bool
+	return kind == TokenKind.kw_let or kind == TokenKind.kw_var or kind == TokenKind.kw_if or kind == TokenKind.kw_throw or kind == TokenKind.kw_return or kind == TokenKind.kw_break or kind == TokenKind.kw_continue
+end 'isStatementKeyword'
+
+// statementWants is what the statement that a keyword of kind starts takes after the keyword, as its syntax error names it.
+function statementWants(kind TokenKind) returns String
+	if kind == TokenKind.kw_let or kind == TokenKind.kw_var then return "a name"
+	if kind == TokenKind.kw_if or kind == TokenKind.kw_throw then return expressionWanted
+	if kind == TokenKind.kw_return or kind == TokenKind.kw_break or kind == TokenKind.kw_continue then return "the end of the line"
+	panic("statementWants: {kind} starts no statement that an operand reads")
+end 'statementWants'
 
 // startsLine reports whether a token of kind is the last thing before a new line's first token.
 function startsLine(kind TokenKind) returns bool

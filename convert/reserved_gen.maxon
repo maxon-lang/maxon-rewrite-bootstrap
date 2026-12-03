@@ -110,11 +110,14 @@ function isOperandWord(word String) returns bool
 		if word == "to" then return true
 		if word == "is" then return true
 		if word == "as" then return true
+		if word == "if" then return true
 		if word == "in" then return true
 		if word == "or" then return true
 		return false
 	end 'length2'
 	if length == 3 'length3'
+		if word == "let" then return true
+		if word == "var" then return true
 		if word == "int" then return true
 		if word == "and" then return true
 		if word == "mod" then return true
@@ -139,6 +142,8 @@ function isOperandWord(word String) returns bool
 	if length == 5 'length5'
 		if word == "union" then return true
 		if word == "where" then return true
+		if word == "throw" then return true
+		if word == "break" then return true
 		if word == "gives" then return true
 		return false
 	end 'length5'
@@ -147,6 +152,7 @@ function isOperandWord(word String) returns bool
 		if word == "public" then return true
 		if word == "static" then return true
 		if word == "throws" then return true
+		if word == "return" then return true
 		if word == "ignore" then return true
 		return false
 	end 'length6'
@@ -161,6 +167,7 @@ function isOperandWord(word String) returns bool
 	if length == 8 'length8'
 		if word == "consumes" then return true
 		if word == "requires" then return true
+		if word == "continue" then return true
 		return false
 	end 'length8'
 	if length == 9 'length9'

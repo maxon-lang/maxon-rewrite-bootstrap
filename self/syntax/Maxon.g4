@@ -154,7 +154,7 @@ funcDecl
 // else, and it stands in place of a convention, since what a read gives is lent as a `let` parameter's value is.
 /** a parameter */
 param
-    : ({atLazy}? lazy=Name | convention=('mutates' | 'consumes' | 'sets'))? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
+    : ({atLazy}? lazy=Name | convention=('mutates' | 'consumes' | 'sets'))? name=(Name | '_' | Keyword){declaresParam} type=typeRef? ('=' default=expr)?
     ;
 
 // A payload of a union case is a parameter that `let` does not name: every payload is a `let` already, as maxon's parser has it.
@@ -361,7 +361,7 @@ stmt
     : destructStmt
     | letStmt
     | discardStmt
-    | ifTryStmt
+    | {atIfTry}? ifTryStmt
     | {atLineIf}? ifLineStmt
     | ifStmt
     | whileStmt
@@ -466,7 +466,7 @@ lineStmt returns [Stmt stmt]
     | stmt=continueStmt
     | stmt=discardStmt
     | {atAssignment}? stmt=assignStmt
-    | stmt=exprStmt
+    | {atExpressionStatement}? stmt=exprStmt
     ;
 
 // A conditional try runs its block only when its call succeeds, binding the result, and its else block only when the call
@@ -652,7 +652,7 @@ expr
     | collectionLitExpr
     | selfExpr
     | {atSpawn}? spawnExpr
-    | nameExpr
+    | {atNameRead}? nameExpr
     | panicExpr
     | matchExpr
     | closureExpr
@@ -677,7 +677,7 @@ expr
     // A range value, the library's Range or OpenRange, everywhere but at the top of a for header, which reads the operator.
     | low=expr (inclusive='to' | 'upto') {rangeIsValue}? high=expr  # RangeExpr
     | <assoc=right> then=expr 'if' cond=expr 'else' else=expr        # CondExpr
-    | 'try' e=expr ('otherwise' (ignore='ignore' | handler=handlerBlock | value=expr ({atHandlerBinding}? handler=handlerBlock)? | ret=returnStmt | brk=breakStmt | cont=continueStmt | thr=throwStmt))? # TryExpr
+    | 'try' e=expr ('otherwise' (ignore='ignore' | handler=handlerBlock | ret=returnStmt | brk=breakStmt | cont=continueStmt | thr=throwStmt | value=expr ({atHandlerBinding}? handler=handlerBlock)?))? # TryExpr
     ;
 
 @ast::MemberExpr {
@@ -753,13 +753,12 @@ charLit
 
 // 'export' is a name only as the start of a qualified name, where it is the root module, and 'int' only as the head of
 // one, where it names the type of an integer's static functions. A function or a parameter named by a keyword is read
-// through it, but a keyword that starts an expression or a statement keeps that meaning at the start of an operand, and
-// `end` is never read: a reader of the line could not tell it from the end of a block. `Self` is the type, read only before
-// the `.` of a member, as maxon reads it (readsName).
+// through it, but a keyword that starts an expression keeps that meaning at the start of an operand, and a bare `while`,
+// `for` or `end` is never read there (expected refuses it, as maxon does): a reader could not tell it from block structure. `Self`
+// is the type, read only before the `.` of a member, as maxon reads it (readsName).
 nameExpr
     : name=(Name | 'Self' | 'export' | 'int' | Keyword | ~'true' | ~'false' | ~'self' | ~'panic' | ~'match' | ~'function' | ~'sizeof' | ~'countof'
-      | ~'not' | ~'async' | ~'await' | ~'try' | ~'let' | ~'var' | ~'if' | ~'while' | ~'for' | ~'parallel' | ~'throw'
-      | ~'return' | ~'break' | ~'continue' | ~'end'){readsName}
+      | ~'not' | ~'async' | ~'await' | ~'try' | ~'while' | ~'for' | ~'parallel' | ~'end'){readsName}
     ;
 
 @ast::NameExpr {
@@ -829,7 +828,7 @@ closureExpr
 
 /** a closure parameter */
 closureParam
-    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_'){declares} type=typeRef?
+    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declaresParam} type=typeRef?
     ;
 
 closureBody builds ReturnStmt

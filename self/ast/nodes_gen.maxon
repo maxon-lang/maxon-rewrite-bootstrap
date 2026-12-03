@@ -2119,45 +2119,45 @@ export function setTryExprHandler(mutates t Tree, id NodeID, value NodeID)
 	t.setBlockWordAt(id, offset: 0 as Count, value: value as diag.U32)
 end 'setTryExprHandler'
 
-export function tryExprValue(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 1 as Count) as NodeID
-end 'tryExprValue'
-
-export function setTryExprValue(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 1 as Count, value: value as diag.U32)
-end 'setTryExprValue'
-
 export function tryExprRet(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 2 as Count) as NodeID
+	return t.blockWordAt(id, offset: 1 as Count) as NodeID
 end 'tryExprRet'
 
 export function setTryExprRet(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 2 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 1 as Count, value: value as diag.U32)
 end 'setTryExprRet'
 
 export function tryExprBrk(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 3 as Count) as NodeID
+	return t.blockWordAt(id, offset: 2 as Count) as NodeID
 end 'tryExprBrk'
 
 export function setTryExprBrk(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 3 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 2 as Count, value: value as diag.U32)
 end 'setTryExprBrk'
 
 export function tryExprCont(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 4 as Count) as NodeID
+	return t.blockWordAt(id, offset: 3 as Count) as NodeID
 end 'tryExprCont'
 
 export function setTryExprCont(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 4 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 3 as Count, value: value as diag.U32)
 end 'setTryExprCont'
 
 export function tryExprThr(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 5 as Count) as NodeID
+	return t.blockWordAt(id, offset: 4 as Count) as NodeID
 end 'tryExprThr'
 
 export function setTryExprThr(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 5 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 4 as Count, value: value as diag.U32)
 end 'setTryExprThr'
+
+export function tryExprValue(t Tree, id NodeID) returns NodeID
+	return t.blockWordAt(id, offset: 5 as Count) as NodeID
+end 'tryExprValue'
+
+export function setTryExprValue(mutates t Tree, id NodeID, value NodeID)
+	t.setBlockWordAt(id, offset: 5 as Count, value: value as diag.U32)
+end 'setTryExprValue'
 
 export function newIntLit(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.intLit, start: start)

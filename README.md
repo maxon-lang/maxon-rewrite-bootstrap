@@ -4313,14 +4313,16 @@ edit to `runtime/` rebuilds everything.
   `.name`/`.ordinal`/`.rawValue`, `match consumes x`. There is no subscript: an element is read with `get` and written with
   `set`, as in Maxon, and `a[i]` is a syntax error.
 - A keyword may be a name where Maxon takes one as a declared name and nothing else can stand: the name of a function, a
-  method or an interface's requirement, a parameter's name, an argument's label and a member after `.`, so `function with(...)`,
-  `static function int(...)`, `x.with(n)` and `Log.int(key, value: v)` are code. An operand may be one too, which reads
-  a parameter or calls a function so named, except a keyword that starts an expression or a statement (`true`, `false`,
-  `self`, `panic`, `match`, `function`, `sizeof`, `countof`, `not`, `async`, `await`, `try`, `let`, `var`, `if`, `while`,
-  `for`, `throw`, `return`, `break`, `continue`, `_`), which keeps that meaning there, and `end`, which a reader
-  could not tell from the end of a block: a parameter named by one of these is declared but not read. Not yet: reading
-  a parameter named by `let`, `var`, `if`, `throw`, `return`, `break` or `continue`, which maxon's parser reads
-  as the name wherever an operand stands (it refuses only `while`, `match`, `for`, `end` and `otherwise`, as `E2015`). A case of an enum or a union may be named by a keyword, as in Maxon: in the case list a
+  method or an interface's requirement, a parameter's name (a closure's too), an argument's label and a member after `.`, so
+  `function with(...)`, `static function int(...)`, `x.with(n)` and `Log.int(key, value: v)` are code. An operand may be
+  one too, which reads a parameter or calls a function so named, `let`, `var`, `if`, `throw`, `return`, `break` and
+  `continue` among them, as maxon's parser reads them wherever an operand stands (`return let + let`, `33 + if`): at the
+  start of a statement such a word keeps its meaning, as it does where a name follows it (`let n`), and after `otherwise`
+  a `return`, `break`, `continue` or `throw` is the statement. A keyword that starts an expression (`true`, `false`,
+  `panic`, `match`, `function`, `sizeof`, `countof`, `not`, `async`, `await`, `try`, `parallel`, `_`) keeps that meaning
+  at the start of an operand, so a parameter named by one is declared but not read. A bare read of `while`, `for` or
+  `end` is refused as maxon refuses it (`E2015`, `reading 'while' as a value here`), and a parameter named `self`, the
+  receiver's name, is refused as maxon refuses it (`E2051`). A case of an enum or a union may be named by a keyword, as in Maxon: in the case list a
   keyword followed by the end of its line, a raw value or a payload is a case (`function`, `end`), where one followed by
   a name starts a method, an arm names it before `then`, `gives`, `or`, `panic` or its bindings, and the list and the arms
   are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not

@@ -183,7 +183,7 @@ function rewriteParamList(params Tokens, typeParams StringArray, mutates line So
 			if kindAt(g, at: k) == TokKind.ident and isCapabilityWord(textAt(g, at: k)) then w.warn(line, message: "parameter capability '{textAt(g, at: k)}' is not supported in minimaxon")
 		end 'capabilities'
 		let name = textAt(g, at: nameIdx)
-		if nameIdx < g.count() and kindAt(g, at: nameIdx) == TokKind.ident and isKeywordName(name) and not isOperandWord(name) then w.warn(line, message: unreadParameterMessage(name))
+		if nameIdx < g.count() and kindAt(g, at: nameIdx) == TokKind.ident and isKeywordName(name) and not isOperandWord(name) and not refusedAsInMaxon(name) then w.warn(line, message: unreadParameterMessage(name))
 		out.append(g.clone())
 	end 'groups'
 	return out
@@ -230,7 +230,7 @@ typealias Flags = Array with bool
 function signatureCapabilities(toks Tokens) returns Flags
 	var kept = Flags.filled(toks.count(), value: false)
 	let fnIdx = funcKeywordIndex(toks)
-	if not fnIdx.found or isClosureLine(toks, fnIdx: fnIdx.at) then return kept
+	if not fnIdx.found or declaresNoFunction(toks, fnIdx: fnIdx.at) then return kept
 	let lp = findToken(toks, from: try fnIdx.at + 1 otherwise panic("out of range"), text: "(")
 	if not lp.found then return kept
 	let rp = findMatchingParen(toks, openIdx: lp.at)

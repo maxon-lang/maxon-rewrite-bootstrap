@@ -141,7 +141,7 @@ function transformLine(mutates line SourceLine, mutates stack OpenBlocks, mutate
 		stack.push(OpenBlock.make(line.indent.clone(), kind: BlockKind.interfaceBlock, generic: hasUsesClause(header), params: usesNames(header)))
 		return
 	end 'interface'
-	if declWord == "function" and not isClosureLine(line.code, fnIdx: declIdx) 'function'
+	if declWord == "function" and not declaresNoFunction(line.code, fnIdx: declIdx) 'function'
 		transformFunctionHeader(line, fnIdx: declIdx, typeParams: typeParamsInScope(stack, header: tokensFrom(line.code, start: declIdx)), w: w)
 		if currentBlock(stack) != BlockKind.interfaceBlock then stack.push(plainBlock(line.indent))
 		return

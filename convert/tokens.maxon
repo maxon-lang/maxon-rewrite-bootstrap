@@ -36,10 +36,12 @@ function funcKeywordIndex(toks Tokens) returns Found
 	return Found.nowhere()
 end 'funcKeywordIndex'
 
-// isClosureLine is whether the function at fnIdx is a closure: `function(...) gives ...` with no name after `function`.
-function isClosureLine(toks Tokens, fnIdx Count) returns bool
-	return textAt(toks, at: try fnIdx + 1 otherwise panic("out of range")) == "("
-end 'isClosureLine'
+// declaresNoFunction is whether the `function` at fnIdx declares none: a closure, `function(...) gives ...` with no name after
+// `function`, or a case named `function`, which an arm (`function gives ...`) or a case list names with no `(` after a name.
+function declaresNoFunction(toks Tokens, fnIdx Count) returns bool
+	let next = try fnIdx + 1 otherwise panic("out of range")
+	return textAt(toks, at: next) == "(" or textAt(toks, at: try next + 1 otherwise panic("out of range")) != "("
+end 'declaresNoFunction'
 
 function findToken(toks Tokens, from Count, text String) returns Found
 	var i = from
