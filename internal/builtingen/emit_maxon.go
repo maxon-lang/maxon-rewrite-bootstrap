@@ -443,6 +443,14 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		fmt.Fprintf(sb, "\tif name == %q then return true\n", r.Name)
 	}
 	sb.WriteString("\treturn false\nend 'libraryNativeDrop'\n\n")
+	sb.WriteString("// libraryOsHandle is whether the type the library declares by the name is an OS handle, which a value cannot cross to another\n// green thread with (ast.unsendable's one rule).\n")
+	sb.WriteString("export function libraryOsHandle(name String) returns bool\n")
+	for _, r := range rawLibraryTypes {
+		if r.OsHandle {
+			fmt.Fprintf(sb, "\tif name == %q then return true\n", r.Name)
+		}
+	}
+	sb.WriteString("\treturn false\nend 'libraryOsHandle'\n\n")
 	sb.WriteString("// rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or\n// none for a name that is no such type.\n")
 	sb.WriteString("export function rawAbsentTypeSurface(name String) returns Option with RawSurface\n")
 	for _, r := range rawAbsentTypes {

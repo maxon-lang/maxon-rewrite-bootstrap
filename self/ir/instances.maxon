@@ -519,7 +519,7 @@ function requireBoxCrossing(p ast.Project, mutates ms ast.ModuleState, module di
 	if why != "" 'refused'
 		let name = ast.typeName(ms.types, reads: p.types, t: t)
 		let ifaceName = ast.typeName(ms.types, reads: p.types, t: iface)
-		pushInstanceError(p, module: module, site: site, code: diag.errNotDroppable, message: ast.boxCrossingText(name, iface: ifaceName, why: why), errs: errs)
+		pushInstanceError(p, module: module, site: site, code: ast.boxRefusalCode(why), message: ast.boxCrossingText(name, iface: ifaceName, why: why), errs: errs)
 	end 'refused'
 end 'requireBoxCrossing'
 

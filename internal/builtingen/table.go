@@ -83,17 +83,24 @@ var rawLibraryTypes = []struct {
 	File    string
 	Members []string
 	Named   rawSurface
+	// OsHandle is whether a value that reaches the type cannot cross to another green thread (E3217 at a service, E3171 where
+	// frozen, and where it is put in an interface value): the handle belongs to the thread that took it or to the one
+	// owner that closes it. maxon's walk refuses every compiler-owned handle but its socket, whose box counts its owners.
+	// The rule is ast.unsendable's alone, which reads this column; a handle is marked here when its refusal is wanted.
+	OsHandle bool
 }{
 	// __ManagedFile is maxon's owned handle of an open file, which FileSource and FileWriter hold.
-	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "openAppend", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
+	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "openAppend", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}, false},
 	// __ManagedSocket is maxon's owned TCP socket, which TcpClient and TcpListener hold.
-	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
+	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}, false},
 	// __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
-	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}},
+	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}, false},
 	// __ManagedPages is maxon's reservation of pages of their own, which the debugger's and the sampler's scratch regions hold.
-	{"__ManagedPages", "stdlib/system/debuggee/managedPages.maxon", []string{"reserve", "base", "bytes", "lend", "release"}, rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}},
+	{"__ManagedPages", "stdlib/system/debuggee/managedPages.maxon", []string{"reserve", "base", "bytes", "lend", "release"}, rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}, false},
 	// __ManagedHandle is maxon's owned OS handle of the sampler: a process, a thread or a timer.
-	{"__ManagedHandle", "stdlib/system/debuggee/managedHandle.maxon", []string{"adopting", "timer", "handle", "release"}, rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}},
+	{"__ManagedHandle", "stdlib/system/debuggee/managedHandle.maxon", []string{"adopting", "timer", "handle", "release"}, rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}, false},
+	// __ManagedPin is maxon's pin of a green thread to its machine, which MachinePin holds: a thread's own, so it never crosses.
+	{"__ManagedPin", "stdlib/system/machinepin/managedPin.maxon", []string{"acquire", "token", "surrender", "release"}, rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}, true},
 }
 
 // libraryNativeDrops are the types of rawLibraryTypes whose drop the compiler emits as maxon's does: their last owner's drop
@@ -115,9 +122,7 @@ var libraryNativeDrops = []struct {
 var rawAbsentTypes = []struct {
 	Name  string
 	Named rawSurface
-}{
-	{"__ManagedPin", rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}},
-}
+}{}
 
 // stdAlias is a built-in ranged alias of maxon's stdlib (`Count`, `ExitCode`...), which the rows of the table name and
 // so is declared before them: its name, the Builtins field that holds it, and the Maxon expressions of its bounds.
@@ -1652,6 +1657,11 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "serviceViewMark", Static: true, Params: []string{"view Count", "index Count", "shed Bool"}, Intrinsic: "ServiceViewMark", Instead: "pending.shed(i) or pending.keep(i)"},
 	{Owner: "Builtins", Name: "serviceViewMarked", Static: true, Params: []string{"view Count", "index Count"}, Result: "Bool", Intrinsic: "ServiceViewMarked", Instead: "pending.isShed(i)"},
 	{Owner: "Builtins", Name: "cpuCount", Static: true, Result: "Count", Intrinsic: "SchedulerMachineCpuCount", Instead: "Scheduler.machineCpuCount()"},
+	// The floors of MachinePin. pinToMachine pins the running green thread as Scheduler.pinToMachine does and gives the token of
+	// the green thread that took the pin, 0 where there is no machine to pin to; unpinFromMachineOf undoes one pin of the green
+	// thread the token names, and is a fatal error when the running green thread is not that one, as maxon's release is.
+	{Owner: "Builtins", Name: "pinToMachine", Static: true, Result: "Count", Intrinsic: "SchedulerPinToken", Instead: "MachinePin.acquire()"},
+	{Owner: "Builtins", Name: "unpinFromMachineOf", Static: true, Params: []string{"_ Count"}, Intrinsic: "SchedulerUnpinToken", Instead: "MachinePin.release()"},
 	// The floors of the scheduler's waits and its question about itself. gtQuiesce is the floor of Scheduler.quiesce, gtIsComplete
 	// of a promise's isComplete (its operand is the green-thread handle, a promise's `inner`), awaitAny of an array of promises'
 	// awaitAny, and schedMaxActiveWorkers the high-water mark of the threads that run green threads, never below 1.
@@ -2252,7 +2262,9 @@ var entries = []entry{
 	{"ParallelRun", "rt.parallelRun", "Source", roleCall, "(chunk code, environment, count, drop code, part area) -> 0 or the error's word of the lowest index that failed: a parallel loop's fork-join, which runs the chunk code over the indices below the count, in the caller's part area alone where one chunk is all there is", arraysChange},
 	{"ParallelRunCapped", "rt.parallelRunCapped", "Source", roleCall, "(chunk code, environment, count, drop code, part area, cap) -> rt.parallelRun with at most cap of the loop's parts running at once, the caller's among them", arraysChange},
 	{"SchedPin", "rt.pin", "Source", roleCall, "() -> bool: pins the running green thread to its thread, Go's LockOSThread, one level deeper", arraysChange},
+	{"SchedPinToken", "rt.pinToken", "Source", roleCall, "() -> token: rt.pin giving the token of the green thread that took the pin, 0 where there is no machine to pin to", arraysChange},
 	{"SchedUnpin", "rt.unpin", "Source", roleCall, "(): undoes one pin of the running green thread, Go's UnlockOSThread", arraysChange},
+	{"SchedUnpinToken", "rt.unpinToken", "Source", roleCall, "(token): undoes one pin of the green thread that a token of rt.pin names, which must be the running one", arraysChange},
 	{"SchedPinDepth", "rt.pinDepth", "Source", roleCall, "() -> Count: how many pins the running green thread holds", arraysChange},
 	{"SchedCurrentMachine", "rt.currentMachine", "Source", roleCall, "() -> Count: the number of the thread running the green thread, from 1", arraysChange},
 	{"SchedCounter", "rt.schedCounter", "Source", roleCall, "(which) -> Count: the scheduler's count that a schedCounter code names (Scheduler.counters()), which a program that asks runs the scheduler for", arraysChange},
@@ -2712,7 +2724,9 @@ var runtimeFunctions = []runtimeFunction{
 	{"ParallelRun", "parallelRun(chunk Count, env Count, count Count, drop Count, part Count) Count"},
 	{"ParallelRunCapped", "parallelRunCapped(chunk Count, env Count, count Count, drop Count, part Count, cap Count) Count"},
 	{"SchedPin", "schedPin() Bool"},
+	{"SchedPinToken", "schedPinToken() Count"},
 	{"SchedUnpin", "schedUnpin()"},
+	{"SchedUnpinToken", "schedUnpinToken(token Count)"},
 	{"SchedPinDepth", "schedPinDepth() Count"},
 	{"SchedCurrentMachine", "schedCurrentMachine() Count"},
 	{"SchedCounter", "schedCounter(which Count) Count"},

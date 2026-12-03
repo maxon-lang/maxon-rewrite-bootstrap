@@ -856,6 +856,7 @@ ended 137
 ```
 
 <!-- test: a-dropped-machine-pin-unpins-its-green-thread -->
+<!-- skip: language difference: a MachinePin has a destructor, release, so it has no drop: a pin left to the end of its scope is E3919, where maxon's drop unpins the green thread (README, Where it differs from Maxon: MachinePin) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: wasm32-wasi -->
 A `MachinePin` that is never released is dropped like any record, and the drop unpins the green thread that took

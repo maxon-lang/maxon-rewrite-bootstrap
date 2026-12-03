@@ -206,7 +206,7 @@ function holdable(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	if not ast.mentionsTypeParam(ms.types, reads: p.types, t: src) 'judged'
 		let why = ast.unsendable(ms.types, reads: p.types, t: src)
 		if why != "" 'refused'
-			checkFail(c.modID, off: at, code: diag.errNotDroppable, msg: ast.boxCrossingText(srcName, iface: ifaceName, why: why), errs: errs)
+			checkFail(c.modID, off: at, code: ast.boxRefusalCode(why), msg: ast.boxCrossingText(srcName, iface: ifaceName, why: why), errs: errs)
 			return false
 		end 'refused'
 	end 'judged'

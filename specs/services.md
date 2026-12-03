@@ -15468,21 +15468,20 @@ end 'main'
 ```
 
 <!-- test: services.a-conformer-no-walk-reaches-is-refused-when-sent-at-its-interface-type -->
-<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 <!-- positions: moved -->
 An `isolated` value is one no other name reaches, so a graph the sender still owns a part of is refused at the argument.
 
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
 type Port implements Shape
 	var pin as MachinePin
 
-	static function create(pin MachinePin) returns Self
+	static function create(consumes pin MachinePin) returns Self
 		return Self{pin: pin}
 	end 'create'
 
@@ -15502,8 +15501,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 end 'Calc'
 
@@ -15519,21 +15518,20 @@ error E3217: <fragment>:37:10: parameter `s` of the message `Calc.measure` is a 
 ```
 
 <!-- test: error.a-conformer-no-walk-reaches-sent-at-its-own-type-is-refused -->
-<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 <!-- positions: moved -->
 Where the conformer is known at the send, the refusal is made at compile time: the argument widens to the
 interface at the request payload, and it is walked as the record it is.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
 type Port implements Shape
 	var pin as MachinePin
 
-	static function create(pin MachinePin) returns Self
+	static function create(consumes pin MachinePin) returns Self
 		return Self{pin: pin}
 	end 'create'
 
@@ -15549,8 +15547,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 end 'Calc'
 

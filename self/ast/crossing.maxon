@@ -229,13 +229,33 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		typeParam gives "'{name}' is a type parameter, whose layout the send does not know"
 		interfaceTy gives ""
 		funcTy gives "" if functions else "'{name}' is a function value, a closure that a message could call only by waiting on what it cannot see"
-		record gives partsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
+		record gives recordUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
 		unionTy gives partsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
 		builtinArray gives argsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
 		builtinGroups gives argsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
 		builtinFrozen gives argsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
 	end 'k'
 end 'unsendableWithin'
+
+// recordUnsendable is why a record cannot cross: it is an OS handle that the library declares (libraryOsHandle, as maxon's walk
+// refuses what reaches one of its compiler-owned handles, a socket alone excepted), or else one of its fields cannot. This is
+// the one place the refusal of a handle is decided, for every send, share and box that asks what crosses.
+function recordUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, functions bool, borrows bool, mutates visiting TypeIDList) returns String
+	let origin = originOf(tt, reads: reads, t: t)
+	if typeEntry(tt, reads: reads, t: origin).hasDecl and libraryOsHandle(typeEntry(tt, reads: reads, t: origin).name.clone()) 'handle'
+		return "{osHandleReach} '{typeName(tt, reads: reads, t: t)}', which cannot cross to another green thread"
+	end 'handle'
+	return partsUnsendable(tt, reads: reads, t: t, functions: functions, borrows: borrows, visiting: visiting)
+end 'recordUnsendable'
+
+let osHandleReach = "its graph reaches the OS handle"
+
+// boxRefusalCode is the code of the refusal to put a value in an interface value for why, a refusal of unsendable: an OS handle
+// is E3217, the code of maxon's refusal at the send, which the box answers where the value would cross, and any other cause
+// stays E3919.
+export function boxRefusalCode(why String) returns String
+	return diag.errNotSendable if why.startsWith(osHandleReach) else diag.errNotDroppable
+end 'boxRefusalCode'
 
 // partsUnsendable is why a record or a union cannot cross: the first of its fields or payloads that cannot.
 function partsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, functions bool, borrows bool, mutates visiting TypeIDList) returns String

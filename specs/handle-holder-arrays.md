@@ -42,7 +42,7 @@ end 'main'
 ```
 
 <!-- test: an-array-of-machine-pin-holders-is-dropped-on-every-lane -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a __ManagedPin has a destructor, release, so it has no drop: a record that holds one is no Droppable value and an array of such records left to the end of its scope is E3919, where maxon's drop releases the pins (README, Where it differs from Maxon: MachinePin) -->
 <!-- tier: stdlib -->
 A lane with no green threads cannot take a `__ManagedPin`, so an array of structs holding one is empty there and its drop releases nothing.
 

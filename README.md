@@ -8209,7 +8209,29 @@ their rule).
   queue empty, no event waited on, no timer live (a heap's dead entries are swept first), and no thread inside a blocking call,
   which can come back and is never counted as asleep; a thread that waits for its pinned green thread holds no processor, so it
   counts as idle, as Go's idle locked threads do. The interpreter ends the same way, with the same line and code, where no thread
-  can run and no timer is set. Not yet: `MachinePin`, `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`.
+  can run and no timer is set.
+  `MachinePin` is maxon's (`stdlib/system/machinepin`, not converted) over the library's `__ManagedPin`
+  (`stdlib/system/machinepin/managedPin.maxon`, a type of the raw surface that only the library tiers name, as `__ManagedFile` is):
+  `acquire()` takes one pin as `Scheduler.pinToMachine()` does,
+  `held()` says whether there was a machine to pin to, `release()` lifts it, and `surrender()` gives the pin up without lifting it
+  and gives its token, as maxon's does for a sampler's table of seized threads, which lifts the pin by that token when it closes
+  (`__Builtins.unpinFromMachineOf`, of the library tiers): it is an `export` method, visible in the tree of its module's parent as
+  maxon's unmarked one is in its directory's subtree. A pin is an OS handle, which belongs to the
+  green thread that took it, so a value that reaches one does not cross to another thread: a message parameter, a factory
+  parameter, a reply, and a value held in a record, a union, an array or at an interface type are `E3217` (a `freeze` of one is
+  `E3171`), as maxon's walk refuses what reaches a handle of its compiler-owned set. The rule is `ast.unsendable`'s alone, which
+  reads the `OsHandle` column of `rawLibraryTypes` in `internal/builtingen/table.go` (set for `__ManagedPin` only: maxon refuses
+  a file, a directory, pages and a handle as well, and lets a socket move; see the note below). Its token is the green thread that took the pin
+  (the library tiers' `__Builtins.pinToMachine()`, `rt.pinToken`, which `Scheduler.pinToMachine()`'s `rt.pin` is the boolean
+  form of; `0` off a green thread, `1` in a program without the scheduler, the interpreter's thread number from 1), and its
+  release (`__Builtins.unpinFromMachineOf`, `rt.unpinToken`) is a fatal error with maxon's three messages when the code is on no
+  green thread, when the running green thread is not the one that took the pin, and when that thread holds no pin any longer
+  (an `unpinFromMachine()` lifted it). Differences: a `MachinePin` has the destructors `release(destructs self)` and
+  `surrender(destructs self)`, so it has no copy and no drop, as a file does, and where maxon's drop unpins and its `release()`
+  finds a released pin released, here a pin that is left is `E3919`, a second release or a surrender after a release is a use of
+  a moved value, `clone()` is `E3918`, and `held()` is read before the
+  release. The spec tests that name these are skipped by that reason. A file or a directory that crosses to a service is not yet
+  refused where maxon refuses it (`E3217`): flipping `OsHandle` for `__ManagedFile` and `__ManagedDirectory` does it. Not yet: `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`.
 
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
@@ -8328,9 +8350,9 @@ their rule).
   the box holds another type. A `mutates` parameter of an interface type takes only an interface value. An interface value
   crosses between threads (frozen, sent in a message or a reply, read by a
   `parallel`) as the value in its box does, which is judged where it is put there (`ast.unsendable`, `E3919` for a
-  promise, `E3927` for a borrow, and in generic code at each instance), where maxon walks the conformers the program
+  promise, `E3217` for an OS handle (a `MachinePin`), `E3927` for a borrow, and in generic code at each instance), where maxon walks the conformers the program
   converts to the interface at the doors that share it and refuses one that holds a function value (`E3171`, `E3217`,
-  `E3963` are not raised for an interface value; the spec tests that expect them are skipped with that reason). A function
+  `E3963` are not raised for an interface value that holds a function value; the spec tests that expect them are skipped with that reason). A function
   value in the box crosses into a service, which a message can call only through the interface's methods (`E3221`, unless the
   interface requires service).
 - A bound names its associated types: `where T implements Taker with E` (a type parameter of the declaration's own, or a

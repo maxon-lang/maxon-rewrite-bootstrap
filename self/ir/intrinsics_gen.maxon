@@ -667,6 +667,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrServiceViewMarked 'intrServiceViewMarked'
 		return lowerServiceViewMarked(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrServiceViewMarked'
+	if op == ast.Intrinsic.intrSchedulerPinToken 'intrSchedulerPinToken'
+		return lowerSchedulerPinToken(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSchedulerPinToken'
+	if op == ast.Intrinsic.intrSchedulerUnpinToken 'intrSchedulerUnpinToken'
+		return lowerSchedulerUnpinToken(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSchedulerUnpinToken'
 	if op == ast.Intrinsic.intrGtIsComplete then return lowerGtIsComplete(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrBuiltinsAwaitAny 'intrBuiltinsAwaitAny'
 		return lowerBuiltinsAwaitAny(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1852,6 +1858,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrServiceStopNowSelf then return false
 	if op == ast.Intrinsic.intrServiceViewMark then return false
 	if op == ast.Intrinsic.intrServiceViewMarked then return false
+	if op == ast.Intrinsic.intrSchedulerPinToken then return false
+	if op == ast.Intrinsic.intrSchedulerUnpinToken then return false
 	if op == ast.Intrinsic.intrGtIsComplete then return false
 	if op == ast.Intrinsic.intrBuiltinsAwaitAny then return false
 	if op == ast.Intrinsic.intrSchedulerMaxActiveWorkers then return false

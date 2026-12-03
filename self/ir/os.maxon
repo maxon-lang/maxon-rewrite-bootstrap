@@ -835,10 +835,20 @@ function lowerSchedulerPinToMachine(mutates l Lowerer, p ast.Project, ms ast.Mod
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedPin, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerSchedulerPinToMachine'
 
+function lowerSchedulerPinToken(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedPinToken, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerSchedulerPinToken'
+
 function lowerSchedulerUnpinFromMachine(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedUnpin, args: RegList.create(0))
 	return konst(l, value: 0 as Word)
 end 'lowerSchedulerUnpinFromMachine'
+
+function lowerSchedulerUnpinToken(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let token = try args.get(0) otherwise panic("ir: unpinFromMachineOf is given no token")
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedUnpinToken, args: argsOf1(token))
+	return konst(l, value: 0 as Word)
+end 'lowerSchedulerUnpinToken'
 
 function lowerSchedulerPinDepth(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedPinDepth, kind: IrKind.kindScalar, args: RegList.create(0))

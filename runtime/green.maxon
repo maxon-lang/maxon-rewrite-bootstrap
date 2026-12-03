@@ -532,12 +532,19 @@ end 'finished'
 // schedPin is Scheduler.pinToMachine, Go's LockOSThread: the running green thread is pinned to the thread that runs it, one
 // pin deeper, so it runs on that thread alone and the thread runs no other until the last unpin (scheduleLoop). A program
 // without the scheduler has the link's single-thread form in its place (self/backend/start.maxon), which counts the pins of
-// its one thread; off a green thread here the code runs on its thread anyway, and there is nothing to note. The runtime's
-// code is never preempted, so the green thread is on this thread throughout.
+// its one thread; off a green thread here the code runs on its thread anyway, and there is nothing to note.
 function schedPin() returns bool
+	_ = schedPinToken()
+	return true
+end 'schedPin'
+
+// schedPinToken is schedPin giving the green thread's own word as the token that schedUnpinToken holds the release to, as
+// maxon's pin gives its owner, and noGreen off a green thread, which has no machine to pin to. The single-thread form's token
+// is 1. The runtime's code is never preempted, so the green thread is on this thread throughout.
+function schedPinToken() returns Count
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen then return true
+	if g == noGreen then return noGreen
 	let pins = __Raw.loadWord(g, offset: greenPinsOffset)
 	if pins == 0 'first'
 		__Raw.storeWord(g, offset: greenLockedOffset, value: context)
@@ -545,8 +552,8 @@ function schedPin() returns bool
 		_ = __Raw.atomicAdd(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: schedPinnedOffset, value: 1)
 	end 'first'
 	__Raw.storeWord(g, offset: greenPinsOffset, value: __Raw.wrappingAdd(pins, right: 1))
-	return true
-end 'schedPin'
+	return g
+end 'schedPinToken'
 
 // schedUnpin is Scheduler.unpinFromMachine, Go's UnlockOSThread: one pin of the running green thread less, and with the
 // last the green thread and its thread are free of each other. An unpin by a green thread that holds no pin is a fatal error,
@@ -561,8 +568,24 @@ function schedUnpin()
 	if pins == 1 then unpinGreen(g)
 end 'schedUnpin'
 
+// schedUnpinToken is the release of a MachinePin: one pin less of the green thread that took it, which must be the one running,
+// as maxon's release of a pin checks before it unpins. A release off a green thread, or by another green thread than the token
+// names, is a fatal error with maxon's words, since it would release a pin that another owner of a thread took.
+function schedUnpinToken(token Count)
+	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
+	if g == noGreen then runtimeFatal(pinNoMachine)
+	if g != token then runtimeFatal(pinOtherThread)
+	schedUnpin()
+end 'schedUnpinToken'
+
 // pinNotHeld is maxon's message for an unpin by a green thread that holds no pin.
 let pinNotHeld = "a machine pin was released by a green thread that holds none"
+
+// pinNoMachine and pinOtherThread are maxon's messages for a release of a pin by code that runs on no green thread, and by a
+// green thread other than the one that took the pin.
+let pinNoMachine = "a machine pin was released by code that is not running on a green-thread machine"
+
+let pinOtherThread = "a machine pin was released by a green thread other than the one that took it"
 
 // pinUnheld is the fatal error of an unpin by a green thread that holds no pin.
 function pinUnheld()

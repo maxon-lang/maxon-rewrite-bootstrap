@@ -283,10 +283,18 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entrySchedPin(vm, f: f, x: x)
 		return
 	end 'rtSchedPin'
+	if symbol == ir.Rt.rtSchedPinToken 'rtSchedPinToken'
+		entrySchedPinToken(vm, f: f, x: x)
+		return
+	end 'rtSchedPinToken'
 	if symbol == ir.Rt.rtSchedUnpin 'rtSchedUnpin'
 		try entrySchedUnpin(vm, f: f, x: x)
 		return
 	end 'rtSchedUnpin'
+	if symbol == ir.Rt.rtSchedUnpinToken 'rtSchedUnpinToken'
+		try entrySchedUnpinToken(vm, f: f, x: x)
+		return
+	end 'rtSchedUnpinToken'
 	if symbol == ir.Rt.rtSchedPinDepth 'rtSchedPinDepth'
 		entrySchedPinDepth(vm, f: f, x: x)
 		return

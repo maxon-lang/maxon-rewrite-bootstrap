@@ -796,12 +796,30 @@ end 'entryOsEndChildrenWithProcess'
 // entrySchedPin counts a pin of the thread that runs: the interpreter runs one machine, which every thread is on, so a pin
 // holds nothing else, and its depth is what the program reads.
 function entrySchedPin(mutates vm Vm, f ir.IrFunction, x ir.Instr)
-	vm.threadAt(vm.cur).pins = try vm.threadAt(vm.cur).pins + 1 otherwise panic("interp: more pins than a word")
+	pinRunning(vm)
 	giveNum(vm, x: x, n: 1)
 end 'entrySchedPin'
 
+// entrySchedPinToken is entrySchedPin giving the thread's token, which is never 0.
+function entrySchedPinToken(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	pinRunning(vm)
+	giveNum(vm, x: x, n: runningPinToken(vm))
+end 'entrySchedPinToken'
+
+function pinRunning(mutates vm Vm)
+	vm.threadAt(vm.cur).pins = try vm.threadAt(vm.cur).pins + 1 otherwise panic("interp: more pins than a word")
+end 'pinRunning'
+
+// runningPinToken is the token that the running thread's pins give: its number among the interpreter's threads, from 1.
+function runningPinToken(vm Vm) returns ir.Word
+	return try (vm.cur as ir.Word) + 1 otherwise panic("interp: more threads than a word")
+end 'runningPinToken'
+
 // pinNotHeldMessage is the runtime's fatal error of an unpin by a thread that holds no pin (runtime/green.maxon).
 let pinNotHeldMessage = "fatal error: a machine pin was released by a green thread that holds none"
+
+// pinOtherThreadMessage is the runtime's fatal error of a release of a pin by a thread other than the one that took it.
+let pinOtherThreadMessage = "fatal error: a machine pin was released by a green thread other than the one that took it"
 
 // fatalExitCode is what the runtime's fatal errors exit with.
 let fatalExitCode = 70 as ir.Word
@@ -814,6 +832,15 @@ function entrySchedUnpin(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	end 'unheld'
 	vm.threadAt(vm.cur).pins = pins - 1
 end 'entrySchedUnpin'
+
+// entrySchedUnpinToken is entrySchedUnpin for the release of a pin that a thread's token names, which only that thread may make.
+function entrySchedUnpinToken(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	if argNum(vm, f: f, x: x, i: 0) != runningPinToken(vm) 'other'
+		vm.stderr.append("{pinOtherThreadMessage}\n".toByteArray())
+		throw exitWith(vm, code: fatalExitCode)
+	end 'other'
+	try entrySchedUnpin(vm, f: f, x: x)
+end 'entrySchedUnpinToken'
 
 function entrySchedPinDepth(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: try vm.threadAt(vm.cur).pins as ir.Word otherwise panic("interp: more pins than a word"))

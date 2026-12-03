@@ -7575,6 +7575,7 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-field
 raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parameter
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
+raw-resource-release-is-a-write.md: a-let-pin-is-released @x64-windows,x64-linux
 raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner
@@ -8577,6 +8578,7 @@ services.md: deepmove.a-string-whose-bytes-the-sender-still-views-crosses-the-se
 services.md: deepmove.a-union-payload-crosses-and-a-shared-one-aborts
 services.md: deepmove.dag.a-string-and-its-bytes-cross-together
 services.md: dropping-the-last-handle-shuts-the-service-down
+services.md: error.a-conformer-no-walk-reaches-sent-at-its-own-type-is-refused @x64-windows,x64-linux
 services.md: error.a-factory-that-fills-a-promise-array-the-state-keeps-is-refused
 services.md: error.a-factory-that-starts-a-promise-the-state-keeps-is-refused
 services.md: error.a-generic-factory-that-fixes-no-type-argument-is-refused
@@ -8639,6 +8641,7 @@ services.md: send-and-await-a-reply
 services.md: services.a-cell-resident-var-read-after-a-send-is-use-after-move
 services.md: services.a-cell-resident-var-sent-to-a-service-is-moved
 services.md: services.a-conformer-holding-a-string-crosses
+services.md: services.a-conformer-no-walk-reaches-is-refused-when-sent-at-its-interface-type @x64-windows,x64-linux
 services.md: services.a-factory-takes-ten-arguments-of-mixed-kinds-on-the-service
 services.md: services.a-factory-with-defaults-and-labels-runs-on-the-service
 services.md: services.a-factorys-prints-follow-the-spawners-until-the-spawner-waits

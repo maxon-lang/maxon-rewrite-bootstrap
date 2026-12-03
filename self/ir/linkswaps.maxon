@@ -24,8 +24,9 @@ export let unbracketedSymbol = "rt.unbracketed"
 export let setExitCodeAloneSymbol = "rt.setExitCodeAlone"
 
 // pinAloneSymbol, unpinAloneSymbol and pinDepthAloneSymbol are Scheduler.pinToMachine, unpinFromMachine and pinDepth without
-// the scheduler, which count the pins of the one thread in the start's data: a pin always holds, and an unpin with none is
-// the fatal error that rt.unpin's is.
+// the scheduler, which count the pins of the one thread in the start's data: a pin always holds, and its token, the one
+// thread's, is 1; an unpin with none is the fatal error that rt.unpin's is. The release of a pin by its token is that same
+// unpin, since every token there is the one thread's.
 export let pinAloneSymbol = "rt.pinAlone"
 
 export let unpinAloneSymbol = "rt.unpinAlone"
@@ -41,7 +42,9 @@ export function schedulerSwaps() returns LinkSwapList
 	swaps.push(LinkSwap.make(Rt.rtExitClaim, alone: unbracketedSymbol))
 	swaps.push(LinkSwap.make(Rt.rtOsSetExitCode, alone: setExitCodeAloneSymbol))
 	swaps.push(LinkSwap.make(Rt.rtSchedPin, alone: pinAloneSymbol))
+	swaps.push(LinkSwap.make(Rt.rtSchedPinToken, alone: pinAloneSymbol))
 	swaps.push(LinkSwap.make(Rt.rtSchedUnpin, alone: unpinAloneSymbol))
+	swaps.push(LinkSwap.make(Rt.rtSchedUnpinToken, alone: unpinAloneSymbol))
 	swaps.push(LinkSwap.make(Rt.rtSchedPinDepth, alone: pinDepthAloneSymbol))
 	// A program without the scheduler has no log sink, so its prints never take a sink's lock, which would park.
 	swaps.push(LinkSwap.make(Rt.rtLogStandardWrite, alone: unbracketedSymbol))
