@@ -39,9 +39,12 @@ export type RuntimeOptions
 	// countsBoundsTests has the stub define the word the program counts its bounds tests in, and main's green thread write
 	// the count after main.
 	export var countsBoundsTests as bool
+	// debugStreamNames is the table of the names of a build given --debugstream, maxon's MXDS_STRS blob
+	// (ir.debugStreamNameBlob), which the stub's data carries; "" for any other build.
+	export var debugStreamNames as String
 
 	export static function make(countAllocations bool) returns RuntimeOptions
-		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false, countsBoundsTests: false}
+		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false, countsBoundsTests: false, debugStreamNames: ""}
 	end 'make'
 end 'RuntimeOptions'
 
@@ -86,9 +89,10 @@ function emitWindowsRuntime(calls EntryCalls, options RuntimeOptions) returns Co
 	u.defineData(ir.rtSymbol(ir.Rt.rtTlsSlot), size: wordBytes)
 	u.defineData(ir.rtSymbol(ir.Rt.rtTlsOffset), size: wordBytes)
 	u.defineData(ir.rtSymbol(ir.Rt.rtMainContext), size: contextBytes)
-	emitStartData(u)
+	emitStartData(u, options: options)
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtEntry))
+	keepDebugStreamNames(u, options: options, a: ast.TargetArch.x64)
 	emitEntry(u, count: options.countAllocations)
 	emitStartRoutines(u, a: ast.TargetArch.x64, calls: calls, count: options.countAllocations)
 	u.beginSection()

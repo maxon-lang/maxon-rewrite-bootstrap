@@ -915,7 +915,7 @@ function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory Sou
 	var digest = table.Digest.none()
 	if digests then digest = sourceDigest(mPath, filePaths: fPaths, fileTexts: fTexts)
 	let modID = ms.source.id
-	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, libraryTier: ms.source.inLibraryTier(), recovers: true, minted: p.minted)
+	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, debugStream: p.debugStream, libraryTier: ms.source.inLibraryTier(), recovers: true, minted: p.minted)
 	match consumes res 'pr'
 		ok(parsedMod) then copyParsedIntoModule(ms, p: p, parsedMod: parsedMod, digest: digest)
 		err(found) then appendErrors(errs, found: found)

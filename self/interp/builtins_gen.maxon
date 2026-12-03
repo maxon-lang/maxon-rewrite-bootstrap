@@ -1575,6 +1575,22 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryLogWrite(vm, f: f, x: x)
 		return
 	end 'rtLogWrite'
+	if symbol == ir.Rt.rtDebugStreamEnabled 'rtDebugStreamEnabled'
+		entryDebugStreamEnabled(vm, f: f, x: x)
+		return
+	end 'rtDebugStreamEnabled'
+	if symbol == ir.Rt.rtDebugStreamPhase 'rtDebugStreamPhase'
+		entryDebugStreamPhase(vm, f: f, x: x)
+		return
+	end 'rtDebugStreamPhase'
+	if symbol == ir.Rt.rtDebugStreamEvent 'rtDebugStreamEvent'
+		entryDebugStreamEvent(vm, f: f, x: x)
+		return
+	end 'rtDebugStreamEvent'
+	if symbol == ir.Rt.rtDebugStreamText 'rtDebugStreamText'
+		entryDebugStreamText(vm, f: f, x: x)
+		return
+	end 'rtDebugStreamText'
 	if symbol == ir.Rt.rtLogDropped 'rtLogDropped'
 		entryLogDropped(vm, f: f, x: x)
 		return

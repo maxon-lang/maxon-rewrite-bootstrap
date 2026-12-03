@@ -1328,6 +1328,21 @@ function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.Er
 	return irText
 end 'holdProgram'
 
+// debugStreamNamesOf is the names of the calls of __DebugStream.nameId of every module of p, by their ids from 1, in the order
+// nameIdsOf numbers them.
+function debugStreamNamesOf(p ast.Project) returns ast.StringList
+	var given = GivenIds.new()
+	var names = ast.StringList.create(0)
+	for m in 0 upto p.modules.count() 'numbered'
+		for name in p.resolutionAt(m).debugStreamNames 'names'
+			if given.has(name) then continue 'names'
+			given.insert(name.clone(), value: names.count())
+			names.push(name.clone())
+		end 'names'
+	end 'numbered'
+	return names
+end 'debugStreamNamesOf'
+
 // linkUnits links the modules' units with the ready ones into the executable at the compile's output, and gives what the
 // link found of it (backend.LinkFacts). It reads the project whole, which holds the modules' homes.
 function linkUnits(c Compile, mutates p ast.Project, consumes units backend.UnitList, ready frozen with backend.UnitList, entry ast.FuncID) returns backend.LinkFacts
@@ -1342,6 +1357,7 @@ function linkUnits(c Compile, mutates p ast.Project, consumes units backend.Unit
 	options.countsInstanceCopies = c.options.timings
 	options.countsBoundsTests = c.options.countsBoundsTests
 	options.honoursHashEnvironment = c.options.honoursHashEnvironment
+	if c.options.debugStream then options.debugStreamNames = ir.debugStreamNameBlob(debugStreamNamesOf(p))
 	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, options: options, out: out, version: c.options.productVersion, symbolMap: symbolMap)
 end 'linkUnits'
 

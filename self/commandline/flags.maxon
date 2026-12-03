@@ -22,6 +22,10 @@ export let countAllocationsFlag = "--count-allocations"
 
 export let countBoundsTestsFlag = "--count-bounds-tests"
 
+// debugStreamFlag builds an executable that writes the events of __DebugStream to the ring of the shared segment a monitor makes
+// (README, "The debug stream"), maxon's --debugstream.
+export let debugStreamFlag = "--debugstream"
+
 // fastPreemptionFlag builds a program whose monitor stops its green threads a hundred times as often, a debugging aid that
 // usage does not list: a build without it is the same executable as before the aid was there, but for the one call of the
 // monitor's slice. The corpus and the spec runner build every program with it when given it.

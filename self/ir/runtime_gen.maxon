@@ -453,6 +453,10 @@ export enum Rt
 	rtLogOpenFile
 	rtLogOpenRootFile
 	rtLogWrite
+	rtDebugStreamEnabled
+	rtDebugStreamPhase
+	rtDebugStreamEvent
+	rtDebugStreamText
 	rtLogDropped
 	rtLogEnd
 	rtLogOpen
@@ -919,6 +923,10 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtLogOpenFile then return "runtime::logOpenFile"
 	if r == Rt.rtLogOpenRootFile then return "runtime::logOpenRootFile"
 	if r == Rt.rtLogWrite then return "runtime::logWrite"
+	if r == Rt.rtDebugStreamEnabled then return "runtime::debugStreamEnabled"
+	if r == Rt.rtDebugStreamPhase then return "runtime::debugStreamPhase"
+	if r == Rt.rtDebugStreamEvent then return "runtime::debugStreamEvent"
+	if r == Rt.rtDebugStreamText then return "runtime::debugStreamText"
 	if r == Rt.rtLogDropped then return "runtime::logDropped"
 	if r == Rt.rtLogEnd then return "runtime::logEnd"
 	if r == Rt.rtLogOpen then return "runtime::logOpen"
@@ -1386,6 +1394,10 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtLogOpenFile then return "rt.log.openFile"
 	if r == Rt.rtLogOpenRootFile then return "rt.log.openRootFile"
 	if r == Rt.rtLogWrite then return "rt.log.write"
+	if r == Rt.rtDebugStreamEnabled then return "rt.ds.enabled"
+	if r == Rt.rtDebugStreamPhase then return "rt.ds.phase"
+	if r == Rt.rtDebugStreamEvent then return "rt.ds.event"
+	if r == Rt.rtDebugStreamText then return "rt.ds.text"
 	if r == Rt.rtLogDropped then return "rt.log.dropped"
 	if r == Rt.rtLogEnd then return "rt.log.end"
 	if r == Rt.rtLogOpen then return "rt.log.open"
@@ -1870,6 +1882,10 @@ function rtTextsPart2(mutates texts ast.StringList)
 	texts.push("rt.log.openFile")
 	texts.push("rt.log.openRootFile")
 	texts.push("rt.log.write")
+	texts.push("rt.ds.enabled")
+	texts.push("rt.ds.phase")
+	texts.push("rt.ds.event")
+	texts.push("rt.ds.text")
 	texts.push("rt.log.dropped")
 	texts.push("rt.log.end")
 	texts.push("rt.log.open")
@@ -2336,18 +2352,22 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtLogOpenFile then return 448
 	if r == Rt.rtLogOpenRootFile then return 449
 	if r == Rt.rtLogWrite then return 450
-	if r == Rt.rtLogDropped then return 451
-	if r == Rt.rtLogEnd then return 452
-	if r == Rt.rtLogOpen then return 453
-	if r == Rt.rtLogTake then return 454
-	if r == Rt.rtLogEnter then return 455
-	if r == Rt.rtLogLeave then return 456
-	if r == Rt.rtLogStandardWrite then return 457
-	if r == Rt.rtScratchBytes then return 458
-	if r == Rt.rtReturnScratchBytes then return 459
-	if r == Rt.rtOsStdoutWantsColor then return 460
-	if r == Rt.rtUcdByteAt then return 461
-	if r == Rt.rtUcdI64At then return 462
+	if r == Rt.rtDebugStreamEnabled then return 451
+	if r == Rt.rtDebugStreamPhase then return 452
+	if r == Rt.rtDebugStreamEvent then return 453
+	if r == Rt.rtDebugStreamText then return 454
+	if r == Rt.rtLogDropped then return 455
+	if r == Rt.rtLogEnd then return 456
+	if r == Rt.rtLogOpen then return 457
+	if r == Rt.rtLogTake then return 458
+	if r == Rt.rtLogEnter then return 459
+	if r == Rt.rtLogLeave then return 460
+	if r == Rt.rtLogStandardWrite then return 461
+	if r == Rt.rtScratchBytes then return 462
+	if r == Rt.rtReturnScratchBytes then return 463
+	if r == Rt.rtOsStdoutWantsColor then return 464
+	if r == Rt.rtUcdByteAt then return 465
+	if r == Rt.rtUcdI64At then return 466
 	panic("ir: rtNone has no number")
 end 'rtCode'
 
@@ -2804,25 +2824,29 @@ export function rtOf(code Count) returns Rt
 		448 gives Rt.rtLogOpenFile
 		449 gives Rt.rtLogOpenRootFile
 		450 gives Rt.rtLogWrite
-		451 gives Rt.rtLogDropped
-		452 gives Rt.rtLogEnd
-		453 gives Rt.rtLogOpen
-		454 gives Rt.rtLogTake
-		455 gives Rt.rtLogEnter
-		456 gives Rt.rtLogLeave
-		457 gives Rt.rtLogStandardWrite
-		458 gives Rt.rtScratchBytes
-		459 gives Rt.rtReturnScratchBytes
-		460 gives Rt.rtOsStdoutWantsColor
-		461 gives Rt.rtUcdByteAt
-		462 gives Rt.rtUcdI64At
+		451 gives Rt.rtDebugStreamEnabled
+		452 gives Rt.rtDebugStreamPhase
+		453 gives Rt.rtDebugStreamEvent
+		454 gives Rt.rtDebugStreamText
+		455 gives Rt.rtLogDropped
+		456 gives Rt.rtLogEnd
+		457 gives Rt.rtLogOpen
+		458 gives Rt.rtLogTake
+		459 gives Rt.rtLogEnter
+		460 gives Rt.rtLogLeave
+		461 gives Rt.rtLogStandardWrite
+		462 gives Rt.rtScratchBytes
+		463 gives Rt.rtReturnScratchBytes
+		464 gives Rt.rtOsStdoutWantsColor
+		465 gives Rt.rtUcdByteAt
+		466 gives Rt.rtUcdI64At
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
 
 // onlyReads is whether a call of the entry symbol only reads an array it is given (the Arrays column of the table).
 export function onlyReads(symbol Rt) returns bool
-	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtAsyncHandle or symbol == Rt.rtForceSegfault or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashWords or symbol == Rt.rtHashWidenedBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtBytesReadWord or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayNewWith or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtArrayCapacity or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesNewWith or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtLogWrite or symbol == Rt.rtScratchBytes or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
+	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtAsyncHandle or symbol == Rt.rtForceSegfault or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashWords or symbol == Rt.rtHashWidenedBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtBytesReadWord or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayNewWith or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtArrayCapacity or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesNewWith or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtLogWrite or symbol == Rt.rtDebugStreamEnabled or symbol == Rt.rtDebugStreamPhase or symbol == Rt.rtDebugStreamEvent or symbol == Rt.rtDebugStreamText or symbol == Rt.rtScratchBytes or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
 end 'onlyReads'
 
 // writesInPlace is whether a call of the entry symbol writes elements of an array it is given where they lie and does nothing else to its box: it never grows,
@@ -3294,6 +3318,10 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtLogOpenFile then return RtUnit.rtUnitOs
 	if r == Rt.rtLogOpenRootFile then return RtUnit.rtUnitOs
 	if r == Rt.rtLogWrite then return RtUnit.rtUnitOs
+	if r == Rt.rtDebugStreamEnabled then return RtUnit.rtUnitOs
+	if r == Rt.rtDebugStreamPhase then return RtUnit.rtUnitOs
+	if r == Rt.rtDebugStreamEvent then return RtUnit.rtUnitOs
+	if r == Rt.rtDebugStreamText then return RtUnit.rtUnitOs
 	if r == Rt.rtLogDropped then return RtUnit.rtUnitOs
 	if r == Rt.rtLogEnd then return RtUnit.rtUnitOs
 	if r == Rt.rtLogOpen then return RtUnit.rtUnitOs
@@ -5130,47 +5158,68 @@ function rtFunctionsPart10(b ast.Builtins, mutates fns RtFunctionList)
 	params426.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
 	params426.push(RtParam.make(ast.Convention.convLet, name: "bytes", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtLogWrite, name: "logWrite", params: params426, result: b.voidTy))
-	var params427 = RtParamList.create(0)
-	params427.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogDropped, name: "logDropped", params: params427, result: b.countTy))
+	let params427 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtDebugStreamEnabled, name: "debugStreamEnabled", params: params427, result: b.countTy))
 	var params428 = RtParamList.create(0)
-	params428.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
-	params428.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogEnd, name: "logEnd", params: params428, result: b.voidTy))
+	params428.push(RtParam.make(ast.Convention.convLet, name: "code", ty: b.countTy))
+	params428.push(RtParam.make(ast.Convention.convLet, name: "nameId", ty: b.countTy))
+	params428.push(RtParam.make(ast.Convention.convLet, name: "unitId", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugStreamPhase, name: "debugStreamPhase", params: params428, result: b.voidTy))
 	var params429 = RtParamList.create(0)
-	params429.push(RtParam.make(ast.Convention.convLet, name: "writer", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogOpen, name: "logOpen", params: params429, result: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "nameId", ty: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "category", ty: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "level", ty: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "unitId", ty: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "first", ty: b.countTy))
+	params429.push(RtParam.make(ast.Convention.convLet, name: "second", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugStreamEvent, name: "debugStreamEvent", params: params429, result: b.voidTy))
 	var params430 = RtParamList.create(0)
-	params430.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogTake, name: "logTake", params: params430, result: b.countTy))
+	params430.push(RtParam.make(ast.Convention.convLet, name: "category", ty: b.countTy))
+	params430.push(RtParam.make(ast.Convention.convLet, name: "level", ty: b.countTy))
+	params430.push(RtParam.make(ast.Convention.convLet, name: "unitId", ty: b.countTy))
+	params430.push(RtParam.make(ast.Convention.convLet, name: "message", ty: b.stringTy))
+	fns.push(RtFunction.make(Rt.rtDebugStreamText, name: "debugStreamText", params: params430, result: b.voidTy))
 	var params431 = RtParamList.create(0)
 	params431.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogEnter, name: "logEnter", params: params431, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogDropped, name: "logDropped", params: params431, result: b.countTy))
 	var params432 = RtParamList.create(0)
 	params432.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogLeave, name: "logLeave", params: params432, result: b.voidTy))
-	var params433 = RtParamList.create(0)
-	params433.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
-	params433.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.countTy))
-	params433.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogStandardWrite, name: "logStandardWrite", params: params433, result: b.voidTy))
-	let params434 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtScratchBytes, name: "scratchBytes", params: params434, result: b.countTy))
-	var params435 = RtParamList.create(0)
-	params435.push(RtParam.make(ast.Convention.convLet, name: "bytes", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtReturnScratchBytes, name: "returnScratchBytes", params: params435, result: b.voidTy))
+	params432.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogEnd, name: "logEnd", params: params432, result: b.voidTy))
 end 'rtFunctionsPart10'
 
 // rtFunctionsPart11 is part 11 of the rows of rtFunctions (partLines).
 function rtFunctionsPart11(b ast.Builtins, mutates fns RtFunctionList)
-	let params436 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params436, result: b.boolTy))
+	var params433 = RtParamList.create(0)
+	params433.push(RtParam.make(ast.Convention.convLet, name: "writer", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogOpen, name: "logOpen", params: params433, result: b.countTy))
+	var params434 = RtParamList.create(0)
+	params434.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogTake, name: "logTake", params: params434, result: b.countTy))
+	var params435 = RtParamList.create(0)
+	params435.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogEnter, name: "logEnter", params: params435, result: b.countTy))
+	var params436 = RtParamList.create(0)
+	params436.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogLeave, name: "logLeave", params: params436, result: b.voidTy))
 	var params437 = RtParamList.create(0)
-	params437.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params437, result: b.byteTy))
-	var params438 = RtParamList.create(0)
-	params438.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params438, result: b.countTy))
+	params437.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
+	params437.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.countTy))
+	params437.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogStandardWrite, name: "logStandardWrite", params: params437, result: b.voidTy))
+	let params438 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtScratchBytes, name: "scratchBytes", params: params438, result: b.countTy))
+	var params439 = RtParamList.create(0)
+	params439.push(RtParam.make(ast.Convention.convLet, name: "bytes", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtReturnScratchBytes, name: "returnScratchBytes", params: params439, result: b.voidTy))
+	let params440 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params440, result: b.boolTy))
+	var params441 = RtParamList.create(0)
+	params441.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params441, result: b.byteTy))
+	var params442 = RtParamList.create(0)
+	params442.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params442, result: b.countTy))
 end 'rtFunctionsPart11'
 
 // rtGivesString is whether the function that defines an entry returns a String, which a call of it gives in a
@@ -5628,6 +5677,10 @@ export function rtGivesString(r Rt) returns bool
 		rtLogOpenFile or
 		rtLogOpenRootFile or
 		rtLogWrite or
+		rtDebugStreamEnabled or
+		rtDebugStreamPhase or
+		rtDebugStreamEvent or
+		rtDebugStreamText or
 		rtLogDropped or
 		rtLogEnd or
 		rtLogOpen or

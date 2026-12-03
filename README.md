@@ -7731,10 +7731,23 @@ gives each module the ids of its own names, which its cache key holds, as anothe
 the call as its id, a constant. `enabled()` answers whether a monitor reads the stream, and `phaseBegin(nameId, unitId)`,
 `phaseEnd(nameId, unitId)`, `event(nameId, cat, lvl, unitId, a0, a1)` and `text(cat, lvl, unitId, message)` write an event to
 it: each argument a word of any integer type but `text`'s message, a borrowed `String` (another kind is `E3005` at the
-member), and each a statement of its own, since it gives no value (`E2004`). There is no `--debugstream` (see "Conditional
-compilation, tests and annotations"), so every build is maxon's build without it: `enabled()` is `false` and the four that
-write are no code. Not yet: `--debugstream`, the ring a build with it writes into the monitor's shared segment, and `maxon
-monitor`, which reads it, so the spec tests that read a trace stay skipped.
+member), and each a statement of its own, since it gives no value (`E2004`). A build without `--debugstream` is maxon's build
+without it: `enabled()` is `false` and the four that write are no code. A build given `--debugstream` (part of the cache's key,
+and what `debugstream(true)` holds for, see "Conditional compilation, tests and annotations") lowers `enabled()` and the four to
+calls of the producer, `runtime/debugstream.maxon` (`rt.ds.enabled`, `rt.ds.phase`, `rt.ds.event`, `rt.ds.text`), which
+writes the log family's events into the ring of the shared segment that `MAXON_DEBUGSTREAM` names, in maxon's frozen wire format
+(maxon's `docs/internals/debug-stream.md`): a 128-byte header, a 2 MiB ring and a 64 KiB reserve; an entry reserved under the
+ring's lock with its header uncommitted, its payload written, and its committed bit set last with a release store; a padding
+entry where an entry would cross the ring's end; an event the ring has no room for dropped and counted. The producer attaches on
+the first call that asks, where maxon's entry stub attaches before `main` (the scheduler's word `schedDebugStreamOffset`
+holds its state): it adopts the segment, checks the magic, announces its schema, checks the monitor's and claims the segment,
+so a process the program starts, which inherits the variable, stays dark, and so does a program with no segment, whose
+`enabled()` is `false`. A log entry carries the green thread and the processor that wrote it. The names of the program's
+`nameId` calls travel in the executable, as maxon's do: the stub's data holds maxon's `MXDS_STRS` table
+(`ir.debugStreamNameBlob`), the empty name of id 0 first, which a monitor finds by its magic. Under the interpreter the
+producer is dark. Only the log family is written: the memory manager's and the scheduler's events are not. Not yet: `maxon
+monitor`, which reads the ring (it waits for seeds that compile the library's `SharedSegment`), so the spec tests that read a
+trace stay skipped.
 
 ### Conditional compilation, tests and annotations
 
@@ -7745,8 +7758,8 @@ combines `os(Windows)`, `os(Linux)`, `os(Macos)`, `os(Wasi)`, `arch(x64)`, `arch
 another name is false, and the case of the argument does not matter) with `not`, `and`, `or` and parentheses (`or` binds
 loosest). The target is `ast.Target` (`self/ast/target.maxon`), the one place that names it, which a project holds as its
 `target`: x64 Windows, until another target is added there. `testing(...)`, `rcSanitize(...)` and `leakReport(...)` are flags
-this compiler does not have, so each holds for `false` only, and so does `debugstream(...)`, since there is no
-`--debugstream`. Any other function in a condition is `E2064`; a condition that does not read, or that text follows on its
+this compiler does not have, so each holds for `false` only; `debugstream(true)` holds in a build given `--debugstream`
+and `debugstream(false)` in any other, as maxon's. Any other function in a condition is `E2064`; a condition that does not read, or that text follows on its
 line, is `E2065`; an `#if` with no `#endif`, or an `#else` or an `#endif` with no `#if`, is `E2063`. The directives are
 resolved over the tokens of a module before anything reads them (`resolveDirectives`, `self/syntax/directives.maxon`), so a
 branch that the target leaves out is lexed, and so still has to be lexed cleanly, but is not parsed or resolved, and

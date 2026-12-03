@@ -503,6 +503,10 @@ entry	LogStream	rt.log.stream	Os	call	change	(stream) -> id: the log sink of sta
 entry	LogOpenFile	rt.log.openFile	Os	call	change	(path ByteArray, error) -> id: the log sink of the file opened to append, shared by every open of the same file (device and inode, or volume and file index), never ended
 entry	LogOpenRootFile	rt.log.openRootFile	Os	call	change	(path ByteArray, error) -> id: the log sink of the file opened to append, a record of its own, which rt.log.end closes
 entry	LogWrite	rt.log.write	Os	call	read	(id, bytes ByteArray): the bytes written whole under the sink's lock; dropped and counted where the sink has ended, its holder writes again, or the system refuses
+entry	DebugStreamEnabled	rt.ds.enabled	Os	call	read	() -> word: 1 where a monitor reads the debug stream (the producer attached to the segment MAXON_DEBUGSTREAM names, the first call attaching), else 0; enabled() of a build given --debugstream
+entry	DebugStreamPhase	rt.ds.phase	Os	call	read	(code, nameId, unitId): a log phase's begin (0x60) or end (0x61) written to the debug stream's ring, nothing for a dark producer or a full ring
+entry	DebugStreamEvent	rt.ds.event	Os	call	read	(nameId, category, level, unitId, a0, a1): a log event written to the debug stream's ring, nothing for a dark producer or a full ring
+entry	DebugStreamText	rt.ds.text	Os	call	read	(category, level, unitId, message String): a log text written to the debug stream's ring, the message's bytes copied and cut to the longest entry, nothing for a dark producer or a full ring
 entry	LogDropped	rt.log.dropped	Os	call	change	(id) -> how many writes the sink has dropped
 entry	LogEnd	rt.log.end	Os	call	change	(id, error): ends a sink that rt.log.openRootFile opened, its generation stepped under its lock, and closes its file; an ended sink is left as it is
 entry	LogOpen	rt.log.open	Os	call	change	(writer) -> id: a new log sink of a custom writer, which keeps the writer's box
@@ -933,6 +937,10 @@ function	LogStream	logStream(stream Count) Count
 function	LogOpenFile	logOpenFile(path Count, errorAddress Count) Count
 function	LogOpenRootFile	logOpenRootFile(path Count, errorAddress Count) Count
 function	LogWrite	logWrite(id Count, bytes Count)
+function	DebugStreamEnabled	debugStreamEnabled() Count
+function	DebugStreamPhase	debugStreamPhase(code Count, nameId Count, unitId Count)
+function	DebugStreamEvent	debugStreamEvent(nameId Count, category Count, level Count, unitId Count, first Count, second Count)
+function	DebugStreamText	debugStreamText(category Count, level Count, unitId Count, message String)
 function	LogDropped	logDropped(id Count) Count
 function	LogEnd	logEnd(id Count, errorAddress Count)
 function	LogOpen	logOpen(writer Count) Count

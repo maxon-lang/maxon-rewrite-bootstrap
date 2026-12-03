@@ -20,6 +20,8 @@ let predicateDebugstream = "debugstream"
 // The flags this compiler does not have are off, and a condition holds for a flag only when it asks for it to be off.
 let flagOff = "false"
 
+let flagOn = "true"
+
 // caseDistance is how far a lower case letter is above its upper case letter.
 let caseDistance = 32 as Count
 
@@ -90,10 +92,12 @@ type DirectiveWalker
 	var file as Count
 	var target as ast.Target
 	var formatting as bool
+	// debugStream is whether the build is given --debugstream, which debugstream(true) holds for.
+	var debugStream as bool
 	var errors as diag.ErrorList
 
 	static function make(src Source, consumes raw Tokens, target ast.Target, formatting bool) returns DirectiveWalker
-		return DirectiveWalker{src: src.clone(), raw: raw, out: Tokens.create(0), lines: ast.StringList.create(0), frames: DirectiveFrames.create(0), pos: 0 as Count, file: 0 as Count, target: target.clone(), formatting: formatting, errors: diag.ErrorList.create(0)}
+		return DirectiveWalker{src: src.clone(), raw: raw, out: Tokens.create(0), lines: ast.StringList.create(0), frames: DirectiveFrames.create(0), pos: 0 as Count, file: 0 as Count, target: target.clone(), formatting: formatting, debugStream: false, errors: diag.ErrorList.create(0)}
 	end 'make'
 
 	function kindAt(at Count) returns TokenKind
@@ -330,7 +334,10 @@ type DirectiveWalker
 			return equalsIgnoringCase(argument, b: target.os())
 		end 'os' else if name == predicateArch 'arch'
 			return equalsIgnoringCase(argument, b: target.archText())
-		end 'arch' else if name == predicateTesting or name == predicateRcSanitize or name == predicateLeakReport or name == predicateDebugstream 'flag'
+		end 'arch' else if name == predicateDebugstream 'debugstream'
+			// A flag this compiler has: debugstream(true) holds in a build given --debugstream, and debugstream(false) in any other.
+			return equalsIgnoringCase(argument, b: flagOn if self.debugStream else flagOff)
+		end 'debugstream' else if name == predicateTesting or name == predicateRcSanitize or name == predicateLeakReport 'flag'
 			return equalsIgnoringCase(argument, b: flagOff)
 		end 'flag'
 		throw self.refuse(diag.errDirectiveUnknownPredicate, message: diag.directiveUnknownPredicate(name), at: nameAt)
@@ -341,8 +348,14 @@ end 'DirectiveWalker'
 // with them. A formatting walk leaves every branch in, as the formatter lays the code of all of them out, and gives the text
 // of each directive line.
 export function resolveDirectives(src Source, consumes toks Tokens, target ast.Target, formatting bool, mutates errs diag.ErrorList) returns Resolved throws SyntaxError
+	return try resolveBuildDirectives(src, toks: toks, target: target, debugStream: false, formatting: formatting, errs: errs)
+end 'resolveDirectives'
+
+// resolveBuildDirectives is resolveDirectives of a build that is given --debugstream or not, which debugstream(...) reads.
+export function resolveBuildDirectives(src Source, consumes toks Tokens, target ast.Target, debugStream bool, formatting bool, mutates errs diag.ErrorList) returns Resolved throws SyntaxError
 	if not holdsDirective(toks) then return Resolved.make(toks, lines: ast.StringList.create(0))
 	var w = DirectiveWalker.make(src, raw: toks, target: target, formatting: formatting)
+	w.debugStream = debugStream
 	var failed = false
 	try 'walk'
 		w.walk()
@@ -354,4 +367,4 @@ export function resolveDirectives(src Source, consumes toks Tokens, target ast.T
 	end 'errors'
 	if failed then throw SyntaxError.refused
 	return Resolved.make(exchange(w.out, value: Tokens.create(0)), lines: exchange(w.lines, value: ast.StringList.create(0)))
-end 'resolveDirectives'
+end 'resolveBuildDirectives'

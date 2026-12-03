@@ -198,6 +198,7 @@ function libraryOptionsOf(options Options) returns Options
 	libraryOptions.target = options.target.clone()
 	libraryOptions.countAllocations = options.countAllocations
 	libraryOptions.countsBoundsTests = options.countsBoundsTests
+	libraryOptions.debugStream = options.debugStream
 	libraryOptions.keepsLowered = options.keepsLowered
 	return libraryOptions
 end 'libraryOptionsOf'
@@ -247,6 +248,7 @@ function projectFor(options Options) returns ast.Project
 	p.minted = options.minted.clone()
 	p.stagedFrom = options.stagedFrom.clone()
 	p.preemptsFast = options.preemptsFast
+	p.debugStream = options.debugStream
 	p.keepsSpans = options.debugInfo
 	return p
 end 'projectFor'
@@ -402,6 +404,7 @@ function runtimeOptionsOf(options Options) returns Options
 	runtimeOptions.target = options.target.clone()
 	runtimeOptions.countAllocations = options.countAllocations
 	runtimeOptions.countsBoundsTests = options.countsBoundsTests
+	runtimeOptions.debugStream = options.debugStream
 	runtimeOptions.debugInfo = options.debugInfo
 	return runtimeOptions
 end 'runtimeOptionsOf'

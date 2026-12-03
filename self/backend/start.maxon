@@ -72,12 +72,26 @@ end 'linkOptions'
 
 // emitStartData reserves the words of Process.setExitCode, of the pins in a program without the scheduler, and of the
 // processor's features that rt.cpuAtStart stores.
-function emitStartData(mutates u CodeUnit)
+function emitStartData(mutates u CodeUnit, options RuntimeOptions)
 	u.defineData(ir.rtSymbol(ir.Rt.rtCpuFeatures), size: wordBytes)
 	u.defineData(exitCodeSymbol, size: wordBytes)
 	u.defineData(exitSetSymbol, size: wordBytes)
 	u.defineData(pinDepthSymbol, size: wordBytes)
 end 'emitStartData'
+
+// keepDebugStreamNames puts the table of the names of a build given --debugstream in the entry unit's data, as maxon's build
+// carries it, the table a monitor finds in the executable by its magic and resolves a log event's name by
+// (RuntimeOptions.debugStreamNames). The link keeps a piece of data that live code refers to, so the entry's first instruction
+// takes the table's address into the register its next one sets.
+function keepDebugStreamNames(mutates u CodeUnit, options RuntimeOptions, a ast.TargetArch)
+	if options.debugStreamNames.byteLength() == 0 then return
+	let at = u.data.textOffset(options.debugStreamNames)
+	if a == arm64Arch 'arm64'
+		u.asm.arm64AddressData(stubTemp, dataOffset: at)
+	end 'arm64' else 'x64'
+		u.asm.leaData(rax, dataOffset: at)
+	end 'x64'
+end 'keepDebugStreamNames'
 
 // emitStartRoutines writes rt.mainGreen, which calls main, and the two ways of running it, each a section that the link keeps
 // only when the program's way names it, with the single-thread forms of the scheduler's routines. With the scheduler, an
