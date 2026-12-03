@@ -548,6 +548,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 493ec3a8 | A comma may close the type parameters of a uses clause, as in maxon | 208243 | 1827 | 1747 | 1745 | 8534788 | 812.8 | — | joyces-macbook-pro.local arm64-macos |  | 1133 |
 | 2026-12-03 | c52e7bf3 | The checker gives maxon's E2004 for a void call where a value goes and for an operator on what is no number | 208269 | 1741 | 1774 | 1741 | 8535812 | 802.9 | — | joyces-macbook-pro.local arm64-macos |  | 1130 |
 | 2026-12-03 | d2bb219d | Add the upgrade command's refusal and stamp every build of the compiler with its commit | 208278 | 2695 | 2591 | 2565 | 8807925 | 821.0 | 854.6 | desky x64-windows |  | 1780 |
+| 2026-12-03 | 1cc5da03 | Every spec test that minimaxon did not parse is skipped under the README difference it meets, or converts | 208339 | 1754 | 1764 | 1738 | 8540164 | 815.7 | — | joyces-macbook-pro.local arm64-macos |  | 1148 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
