@@ -35,8 +35,8 @@ already that build through C1. It finds `runtime/` by walking up from its own ex
 .\check.ps1
 ```
 
-runs every check (see "Tests"). The generators and the tools need Go 1.27; `go generate ./internal/...` runs every
-generator. The scripts only call `cmd/gate`, which holds the gate's steps, the seeds' renewal, the regeneration of
+runs every check (see "Tests"). The generators and the tools need Go 1.27; `go run ./cmd/gate generate` runs every
+generator, the Go ones of `internal/` and those of `gen/` (see "Generated code"). The scripts only call `cmd/gate`, which holds the gate's steps, the seeds' renewal, the regeneration of
 `specs/` and of `stdlib/` and the build (`go run ./cmd/gate check|suites|seed|specs|stdlib|build`), so that every host
 runs the same steps.
 
@@ -372,8 +372,9 @@ from the page starts, and the signature's hashes.
 `.\check.ps1` on Windows and `./check.sh` on Linux and macOS are the gate, all `go run ./cmd/gate check`, whose step list
 is the one every host runs; a step a host cannot run is skipped with a line that says so and why (see "Building on Linux"
 and "Building on macOS"). In
-order, it formats, `go fix`es and vets the Go of the generators and tools; runs the generators and fails if a generated
-file (`*_gen.*`) changed; has the host's seed build `bin\minimaxon.exe` (`bin/minimaxon` on Linux and macOS); and then runs the
+order, it formats, `go fix`es and vets the Go of the generators and tools; has the host's seed build `bin\minimaxon.exe`
+(`bin/minimaxon` on Linux and macOS); runs the generators (`gen/` built by that compiler) and fails if a generated file
+(`*_gen.*`) changed; and then runs the
 suites on it (`go run ./cmd/gate suites`), which run the Go tests of the generators and tools (`go test ./...`) and, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, `rewrite --single-line-if --check self runtime stdlib` (no block if is left that the single-line form says the same), the corpus (`corpus --verify-ir`, with no standard
 input, every program compiled with the selection and the allocation of its functions held to their invariants, for every target: about five seconds on a corpus of a minute and a half), the programs that schedule behaviours again under one, two and four workers (`corpus --behaviours --worker-counts=`, one compile for the
 counts; `behaviourWorkers` in `cmd/gate` names them), the same corpus and the same reruns for the `x64-linux` target (`corpus --target=x64-linux --verify-ir`, the
@@ -492,7 +493,7 @@ in the table. The gate lowers its own priority class, as it does for every comma
   check. **i**: the two sides share no file and neither touches `stdlib/`, `convert/` or `cmd/gate/`: the library regenerates (`--maxon-stdlib`, skipped with a
   printed line when none is named) and the Go tests, on a compiler built from the seed. **ii**: both sides touch `self/` or `runtime/` and share no file (or, after a passed recheck, the landing touches `self/`, `runtime/` or `stdlib/` and the commits gained since touch `self/` or `runtime/`): tier i, the
   compiler built and the corpus. **ii+regenerated**: the sides share no hand-written file, and share files that a generator or the regeneration of `specs/` writes (below):
-  tier ii on the generated files written again from the merged inputs (`go generate ./internal/...`), then the regeneration of `specs/` when what changed calls for it
+  tier ii on the generated files written again from the merged inputs (`gate generate`), then the regeneration of `specs/` when what changed calls for it
   (`conversionChange`, with `--maxon-specs`), then the spec step with the listed passes required; whatever the regeneration changed is put into the tip's commit
   (amended, and the files are printed), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `convert/` or `cmd/gate/`: the
   full focused gate, whose generators and regeneration of `specs/` write those files again too (a union of scoped rows that every recording host holds is rewritten without its suffix, for one): what they changed
@@ -500,7 +501,7 @@ in the table. The gate lowers its own priority class, as it does for every comma
   (`tierStepNames`), and a test holds each name to a step. The report gives the highest tier a landing ran.
 - **The files that are written again** (`resolutionOf`, `regeneratedFile` in `cmd/gate/landregen.go`) are no common file for the tier, and a rebase's conflict in them
   is resolved by tool instead of ending the landing. They are, by what the gate's own steps write: a file with `_gen.` in its name (`isGeneratedFile`, the rule of the check of
-  the generators, of `generatorChange` and of the landing: `go generate ./internal/...` writes them), `specs/passed.txt` and the converted `specs/*.md` but the
+  the generators, of `generatorChange` and of the landing: `gate generate` writes them), `specs/passed.txt` and the converted `specs/*.md` but the
   README (`specsOutput`, with `convertedSpec`, the rule by which `gate specs` deletes and writes `specs/`), and `self/driver/skips.tsv`, the table that every
   landing appends rows to, whose generated file is `skips_gen.maxon`. A conflict in a `_gen.` file or a spec file takes main's copy for the regeneration to overwrite,
   and one in `specs/passed.txt` or `skips.tsv` is the union of the rows of the two sides (`unionPassedRows`, `unionRows`): every row that either added, none that either deleted; the list
@@ -852,7 +853,7 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   directories:
   - `crypto`: `aead`, `aes`, `chacha`, `poly1305`, `sha2`, `curves`, `rsa`, `der`, `pem`, `x509`, `random`;
   - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`, `urlsyntax` (a URL's parse into parts, its hosts and its percent-encoding, which `URL` and `FilePath`'s file URLs share, so a program that resolves a path compiles no `URL`, `CharacterSet` or `Set`);
-  - `text`: `string`, `character`, `characterset`, `generalcategory` (the general category of a code point, and the whitespace and newlines that `CharacterSet` and a URL's parse trim), `unicode`, `ascii`, `parsable`, `base64`, `json`;
+  - `text`: `string`, `character`, `characterset`, `generalcategory` (the general category of a code point, and the whitespace and newlines that `CharacterSet` and a URL's parse trim), `unicode`, `ascii`, `parsable`, `base64`, `json`, `lineif` (`writeLineIfs`: Maxon text in `fmt`'s layout with its block ifs in the single-line form where that says the same, minimaxon's own, for the programs that write Maxon as text, `convert/` and `gen/`);
   - `collections`: `array` (the methods of `Array` and its sorts), `list`, `map`, `set`, `range`, `slotmap`, `cell`;
   - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`, `log`, `build` (maxon's `Build` and `BuildConfig`, which describe a build as JSON to the file `MAXON_BUILD_DESCRIPTION` names, or to standard output when it is unset), `commandline` (maxon's option helpers of `CommandLine`: `readOptionalIntArgument`, `optionValue`, `getOptionValue`).
 
@@ -1188,16 +1189,21 @@ without the library. Such a module must compile with the seed, which builds C1 f
 ### Generated code
 
 Code that only restates a fact is generated from the one place that fact is written, so it cannot drift from it or be
-written wrong. Each generator is plain Go under `internal/`, reads its table, and writes Maxon files that are checked in and
-carry a `DO NOT EDIT` header. `go generate ./internal/...` runs all of them. Each generator's Go test regenerates its outputs
-in memory and fails if the checked-in ones differ, and `.\check.ps1` hashes every `*_gen.*` file before and after the generators
-run.
+written wrong. Each generator reads its table and writes Maxon files that are checked in and carry a `DO NOT EDIT` header.
+The generators are being ported from Go to Maxon, so that no Go is left at the cutover: a ported one is a module of `gen/`, one
+Maxon program (`gen/README.md` has its layout and the pattern of a port), and the rest are still plain Go under `internal/`.
+`go run ./cmd/gate generate` runs all of them: `go generate ./internal/...`, then `gen`, built by `bin/minimaxon` (built from
+the seed first when it is not of the sources as they are). The gate's step `generators` comes after the compiler from the seed,
+which is built from the generated files as committed and builds `gen/`, so there is no cycle; it hashes every `*_gen.*` file
+before and after the generators run and fails when one changed. While a ported generator's Go is kept beside it, the step also
+fails when `gen` writes other bytes to a file than the Go wrote (`sameAsGo`). The tests of `gen/` run in the step `generators'
+tests`, and a Go generator's own tests in `Go tests`.
 
 | Generator | Source of truth | Writes |
 |---|---|---|
 | `internal/grammargen` | `self/syntax/Maxon.g4` | `self/syntax/parser_gen.maxon`, `self/syntax/tokens_gen.maxon`, `self/ast/nodes_gen.maxon`, and the keywords the converter reserves, with those an operand may be (`convert/reserved_gen.maxon`) |
 | `internal/builtingen` | `internal/builtingen/table.go` | `self/ast/builtins_gen.maxon`, `self/ast/builtins_record_gen.maxon` (the `Builtins` record, its `empty()` and `isCapability`: a field for each type row, function handle and primitive of the table, and the few fields `extraFields` lists), `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon`, and the top-level names of the built-ins, which the converter leaves out of a converted library file (`convert/builtins_gen.maxon`) |
-| `internal/diaggen` | `self/diag/codes.tsv`, `self/diag/messages.tsv`, `self/driver/skips.tsv` (the code pairs and the tests `fix specs` skips; it names codes of the first) | `self/diag/codes_gen.maxon`, `self/diag/messages_gen.maxon`, `self/driver/skips_gen.maxon` |
+| `gen/diag` | `self/diag/codes.tsv`, `self/diag/messages.tsv`, `self/driver/skips.tsv` (the code pairs and the tests `fix specs` skips; it names codes of the first) | `self/diag/codes_gen.maxon`, `self/diag/messages_gen.maxon`, `self/driver/skips_gen.maxon` |
 | `internal/irgen` | `internal/irgen/irtable/table.go` and `semantics.go` | `self/ir/ir_gen.maxon`, `self/ir/evaluate_gen.maxon` |
 | `internal/x64gen` | `internal/x64gen/x64table/table.go` | `self/backend/x64_gen.maxon`: the encoders, `X64Register`, `X64Form` and `x64FormID` (the form's FormID), the `choose` functions and `encodeMachineForm` |
 | `internal/arm64gen` | `internal/arm64gen/arm64table/table.go` | `self/backend/arm64_gen.maxon`: the encoders (`encodeArm64<Form>`), `Arm64Register`, `Arm64Form` and `arm64FormID`, `arm64LogicalImmediate` and `arm64IsLogicalImmediate`, the `arm64<Form>Holds` predicates of the offsets, `encodeArm64MovImm` and `encodeArm64MachineForm` |
@@ -1256,10 +1262,11 @@ exit changes nothing and the twin has none.
 `ErrorCodeRegistry.maxon` that has that number (or `-` for a code of minimaxon's own, numbered from `E3900`) and what it
 refuses. The text of a diagnostic that carries a maxon code is maxon's, so that a spec's expected stderr matches byte for
 byte: `self/diag/messages.tsv` holds it, one row per situation maxon words alone (a function name, the code constant and
-maxon's message with `{placeholders}`), and `go generate` writes a function per row (`diag.typeReferenceCycle(name, path:)`)
+maxon's message with `{placeholders}`), and `gen diag` writes a function per row (`diag.typeReferenceCycle(name, path:)`)
 that returns the text while the raise site still chooses where the error is. A situation that only minimaxon refuses, or
 that maxon words for a rule minimaxon changed, keeps its own text at the place that raises it.
-`go run . --maxon <maxon repository>`, run in `internal/diaggen`, checks every row against maxon's registry.
+`bin/gen diag --maxon=<maxon repository>`, run at the repository's root with `gen/` built (`bin/minimaxon build gen --output=bin/gen`), checks
+every row against maxon's registry instead of writing.
 
 **The IR** has one table, `internal/irgen/irtable/table.go`: a row per instruction and terminator with its operands (each a name, a
 kind such as register, slot, block, flag or pool index, and the field of the record that holds it), what it gives (a register,
@@ -4216,8 +4223,9 @@ edit to `runtime/` rebuilds everything.
   `single-line ifs` (`cmd/gate/singlelineif.go`, in the focused gate too) runs it over `self runtime stdlib` and fails with
   the command that fixes it, `bin\minimaxon.exe rewrite --single-line-if self runtime stdlib`; the converted files of
   `stdlib/` are checked like the rest, since the converter writes their ifs by the same rule.
-  The converter writes a converted source file's ifs by the same rule (`convert/lineif.maxon`, over the text `fmt` laid out), as
-  every generator of `internal/` writes the Maxon it generates, so the rewrite finds nothing to do in a generated file; a
+  The converter writes a converted source file's ifs by the same rule (the library's `writeLineIfs`, `stdlib/text/lineif`, over
+  the text `fmt` laid out), as every generator writes the Maxon it generates (`gen/` through the same function, the Go ones of
+  `internal/` through `internal/lineif`), so the rewrite finds nothing to do in a generated file; a
   converted spec test's program keeps maxon's block ifs, since the places its test compares are on maxon's lines.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with
@@ -9723,7 +9731,7 @@ A typical change touches one file per stage. `.claude/skills/write-self` has the
 (handles for shared things, `consumes` and `exchange` for owned values, result unions for errors):
 
 1. **Syntax:** a rule in `self/syntax/Maxon.g4`, listed in the set it belongs to (`stmt`, `expr`, `decl`), with an `@ast::Node`
-   block for the fields later phases fill in; then `go generate ./internal/...`. That writes the node, its parse function and
+   block for the fields later phases fill in; then `go run ./cmd/gate generate`. That writes the node, its parse function and
    its keywords into `self/`; a token conversion the grammar asks for is a function to write in `self/syntax`, and the steps
    below handle the node. A syntax error is the parser's generic one, never a diagnostic of its own.
 2. **Resolution:** the resolver (`self/resolve`), binding any names the node holds.
@@ -9734,7 +9742,7 @@ A typical change touches one file per stage. `.claude/skills/write-self` has the
    through `consume`, which is what marks it for lowering.
 5. **Lowering:** the lowerer (`self/ir`), built from the existing instructions where it can. A value it makes that nothing
    consumes is a temporary, and a place it declares or assigns drops what it held (see "Drops"). A new instruction is a row of
-   the IR table (`internal/irgen/irtable/table.go`, see "Generated code"); after `go generate ./internal/...`, `rulegen`
+   the IR table (`internal/irgen/irtable/table.go`, see "Generated code"); after `go run ./cmd/gate generate`, `rulegen`
    fails until `internal/rulegen/x64.rules` selects it, and the interpreter (`self/interp`) fails to build until it handles it. A new built-in is a row of
    `internal/builtingen/table.go`, and the dispatch names the function for it in the checker, the lowerer and the interpreter.
 6. **Tests:** a `tests/run/` program for the behaviour (it runs natively and under the interpreter), a `tests/errors/` program

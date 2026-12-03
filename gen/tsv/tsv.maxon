@@ -1,0 +1,44 @@
+// A table is tab-separated text, a row a line, where an empty line or one that starts with # says nothing and a line may
+// end in a carriage return.
+
+// Row is a line of a table that holds a row: its number from 1 and its columns.
+export type Row
+	export var line as Count
+	export var cols as StringArray
+
+	static function make(line Count, consumes cols StringArray) returns Row
+		return Row{line: line, cols: cols}
+	end 'make'
+
+	// column is the column at i, which the caller has counted the row to have.
+	export function column(i Count) returns String
+		return (try cols.get(i) otherwise panic("tsv: a row of {cols.count()} columns has none at {i}")).clone()
+	end 'column'
+
+	export function count() returns Count
+		return cols.count()
+	end 'count'
+end 'Row'
+
+export typealias Rows = Array with Row
+
+let commentStart = "#"
+
+let carriageReturn = "\r"
+
+// rows are the rows of a table's text, in order.
+export function rows(src String) returns Rows
+	var out = Rows.create(0)
+	for (i, text) in src.split("\n").enumerated() 'lines'
+		let line = withoutSuffix(text, suffix: carriageReturn)
+		if line == "" or line.startsWith(commentStart) then continue 'lines'
+		out.push(Row.make(try i + 1 otherwise panic("tsv: a table of more lines than a Count"), cols: line.split("\t")))
+	end 'lines'
+	return out
+end 'rows'
+
+// withoutSuffix is text without suffix at its end, where it ends in it.
+export function withoutSuffix(text String, suffix String) returns String
+	if not text.endsWith(suffix) then return text.clone()
+	return text.sliceBytes(0, endPos: try text.byteLength() - suffix.byteLength() otherwise panic("tsv: text that ends in a suffix is shorter than it")).clone()
+end 'withoutSuffix'

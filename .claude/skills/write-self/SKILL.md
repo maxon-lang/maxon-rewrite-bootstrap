@@ -78,8 +78,8 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 - **Generated parts come from the generators, never by hand:** the parser, tokens and nodes from
   `self/syntax/Maxon.g4`; the diagnostics from `self/diag/codes.tsv` and `messages.tsv`; the built-ins, IR records and
   printer, x64 encoder and ABI layouts from the tables in `internal/builtingen`, `irgen`, `x64gen` and `abigen`. Run
-  `go generate ./internal/...` after an edit. A generator that is missing is written first, as plain Go, with a test
-  that regenerates and diffs.
+  `go run ./cmd/gate generate` after an edit. A generator that is missing is written first, as a module of `gen/`
+  (`gen/README.md`), which the gate's step `generators` runs and diffs.
 - **The seed must compile `self/` and `runtime/`.** A language feature reaches them only after `.\seed.ps1` has
   renewed the seed with it (`seed/README.md`), so the feature is written first without using it.
 

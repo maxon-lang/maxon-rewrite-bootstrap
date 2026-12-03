@@ -198,7 +198,7 @@ func land(h host, args []string) error {
 		gateTimes: gateTimesSummary,
 	}
 	l.focused = func() error { return l.withMachine(func() error { return focusedGate(h, focusedArgs) }) }
-	l.regenerate = func() error { return l.withMachine(regenerateGenerated) }
+	l.regenerate = func() error { return l.withMachine(func() error { return regenerateGenerated(h) }) }
 	l.tiered = func(check landCheck) error {
 		return l.withMachine(func() error {
 			return runLandTier(h, check, focusedOptions{maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib})

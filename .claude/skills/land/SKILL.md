@@ -62,7 +62,7 @@ Run it in the worktree of the branch to land, with the work committed (a changed
       `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
       the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
       writes (`*_gen.*`, `specs/passed.txt`, `specs/*.md` but the README, `self/driver/skips.tsv`): tier ii with them
-      written again from the merged inputs (`go generate`, then the regeneration of `specs/` when it is called for, needing
+      written again from the merged inputs (`gate generate`, then the regeneration of `specs/` when it is called for, needing
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
       `stdlib/`, `convert/` or `cmd/gate/`: the full focused gate, whose generators and regeneration of `specs/` write

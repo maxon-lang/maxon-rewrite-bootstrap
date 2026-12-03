@@ -204,9 +204,13 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"self", func() error { return mm("check", "self", "--tests", "--verify-reads") }}, "checks"},
 		// The converter (convert/) is a program of its own that nothing else builds: this holds it to the language and the library.
 		{step{"converter", func() error { return mm("check", "convert", "--tests") }}, "checks"},
+		// The generators written in Maxon (gen/) run in the step "generators"; their tests run here.
+		{step{generatorsTestStep, func() error { return mm("test", generatorsSource) }}, "checks"},
 		{step{"TMPDIR unset", func() error { return compilesWithoutTmpdir(r.h, r.compiler) }}, "checks"},
 		{step{"unwritable output", func() error { return refusesUnwritableOutput(r.compiler) }}, "checks"},
-		{step{"layout", func() error { return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert") }}, "checks"},
+		{step{"layout", func() error {
+			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource)
+		}}, "checks"},
 		{step{singleLineIfStep, func() error { return singleLineIfsAreWritten(r.h, r.compiler) }}, "checks"},
 		// Every program the generator writes that the checker accepts must run clean under the interpreter: a violation is a
 		// hole in the checker.

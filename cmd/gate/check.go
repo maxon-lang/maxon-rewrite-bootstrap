@@ -54,8 +54,10 @@ func checkSteps(h host, vetFor []string) []step {
 			return rewritesNothing("go fix", func() error { return quiet(nil, "go", "fix", "./...") })
 		}},
 		{"vet", func() error { return vet(vetFor) }},
-		{"generators", checkGenerated},
 		{compilerFromSeedStep, func() error { return buildCompiler(h, bySeed) }},
+		// After the compiler, which builds the generators of gen/: it is built from the generated files as they are committed,
+		// so a stale one is found here and not before.
+		{"generators", func() error { return checkGenerated(h) }},
 		// Needs maxon's checkout, which the gate cannot assume (maxonStdlibVariable).
 		{"library regenerates", func() error { return checkStdlibIfMaxon(h) }},
 	}
@@ -124,19 +126,69 @@ func isGeneratedFile(path string) bool {
 	return strings.Contains(pathpkg.Base(path), generatedMarker)
 }
 
-// regenerateGenerated runs the generators, which write the generated files again from their inputs.
-func regenerateGenerated() error {
-	return quiet(nil, "go", "generate", "./internal/...")
+// regenerateGenerated runs the generators, which write the generated files again from their inputs: the Go ones of internal/
+// and those of gen/, built by the compiler of the sources as they are.
+func regenerateGenerated(h host) error {
+	compiler, err := currentCompiler(h)
+	if err != nil {
+		return err
+	}
+	gen, err := maxonProgram(compiler, generatorsSource)
+	if err != nil {
+		return err
+	}
+	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
+		return err
+	}
+	return sameAsGo(gen)
+}
+
+// diagOutputs are the files that both internal/diaggen and gen's diag write, while the Go generator is kept to prove the
+// port byte for byte.
+var diagOutputs = []string{"self/diag/codes_gen.maxon", "self/diag/messages_gen.maxon", "self/driver/skips_gen.maxon"}
+
+// sameAsGo runs gen after the Go generators have written its files, and fails naming a file it wrote other bytes to.
+func sameAsGo(gen string) error {
+	before, err := fileHashes(diagOutputs)
+	if err != nil {
+		return err
+	}
+	if err := quiet(nil, gen); err != nil {
+		return err
+	}
+	after, err := fileHashes(diagOutputs)
+	if err != nil {
+		return err
+	}
+	for _, path := range diagOutputs {
+		if before[path] != after[path] {
+			return fmt.Errorf("gen diag wrote %s other than internal/diaggen writes it", path)
+		}
+	}
+	return nil
+}
+
+// fileHashes is the content hash of each file.
+func fileHashes(paths []string) (map[string][32]byte, error) {
+	sums := map[string][32]byte{}
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		sums[path] = sha256.Sum256(data)
+	}
+	return sums, nil
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale
 // one fails the check even where there is no git to show it.
-func checkGenerated() error {
+func checkGenerated(h host) error {
 	before, err := generatedHashes()
 	if err != nil {
 		return err
 	}
-	if err := regenerateGenerated(); err != nil {
+	if err := regenerateGenerated(h); err != nil {
 		return err
 	}
 	after, err := generatedHashes()

@@ -142,9 +142,9 @@ var (
 	// conversion's fix applies to the converted library (a change of the checker's typing changes the casts the fix adds). A
 	// graduated file of stdlib/ counts too: the fix and the curves' generated tables compile the whole library.
 	libraryChange = under("stdlib/", "convert/", "self/check/", "self/resolve/", "self/ast/", "self/syntax/", "self/diag/", "self/project/", "self/driver/")
-	// generatorChange is a change to a generator (internal/) or to a file one reads outside it, or to a generated file itself:
-	// the inputs are the ones the generators of internal/ name by path.
-	generatorChange = either(under("internal/"), trigger{about: "a generator's input or a *_gen.* file", matches: func(path string) bool {
+	// generatorChange is a change to a generator (internal/, gen/) or to a file one reads outside it, or to a generated file
+	// itself: the inputs are the ones the generators name by path.
+	generatorChange = either(under("internal/", generatorsSource+"/"), trigger{about: "a generator's input or a *_gen.* file", matches: func(path string) bool {
 		return slices.Contains(generatorInputs, path) || isGeneratedFile(path)
 	}})
 )
@@ -157,7 +157,7 @@ const libraryOnlyTables = "convert/builtins_gen.maxon"
 
 const libraryOnlyWhy = "the specs' conversion never reads its tables, only the library's does"
 
-// generatorInputs are the files outside internal/ that a generator reads (internal/*gen name them by path).
+// generatorInputs are the files outside internal/ and gen/ that a generator reads (the generators name them by path).
 var generatorInputs = []string{
 	"self/diag/codes.tsv", "self/diag/messages.tsv", "self/driver/skips.tsv", "self/syntax/Maxon.g4",
 	"runtime/hashfold.maxon", "runtime/textops.maxon", "stdlib/files.txt",
@@ -188,6 +188,7 @@ var focusedRules = map[string]focusRule{
 	singleLineIfStep:             always,
 	"self":                       always,
 	"converter":                  always,
+	generatorsTestStep:           when(generatorChange),
 	"runtime":                    always,
 	"stdlib":                     always,
 	"selftest":                   always,

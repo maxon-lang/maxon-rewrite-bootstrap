@@ -60,7 +60,7 @@ spawns no agents.
    `git -C <worktree> diff --cached --binary --no-renames HEAD > <scratch>/task.patch`, then
    `git apply --3way <scratch>/task.patch` in the main tree (a plain `git diff` after `add -N` breaks when the agent
    moved a file with `git mv`). Resolve conflicts by script where both sides ran a rewrite (take the main tree's side
-   and re-run the rewrite on those files), run `go generate ./internal/...` on the
+   and re-run the rewrite on those files), run `go run ./cmd/gate generate` on the
    merged tree, then `git worktree remove --force`. The main tree is for merging only: every agent gets a worktree.
    Run git against a worktree with `git -C`, never `cd` into it (the shell's working directory would stay there). Then run the checks once, on the merged tree. A failure goes to a fresh subagent with
    the failing output saved to a scratch file; `opus` when the cause is not obvious.

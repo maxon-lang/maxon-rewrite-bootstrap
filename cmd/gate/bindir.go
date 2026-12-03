@@ -43,6 +43,7 @@ var binOwners = []binOwner{
 	{[]string{"minimaxon-arm64-linux"}, "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", keptByOwner},
 	{[]string{"envrun", "envrun.exe"}, "suites.go: cmd/envrun, built for each run of the spec tests and the behaviours", keptByOwner},
 	{[]string{converterSource, converterSource + ".exe"}, "converter.go: convert/, built once in each run of the gate that converts the library or the specs", keptByOwner},
+	{[]string{generatorsSource, generatorsSource + ".exe"}, "converter.go: gen/, the generators written in Maxon, built once in each run of the generators", keptByOwner},
 	{[]string{"spec-results.txt", "spec-results.stamp"}, "suites.go (specRun): the results of the last full spec run and what they follow", keptByOwner},
 	{[]string{"specs-conversion.stamp"}, "seed.go (convertSpecsIfStale): what the last conversion of specs/ read and wrote", keptByOwner},
 	{[]string{"specs-fixed"}, "fixcache.go: what fix made of each spec file, one generation of it, replaced in place", keptByOwner},

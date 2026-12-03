@@ -17,6 +17,7 @@
 //	go run ./cmd/gate stdlib [--check] <maxon stdlib dir>
 //	go run ./cmd/gate build
 //	go run ./cmd/gate compiler
+//	go run ./cmd/gate generate
 package main
 
 import (
@@ -73,6 +74,7 @@ const usage = `usage:
                                      regenerate stdlib/ from maxon's library; --check fails when that differs from what is committed
   gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/
   gate compiler                      build bin/minimaxon from the seed unless it is built from the sources as they are
+  gate generate                      run every generator: the Go ones of internal/ and gen/, built by bin/minimaxon (README, "Generated code")
 `
 
 func main() {
@@ -192,6 +194,8 @@ func gate() {
 		err = build(h)
 	case "compiler":
 		_, err = currentCompiler(h)
+	case "generate":
+		err = regenerateGenerated(h)
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

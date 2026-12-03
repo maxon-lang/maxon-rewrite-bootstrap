@@ -1,0 +1,27 @@
+// The generators of the repository's *_gen.maxon files, each a module of this program run by its name: `gen` runs every
+// one, `gen <name> [arguments]` the one. Each is run from the repository's root and writes only a file whose text changes.
+
+let exitOK = 0 as ExitCode
+
+let exitFailed = 1 as ExitCode
+
+let exitUsage = 2 as ExitCode
+
+let usage = "usage: gen [diag [--maxon=<maxon repository>]]"
+
+function main() returns ExitCode
+	var rest = StringArray.create(0)
+	for (i, arg) in CommandLine.args().enumerated() 'args'
+		if i > 1 then rest.push(arg.clone())
+	end 'args'
+	let args = CommandLine.args()
+	if args.count() >= 2 and args.get(1) != "diag" 'unknown'
+		printError("gen: no generator {args.get(1)}\n{usage}\n")
+		return exitUsage
+	end 'unknown'
+	try diag.run(rest) otherwise (error) 'diag'
+		printError("gen diag: {error.text()}\n")
+		return exitFailed
+	end 'diag'
+	return exitOK
+end 'main'
