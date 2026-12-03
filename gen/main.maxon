@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | ir | library | target | x64 | arm64 | machine | rule | abi | cache]"
+let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | ir | library | target | x64 | arm64 | machine | rule | abi | cache | unicode]"
 
 let diagName = "diag"
 
@@ -31,6 +31,8 @@ let abiName = "abi"
 
 let cacheName = "cache"
 
+let unicodeName = "unicode"
+
 function main() returns ExitCode
 	var rest = StringArray.create(0)
 	for (i, arg) in CommandLine.args().enumerated() 'args'
@@ -39,7 +41,7 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	var only = ""
 	if args.count() >= 2 then only = args.get(1).clone()
-	if only != "" and only != diagName and only != grammarName and only != irName and only != libraryName and only != targetName and only != x64Name and only != arm64Name and only != machineName and only != ruleName and only != abiName and only != cacheName 'unknown'
+	if only != "" and only != diagName and only != grammarName and only != irName and only != libraryName and only != targetName and only != x64Name and only != arm64Name and only != machineName and only != ruleName and only != abiName and only != cacheName and only != unicodeName 'unknown'
 		printError("gen: no generator {only}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
@@ -109,5 +111,11 @@ function main() returns ExitCode
 			return exitFailed
 		end 'failed'
 	end 'cache'
+	if only == "" or only == unicodeName 'unicode'
+		try unicode.run(rest) otherwise (error) 'failed'
+			printError("gen {unicodeName}: {error.text()}\n")
+			return exitFailed
+		end 'failed'
+	end 'unicode'
 	return exitOK
 end 'main'

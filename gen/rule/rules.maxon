@@ -158,19 +158,6 @@ function isLetter(c Byte) returns bool
 	return ascii.isLower(c) or ascii.isUpper(c)
 end 'isLetter'
 
-// trimmed is text without the ASCII white space at its ends, as Go's strings.TrimSpace takes it from rules.
-function trimmed(text String) returns String
-	var start = 0 as Count
-	var stop = text.byteLength()
-	while start < stop and tsv.isSpace(text.byteAt(start)) 'start'
-		start = start + 1
-	end 'start'
-	while stop > start and tsv.isSpace(text.byteAt(stop - 1)) 'stop'
-		stop = stop - 1
-	end 'stop'
-	return text.sliceBytes(start, endPos: stop).clone()
-end 'trimmed'
-
 // indexOf is where the first sep is in text, or -1.
 function indexOf(text String, sep String) returns FullRangeInt
 	let at = try text.findFirst(sep) otherwise return -1
@@ -213,7 +200,7 @@ function parseRules(file String, src String) returns Rules throws Problem
 		var l = raw.clone()
 		let c = indexOf(l, sep: commentMark)
 		if c >= 0 then l = l.sliceBytes(0, endPos: c as Count).clone()
-		l = trimmed(l)
+		l = tsv.trimmed(l)
 		if l == "" then continue 'lines'
 		if l.startsWith(andMark) or l.startsWith(arrow) 'goesOn'
 			if text == "" then throw Problem.at(file.clone(), line: plusOne(i as Count), rule: l.clone(), what: "a line that starts with {l.sliceBytes(0, endPos: 2)} goes on with a rule, and there is none before it")
@@ -238,7 +225,7 @@ function parseRule(file String, line Count, text String) returns Rule throws Pro
 	let andAt = indexOf(lhs, sep: andMark)
 	if andAt >= 0 'cond'
 		pattern = lhs.sliceBytes(0, endPos: andAt as Count).clone()
-		r.cond = trimmed(lhs.sliceBytes(andAt as Count + andMark.byteLength(), endPos: lhs.byteLength()))
+		r.cond = tsv.trimmed(lhs.sliceBytes(andAt as Count + andMark.byteLength(), endPos: lhs.byteLength()))
 		if r.cond == "" then throw r.fail("{andMark} is followed by no condition")
 	end 'cond'
 	var matches = try parseTerms(r, s: pattern)
@@ -299,7 +286,7 @@ function tokenize(r Rule, s String) returns Tokens throws Problem
 				j = j + 1
 			end 'scan'
 			if j == n then throw r.fail("a [ is not closed")
-			out.push(Token.make(TokenKind.bracket, text: trimmed(s.sliceBytes(i + 1, endPos: j))))
+			out.push(Token.make(TokenKind.bracket, text: tsv.trimmed(s.sliceBytes(i + 1, endPos: j))))
 			i = j + 1
 		end 'bracket' else if isWordByte(c) 'word'
 			var j = i

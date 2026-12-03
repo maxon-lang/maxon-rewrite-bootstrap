@@ -151,7 +151,7 @@ function readFile(mutates w World, module String, file String, lines StringArray
 		var d = Decl.make(module.clone(), name: header.name.clone(), kind: header.kind, file: file.clone(), line: i + 1)
 		if header.rest != "" 'params'
 			for p in header.rest.split(",") 'param'
-				d.params.push(trimSpace(p))
+				d.params.push(tsv.trimmed(p))
 			end 'param'
 		end 'params'
 		let closing = "end '{d.name}'"
@@ -168,7 +168,7 @@ function readFile(mutates w World, module String, file String, lines StringArray
 					var payload = Fields.create(0)
 					if c.rest != "" 'payload'
 						for part in splitTop(c.rest) 'parts'
-							let trimmed = trimSpace(part)
+							let trimmed = tsv.trimmed(part)
 							let space = try trimmed.findFirst(" ") otherwise throw Problem.untypedPayload(file.clone(), line: i + 1, payload: part.clone(), decl: d.name.clone(), name: c.name.clone())
 							let cut = space.bytePos()
 							payload.push(Field.make(trimmed.sliceBytes(0, endPos: cut).clone(), ty: tail(trimmed, at: plus(cut, b: 1)), line: i + 1))
@@ -354,19 +354,6 @@ function splitTop(s String) returns StringArray
 	parts.push(tail(s, at: start))
 	return parts
 end 'splitTop'
-
-// trimSpace is text without the ASCII white space at its ends, as Go's strings.TrimSpace takes it from ASCII text.
-function trimSpace(text String) returns String
-	var start = 0 as Count
-	var stop = text.byteLength()
-	while start < stop and tsv.isSpace(text.byteAt(start)) 'start'
-		start = start + 1
-	end 'start'
-	while stop > start and tsv.isSpace(text.byteAt(stop - 1)) 'stop'
-		stop = stop - 1
-	end 'stop'
-	return text.sliceBytes(start, endPos: stop).clone()
-end 'trimSpace'
 
 // splitLines are the lines of text, apart by newlines.
 function splitLines(text String) returns StringArray

@@ -18,18 +18,9 @@ const (
 	unassignedCategory = 0
 )
 
-// categories are maxon's numbers of the General_Category values (maxon's scripts/unicode/generate_unicode_category.py):
-// Cn is 0, and the others follow in the order of their names within each major class.
-var categories = []string{
-	"Cn",
-	"Lu", "Ll", "Lt", "Lm", "Lo",
-	"Mn", "Mc", "Me",
-	"Nd", "Nl", "No",
-	"Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps",
-	"Sc", "Sk", "Sm", "So",
-	"Zs", "Zl", "Zp",
-	"Cc", "Cf", "Co", "Cs",
-}
+// categories are maxon's numbers of the General_Category values (maxon's scripts/unicode/generate_unicode_category.py), the
+// category rows of the table: Cn is 0, and the others follow in the order of their names within each major class.
+var categories []string
 
 // categoryNumber is the number of a General_Category value.
 func categoryNumber(name string) (int, bool) {
@@ -49,7 +40,7 @@ func readCategories() ([]byte, error) {
 	}
 	category := make([]byte, codePointCount)
 	sc := bufio.NewScanner(bytes.NewReader(data))
-	for sc.Scan() {
+	for number := 1; sc.Scan(); number++ {
 		line, _, _ := strings.Cut(sc.Text(), "#")
 		fields := strings.Split(line, ";")
 		if len(fields) != 2 {
@@ -58,11 +49,12 @@ func readCategories() ([]byte, error) {
 		name := strings.TrimSpace(fields[1])
 		n, ok := categoryNumber(name)
 		if !ok {
-			return nil, fmt.Errorf("%s: unknown category %q", generalCategoryFile, name)
+			return nil, fmt.Errorf("%s:%d: unknown category %q", shown(generalCategoryFile), number, name)
 		}
-		first, last, err := parseRange(strings.TrimSpace(fields[0]))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %v", generalCategoryFile, err)
+		points := strings.TrimSpace(fields[0])
+		first, last, ok := parseRange(points)
+		if !ok {
+			return nil, fmt.Errorf("%s:%d: %q is no code point or range of them", shown(generalCategoryFile), number, points)
 		}
 		for cp := first; cp <= last; cp++ {
 			category[cp] = byte(n)

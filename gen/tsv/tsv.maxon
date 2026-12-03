@@ -85,6 +85,20 @@ export function fields(text String) returns StringArray
 	return words
 end 'fields'
 
+// trimmed is text without the ASCII white space at its ends, as Go's strings.TrimSpace takes it from ASCII text: the
+// library's trim takes a Character, not a byte.
+export function trimmed(text String) returns String
+	var start = 0 as Count
+	var stop = text.byteLength()
+	while start < stop and isSpace(text.byteAt(start)) 'start'
+		start = start + 1
+	end 'start'
+	while stop > start and isSpace(text.byteAt(stop - 1)) 'stop'
+		stop = stop - 1
+	end 'stop'
+	return text.sliceBytes(start, endPos: stop).clone()
+end 'trimmed'
+
 // noneCell is a cell that holds nothing.
 export let noneCell = "-"
 

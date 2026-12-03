@@ -7,6 +7,9 @@ import (
 )
 
 func TestGeneratedFilesAreCurrent(t *testing.T) {
+	if err := readTable(); err != nil {
+		t.Fatal(err)
+	}
 	want, err := generate()
 	if err != nil {
 		t.Fatal(err)

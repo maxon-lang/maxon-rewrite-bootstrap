@@ -254,8 +254,8 @@ function rangeType(text String, place String) returns RType throws Problem
 	let inner = tsv.withoutSuffix(tsv.withoutPrefix(text, prefix: "int("), suffix: ")")
 	let to = try inner.findFirst(" to ") otherwise throw Problem.badRange(place.clone(), ty: text.clone())
 	let cut = to.bytePos()
-	let loText = trimSpace(inner.sliceBytes(0, endPos: cut))
-	let hiText = trimSpace(tail(inner, at: plus(cut, b: 4)))
+	let loText = tsv.trimmed(inner.sliceBytes(0, endPos: cut))
+	let hiText = tsv.trimmed(tail(inner, at: plus(cut, b: 4)))
 	let lo = try bound(loText) otherwise throw Problem.badBound(place.clone(), bound: loText.clone(), ty: text.clone())
 	let hi = try bound(hiText) otherwise throw Problem.badBound(place.clone(), bound: hiText.clone(), ty: text.clone())
 	var read = ReadMode.checkedRead

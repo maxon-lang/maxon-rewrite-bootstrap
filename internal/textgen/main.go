@@ -11,7 +11,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 
 	"minimaxon/internal/lineif"
@@ -56,27 +55,56 @@ const (
 	digitEscape = '\\'
 )
 
-// classes are the grapheme cluster classes, in the order of their numbers in the table. LV and LVT are not in the table:
-// a Hangul syllable is one or the other by its position in the block, which the runtime computes.
-var classes = []struct{ name, property string }{
-	{"classOther", ""},
-	{"classCarriageReturn", "CR"},
-	{"classLineFeed", "LF"},
-	{"classControl", "Control"},
-	{"classExtend", "Extend"},
-	{"classZeroWidthJoiner", "ZWJ"},
-	{"classRegionalIndicator", "Regional_Indicator"},
-	{"classSpacingMark", "SpacingMark"},
-	{"classHangulL", "L"},
-	{"classHangulV", "V"},
-	{"classHangulT", "T"},
-	{"classHangulLV", "LV"},
-	{"classHangulLVT", "LVT"},
-	{"classPrepend", "Prepend"},
-	{"classPictographic", pictographic},
+// classes are the grapheme cluster classes, in the order of their numbers in the table, the class rows of the table. LV and
+// LVT are not in the table: a Hangul syllable is one or the other by its position in the block, which the runtime computes.
+var classes []struct{ name, property string }
+
+// tablePath is the table of the classes and the categories, from the repository's root.
+const tablePath = "runtime/unicode.tsv"
+
+// shown is a data file's path as a message names it, from the repository's root.
+func shown(path string) string { return "internal/textgen/" + path }
+
+// readTable reads the classes and the categories from the table.
+func readTable() error {
+	src, err := os.ReadFile("../../" + tablePath)
+	if err != nil {
+		return err
+	}
+	classes, categories = nil, nil
+	for i, line := range strings.Split(string(src), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		cols := strings.Split(line, "\t")
+		switch cols[0] {
+		case "class":
+			if len(cols) != 3 {
+				return fmt.Errorf("%s:%d: a class row has %d columns, not 3", tablePath, i+1, len(cols))
+			}
+			property := cols[2]
+			if property == "-" {
+				property = ""
+			}
+			classes = append(classes, struct{ name, property string }{cols[1], property})
+		case "category":
+			if len(cols) != 2 {
+				return fmt.Errorf("%s:%d: a category row has %d columns, not 2", tablePath, i+1, len(cols))
+			}
+			categories = append(categories, cols[1])
+		default:
+			return fmt.Errorf("%s:%d: no kind of row %q", tablePath, i+1, cols[0])
+		}
+	}
+	return nil
 }
 
 func main() {
+	if err := readTable(); err != nil {
+		fmt.Fprintln(os.Stderr, "textgen:", err)
+		os.Exit(1)
+	}
 	text, err := generate()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "textgen:", err)
@@ -118,7 +146,7 @@ func readProperties(path string, class []byte) error {
 		return err
 	}
 	sc := bufio.NewScanner(bytes.NewReader(data))
-	for sc.Scan() {
+	for number := 1; sc.Scan(); number++ {
 		line, _, _ := strings.Cut(sc.Text(), "#")
 		fields := strings.Split(line, ";")
 		if len(fields) != 2 {
@@ -128,9 +156,10 @@ func readProperties(path string, class []byte) error {
 		if !ok {
 			continue
 		}
-		first, last, err := parseRange(strings.TrimSpace(fields[0]))
-		if err != nil {
-			return fmt.Errorf("%s: %v", path, err)
+		points := strings.TrimSpace(fields[0])
+		first, last, ok := parseRange(points)
+		if !ok {
+			return fmt.Errorf("%s:%d: %q is no code point or range of them", shown(path), number, points)
 		}
 		for cp := first; cp <= last; cp++ {
 			class[cp] = byte(c)
@@ -139,17 +168,37 @@ func readProperties(path string, class []byte) error {
 	return sc.Err()
 }
 
-func parseRange(text string) (first, last int, err error) {
-	lo, hi, _ := strings.Cut(text, "..")
-	a, err := strconv.ParseInt(lo, 16, 32)
-	if err != nil {
-		return 0, 0, err
+// parseRange is the code points of a data file's line: one, or first..last, each of one to six hexadecimal digits and at
+// most U+10FFFF.
+func parseRange(text string) (first, last int, ok bool) {
+	lo, hi, two := strings.Cut(text, "..")
+	first, ok = codePoint(lo)
+	if !two {
+		return first, first, ok
 	}
-	if hi == "" {
-		return int(a), int(a), nil
+	last, okLast := codePoint(hi)
+	return first, last, ok && okLast
+}
+
+// codePoint is the code point of one to six hexadecimal digits.
+func codePoint(text string) (int, bool) {
+	if len(text) == 0 || len(text) > 6 {
+		return 0, false
 	}
-	b, err := strconv.ParseInt(hi, 16, 32)
-	return int(a), int(b), err
+	v := 0
+	for _, c := range []byte(text) {
+		switch {
+		case c >= '0' && c <= '9':
+			v = v*16 + int(c-'0')
+		case c >= 'a' && c <= 'f':
+			v = v*16 + int(c-'a') + 10
+		case c >= 'A' && c <= 'F':
+			v = v*16 + int(c-'A') + 10
+		default:
+			return 0, false
+		}
+	}
+	return v, v < codePointCount
 }
 
 // hangulClass is the class of a Hangul syllable, which the table leaves out.

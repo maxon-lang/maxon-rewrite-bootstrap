@@ -140,7 +140,8 @@ func regenerateGenerated(h host) error {
 	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
 		return err
 	}
-	return quiet(nil, gen)
+	// While internal/textgen is kept, gen runs after it and must write its files with the same bytes (isaSameAsGo).
+	return isaSameAsGo(gen)
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale

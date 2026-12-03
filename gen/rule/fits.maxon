@@ -295,9 +295,9 @@ end 'parseBound'
 function fitsType(text String, ty String, vars Vars, s Support) returns bool
 	if not s.types.contains(ty) then return false
 	let target = try s.types.get(ty) otherwise panic("rule: a type the map holds has no range")
-	var t = trimmed(text)
+	var t = tsv.trimmed(text)
 	while t.startsWith("(") and t.endsWith(")") and t.byteLength() >= 2 and balanced(t.sliceBytes(1, endPos: t.byteLength() - 1)) 'parens'
-		t = trimmed(t.sliceBytes(1, endPos: t.byteLength() - 1))
+		t = tsv.trimmed(t.sliceBytes(1, endPos: t.byteLength() - 1))
 	end 'parens'
 	if isWholeName(t) 'name'
 		if vars.has(t) 'variable'
