@@ -296,7 +296,7 @@ union Tally
 	spec(value SpecRun)
 end 'Tally'
 
-// CorpusTally is the tally of a run of the corpus: the failures, to list at the end, the tests not yet supported and left
+// CorpusTally is the tally of a run of the corpus: the failures, to list at the end, the tests unsupported on the target and left
 // out, which do not count as passed, and the tests that are run by hand, which the summary names.
 type CorpusTally
 	var tests as Count
@@ -343,7 +343,7 @@ type CorpusTally
 		let passed = try tests - failures.count() - unsupported - leftOut - byHand.count() otherwise panic("test: more failures than tests")
 		var manual = ""
 		if byHand.count() > 0 then manual = ", {byHand.count()} manual, left out: {joinWith(byHand, separator: ", ")}"
-		print("{passed} passed, {failures.count()} failed, {unsupported} not yet supported{manual}\n")
+		print("{passed} passed, {failures.count()} failed, {unsupported} unsupported on this target{manual}\n")
 		if copies > 1 then print("{copies} runs of each, {failures.count()} failed runs\n")
 		slowest.report()
 		if failures.count() == 0 then return 0
