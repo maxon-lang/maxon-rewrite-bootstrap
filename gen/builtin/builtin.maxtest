@@ -1,0 +1,114 @@
+// The table of the built-in types read and refused on small tables, and the reader of a type or a parameter cell.
+
+let smallTable = "prim\tByte\tb.byteTy\nbuiltin\tArray\tArray\tElement\t-\tmanaged subscriptable\t-\t-\t-\t-\t-\nbuiltin\tManagedMemory\t__ManagedMemory\tT\tArray\tmanaged\t-\tthe raw buffer type is nameable\tuse 'Array'\t-\t-\ntypealias\tByteArray\tArray with Byte\tbyteArrayBrand\nrecord\tKeyRange\tKeyRange\tK\t-\t-\nfield\tKeyRange\tprivate let start K\nunion\tWaitDeadline\tWaitDeadline\t-\ncase\tWaitDeadline\tnone\tWaitDeadlineNone\ncase\tWaitDeadline\twithin\tWaitDeadlineWithin\npayload\tWaitDeadline\twithin\ttimeoutMs Count\nenum\tCastError\tCastError\ncase\tCastError\totherType\tErrorCastOtherType\nview\tArray\tmanaged\tManagedMemory\ta raw buffer is reachable\tuse the 'Array' methods\ncapability\tCopyable\n"
+
+// tableProblem is the refusal of a table's text, or empty where it is read and checked.
+function tableProblem(src String) returns String
+	let t = try parseTypes(src) otherwise (error) 'table'
+		return error.text()
+	end 'table'
+	try checkTypes(t) otherwise (error) 'check'
+		return error.text()
+	end 'check'
+	return ""
+end 'tableProblem'
+
+function expectProblem(src String, want String, what String)
+	let got = tableProblem(src)
+	if want == "" and got != "" then panic("{what}: {got}")
+	if want != "" and got != want then panic("{what}: problem {output.quoted(got)}, want {output.quoted(want)}")
+end 'expectProblem'
+
+function smallWith(old String, new String) returns String
+	if not smallTable.contains(old) then panic("the small table has no {output.quoted(old)}")
+	return smallTable.replaceFirst(old, with: new)
+end 'smallWith'
+
+// written is a type as a cell writes it, its brand after a slash.
+function written(t TypeExpr) returns String
+	var text = t.name.clone()
+	if t.args.count() > 0 'args'
+		var args = StringArray.create(0)
+		for a in t.args 'each'
+			args.push(written(a))
+		end 'each'
+		text = "{text} with ({output.joined(args, separator: ", ")})"
+	end 'args'
+	if t.brand != "" then text = "{text}/{t.brand}"
+	return text
+end 'written'
+
+test 'a small table is read with its nested rows'
+	let t = try parseTypes(smallTable) otherwise (error) 'refused'
+		panic("{error.text()}")
+	end 'refused'
+	expectProblem(smallTable, want: "", what: "the small table")
+	if t.builtins.count() != 2 or not t.builtins.first().managed or not t.builtins.first().subscriptable or t.builtins.first().raw then panic("the builtin rows")
+	if not t.builtins.last().raw or t.builtins.last().named.instead != "use 'Array'" or t.builtins.last().methods.what != "" then panic("a raw builtin row")
+	if t.records.last().fields.count() != 1 or t.records.last().params.count() != 1 then panic("a record's field")
+	if t.unions.last().cases.count() != 2 or t.unions.last().cases.last().payload.count() != 1 then panic("a union's cases and payload")
+	if t.enums.last().cases.count() != 1 or t.enums.last().cases.last().constant != "ErrorCastOtherType" then panic("an enum's case")
+	if t.aliases.last().brand != "byteArrayBrand" or t.capabilities.count() != 1 then panic("a typealias and a capability")
+end 'a small table is read with its nested rows'
+
+test 'a row the table cannot read is refused at its line'
+	expectProblem(smallWith("capability\t", new: "capabilities\t"), want: "{tablePath}:14: \"capabilities\" is no kind of row", what: "a kind")
+	expectProblem(smallWith("capability\tCopyable", new: "capability\tCopyable\tDroppable"), want: "{tablePath}:14: a capability row has 2 tab-separated columns, found 3", what: "the columns")
+	expectProblem(smallWith("field\tKeyRange", new: "field\tKeyRanges"), want: "{tablePath}:6: a field of KeyRanges, which is not the record above it", what: "a field")
+	expectProblem(smallWith("case\tCastError", new: "case\tWaitDeadline"), want: "{tablePath}:12: a case of WaitDeadline, which is not the union or enum above it", what: "a case")
+	expectProblem(smallWith("payload\tWaitDeadline\twithin", new: "payload\tWaitDeadline\tnone"), want: "{tablePath}:10: a payload of WaitDeadline.none, which is not the union case above it", what: "a payload")
+	expectProblem(smallWith("managed subscriptable", new: "managed counted"), want: "{tablePath}:2: \"counted\" is neither managed, subscriptable nor shared", what: "a flag")
+end 'a row the table cannot read is refused at its line'
+
+test 'a typealias names types of the table with their arguments'
+	expectProblem(smallWith("Array with Byte\t", new: "Array with Bite\t"), want: "ByteArray names the type Bite, which the table does not have", what: "an unknown type")
+	expectProblem(smallWith("Array with Byte\t", new: "Array with (Byte, Byte)\t"), want: "ByteArray writes Array with 2 argument(s); it takes 1", what: "the arguments")
+	expectProblem(smallWith("Array with Byte\t", new: "Array\t"), want: "ByteArray writes Array with 0 argument(s); it takes 1", what: "no arguments")
+	expectProblem(smallWith("Array with Byte\t", new: "Array with Self\t"), want: "ByteArray names Self, and has no owner of its own", what: "Self")
+	expectProblem(smallWith("Array with Byte\t", new: "Array with (Byte\t"), want: "type \"Array with (Byte\" opens its arguments and does not close them", what: "an open list")
+end 'a typealias names types of the table with their arguments'
+
+test 'a view is of a generic built-in type as another of as many parameters'
+	expectProblem(smallWith("view\tArray\tmanaged\tManagedMemory", new: "view\tArray\tmanaged\tByte"), want: "view Array.managed: a view is of a generic built-in type, as another built-in type of as many parameters", what: "a view of a prim")
+end 'a view is of a generic built-in type as another of as many parameters'
+
+test 'a library file declares the functions and types its rows name'
+	if declaredFunctions("type T\n\tpublic static function make(x Count) returns T\n\tfunction count() returns Count\nfunction top()\n\texport function  spaced (\n") != ["make", "count"] then panic("the declared functions")
+	if not declaresType("// a T\npublic type Tie\n  export type T\n", name: "T") then panic("an indented exported type")
+	if declaresType("type Tie\ntype T2\n", name: "T") then panic("a longer name")
+end 'a library file declares the functions and types its rows name'
+
+test 'a type cell is read as Maxon writes an instance'
+	let aliases = (try parseTypes(smallTable) otherwise panic("the small table")).aliases.clone()
+	let cases = [["Count", "Count"], ["Array with Byte", "Array with (Byte)"], ["Array with Array with Byte", "Array with (Array with (Byte))"], ["Table with (K, Array with T)", "Table with (K, Array with (T))"], ["ByteArray", "Array with (Byte)/byteArrayBrand"], [" Byte ", "Byte"]]
+	for c in cases 'cases'
+		let text = try c.get(0) otherwise panic("a case")
+		let want = try c.get(1) otherwise panic("a case")
+		let got = written(try parseType(text, aliases: aliases) otherwise panic("{text} refused"))
+		if got != want then panic("{text} read as {got}, want {want}")
+	end 'cases'
+end 'a type cell is read as Maxon writes an instance'
+
+test 'a parameter cell is read with its convention, label and default'
+	let aliases = (try parseTypes(smallTable) otherwise panic("the small table")).aliases.clone()
+	let p = try parseParam("mutates out: Array with Byte", aliases: aliases) otherwise panic("a labelled parameter")
+	if p.conv != "mutates" or p.name != "out" or not p.labelled or p.mayOmitLabel or written(p.ty) != "Array with (Byte)" then panic("a labelled mutates parameter")
+	let q = try parseParam("value? Count", aliases: aliases) otherwise panic("a parameter that may omit its label")
+	if q.conv != "let" or q.name != "value" or not q.mayOmitLabel then panic("a parameter that may omit its label")
+	let d = try parseParam("mode FilePermission = regular", aliases: aliases) otherwise panic("a default")
+	if d.defaultCase != "regular" or d.name != "mode" then panic("a default")
+	let b = try parseParam("data ByteBuffer", aliases: aliases) otherwise panic("a byte buffer")
+	if not b.byteBuffer or b.ty.brand != "byteArrayBrand" then panic("a byte buffer")
+	let a = try parseParam("let values AnyArray", aliases: aliases) otherwise panic("any array")
+	if not a.anyArray or written(a.ty) != "Array with (Byte)" then panic("any array")
+	let refusals = [["count", "parameter \"count\" is not 'convention name Type'"], ["mode X = ", "parameter \"mode X\" has no default after '='"], ["x?: Count", "parameter \"x?: Count\" is both labelled and unlabelled"], ["data: ByteBuffer", "parameter \"data: ByteBuffer\" is a byte buffer and labelled"], ["mutates v AnyArray", "parameter \"mutates v AnyArray\" takes any array, and is labelled or not let"]]
+	for r in refusals 'refusals'
+		let text = try r.get(0) otherwise panic("a refusal")
+		let want = try r.get(1) otherwise panic("a refusal")
+		_ = try parseParam(text, aliases: aliases) otherwise (error) 'refused'
+			if error.text() != want then panic("{text}: {error.text()}, want {want}")
+			continue 'refusals'
+		end 'refused'
+		panic("{text} was not refused")
+	end 'refusals'
+end 'a parameter cell is read with its convention, label and default'

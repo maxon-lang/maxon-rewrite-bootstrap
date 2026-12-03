@@ -78,7 +78,7 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 - **Generated parts come from the generators, never by hand:** the parser, tokens and nodes from
   `self/syntax/Maxon.g4`; the diagnostics from `self/diag/codes.tsv` and `messages.tsv`; the IR records and printer from
   `self/ir/ops.tsv`; the x64 and arm64 encoders from `self/backend/x64.tsv` and `arm64.tsv`; the ABI layouts from
-  `self/backend/abi.tsv`; the built-ins from the tables in `internal/builtingen`. Run
+  `self/backend/abi.tsv`; the built-in types from `self/ast/builtins_types.tsv` and the built-in functions from the tables in `internal/builtingen`. Run
   `go run ./cmd/gate generate` after an edit. A generator that is missing is written first, as a module of `gen/`
   (`gen/README.md`), which the gate's step `generators` runs and diffs.
 - **The seed must compile `self/` and `runtime/`.** A language feature reaches them only after `.\seed.ps1` has

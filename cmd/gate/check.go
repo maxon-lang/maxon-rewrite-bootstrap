@@ -140,7 +140,9 @@ func regenerateGenerated(h host) error {
 	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
 		return err
 	}
-	return quiet(nil, gen)
+	// While internal/builtingen writes the runtime's copies, gen runs after it and must write them with the same bytes
+	// (portsSameAsGo).
+	return portsSameAsGo(gen)
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale

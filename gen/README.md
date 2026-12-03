@@ -19,6 +19,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
 | `cache/` | the port of `internal/cachegen`: the declarations of the types of a module's checked state in `self/diag`, `table`, `ast`, `ir`, `opt` and `check` (read by a short scan of each line, as the Go read them with regular expressions) and `self/driver/cache.tsv` (the stored types, `root`, and the fields a stored value leaves out, `derived`) to `self/<module>/cache_gen.maxon`, the store and load functions of every type a stored value reaches; it keeps a reading of the source's integers (`int(lo to hi)`'s bounds as Go's `big.Int` reads them, `bits(n)` as `fmt.Sscanf`) |
 | `unicode/` | the port of `internal/textgen`: Unicode's data files in `runtime/ucd/` (`GraphemeBreakProperty.txt`, `emoji-data.txt`, `DerivedGeneralCategory.txt`, Unicode 16.0.0) and `runtime/unicode.tsv` (the grapheme cluster classes, `class`, and the General_Category values in maxon's numbering, `category`) to the grapheme table of `runtime/`, `self/interp/` and `self/syntax/` (`unicode_gen.maxon`) and the category tables of `runtime/` and `self/interp/` (`ucdtables_gen.maxon`) |
+| `builtin/` | the port of `internal/builtingen`, step 1 of 3: `self/ast/builtins_types.tsv` (the built-in types), which it reads and checks as the Go did (a typealias names types of the table, a view is of a generic built-in type, the library files declare the functions and types its `library` and `threadBound` rows name), and the runtime's files the interpreter and the lexer share, copied to `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon` and `self/interp/hashfold_gen.maxon`; `types.maxon` reads a type or a parameter cell (`parseType`, `parseParam`, `parseSignature`) for the steps that bring the function rows and the runtime entries |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), text without the white space at its ends (`trimmed`, Go's `strings.TrimSpace` over ASCII, which `rule/`, `cache/` and `unicode/` share), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `ascii/` | the classification of ASCII over bytes (`isDigit`, `isUpper`, `isLower`) |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
@@ -76,6 +77,12 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   Go's switches that write several lines an arm are match expressions that give the text (`maxonSets`, `relocated`) or `if`
   chains; the Go's closures of a dispatch's arms are the union `Arm`, an arm's text a function of each case (`ir/writer.maxon`).
 
+- `panic` takes a string literal, so a message held in a value is panicked as `panic("{error.text()}")`; `end` and
+  `implements` are words of the language, so a variable or a field is not named so (`stop`, `conforms` in `builtin/`).
+- Go's `strings.Cut` and `strings.TrimSpace` have no counterpart in the library over bytes (`findFirst` gives a grapheme's
+  `StringIndex`), so `Cut` and `trimmed` stay in `builtin/types.maxon`, proposed as additions to the library; the Go's
+  regular expressions over the library's files became `declaredFunction` and `declaresType` (`builtin/check.maxon`).
+
 ## Decisions
 
 - **A table that was defined in Go source** becomes a TSV beside the module it describes (`self/<module>/<table>.tsv`, as
@@ -120,6 +127,14 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - **The rule generator's commutative cases**, the cases of the IR's operations whose two register operands can be swapped (a Go map
   literal), are `self/ir/commutative.tsv`, beside the IR table they describe: `commutes <operation> <cases>`. The rule
   language's own words (its keywords, the names of the selector's context, which operand kinds a pattern can read) stay code.
+
+- **The built-in types** are `self/ast/builtins_types.tsv`, of the kinds `prim`, `rawPrim`, `library`, `threadBound`,
+  `nativeDrop`, `absent`, `ranged`, `extraField`, `builtin`, `typealias`, `record` with its `field` rows, `view`, `union` and
+  `enum` with their `case` rows and a union case's `payload` rows, `capability` and `marker` (its header describes each). A
+  type or a parameter in a cell is written in Maxon's syntax (`Array with Byte`, `mutates out: X`), and `builtin/types.maxon`
+  reads it. `internal/builtintypes` reads the same TSV for the rest of `internal/builtingen` (the function rows, the runtime
+  entries and every output but the runtime's copies) until its port; the native drop's entry is checked there until the
+  entries move.
 
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step

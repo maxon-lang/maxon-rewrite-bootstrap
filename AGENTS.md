@@ -133,7 +133,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
   `self/syntax/Maxon.g4`, the diagnostics in `self/diag/codes.tsv` and `messages.tsv`, the targets' register files and
   conventions in `self/backend/targets.tsv`, the IR's operations in `self/ir/ops.tsv`, the x64 and arm64 forms in
   `self/backend/x64.tsv` and `arm64.tsv`, the layouts and the system's numbers and imports in `self/backend/abi.tsv`, and
-  the built-ins in the tables of `internal/builtingen`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
+  the built-in types in `self/ast/builtins_types.tsv` and the built-in functions in the tables of `internal/builtingen`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
   kind, an IR operation) matches on every one, with no default arm, so a new member fails the build where it is not
   handled yet.
 - **No silent unhandled cases.** A type switch or `if` chain that does not cover every case ends in a panic with a

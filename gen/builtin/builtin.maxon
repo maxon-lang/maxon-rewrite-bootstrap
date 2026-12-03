@@ -1,0 +1,53 @@
+// The generator of the built-ins from the table of the built-in types, self/ast/builtins_types.tsv, which it reads and checks,
+// and of the copies of the runtime's files that the interpreter and the lexer share. internal/builtingen writes the rest of
+// the built-ins until its port (gen/README.md).
+
+// BuiltinError is what stopped the generator.
+export union BuiltinError implements Error
+	argument(text String)
+	table(error TableError)
+	check(error CheckError)
+	copy(error CopyError)
+	output(error output.OutputError)
+
+	export function text() returns String
+		return match self 'error'
+			argument(text) gives "unknown argument {output.quoted(text)}; builtin takes none"
+			table(error) gives error.text()
+			check(error) gives error.text()
+			copy(error) gives error.text()
+			output(error) gives error.text()
+		end 'error'
+	end 'text'
+end 'BuiltinError'
+
+// run is the generator, which takes no arguments.
+export function run(args StringArray) throws BuiltinError
+	for arg in args 'args'
+		throw BuiltinError.argument(arg.clone())
+	end 'args'
+	let outs = try generate()
+	try output.written(outs) otherwise (error) 'unwritten'
+		throw BuiltinError.output(error)
+	end 'unwritten'
+end 'run'
+
+// generate is every output, once the table is read and checked.
+function generate() returns output.Outputs throws BuiltinError
+	let types = try readTypes()
+	try checkTypes(types) otherwise (error) 'refused'
+		throw BuiltinError.check(error)
+	end 'refused'
+	return try copied() otherwise (error) 'copy'
+		throw BuiltinError.copy(error)
+	end 'copy'
+end 'generate'
+
+// readTypes is the table's rows.
+function readTypes() returns Types throws BuiltinError
+	let path = try FilePath.from(tablePath) otherwise throw BuiltinError.table(TableError.unreadable)
+	let src = try File.readText(path) otherwise throw BuiltinError.table(TableError.unreadable)
+	return try parseTypes(src) otherwise (error) 'table'
+		throw BuiltinError.table(error)
+	end 'table'
+end 'readTypes'
