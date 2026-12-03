@@ -254,7 +254,7 @@ var layouts = []layoutConst{
 		"where a thread's context holds the state of its random numbers, which pick the processor it steals from first."},
 	{"contextProcOffset", 5, false, toRuntime,
 		"where a thread's context holds the address of the processor (Go's P) whose queues it runs, 0 while it has none; in a blocking call the processor it left (Go's m.oldp)."},
-	{"contextGreenOffset", 6, false, toRuntime,
+	{"contextGreenOffset", 6, false, toRuntime | toSelfBack,
 		"where a thread's context holds the green thread it runs (Go's m.curg), 0 while it runs its scheduler."},
 	{"contextSchedSwitchOffset", 7, false, toRuntime,
 		"where a thread's context holds the address of its block (threadBlock rows), which starts with the switch record of its scheduler (Go's g0) that a green thread switches back to."},
@@ -288,7 +288,9 @@ var layouts = []layoutConst{
 		"where a thread's context holds the address of the code that the thread the runtime starts with it runs, called with the context: the monitor's loop, or 0 for a worker's."},
 	{"contextHashOffset", 22, false, toRuntime,
 		"where the main thread's context holds the address of the process's hash state (hashStateBytes), 0 until the first hash that needs the seed makes it; every other thread's context holds it too once that thread has read it from the main thread's, so a hash reads it from its own thread's context."},
-	{"contextBytes", 23, false, toRuntime | toSelfBack,
+	{"contextStackGuardOffset", 23, false, toRuntime | toSelfBack,
+		"where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of."},
+	{"contextBytes", 24, false, toRuntime | toSelfBack,
 		"the size of a thread's context."},
 
 	// The process's hash state (runtime/hash.maxon): the secret every seeded hash is keyed by, drawn from the system or
@@ -655,7 +657,7 @@ var layouts = []layoutConst{
 		"where a green thread holds its status (greenIdle, greenRunnable, ...), changed with compare-exchanges where a reader of another thread may race."},
 	{"greenLinkOffset", 1, false, toRuntime,
 		"where a green thread holds the next of the list it is on: the global run queue or a list of free records."},
-	{"greenStackOffset", 2, false, toRuntime,
+	{"greenStackOffset", 2, false, toRuntime | toSelfBack,
 		"where a green thread holds its pooled stack, 0 until it first runs and after it finishes."},
 	{"greenCodeOffset", 3, false, toRuntime,
 		"where a green thread holds the address of the code it runs, which is called with greenArgOffset's word."},
@@ -747,7 +749,7 @@ var layouts = []layoutConst{
 
 	// A pooled stack: a reserve of stackReserveBytes that the system commits a page at a time, its lowest page the guard,
 	// with its record at the top of the reserve, so a stack given back to the system takes its record with it.
-	{"pooledStackLowOffset", 0, false, toRuntime,
+	{"pooledStackLowOffset", 0, false, toRuntime | toSelfBack,
 		"where a pooled stack holds the lowest address of its reserve."},
 	{"pooledStackHighOffset", 1, false, toRuntime,
 		"where a pooled stack holds the address past its top, which is its record's."},

@@ -267,8 +267,11 @@ let contextStartCodeOffset = 168 as Count
 // contextHashOffset is where the main thread's context holds the address of the process's hash state (hashStateBytes), 0 until the first hash that needs the seed makes it; every other thread's context holds it too once that thread has read it from the main thread's, so a hash reads it from its own thread's context.
 let contextHashOffset = 176 as Count
 
+// contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
+let contextStackGuardOffset = 184 as Count
+
 // contextBytes is the size of a thread's context.
-let contextBytes = 184 as Count
+let contextBytes = 192 as Count
 
 // hashSecretOffset is where the hash state holds the process's secret.
 let hashSecretOffset = 0 as Count

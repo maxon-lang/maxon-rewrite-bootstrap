@@ -714,6 +714,7 @@ Directives in comments say what the program must do:
 |---|---|
 | `//> text` | one expected line of stdout, in order (none means stdout must be empty) |
 | `// expect-exit: N` | expected exit code (default 0; a panic exits 1) |
+| `// expect-stderr: text` | the native run's standard error must hold the text (a part of it, as a command case's); the interpreter's run is not held to it |
 | `// expect-error: E3102` | compiling must fail with this code; `E3102 at 7:5` also pins the line and column. A program may have several, and each must be reported |
 | `// expect-free: label` | the interpreter must free the program's values in the order of these lines, one value each, as `minimaxon interp --frees` prints them (`string "a1"`, `array`, `record`, `slot map`) |
 | `// memory-limit: N` | the native run may use at most N megabytes; the runner does not enforce it yet |
@@ -4123,8 +4124,9 @@ rip=0x<address>` (or `nil pointer or invalid memory access`, `integer divide by 
 error and exits with 1, the panic code, so a program, the compiler among them, never dies without a word. On Linux the entry
 makes the handler (`rt.fault` of `entry_linux.maxon`) the action of `SIGSEGV`, `SIGBUS` and `SIGFPE` (`rt_sigaction`, with`SA_ONSTACK` and the
 restorer `rt.sigreturn` that x86-64 requires), and each thread maps a signal stack of the same 32 KB (`sigaltstack`); a
-`SIGSEGV` or `SIGBUS` within 64 KB of the faulting `rsp` is a stack overflow (maxon's `StackFaultReachBytes`), any other an
-access violation, and a `SIGFPE` an integer divide fault, an integer overflow when its `si_code` says so. The handler
+`SIGSEGV` or `SIGBUS` within 64 KB of the faulting `rsp` is a stack overflow (maxon's `StackFaultReachBytes`) when that `rsp` is
+within 64 KB of the guard of a stack the thread knows, its own (`contextStackGuardOffset`, which the entry and a worker's start
+write) or the running green thread's (its pooled stack's low end), any other an access violation (arm64 on Linux and macOS alike), and a `SIGFPE` an integer divide fault, an integer overflow when its `si_code` says so. The handler
 calls only kernel32 and allocates nothing; it prints no backtrace, which maxon's does. Every other exception goes on to
 the system. A `panic(message)` of the program, or of the runtime's source, writes maxon's line, `panic at <file>:<line>:
 <message>`, with the last component of the file's path (`runtime::panicAt`, the location a constant of the call), and
@@ -7701,6 +7703,12 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **A fault beside the stack pointer is a stack overflow only at the end of a known stack.** maxon's POSIX fault handler
+  calls any `SIGSEGV` or `SIGBUS` within `StackFaultReachBytes` of the faulting stack pointer an overflow, so pages that a
+  program gave back just above the top of the main thread's stack faulted as `panic: stack overflow` (CI, x64-linux). Here the
+  stack pointer must also be within that reach of the guard of the thread's own stack or of the running green thread's
+  (`backend.stackFaultReach`), which it is only when that stack is spent. Windows is as maxon: the system raises
+  `STATUS_STACK_OVERFLOW` by the stack's bounds.
 - **`Table with (K, T)`, `TableKey`, `KeyRange with K` and `SideTable with (K, V)` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only
   array indexed by keys of a type of its own, whose accesses at a key the table gave have no test and no `try`, and a run of its
   keys, named after maxon's `OpenRange` (from `start` up to `endExclusive`). The record that holds a table owns it, and the keys it

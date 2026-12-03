@@ -107,6 +107,7 @@ function emitArm64MacosThreadStart(mutates u CodeUnit)
 	u.asm.arm64Enter()
 	u.asm.arm64Push(stubReserve, second: arm64ZeroRegister)
 	u.asm.arm64Mov(stubReserve, src: arm64HostArg(host, index: 0))
+	emitArm64MacosWorkerGuard(u)
 	emitArm64SignalStack(u, system: host)
 	u.asm.arm64Mov(arm64HostArg(host, index: 1), src: stubReserve)
 	emitArm64MacosSetContext(u)
@@ -117,6 +118,22 @@ function emitArm64MacosThreadStart(mutates u CodeUnit)
 	u.asm.arm64MovImm(arm64HostResult(host), value: macosThreadExitCode)
 	u.asm.arm64Ret()
 end 'emitArm64MacosThreadStart'
+
+// emitArm64MacosWorkerGuard keeps the address of the guard of a worker's stack in its context, in stubReserve, for the
+// fault handler (contextStackGuardOffset), to within a page: pthread made the stack, stackReserveBytes of it
+// (startThread) above a guard of a page, and rt.threadStart runs within a page of its top, so the stack pointer rounded up
+// to a page, less the stack's bytes and a page, is at the guard or the page above it (vmmap of a worker on macOS 26 shows
+// the page above: pthread's top is a page past the size). The handler holds the stack pointer to stackFaultReach of it,
+// which a page does not change.
+function emitArm64MacosWorkerGuard(mutates u CodeUnit)
+	u.asm.arm64Mov(stubTemp, src: Arm64Register.sp)
+	u.asm.arm64MovImm(stubSecond, value: macosPageBytes - 1)
+	u.asm.arm64Add(stubTemp, left: stubTemp, right: stubSecond)
+	encodeArm64AndRegMask(u.asm.code, dest: stubTemp, src: stubTemp, imm: 0 - macosPageBytes)
+	u.asm.arm64MovImm(stubSecond, value: stackReserveBytes + macosPageBytes)
+	u.asm.arm64Sub(stubTemp, left: stubTemp, right: stubSecond)
+	u.asm.arm64Store(stubReserve, disp: contextStackGuardOffset, src: stubTemp)
+end 'emitArm64MacosWorkerGuard'
 
 // emitArm64MacosFaultActions makes the fault handler the action of each signal of a hardware fault, for every thread,
 // through the struct sigaction of libSystem's sigaction below the stack pointer, which supplies the trampoline the

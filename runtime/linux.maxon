@@ -1269,14 +1269,15 @@
 	end 'closeWriters'
 
 	// startThread starts a worker's thread at once, on a stack of the main thread's reserve that the kernel maps and
-	// commits a page at a time, its lowest page the guard. The top word of the stack holds the thread's context, and is the
-	// word that the thread's fs points at (rt.threadStart).
+	// commits a page at a time, its lowest page the guard, whose address the context keeps for the fault handler. The top
+	// word of the stack holds the thread's context, and is the word that the thread's fs points at (rt.threadStart).
 	function startThread(context Count)
 		let block = __Raw.syscall6(linuxSysMmap, arg1: 0, arg2: stackReserveBytes, arg3: linuxProtReadWrite, arg4: linuxMapAnonPrivate or linuxMapNoReserve, arg5: noFd, arg6: noMappingOffset)
 		if failed(block) then panic("cannot map a worker thread's stack")
 		if failed(__Raw.syscall3(linuxSysMprotect, arg1: block, arg2: linuxPageBytes, arg3: linuxProtNone)) 'unguarded'
 			panic("cannot guard a worker thread's stack")
 		end 'unguarded'
+		__Raw.storeWord(context, offset: contextStackGuardOffset, value: block)
 		let top = __Raw.wrappingAdd(block, right: stackReserveBytes - 2 * wordBytes)
 		__Raw.storeWord(top, offset: 0, value: context)
 		if failed(__Raw.callCode1(__Raw.threadStartAddress(), arg1: top)) then panic("cannot start a worker thread")

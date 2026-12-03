@@ -144,6 +144,9 @@ export let requestSlotBytes = 24
 // contextSchedulerOffset is where a thread's context holds the address of the scheduler's record, 0 on the main thread until the first behaviour or green thread is made.
 export let contextSchedulerOffset = 0
 
+// contextGreenOffset is where a thread's context holds the green thread it runs (Go's m.curg), 0 while it runs its scheduler.
+export let contextGreenOffset = 48
+
 // contextSwitchFromOffset is where a thread's context holds the switch record that rt.stackSwitch saves the running stack's registers into.
 export let contextSwitchFromOffset = 64
 
@@ -156,8 +159,11 @@ export let contextPreemptCodeOffset = 128
 // contextSignalCodeOffset is where a thread's context holds the address of the runtime's code that the Linux preemption signal's handler calls with the signal's context.
 export let contextSignalCodeOffset = 136
 
+// contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
+export let contextStackGuardOffset = 184
+
 // contextBytes is the size of a thread's context.
-export let contextBytes = 184
+export let contextBytes = 192
 
 // switchSpOffset is where a switch record holds the stack pointer, at the word the stack goes on at: the return address of the switch that left it, or of rt.greenStart on a stack that has not run.
 export let switchSpOffset = 0
@@ -204,6 +210,9 @@ export let tebDeallocationStackOffset = 5240
 // schedExitClaimOffset is where the scheduler's record holds the context of the thread that holds the claim of exiting and stopping threads (Go's suspendLock), 0 for none: the monitor holds it while a thread it stops is suspended, and a thread that ends the process takes it for good, so ExitProcess never meets a thread the monitor suspended.
 export let schedExitClaimOffset = 208
 
+// greenStackOffset is where a green thread holds its pooled stack, 0 until it first runs and after it finishes.
+export let greenStackOffset = 16
+
 // greenArgsOffset is where a green thread's arguments begin, greenArgWords words that its code reads: an async call's arguments, which its thunk passes to the function.
 export let greenArgsOffset = 80
 
@@ -215,6 +224,9 @@ export let greenErrorOffset = 424
 
 // greenCancelOffset is where a coroutine holds 1 once its promise is cancelled: its thunk does not start a function that has not started, and its sleeps end at once.
 export let greenCancelOffset = 448
+
+// pooledStackLowOffset is where a pooled stack holds the lowest address of its reserve.
+export let pooledStackLowOffset = 0
 
 // stackReserveBytes is the stack each thread reserves, the main thread's in the executable's header and a worker's when the runtime starts it, so a behaviour has the same stack on every thread. The compiler's passes recurse once per level of an expression, and a left-leaning chain of operators is as deep as it is long: a sum of 4,000 names takes about 22 MB. A reserve is only address space, committed a page at a time as the stack grows, so it costs a program nothing that it does not use.
 export let stackReserveBytes = 268435456

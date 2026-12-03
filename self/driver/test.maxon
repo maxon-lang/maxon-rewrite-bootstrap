@@ -1152,11 +1152,19 @@ function runNative(exe String, expect Expectation, runner TargetRunner, workers 
 	var environment = StringArray.create(0)
 	if workers > 0 then environment.push("{workerCountVariable}={workers}")
 	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: StringArray.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: testRunDeadlineMs) 'run'
-		ran(out) then return checkNativeOutput(out, exe: exe, expect: expect)
+		ran(out) then return checkProgramOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
 		timedOut then return TestResult.failed("timed out")
 	end 'run'
 end 'runNative'
+
+// checkProgramOutput is whether a program's native run exited as the test expects, wrote its standard output, and wrote
+// the text of each expect-stderr line to its standard error, which the interpreter's run is not held to.
+function checkProgramOutput(out CollectedOutput, exe String, expect Expectation) returns TestResult
+	let verdict = checkNativeOutput(out, exe: exe, expect: expect)
+	if verdict.outcome != TestOutcome.testPassed then return verdict
+	return checkStderrHolds(out, expect: expect)
+end 'checkProgramOutput'
 
 // stdoutTailLines and stdoutTailBytes bound how much of a failed program's standard output its report shows.
 let stdoutTailLines = 20 as Count

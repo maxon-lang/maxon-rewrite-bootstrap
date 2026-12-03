@@ -94,16 +94,24 @@ function checkBuildOutput(out CollectedOutput, staged String, expect Expectation
 	for wanted in expect.build.stdoutHolds 'stdout'
 		if not findText(stdout, needle: wanted).isSome() then return TestResult.failed("stdout holds no `{wanted}`; stdout:\n{stdout}")
 	end 'stdout'
-	let stderr = withoutCarriageReturns(out.stderr, loneToo: false)
-	for wanted in expect.build.stderrHolds 'stderr'
-		if not findText(stderr, needle: wanted).isSome() then return TestResult.failed("stderr holds no `{wanted}`; stderr:\n{stderr}")
-	end 'stderr'
+	let held = checkStderrHolds(out, expect: expect)
+	if held.outcome != TestOutcome.testPassed then return held
 	for file in expect.build.filesMade 'files'
 		let path = project.joinPath(staged, name: nativePath("{file}{executableExtension(hostTarget())}"))
 		if not fileIsThere(path) then return TestResult.failed("the {expect.build.command} wrote no {file}; stdout:\n{out.stdout}")
 	end 'files'
 	return TestResult.passed()
 end 'checkBuildOutput'
+
+// checkStderrHolds is whether the standard error of a run holds the text of each expect-stderr line, of a command case or of
+// a program's native run.
+function checkStderrHolds(out CollectedOutput, expect Expectation) returns TestResult
+	let stderr = withoutCarriageReturns(out.stderr, loneToo: false)
+	for wanted in expect.build.stderrHolds 'stderr'
+		if not findText(stderr, needle: wanted).isSome() then return TestResult.failed("stderr holds no `{wanted}`; stderr:\n{stderr}")
+	end 'stderr'
+	return TestResult.passed()
+end 'checkStderrHolds'
 
 function fileIsThere(path String) returns bool
 	let at = try FilePath.from(path) otherwise return false

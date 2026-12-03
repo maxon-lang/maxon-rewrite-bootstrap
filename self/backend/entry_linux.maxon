@@ -99,7 +99,8 @@ end 'emitStubPanic'
 
 // emitMainStack moves the main thread to a stack of stackReserveBytes of its own, as a worker's: the kernel's stack is as
 // large as the soft limit of the shell that started the process, often 8 MB, and the main thread runs what a worker
-// does. The lowest page is the guard, which faults when the stack overflows. It goes to unmapped when the kernel refuses.
+// does. The lowest page is the guard, which faults when the stack overflows, and its address is the main thread's context's
+// contextStackGuardOffset, which the fault handler reads. It goes to unmapped when the kernel refuses.
 function emitMainStack(mutates u CodeUnit, unmapped LabelID)
 	u.asm.movImm(rdi, imm: noAddress)
 	u.asm.movImm(rsi, imm: stackReserveBytes)
@@ -117,6 +118,8 @@ function emitMainStack(mutates u CodeUnit, unmapped LabelID)
 	stubSyscall(u, number: linuxSysMprotect)
 	u.asm.test(rax, right: rax)
 	u.asm.jcc(MCond.notEqual, label: unmapped)
+	u.asm.leaSymbol(rax, symbol: ir.rtSymbol(ir.Rt.rtMainContext))
+	u.asm.store(rax, disp: imm32Of(contextStackGuardOffset), src: r12)
 	u.asm.lea(rsp, base: r12, disp: stackReserveBytes)
 end 'emitMainStack'
 
@@ -176,9 +179,13 @@ let siginfoCodeOffset = 8
 
 let siginfoAddressOffset = 16
 
-// stackFaultReach is how far from the faulting stack pointer, on either side, a fault is a stack overflow, maxon's
-// StackFaultReachBytes: a frame's first touch is within a page of it, and the probe of a large frame at it, while a nil
-// or a wild address is nowhere near a live stack.
+// stackFaultReach is maxon's StackFaultReachBytes, how far from the faulting stack pointer, on either side, a fault is a
+// stack overflow: a frame's first touch is within a page of it, and the probe of a large frame at it, while a nil or a
+// wild address is nowhere near a live stack. Being beside the stack pointer is not enough, though, since another mapping
+// may lie beside a stack whose end is far away (pages a program reserved and gave back, just above the top of the main
+// thread's stack, faulted as an overflow so): the stack pointer must also be within stackFaultReach of the guard of a
+// stack the thread knows, its own (contextStackGuardOffset) or the green thread's it runs (pooledStackLowOffset), which
+// it is only when that stack is spent. maxon classifies by the stack pointer alone.
 let stackFaultReach = 0x10000
 
 // emitSignalStack gives the running thread a stack of faultStackGuarantee bytes that its signals run on, so the handler
@@ -235,12 +242,15 @@ end 'emitFaultAction'
 
 // emitLinuxFaultHandler writes the handler of the signals of a hardware fault (System V: the signal in rdi, the siginfo in
 // rsi, the context in rdx), on the thread's signal stack: it writes `panic: <what> at rip=0x<address>` to standard error
-// and exits with the panic code, as the Windows one does, making nothing but system calls.
+// and exits with the panic code, as the Windows one does, making nothing but system calls. A memory fault is a stack
+// overflow when it is beside the stack pointer and the stack pointer is beside the guard of a stack the thread knows
+// (stackFaultReach).
 function emitLinuxFaultHandler(mutates u CodeUnit)
 	let report = u.asm.newLabel()
 	let memory = u.asm.newLabel()
 	let wild = u.asm.newLabel()
 	let overflowed = u.asm.newLabel()
+	let spent = u.asm.newLabel()
 	u.asm.subImm(rsp, imm: faultFrameSize)
 	u.asm.load(r11, base: rdx, disp: linuxUcontextPcOffset)
 	u.asm.store(rsp, disp: faultAddressSlot, src: r11)
@@ -261,6 +271,21 @@ function emitLinuxFaultHandler(mutates u CodeUnit)
 	u.asm.addImm(rax, imm: stackFaultReach)
 	u.asm.cmpImm(rax, imm: 2 * stackFaultReach)
 	u.asm.jcc(MCond.aboveEqual, label: wild)
+	emitLoadContext(u, system: ast.TargetSystem.linux, dst: r8)
+	u.asm.test(r8, right: r8)
+	u.asm.jcc(MCond.equal, label: wild)
+	u.asm.load(rax, base: r8, disp: imm32Of(contextStackGuardOffset))
+	emitBesideGuard(u, guard: rax, overflow: spent)
+	u.asm.load(r8, base: r8, disp: imm32Of(contextGreenOffset))
+	u.asm.test(r8, right: r8)
+	u.asm.jcc(MCond.equal, label: wild)
+	u.asm.load(r8, base: r8, disp: imm32Of(greenStackOffset))
+	u.asm.test(r8, right: r8)
+	u.asm.jcc(MCond.equal, label: wild)
+	u.asm.load(rax, base: r8, disp: imm32Of(pooledStackLowOffset))
+	emitBesideGuard(u, guard: rax, overflow: spent)
+	u.asm.jmp(wild)
+	u.asm.bind(spent)
 	u.asm.leaData(rax, dataOffset: u.data.countedTextOffset(faultLineOpening(stackOverflowWords)))
 	u.asm.jmp(report)
 	u.asm.bind(wild)
@@ -276,6 +301,16 @@ function emitLinuxFaultHandler(mutates u CodeUnit)
 	u.asm.movImm(rdi, imm: faultExitCode)
 	stubSyscall(u, number: linuxSysExitGroup)
 end 'emitLinuxFaultHandler'
+
+// emitBesideGuard goes to overflow when the faulting stack pointer in rcx is within stackFaultReach of the guard whose
+// lowest address is in guard, a register other than r9, which it works in; a guard of 0 is no stack's, and never near it.
+function emitBesideGuard(mutates u CodeUnit, guard X64Register, overflow LabelID)
+	u.asm.mov(r9, src: rcx)
+	u.asm.sub(r9, src: guard)
+	u.asm.addImm(r9, imm: stackFaultReach)
+	u.asm.cmpImm(r9, imm: 2 * stackFaultReach)
+	u.asm.jcc(MCond.below, label: overflow)
+end 'emitBesideGuard'
 
 // emitStderrSyscall writes the rdx bytes at rsi to standard error.
 function emitStderrSyscall(mutates u CodeUnit)
