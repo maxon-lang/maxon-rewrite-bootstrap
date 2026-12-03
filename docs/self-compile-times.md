@@ -487,6 +487,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | f7d32355 | The reach of a library's qualifiers costs a rebuild nothing | 203255 | 1679 | 1654 | 1653 | 8127876 | 797.7 | — | joyces-macbook-pro.local arm64-macos |  | 1095 |
 | 2026-12-02 | e94ba521 | The sampler's Mach calls are libSystem imports, not dlsym lookups | 203255 | 1656 | 1709 | 1648 | 8127876 | 803.9 | — | joyces-macbook-pro.local arm64-macos |  | 1097 |
 | 2026-12-02 | 61157dfc | macOS spec runs re-sign a program that drives another process with get-task-allow | 203541 | 1658 | 1662 | 1641 | 8138500 | 804.1 | — | joyces-macbook-pro.local arm64-macos |  | 1109 |
+| 2026-12-02 | 24a16981 | A try that panics with a constant message makes a get, set, first or last of an array the checked element entry a subscript is, carrying the panic | 203762 | 2613 | 2610 | 2554 | 8309557 | 802.2 | 829.8 | desky x64-windows |  | 1765 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
