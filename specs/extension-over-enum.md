@@ -777,7 +777,7 @@ end 'main'
 ```
 
 <!-- test: an-enum-extension-may-declare-the-error-conformance -->
-<!-- skip: language difference: the library's Parsable has fromString throw its own ParseError, where maxon's throws Error, and a throws of an interface is E3113, so a type of the program implements it by throwing the library's ParseError (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
+<!-- skip: language difference: the library's Parsable has fromString throw its own ParseError, where maxon's throws Error, and a throws of an interface is E3113, so a type of the program implements it by throwing the library's ParseError (README, Where it differs from Maxon: A throws names an enum or a union, so the library's Parsable has fromString throw ParseError) -->
 `extension Failure implements Error` is the enum's `Error` conformance, so an implementation of an abstract
 `throws Error` requirement may narrow to it, and the error is thrown and caught.
 ```maxon

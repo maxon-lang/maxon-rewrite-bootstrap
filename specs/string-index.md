@@ -364,7 +364,7 @@ end 'main'
 ```
 
 <!-- test: an-inverted-slice-range-aborts -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
+<!-- skip: language difference: the String's slice is bounded by this compiler's own check, whose panic is the runtime's, where maxon's names the precondition of its library's sliceBytes (README, Where it differs from Maxon: A panic inside the library reports this library's file, line and message) -->
 ### An inverted range ends the process
 `end` before `start` would ask for a negative number of bytes.
 
@@ -392,7 +392,7 @@ Stack trace:
 ```
 
 <!-- test: an-index-from-a-longer-string-aborts -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
+<!-- skip: language difference: the String's slice is bounded by this compiler's own check, whose panic is the runtime's, where maxon's names the precondition of its library's sliceBytes (README, Where it differs from Maxon: A panic inside the library reports this library's file, line and message) -->
 ### An index of ANOTHER string is out of range here
 An index is an ordinary value and nothing ties it to the string it came from, so this is reachable from
 source rather than hypothetical: byte 20 of a 24-byte string is past the end of a 2-byte one, and slicing

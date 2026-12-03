@@ -145,7 +145,7 @@ end 'main'
 ```
 
 <!-- test: filling-a-full-slot-panics-naming-the-slot -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
+<!-- skip: language difference: the test expects the panic of maxon's library type Slot, which is Cell here, so the panic names Cell.maxon and Cell (README, Where it differs from Maxon: A panic inside the library reports this library's file, line and message; maxon's Slot is Cell) -->
 `fill` does not replace: a second `fill` stops the program with a panic that names the slot.
 ```maxon
 typealias Tally = int(0 to 1024)
@@ -171,7 +171,7 @@ Stack trace:
 ```
 
 <!-- test: taking-from-an-empty-slot-panics-naming-the-slot -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
+<!-- skip: language difference: the test expects the panic of maxon's library type Slot, which is Cell here, so the panic names Cell.maxon and Cell (README, Where it differs from Maxon: A panic inside the library reports this library's file, line and message; maxon's Slot is Cell) -->
 `take` on an empty slot stops the program with a panic that names the slot.
 ```maxon
 typealias Tally = int(0 to 1024)
@@ -196,7 +196,7 @@ Stack trace:
 ```
 
 <!-- test: reading-an-empty-slot-panics-naming-the-slot -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
+<!-- skip: language difference: the test expects the panic of maxon's library type Slot, which is Cell here, so the panic names Cell.maxon and Cell (README, Where it differs from Maxon: A panic inside the library reports this library's file, line and message; maxon's Slot is Cell) -->
 `held` on an empty slot stops the program with a panic that names the slot.
 ```maxon
 typealias Tally = int(0 to 1024)

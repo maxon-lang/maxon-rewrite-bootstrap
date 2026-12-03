@@ -440,7 +440,6 @@ closed
 ```
 
 <!-- test: a-closed-sample-timer-panics-when-it-waits -->
-<!-- skip: the test asserts a line of maxon's library source, which the converted file does not share -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi declares no SampleTimer, so the call is refused with E3004 (call to undefined function 'SampleTimer.create'), not E3104.
 
@@ -448,7 +447,7 @@ A wait on a closed timer is a bug in the caller, so it panics.
 
 ```maxon
 function main() returns ExitCode
-	let timer = SampleTimer.create(1000000)
+	var timer = SampleTimer.create(1000000)
 	timer.close()
 	timer.wait()
 	//

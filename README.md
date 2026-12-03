@@ -7525,7 +7525,9 @@ character that breaks the rule.
 
 The lexer checks what does not depend on the grammar (`E2001`). The grammar says where `Indent` and `Dedent` go
 and which tokens join (`-> noSpaceBefore` on a token, `^'('` at a call), and the parser checks each gap and the
-blank lines between declarations (`E2010`). Holding the layout costs the lexer nothing measurable: it lexes the
+blank lines between declarations (`E2010`). A file whose source the grammar refuses for another reason cannot be laid
+out, so a gap or a blank line there that breaks a rule is a consequence of that refusal and is not reported beside it
+(`layoutAsConsequences`). Holding the layout costs the lexer nothing measurable: it lexes the
 bench at the same 49–50 ms as without the checks.
 
 `minimaxon fmt` writes this layout, so a change to a layout rule is "change the rule, run `fmt`". The parser decides the

@@ -1994,6 +1994,7 @@ debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
 debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one
 debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one
 debuggee-sampler.md: a-child-held-inside-its-loader-has-no-module-list-until-it-is-released
+debuggee-sampler.md: a-closed-sample-timer-panics-when-it-waits @x64-windows,x64-linux
 debuggee-sampler.md: a-closed-sampled-process-dropped-leaks-nothing
 debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing
 debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed
@@ -2038,6 +2039,7 @@ debugstream-name-id.md: debugstream-name-id.error.unknown-member
 debugstream-name-id.md: debugstream-name-id.the-empty-name-is-no-name
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-union
+declaration-keyword-in-an-expression.md: a-closure-with-a-block-keyword-parameter-inside-an-arm-body @x64-windows,x64-linux
 declaration-keyword-in-an-expression.md: a-function-named-gives-beside-the-arm-that-spells-it
 declaration-keyword-in-an-expression.md: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-top-level-binding
 declaration-keyword-in-an-expression.md: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-union
@@ -4809,6 +4811,8 @@ keyword-as-a-declared-name.md: a-keyword-named-parameter-AS-THE-FIRST-TOKEN-OF-A
 keyword-as-a-declared-name.md: a-keyword-named-parameter-that-a-CONSTRUCTOR-CONSUMES
 keyword-as-a-declared-name.md: a-parameter-named-type-beside-a-real-type-declaration
 keyword-as-a-declared-name.md: a-try-target-may-be-a-keyword-named-receiver
+keyword-as-a-declared-name.md: error.a-bare-read-of-a-block-keyword-parameter @x64-windows,x64-linux
+keyword-as-a-declared-name.md: error.a-bare-read-of-end-in-a-first-method-is-the-only-diagnostic @x64-windows,x64-linux
 keyword-as-a-declared-name.md: four-different-keywords-as-parameter-names
 keyword-as-a-declared-name.md: keyword-named-INTERFACE-REQUIREMENTS-among-others
 keyword-named-case-members.md: a-keyword-named-condition-after-a-case-list-spelling-block-keywords
@@ -8362,6 +8366,7 @@ reserved-double-underscore.md: user-file-named-builtins-is-not-exempt
 reserved-double-underscore.md: var-declaration
 reserved-self.md: enum-case-named-self-allowed
 reserved-self.md: for-in-named-self
+reserved-self.md: function-param-named-self @x64-windows,x64-linux
 reserved-self.md: union-case-named-self-allowed
 retain-escaping-borrow.md: a-local-bound-from-an-opaque-field-survives-the-field-being-reassigned
 retain-escaping-borrow.md: a-local-bound-from-an-opaque-field-survives-the-field-being-reassigned-for-a-string
@@ -8840,6 +8845,7 @@ settled-results-through-merges.md: a-ternary-of-a-parameter-and-a-constant-fits-
 settled-results-through-merges.md: an-immutable-result-choosing-a-parameter-accepts-frozen-data-through-a-branch-and-a-loop
 sha2.md: sha2.a-million-letters
 sha2.md: sha2.digest-gives-the-one-shot-digest-however-the-message-is-split
+sha2.md: sha2.digest-panics-when-finalized-twice @x64-windows,x64-linux
 sha2.md: sha2.one-shot-digests
 sha256.md: sha256.55-zero-bytes
 sha256.md: sha256.56-zero-bytes

@@ -483,7 +483,6 @@ end 'main'
 ```
 
 <!-- test: a-closure-with-a-block-keyword-parameter-inside-an-arm-body -->
-<!-- skip: a parameter named 'function' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
 A closure literal inside a match arm spells `function (…) gives`, which is the shape of a payload-carrying
 case arm — so the walk's name verdict for that `function` token is "a name", and it must STILL record the
 closure's parameters as declared names: `if` here is a parameter, not the opener of a block that never
@@ -507,13 +506,12 @@ end 'apply'
 
 function classify(m Marker, seed Idx) returns Idx
 	var total = match m 'm'
-		// TODO: a parameter named 'function' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
-		function gives apply(function(if Idx) gives 33 + if, x: seed)
+		function gives apply(function(if Idx) gives try 33 + if otherwise panic("out of range"), x: seed)
 		other gives 0
 	end 'm'
 	var i = 0 as Idx
 	while i < 2 'bump'
-		total = total + 1
+		total = try total + 1 otherwise panic("out of range")
 		i = i + 1
 	end 'bump'
 	return total

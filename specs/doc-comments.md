@@ -118,11 +118,13 @@ error E3082: specs/doc-comments/doc-comments.not-a-block-body.maxon:5:2: empty b
 ```
 
 <!-- test: doc-comments.trailing-after-function-is-a-plain-comment -->
+<!-- positions: moved -->
 A `///` after code on its line is a plain comment and ends the line, so its prose never stands where a
 name belongs: the function below has no name on its line, and the name expected after `function` is
 refused at the line's end.
 ```maxon
 function /// a comment where a name belongs
+
 broken() returns ExitCode
 	return 0
 end 'broken'

@@ -463,7 +463,7 @@ frozen-tag-with-a-heap-string:2 300 300
 ```
 
 <!-- test: error.freeze-of-an-interface-whose-converted-conformer-holds-an-os-handle -->
-<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon refuses its freeze (README, Where it differs from Maxon: a type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
+<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon refuses its freeze (README, Where it differs from Maxon: A type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` and `TcpListener.bind` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -539,7 +539,7 @@ note: <fragment>:51:9: `Port` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-reaching-an-interface-through-a-conformers-own-interface-field -->
-<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon refuses its freeze (README, Where it differs from Maxon: a type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
+<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon refuses its freeze (README, Where it differs from Maxon: A type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` and `TcpListener.bind` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.

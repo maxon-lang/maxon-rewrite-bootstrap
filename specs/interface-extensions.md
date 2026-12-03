@@ -529,7 +529,7 @@ error E3011: <fragment>:14:14: Unknown type 'Element'
 ```
 
 <!-- test: error.an-unconformed-extension-leak-is-not-a-compiler-panic -->
-<!-- skip: language difference: a literal of a generic type inside its own declaration is written Self(...) (README, Generics: a literal of it is Self(...)), so the method that writes Box(...) is refused too -->
+<!-- skip: language difference: a generic body that copies a value of its type parameter needs the bound `where T implements Copyable` (README, Where it differs from Maxon: A generic body copies or drops a value of its type parameter only under a bound), which the test does not write, so the body is refused too -->
 <!-- positions: moved -->
 The deeper half of the case above: `f` returns a GENERIC INSTANCE, which is what routes its call through
 `SemanticCheck.checkTypeParameterArgs` — the pass that asks `opaqueTypeParamPosition` for an opaque
@@ -652,7 +652,7 @@ end 'main'
 ```
 
 <!-- test: conformance-clause-order-reaches-an-enum-too -->
-<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
+<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon: A throws names an enum or a union, so the library's Parsable has fromString throw ParseError) -->
 ⭐ **THE SAME CLAUSE, ON THE OTHER DECLARATION KIND.** An `enum` records no `with` bindings — it has no
 conditional extension to evaluate — but a LOST NAME is the same loss, and on an error enum the name that
 gets lost is the one `throws Error` is narrowed against (`EnumLayout.conformsTo`). `Slow` writes

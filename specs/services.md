@@ -18345,7 +18345,7 @@ error E3102: <fragment>:22:31: use of moved value 'socket': its ownership moved 
 ```
 
 <!-- test: services.a-tcp-client-held-at-an-interface-type-crosses-and-echoes -->
-<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon's conformer drops its socket with the service's state (README, Where it differs from Maxon: a type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
+<!-- skip: language difference: a value with a destructor is not Droppable, so it is not put in an interface value, which drops what it holds (E3919), where maxon's conformer drops its socket with the service's state (README, Where it differs from Maxon: A type declares a destructor to opt out of dropping, and Droppable is a structural bound) -->
 <!-- procs: 4 -->
 A connection moves into a service whose state holds a conformer of it at an interface type, and the service reads and
 writes the connection through the interface.

@@ -1217,7 +1217,7 @@ error E3016: <fragment>:8:6: Partial interface implementation: type 'Point' has 
 ```
 
 <!-- test: throws-narrower-than-abstract-requirement -->
-<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
+<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon: A throws names an enum or a union, so the library's Parsable has fromString throw ParseError) -->
 ⭐⭐ **AN IMPLEMENTATION MAY THROW A NARROWER ERROR TYPE THAN THE REQUIREMENT DECLARES, WHEN THE
 REQUIREMENT IS ABSTRACT.** `Digest.digest` declares `throws Error` — the marker interface, which
 declares no case — so the `try` at the witness dispatch has nothing to decode and binds an opaque scalar.
@@ -1318,7 +1318,7 @@ error E3113: <fragment>:17:11: 'throws Error' names an INTERFACE. A caught error
 ```
 
 <!-- test: error.boxed-throws-under-abstract-requirement -->
-<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
+<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon: A throws names an enum or a union, so the library's Parsable has fromString throw ParseError) -->
 <!-- positions: moved -->
 ⭐⭐ **THE RELAXATION STOPS AT THE FLAG SHAPE, AND THAT BOUNDARY IS A MEMORY-SAFETY OBLIGATION RATHER THAN A
 WRONG ANSWER.** An abstract requirement declares no case, so a `try` at the dispatch catches it through the
@@ -1455,7 +1455,7 @@ error E3016: <fragment>:17:6: Method 'Point.digest' throws 'OtherError' but inte
 ```
 
 <!-- test: error.throws-unresolvable-impl-type-under-abstract-requirement -->
-<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
+<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon: A throws names an enum or a union, so the library's Parsable has fromString throw ParseError) -->
 <!-- positions: moved -->
 ⭐⭐ **THE MIRROR OF THE CASE ABOVE, ON THE IMPLEMENTATION'S SIDE.**
 `error.throws-unknown-requirement-type-is-not-abstract` establishes that a REQUIREMENT naming nothing is a

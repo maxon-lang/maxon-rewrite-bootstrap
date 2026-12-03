@@ -248,7 +248,7 @@ function main() returns ExitCode
 	end 'positive' else 'negative'
 		total = total - 1
 	end 'negative'
-	let bonus = match grade(if (5)) 'pick'
+	let bonus = match grade(if(5)) 'pick'
 		low gives 5
 		high gives 15
 	end 'pick'
@@ -260,9 +260,7 @@ end 'main'
 ```
 
 <!-- test: block-keywords-as-parameter-names-beside-real-blocks -->
-<!-- skip: a parameter named 'for' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
-<!-- skip: a parameter named 'match' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
-<!-- skip: a parameter named 'while' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same keywords in the PARAMETER position, which is the shape whose miscount is a spurious closer
 rather than a spurious opener, and LABELLED at the call site, which is the shape whose miscount is a
@@ -281,9 +279,6 @@ tested one stage before any exit code could test it: `E3012 … unused variable:
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-// TODO: a parameter named 'while' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
-// TODO: a parameter named 'for' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
-// TODO: a parameter named 'match' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
 function weigh(while Integer, for Integer, match Integer, from Integer, to Integer) returns Integer
 	var acc = 0 as Integer
 	var k = 0 as Integer
@@ -312,8 +307,6 @@ error E3012: specs/keyword-as-a-declared-name/block-keywords-as-parameter-names-
 ```
 
 <!-- test: error.a-bare-read-of-a-block-keyword-parameter -->
-<!-- skip: a parameter named 'while' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
-<!-- positions: moved -->
 ⛔ **THE ONE SHAPE OF THIS RULE THE COMPILER REFUSES, and it is refused rather than mis-compiled.** A bare
 read of a binding named `while`/`match`/`for`/`end` is a NAME to the expression parser and BLOCK
 STRUCTURE to the token scans, whose verdict for those four does not depend on position. The scans see
@@ -330,7 +323,6 @@ right without anyone maintaining it; no fixed list of exempt keywords summarises
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-// TODO: a parameter named 'while' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
 function weigh(while Integer) returns Integer
 	return 1 + while
 end 'weigh'
@@ -726,7 +718,6 @@ a=7 b=5 c=2
 ```
 
 <!-- test: error.a-bare-read-of-end-in-a-first-method-is-the-only-diagnostic -->
-<!-- skip: a parameter named 'end' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it -->
 <!-- positions: moved -->
 ```maxon
 // --- file: span.maxon
@@ -737,7 +728,6 @@ type Span
 		return Span{start: start}
 	end 'create'
 
-	// TODO: a parameter named 'end' cannot be read in minimaxon, where the keyword keeps its meaning at the start of an operand; rename it
 	function endsBefore(position SpanPos, end SpanPos) returns bool
 		return position < end and start < end
 	end 'endsBefore'
@@ -787,8 +777,8 @@ function pass(n Integer) returns Integer
 end 'pass'
 
 function main() returns ExitCode
-	let a = if (5)
-	let b = pass(if (2))
+	let a = if(5)
+	let b = pass(if(2))
 	return (a + b) as ExitCode
 end 'main'
 ```

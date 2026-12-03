@@ -188,12 +188,15 @@ type Parser
 	// recovers is whether a syntax error abandons only what it is in, a function body or a declaration, and the parse goes on
 	// with the next declaration (recoverDeclaration); otherwise it abandons the rest of its file.
 	var recovers as bool
+	// layoutRefusals are the indexes in errors of the refusals of a layout rule, which are consequences in a file whose source
+	// the grammar refused too (layoutAsConsequences).
+	var layoutRefusals as Offsets
 
 	static function new(consumes src Source, consumes toks Tokens, module diag.ModuleID) returns Parser
 		let text = src.text.clone()
 		var prevEnd = 0 as Count
 		if src.files.count() > 0 then prevEnd = src.files.get(0).start as Count
-		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, minted: ast.StringList.create(0), initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false}
+		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, minted: ast.StringList.create(0), initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false, layoutRefusals: Offsets.create(0)}
 	end 'new'
 
 	function fileNumber() returns Count
@@ -599,14 +602,14 @@ type Parser
 		end 'line' else if gap == Gap.joined 'joined'
 			if start > last 'spaced'
 				let msg = "expected no space before '{self.describe(try toks.get(pos) otherwise panic("toks: index out of range"))}'"
-				throw self.refuse(msg, at: last)
+				throw self.refuseLayout(msg, at: last)
 			end 'spaced'
 		end 'joined' else if gap == Gap.oneSpace 'space'
 			if start == last and self.followsSettingWord() 'setting'
 				throw self.refuse("an attribute's operand follows a space: '@{self.text(try toks.get(before(pos)) otherwise panic("toks: index out of range"))} n'", at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
 			end 'setting' else if start == last 'touching'
 				let msg = "expected a space before '{self.describe(try toks.get(pos) otherwise panic("toks: index out of range"))}'"
-				throw self.refuse(msg, at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
+				throw self.refuseLayout(msg, at: (try toks.get(pos) otherwise panic("toks: index out of range")).start as Count)
 			end 'touching'
 		end 'space'
 	end 'checkLayout'
@@ -690,7 +693,7 @@ type Parser
 			let blank = isBlankLine(src.text, from: at, until: stop)
 			let fault = lineFault(rule, kept: kept, blank: blank, lastBlank: lastBlank)
 			if fault.kind != BlankFault.noFault 'refused'
-				if not formatting then throw self.refuse(fault.message.clone(), at: at)
+				if not formatting then throw self.refuseLayout(fault.message.clone(), at: at)
 				if fault.kind == BlankFault.extraBlank 'extra'
 					at = after(stop)
 					continue 'lines'
@@ -705,10 +708,10 @@ type Parser
 		end 'lines'
 		let fault = endFault(rule, kept: kept, lastBlank: lastBlank, atFileEnd: self.at(TokenKind.fileEnd))
 		if fault.kind == BlankFault.extraBlank 'extra'
-			if not formatting then throw self.refuse(fault.message.clone(), at: before(at))
+			if not formatting then throw self.refuseLayout(fault.message.clone(), at: before(at))
 			format.dropBlankLine()
 		end 'extra' else if fault.kind == BlankFault.missingBlank 'missing'
-			if not formatting then throw self.refuse(fault.message.clone(), at: at)
+			if not formatting then throw self.refuseLayout(fault.message.clone(), at: at)
 			format.blankLine()
 		end 'missing'
 	end 'blankLines'
@@ -930,6 +933,12 @@ type Parser
 		errors.push(src.errorAt(diag.errExpectedToken, message: message, file: file, offset: at))
 		return SyntaxError.refused
 	end 'refuse'
+
+	// refuseLayout is the syntax error for a gap that breaks a layout rule.
+	function refuseLayout(mutates self, consumes message String, at Count) returns SyntaxError
+		layoutRefusals.push(errors.count())
+		return self.refuse(message, at: at)
+	end 'refuseLayout'
 
 	// startsFunction is whether the line starting at the current token defines a function inside a declaration: a
 	// method or a static function. No statement starts with these words, so inside a function body it is never true.
@@ -1578,6 +1587,21 @@ function parseProgram(mutates p Parser) returns ast.DeclList
 	return decls
 end 'parseProgram'
 
+// layoutAsConsequences marks as consequences the refusals of a layout rule in each file whose source the grammar refused as
+// well: such a file cannot be laid out, so a layout that breaks a rule there follows from the error, and only the error is
+// shown.
+function layoutAsConsequences(mutates p Parser)
+	if p.layoutRefusals.count() == 0 then return
+	var refusedFiles = ast.StringList.create(0)
+	for i in 0 upto p.errors.count() 'errors'
+		if not p.layoutRefusals.contains(i) then refusedFiles.push(p.errors.get(i).file.clone())
+	end 'errors'
+	for at in p.layoutRefusals 'layout'
+		let file = (try p.errors.get(at) otherwise panic("a layout refusal past the parser's errors")).file.clone()
+		if refusedFiles.contains(file) then (try p.errors.get(at) otherwise panic("a layout refusal past the parser's errors")).consequence = true
+	end 'layout'
+end 'layoutAsConsequences'
+
 // parsesDeclaration parses the declaration at the parser's place and the end of its line into decls, and is whether no syntax
 // error refused it.
 function parsesDeclaration(mutates p Parser, mutates decls ast.DeclList) returns bool
@@ -1861,6 +1885,7 @@ function parseSourceInto(module diag.ModuleID, consumes path String, consumes sr
 	p.recovers = recovers
 	p.unionNames = unionNamesOf(p)
 	let decls = parseProgram(p)
+	layoutAsConsequences(p)
 	addNameUses(p.nameUses, toks: p.toks, keywords: p.nameWords, from: 0)
 	if p.errors.count() > 0 and not p.recovers 'syntaxErrors'
 		return ParseResult.err(exchange(p.errors, value: diag.ErrorList.create(0)))

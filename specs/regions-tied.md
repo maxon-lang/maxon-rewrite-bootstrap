@@ -1529,7 +1529,7 @@ end 'main'
 ```
 
 <!-- test: overwriting-a-tied-promise-in-a-loop-without-an-await-is-refused -->
-<!-- skip: language difference: a tied promise is bound by the declaration of a local that ends inside the scope of what it borrows, so the assignment of one to a variable declared before it is E3212 beside the overwrite that maxon refuses (README, Coroutines: a promise whose call lent anything is tied) -->
+<!-- skip: language difference: a tied promise is bound by the declaration of a local that ends inside the scope of what it borrows, so the assignment of one to a variable declared before it is E3212 beside the overwrite that maxon refuses (README, Where it differs from Maxon: A tied promise is bound by the declaration of a local) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The assignment drops the promise the loop header carries, so every overwrite of an unawaited tied promise is refused as an exit is.
