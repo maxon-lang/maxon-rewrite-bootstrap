@@ -161,9 +161,9 @@ func skipCodes(list string, constants, maxonOnly map[string]bool, at string) ([]
 func emitMaxonSkips(rows []skipRow) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// %s\n\n", skipNote)
-	b.WriteString("// codeSkipTable is the codes for which `fix specs` skips a test, from self/driver/skips.tsv.\n")
-	b.WriteString("function codeSkipTable() returns CodeSkips\n\tvar skips = CodeSkips.create(0)\n")
+	var body strings.Builder
 	for _, r := range rows {
+		b := &body
 		marker := "skip"
 		if r.kind == manualKind || r.kind == nativeKind || r.kind == deadlineKind {
 			marker = r.kind
@@ -173,38 +173,61 @@ func emitMaxonSkips(rows []skipRow) string {
 		case skipKind:
 			for _, e := range r.expected {
 				for _, p := range r.reported {
-					fmt.Fprintf(&b, "\tskips.push(CodeSkip.make(%s, reported: %s, line: %s))\n", skipExpr(e), skipExpr(p), line)
+					fmt.Fprintf(b, "\tskips.push(CodeSkip.make(%s, reported: %s, line: %s))\n", skipExpr(e), skipExpr(p), line)
 				}
 			}
 		case expectKind:
 			for _, e := range r.expected {
-				fmt.Fprintf(&b, "\tskips.push(CodeSkip.expecting(%s, line: %s))\n", skipExpr(e), line)
+				fmt.Fprintf(b, "\tskips.push(CodeSkip.expecting(%s, line: %s))\n", skipExpr(e), line)
 			}
 		case runKind:
 			for _, p := range r.reported {
-				fmt.Fprintf(&b, "\tskips.push(CodeSkip.refusing(%s, line: %s))\n", skipExpr(p), line)
+				fmt.Fprintf(b, "\tskips.push(CodeSkip.refusing(%s, line: %s))\n", skipExpr(p), line)
 			}
 		case firstKind:
 			for _, p := range r.reported {
-				fmt.Fprintf(&b, "\tskips.push(CodeSkip.reportingFirst(%s, line: %s))\n", skipExpr(p), line)
+				fmt.Fprintf(b, "\tskips.push(CodeSkip.reportingFirst(%s, line: %s))\n", skipExpr(p), line)
 			}
 		case testKind:
-			fmt.Fprintf(&b, "\tskips.push(CodeSkip.naming(%q, test: %q, line: %s))\n", r.file, r.test, line)
+			fmt.Fprintf(b, "\tskips.push(CodeSkip.naming(%q, test: %q, line: %s))\n", r.file, r.test, line)
 		case manualKind:
-			fmt.Fprintf(&b, "\tskips.push(CodeSkip.byHand(%q, test: %q, line: %s))\n", r.file, r.test, line)
+			fmt.Fprintf(b, "\tskips.push(CodeSkip.byHand(%q, test: %q, line: %s))\n", r.file, r.test, line)
 		case nativeKind:
-			fmt.Fprintf(&b, "\tskips.push(CodeSkip.nativeOnly(%q, test: %q, line: %s))\n", r.file, r.test, line)
+			fmt.Fprintf(b, "\tskips.push(CodeSkip.nativeOnly(%q, test: %q, line: %s))\n", r.file, r.test, line)
 		case deadlineKind:
-			fmt.Fprintf(&b, "\tskips.push(CodeSkip.slowTool(%q, test: %q, line: %s))\n", r.file, r.test, line)
+			fmt.Fprintf(b, "\tskips.push(CodeSkip.slowTool(%q, test: %q, line: %s))\n", r.file, r.test, line)
 		case causeKind:
-			fmt.Fprintf(&b, "\tskips.push(CodeSkip.causing(diag.ErrorCause.%s, line: %s))\n", r.cause, line)
+			fmt.Fprintf(b, "\tskips.push(CodeSkip.causing(diag.ErrorCause.%s, line: %s))\n", r.cause, line)
 		default:
 			panic(fmt.Sprintf("diaggen: a skip row of kind %q", r.kind))
 		}
 	}
+	pushes := strings.SplitAfter(body.String(), "\n")
+	pushes = pushes[:len(pushes)-1]
+	b.WriteString("// codeSkipTable is the codes for which `fix specs` skips a test, from self/driver/skips.tsv. Its rows are pushed by parts\n")
+	fmt.Fprintf(&b, "// of %d (codeSkipPart), since the backend's time on one function grows faster than its length.\n", skipPartRows)
+	b.WriteString("function codeSkipTable() returns CodeSkips\n\tvar skips = CodeSkips.create(0)\n")
+	parts := (len(pushes) + skipPartRows - 1) / skipPartRows
+	for i := range parts {
+		fmt.Fprintf(&b, "\tcodeSkipPart%d(skips)\n", i)
+	}
 	b.WriteString("\treturn skips\nend 'codeSkipTable'\n")
+	for i := range parts {
+		end := min((i+1)*skipPartRows, len(pushes))
+		fmt.Fprintf(&b, "\n// codeSkipPart%d pushes the rows %d to %d of codeSkipTable.\n", i, i*skipPartRows, end-1)
+		fmt.Fprintf(&b, "function codeSkipPart%d(mutates skips CodeSkips)\n", i)
+		for _, line := range pushes[i*skipPartRows : end] {
+			b.WriteString(line)
+		}
+		fmt.Fprintf(&b, "end 'codeSkipPart%d'\n", i)
+	}
 	return b.String()
 }
+
+// skipPartRows is how many rows of the skip table one generated function pushes: the backend's time on a function grows
+// faster than its length, and one function of all of them, some 1700 pushes, took it 1.7 times its average time per
+// instruction.
+const skipPartRows = 64
 
 // skipExpr is the expression of a code as an argument that a CodeSkip constructor consumes: a constant is copied, a literal
 // is not.
