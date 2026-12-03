@@ -543,6 +543,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 294e93dc | Delete internal/builtingen and internal/builtintypes, now that gen/builtin writes the built-ins | 207953 | 2591 | 2706 | 2575 | 8790069 | 803.5 | 834.7 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.5% | 1794 |
 | 2026-12-03 | f16231c2 | The build cache writes no file it has again, and a refused or damaged read is a miss | 208025 | 2638 | 2680 | 2531 | 8789301 | 808.4 | 839.9 | desky x64-windows |  | 1760 |
 | 2026-12-03 | d7f9490d | test gives each process maxon's scratch directories and fails a passing test that leaves an entry in them | 208226 | 1769 | 1751 | 1742 | 8532740 | 821.7 | — | joyces-macbook-pro.local arm64-macos |  | 1124 |
+| 2026-12-03 | 1c235a11 | The driver finds the compiler's home once and passes it down; no test of an executable's name | 208241 | 2595 | 2557 | 2547 | 8805557 | 820.4 | 853.0 | desky x64-windows |  | 1758 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
