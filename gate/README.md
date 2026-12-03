@@ -9,7 +9,7 @@ command and per helper:
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
 | `compilers/` | the port of `compiler.go`: `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
-| `programs/` | the port of the memo of `converter.go`: `convert/` and `gen/` built by `bin/minimaxon` into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
+| `programs/` | the port of the memo of `converter.go`: `convert/`, `gen/` and `envrun/` built by `bin/minimaxon` (`envrun/` by the compiler of the run that asks, `gate program envrun <compiler>`) into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
 | `stamp/` | the port of the stamps of `times.go`: the SHA-256 digest of files by their full names (`gate digest`), a stamp's short name, and whether a kept stamp holds |
 | `specs/` | the port of the conversion of `seed.go` (`convertSpecsIfStale`, `convertSpecs`), `fixcache.go` and `layoutkey.go`: `gate convertspecs`, maxon's spec tests converted into `specs/` and fixed, skipped while what it reads and wrote is as it was, fix's cache of each file's fixed text by its key, and the layout key of the converter's cache, which `gate specs` (Go) and the prelude of a recording run of the suites run before the spec tests |
 | `cachetest/` | the port of `cache.go`: `gate cache`, the gate's step that holds the build cache to an uncached build |
@@ -26,7 +26,7 @@ reads stays as it is, and handed to the lanes it starts so that none builds it a
 every other command uses: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the repository
 (`programs/`). On arm64 Linux, which has no seed, the compiler of the suites builds it. The Go runs a ported command as a child
 (`maxonGate`): `go run ./cmd/gate selfab ...`, and asks it what it shares with commands still in Go: the compiler
-(`gate compiler`), the converter (`gate program convert`), the arguments of a build of `self/` (`gate selfargs`) and the digest
+(`gate compiler`), the converter and `envrun/` (`gate program convert`, `gate program envrun <compiler>`), the arguments of a build of `self/` (`gate selfargs`) and the digest
 of a stamp (`gate digest`); `gate specs` and a recording run of the suites have `gate convertspecs` convert and fix the specs. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
 child inherits; a command of `gate/` started without a live holder there refuses to run (`hosts.requireHeavyLock`), since
 taking the lock itself needs a library surface that does not exist yet (a named mutex on Windows, `flock` elsewhere). The
@@ -42,6 +42,6 @@ the ported one (`gate selftime` runs `gate cachedrebuild` for the cached rebuild
   standard output to the parent's standard error.
 - `gate selfab --note`'s row is dated by the UTC day: the library has no local time.
 - `--base-compiler` is a path from the repository's root, where the Go gate runs every command.
-- A program of the repository (`convert/`, `gen/`) is kept in `bin/` with a stamp of what it was built from, so that a run whose
+- A program of the repository (`convert/`, `gen/`, `envrun/`) is kept in `bin/` with a stamp of what it was built from, so that a run whose
   inputs are as they were builds nothing; the Go built it once in each run, the build cache making that cheap.
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

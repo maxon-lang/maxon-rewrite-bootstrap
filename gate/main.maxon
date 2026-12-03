@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir>"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir>"
 
 let selfabCommand = "selfab"
 
@@ -105,9 +105,14 @@ function runCommand(command String, args StringArray) throws sys.Failure
 		try requireArgs(args, count: 0)
 		try generate()
 	end 'generate' else if command == programCommand 'program'
-		try requireArgs(args, count: 1)
-		let compiler = try compilers.Builder.make().current()
+		if args.count() != 1 and args.count() != 2 then throw sys.fail(usage)
 		let source = try args.get(0) otherwise throw sys.fail(usage)
+		var compiler = ""
+		if args.count() == 2 'given'
+			compiler = args.get(1).clone()
+		end 'given' else 'current'
+			compiler = try compilers.Builder.make().current()
+		end 'current'
 		print("{try programs.program(compiler, source: source)}\n")
 	end 'program' else if command == selfArgsCommand 'selfargs'
 		if args.count() < 2 then throw sys.fail(usage)

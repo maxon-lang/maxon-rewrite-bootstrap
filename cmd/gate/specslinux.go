@@ -69,7 +69,7 @@ func recordScopedRowsOnLinux(h host, compiler string) error {
 		return nil
 	}
 	pinHashSeed()
-	if err := buildEnvRunner(); err != nil {
+	if err := buildEnvRunner(compiler); err != nil {
 		return err
 	}
 	// The spec tests act in the directory they are started in, and write beside the compiler that runs them.

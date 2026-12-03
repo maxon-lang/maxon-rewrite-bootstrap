@@ -117,7 +117,7 @@ var (
 	// realGitChange is what the test that runs git reads: the real git commands of the landing and the test itself. The rest of
 	// the landing's code is tried on a fake of them.
 	realGitChange   = trigger{about: "cmd/gate/landgit.go, landgit_test.go", matches: func(p string) bool { return p == "cmd/gate/landgit.go" || p == "cmd/gate/landgit_test.go" }}
-	schedulerChange = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/"), schedulerTest)
+	schedulerChange = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/", envRunnerSource+"/"), schedulerTest)
 	// conversionChange is what writes specs/: the converter and the skip table, stdlib/ and specs/ themselves, and fix as it
 	// rewrites a converted test: its driver files and the checker whose diagnostics it applies, a fix chosen by the code
 	// (self/diag's codes and messages). The rest of the front end rarely changes what fix writes, and a file it left stale is

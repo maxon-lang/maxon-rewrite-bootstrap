@@ -1,8 +1,9 @@
 // The programs of the repository written in Maxon that the gate builds and runs: convert/, the converter of maxon's library and
-// spec tests (README, "The standard library"), and gen/, the generators (gen/README.md). Each is built by the compiler of the
-// sources as they are, into bin/ under its directory's name, and kept there with a stamp of what it was built from, so that a
-// run whose inputs are as they were runs the program it kept and builds nothing, and a landing that rebases between its checks
-// builds the program again from what the rebase left, never running one made before it.
+// spec tests (README, "The standard library"), gen/, the generators (gen/README.md), and envrun/, which the runners of the spec
+// tests and the corpus start an executable through (--env-runner). Each is built by the compiler of the sources as they are
+// (envrun/ by the compiler of the run that asks for it), into bin/ under its directory's name, and kept there with a stamp of
+// what it was built from, so that a run whose inputs are as they were runs the program it kept and builds nothing, and a
+// landing that rebases between its checks builds the program again from what the rebase left, never running one made before it.
 
 // converterSource is the converter's program.
 export let converterSource = "convert"

@@ -106,7 +106,7 @@ func TestSpecRunRunsAgainAListedTestThatWasLost(t *testing.T) {
 		}
 	}
 	runner := &fakeSpecRunner{tests: []string{specPasses, specListed, specUnlisted}, fresh: func(test string) bool { return test == specPasses }}
-	tools := specProcesses{buildEnvRunner: func() error { return nil }, run: runner.run, digest: contentDigest}
+	tools := specProcesses{buildEnvRunner: func(string) error { return nil }, run: runner.run, digest: contentDigest}
 	specs := func() (string, string, error) {
 		return specRunWith(tools, filepath.Join("bin", "minimaxon.exe"), false, "--require-passed")
 	}

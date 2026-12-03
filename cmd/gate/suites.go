@@ -184,7 +184,7 @@ func suites(h host, compilerPath string, args []string) error {
 func (r suiteRun) steps() ([]laneStep, [][]string) {
 	mm := func(args ...string) error { return quiet(nil, r.compiler, args...) }
 	steps := []laneStep{
-		{step{"envrun", buildEnvRunner}, "prelude"},
+		{step{"envrun", func() error { return buildEnvRunner(r.compiler) }}, "prelude"},
 		{step{"Go tests", func() error {
 			return quiet(nil, "go", "test", "./...")
 		}}, "checks"},
@@ -214,7 +214,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"TMPDIR unset", func() error { return compilesWithoutTmpdir(r.h, r.compiler) }}, "checks"},
 		{step{"unwritable output", func() error { return refusesUnwritableOutput(r.compiler) }}, "checks"},
 		{step{"layout", func() error {
-			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource)
+			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource, envRunnerSource)
 		}}, "checks"},
 		{step{singleLineIfStep, func() error { return singleLineIfsAreWritten(r.h, r.compiler) }}, "checks"},
 		// Every program the generator writes that the checker accepts must run clean under the interpreter: a violation is a
@@ -381,7 +381,7 @@ func (r suiteRun) lanesAtOnce(phases [][]string) error {
 }
 
 // behavioursArgs are what a run of the programs that schedule behaviours adds: they are compiled once for all of
-// behaviourWorkers and each executable is run under each count in turn, cmd/envrun giving it its count for itself alone (and
+// behaviourWorkers and each executable is run under each count in turn, envrun/ giving it its count for itself alone (and
 // having WSL pass it on), where the runner's environment, which its executables inherit, would also narrow the runner and
 // compile everything again for each count. A lane run at once with the others runs fewer executables at a time.
 func (r suiteRun) behavioursArgs() []string {
@@ -397,20 +397,30 @@ func (r suiteRun) behaviours(targetArgs ...string) error {
 	return quiet(nil, r.compiler, args...)
 }
 
-// envRunnerPath is where the gate builds cmd/envrun.
+// envRunnerSource is the program that sets an executable's environment for it alone (envrun/), which the spec runner and the
+// corpus start every executable through (--env-runner).
+const envRunnerSource = "envrun"
+
+// envRunnerPath is where the gate builds envrun/ (gate program, gate/programs).
 func envRunnerPath() string {
 	exe := ""
 	if os.PathSeparator == '\\' {
 		exe = ".exe"
 	}
-	return filepath.Join(binDirName, "envrun"+exe)
+	return filepath.Join(binDirName, envRunnerSource+exe)
 }
 
-func buildEnvRunner() error {
-	if err := os.MkdirAll(binDirName, 0o755); err != nil {
+// buildEnvRunner builds envrun/ with the compiler, for the host, at envRunnerPath, when what it is built from changed.
+func buildEnvRunner(compiler string) error {
+	lines, err := maxonGateOutput(programCommand, envRunnerSource, abs(compiler))
+	if err != nil {
 		return err
 	}
-	return quiet(nil, "go", "build", "-o", envRunnerPath(), "./cmd/envrun")
+	exe := lastLine(lines)
+	if exe != abs(envRunnerPath()) {
+		return fmt.Errorf("envrun: built %s, where the runners are given %s", exe, abs(envRunnerPath()))
+	}
+	return nil
 }
 
 // eachCheckedTarget runs f for each target whose branches of the runtime and the library the run checks.
@@ -774,7 +784,7 @@ func specsUnsharedArgs(everyTest bool) []string {
 // specsUnshared runs the step: the runner's counts are printed, and a listed test that does not pass fails it (the line
 // "LOST file.md: test: what"). The results are not kept or replayed, which are of a run of every test on the shared library.
 func specsUnshared(compiler string, everyTest bool) error {
-	if err := gateSpecProcesses.buildEnvRunner(); err != nil {
+	if err := gateSpecProcesses.buildEnvRunner(compiler); err != nil {
 		return err
 	}
 	dir, err := scratchDir("minimaxon-specs-")
@@ -848,10 +858,10 @@ func specStampOf(tools specProcesses, compiler string, flags []string) (string, 
 	return fmt.Sprintf("compiler %s\ninputs %s\nflags %s\nenvironment %s", compilerSum, inputs, strings.Join(flags, " "), strings.Join(env, " ")), nil
 }
 
-// specProcesses are the two things a spec run starts, which a test of the run's bookkeeping replaces: the build of cmd/envrun and
+// specProcesses are the two things a spec run starts, which a test of the run's bookkeeping replaces: the build of envrun/ and
 // the compiler's runner of the spec tests, run in dir.
 type specProcesses struct {
-	buildEnvRunner func() error
+	buildEnvRunner func(compiler string) error
 	run            func(dir, compiler string, args ...string) (string, error)
 	// digest is the stamp digest of files (pathsDigest).
 	digest func(paths, exclude []string) (string, error)
@@ -909,14 +919,14 @@ func noCountError(out string, runErr error) error {
 // replayed, so a failure by chance (a test of a deadline that a loaded machine ended) is not the next run's, and the verdict on
 // every test that can fail the run is a fresh one. A test that is not on the list is replayed as it was, which fails nothing
 // (the tests that are not supported yet are over a tenth of the run, and would otherwise be compiled again by every gate). The run
-// keeps the results of every test again (--save-results=). cmd/envrun sets the environment a test's directives ask for (procs,
+// keeps the results of every test again (--save-results=). envrun/ sets the environment a test's directives ask for (procs,
 // preempt) for its program alone.
 func specRun(compiler string, interpret bool, classifying ...string) (string, string, error) {
 	return specRunWith(gateSpecProcesses, compiler, interpret, classifying...)
 }
 
 func specRunWith(tools specProcesses, compiler string, interpret bool, classifying ...string) (string, string, error) {
-	if err := tools.buildEnvRunner(); err != nil {
+	if err := tools.buildEnvRunner(compiler); err != nil {
 		return "", "", err
 	}
 	var runFlags []string
