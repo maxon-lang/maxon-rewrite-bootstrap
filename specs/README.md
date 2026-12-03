@@ -24,8 +24,10 @@ test as `<!-- test: name -->`, optional directives, a ```` ```maxon ```` block a
 What the conversion changes:
 
 - Only the ```` ```maxon ```` block of a test is rewritten, section by section for a multi-file test (`// --- file:`
-  markers stay). Prose, documentation blocks and expectation blocks are copied as they are, with line endings made LF.
-- A test whose source warned, or that minimaxon cannot parse though its expectation is not a syntax error, gets one
+  markers stay), and of those only the sections of Maxon source (`.maxon`, `.maxtest`): a data file of the test (a
+  `.maxonignore`) is copied as it is. Prose, documentation blocks and expectation blocks are copied as they are, with line endings made LF.
+- A test whose source warned, or that minimaxon cannot parse though its expectation is neither a syntax error nor the
+  very refusal minimaxon's parser gives (an error line that ends with its message, as maxon's `E3082` of an empty block), gets one
   `<!-- skip: kind -->` line per kind of warning right after its test marker. The runner skips and counts these tests and
   runs the others. The line is the conversion's only addition to the prose; the source keeps the `// TODO: kind`
   comments that say where.

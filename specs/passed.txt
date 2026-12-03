@@ -2344,6 +2344,7 @@ division.md: ranged-divisor-is-a-bare-idiv
 division.md: unsigned-divisors-at-or-above-two-to-the-63
 doc-comments.md: doc-comments.between-declarations
 doc-comments.md: doc-comments.layout-not-a-statement
+doc-comments.md: doc-comments.not-a-block-body @arm64-macos
 doc-comments.md: doc-comments.tail-inference-survives
 doc-comments.md: doc-comments.trailing-after-a-block-label-ends-the-line
 doc-comments.md: doc-comments.trailing-after-a-match-arm-ends-the-line
@@ -2418,6 +2419,12 @@ emitted-symbol-name-collision.md: a-service-program-runs-a-function-named-like-t
 emitted-symbol-name-collision.md: a-service-program-runs-a-function-named-like-windows-fault-thunk
 emitted-symbol-name-collision.md: a-service-program-runs-a-function-named-like-x64-linux-sigreturn
 emitted-symbol-name-collision.md: an-unemitted-lookalike-name-is-legal
+empty-block.md: empty-else @arm64-macos
+empty-block.md: empty-for-in @arm64-macos
+empty-block.md: empty-for-range @arm64-macos
+empty-block.md: empty-if @arm64-macos
+empty-block.md: empty-otherwise @arm64-macos
+empty-block.md: empty-while @arm64-macos
 empty-block.md: valid-empty-function
 empty-block.md: valid-nonempty-if
 end-labels.md: error.a-block-in-a-method-reuses-its-types-name
@@ -5601,6 +5608,7 @@ max.md: max.rt-negative
 max.md: max.rt-zero
 max.md: max.zero
 maxonignore.md: error.an-unmarked-directory-is-compiled
+maxonignore.md: marker-contents-are-never-read @arm64-macos
 maxonignore.md: prunes-a-marked-directory
 maxonignore.md: prunes-every-depth-below-the-marker
 maxonignore.md: prunes-only-the-marked-subtree

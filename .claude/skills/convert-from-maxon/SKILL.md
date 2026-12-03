@@ -147,8 +147,9 @@ bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks th
 
 - `--specs` converts each test's ```` ```maxon ```` block (each `// --- file:` section of it) through the source
   conversion and copies everything else, with line endings made LF. A file with no test (maxon's `AGENTS.md`) is left out.
-- **The marker.** A test whose conversion warned, or whose source minimaxon cannot parse (and whose expectation is not a
-  syntax error, which is then the point of the test), gets one `<!-- skip: kind -->` line per kind of warning right after
+- **The marker.** A test whose conversion warned, or whose source minimaxon cannot parse (and whose expectation is neither a
+  syntax error nor an error line ending with the parser's very message, either of which is then the point of the test;
+  a section of a data file, a `.maxonignore`, is copied as it is), gets one `<!-- skip: kind -->` line per kind of warning right after
   its `<!-- test: ... -->` line. The kind is the warning's message, or `minimaxon does not parse the converted source:`
   and the parser's message. The runner skips and counts a test that carries the line, and runs every other test. Existing
   `skip` lines in an input are dropped and regenerated.

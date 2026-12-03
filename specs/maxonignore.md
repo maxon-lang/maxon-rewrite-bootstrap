@@ -81,7 +81,6 @@ end 'main'
 ```
 
 <!-- test: marker-contents-are-never-read -->
-<!-- skip: minimaxon does not parse the converted source: Unknown compiler directive '#' -->
 The marker is a flag. Its text here is a plausible-looking negation of exactly the file it excludes,
 and it selects nothing: reading the contents at all would make this program stop compiling.
 ```maxon
@@ -92,10 +91,8 @@ end 'main'
 
 // --- file: fixtures/.maxonignore
 # every line of this file is inert, including the two below
-
-! second - program.maxon
-
-fixtures / nested /
+!second-program.maxon
+fixtures/nested/
 
 // --- file: fixtures/second-program.maxon
 function main() returns ExitCode

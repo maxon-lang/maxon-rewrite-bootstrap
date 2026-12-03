@@ -107,6 +107,7 @@ function convertSpec(mutates run Run, file String, src String) returns SpecResul
 					if not c.expectsError then c.firstExpected = firstErrorCode(body)
 					c.expectsError = true
 					c.expectsSyntaxError = c.expectsSyntaxError or hasSyntaxError(body)
+					c.expected.append(body.clone())
 				end 'expectation'
 				if c.open and inTests and expectationNamesMailbox(body) then c.kinds.push(mailboxWarning)
 				c.out.append(slicedTexts(lines, start: i, stop: try close + 1 otherwise panic("out of range")))
@@ -180,6 +181,9 @@ type SpecConverter
 	// expects such an error, which makes them the point of the case and no reason to skip it.
 	export var rejected as StringArray
 	export var expectsSyntaxError as bool
+	// expected is the lines of the case's compiler-error expectations, so that a refusal of minimaxon's parser that one of
+	// them names, word for word, is the point of the case too, whatever its code (an empty block is maxon's E3082).
+	export var expected as StringArray
 	// block is the converted lines of the block convertBlock handled last, and blockFirst the line of the file its first line
 	// is on.
 	export var block as StringArray
@@ -188,7 +192,7 @@ type SpecConverter
 	export var names as ProgramNames
 
 	static function of(consumes file String, consumes warnings Warnings) returns SpecConverter
-		return SpecConverter{file: file, out: StringArray.create(0), tests: SpecTests.create(0), warnings: warnings, open: false, markerAt: 0, kinds: StringArray.create(0), warningsAt: 0, moved: false, expectsError: false, firstExpected: "", rejected: StringArray.create(0), expectsSyntaxError: false, block: StringArray.create(0), blockFirst: 0, names: ProgramNames.withSpawned(StringArray.create(0))}
+		return SpecConverter{file: file, out: StringArray.create(0), tests: SpecTests.create(0), warnings: warnings, open: false, markerAt: 0, kinds: StringArray.create(0), warningsAt: 0, moved: false, expectsError: false, firstExpected: "", rejected: StringArray.create(0), expectsSyntaxError: false, expected: StringArray.create(0), block: StringArray.create(0), blockFirst: 0, names: ProgramNames.withSpawned(StringArray.create(0))}
 	end 'of'
 
 	function startTest(mutates self, marker String)
@@ -199,6 +203,7 @@ type SpecConverter
 		warningsAt = warnings.count()
 		kinds = StringArray.create(0)
 		rejected = StringArray.create(0)
+		expected = StringArray.create(0)
 		moved = false
 		expectsError = false
 		firstExpected = ""
@@ -209,7 +214,11 @@ type SpecConverter
 	function closeTest(mutates self)
 		if not open then return
 		open = false
-		if not expectsSyntaxError then kinds.append(rejected.clone())
+		if not expectsSyntaxError 'rejected'
+			for kind in rejected 'kinds'
+				if not expectsRefusal(expected, message: bytesFrom(kind, start: rejectedKindPrefix.byteLength())) then kinds.push(kind.clone())
+			end 'kinds'
+		end 'rejected'
 		if isRegionCode(firstExpected) 'region'
 			for k in 0 upto kinds.count() 'kinds'
 				if kinds.get(k) == serviceAcquireWarning then kinds.set(k, value: regionAcquireWarning)
@@ -253,17 +262,25 @@ type SpecConverter
 		block = StringArray.create(0)
 		blockFirst = firstLine
 		var start = 0 as Count
+		var source = true
 		for (i, line) in body.enumerated() 'lines'
 			if not isSectionMarker(line) then continue 'lines'
-			let section = convertSection(run, body: slicedTexts(body, start: start, stop: i as Count), firstLine: try firstLine + start otherwise panic("out of range"))
+			let section = sectionOf(run, body: slicedTexts(body, start: start, stop: i as Count), firstLine: try firstLine + start otherwise panic("out of range"), source: source)
 			block.append(section)
 			block.push(line.clone())
+			source = namesSource(line)
 			start = try i + 1 otherwise panic("out of range")
 		end 'lines'
-		let last = convertSection(run, body: slicedTexts(body, start: start, stop: body.count()), firstLine: try firstLine + start otherwise panic("out of range"))
+		let last = sectionOf(run, body: slicedTexts(body, start: start, stop: body.count()), firstLine: try firstLine + start otherwise panic("out of range"), source: source)
 		block.append(last)
 		if not sameLayout(body, converted: block) then moved = true
 	end 'convertBlock'
+
+	// sectionOf is one section of a block converted, or as it is when the file it is is not Maxon source.
+	function sectionOf(mutates self, mutates run Run, body StringArray, firstLine Count, source bool) returns StringArray
+		if not source then return body.clone()
+		return convertSection(run, body: body, firstLine: firstLine)
+	end 'sectionOf'
 
 	// convertSection converts one source file's lines, keeping the blank lines around it: maxon trims a section, so they carry
 	// no meaning, but they keep the sections apart as the author laid them out.
@@ -475,6 +492,13 @@ function isSectionMarker(line String) returns bool
 	return line.startsWith("// --- file:") or line.startsWith("// --- stdlib-overlay:") or line.startsWith("// --- runtime-file:")
 end 'isSectionMarker'
 
+// namesSource is whether the file a section marker names holds Maxon source, a `.maxon` or `.maxtest` file. Any other file
+// of a test (a `.maxonignore`) is data that no compile reads as source, so it is copied as it is.
+function namesSource(marker String) returns bool
+	let name = trimSpace(marker)
+	return name.endsWith(".maxon") or name.endsWith(".maxtest")
+end 'namesSource'
+
 // openingFence is the run of backticks that opens a fenced block on the line, or empty for a line that opens none.
 function openingFence(line String) returns String
 	var n = 0 as Count
@@ -515,6 +539,16 @@ function firstErrorCode(block StringArray) returns String
 	end 'lines'
 	return ""
 end 'firstErrorCode'
+
+// expectsRefusal is whether an error line of the expectation ends with the message minimaxon's parser refused the source
+// with, after the place it names: the case expects that refusal.
+function expectsRefusal(expected StringArray, message String) returns bool
+	if message == "" then return false
+	for line in expected 'lines'
+		if line.startsWith("error E") and line.endsWith(": {message}") then return true
+	end 'lines'
+	return false
+end 'expectsRefusal'
 
 function hasSyntaxError(block StringArray) returns bool
 	for line in block 'lines'
