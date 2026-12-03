@@ -17,13 +17,13 @@ type Box
 	end 'create'
 end 'Box'
 
-function reset(mutates b Box, value Score)
-	b.v = value
+function reset(mutates b Box, value String)
+	b.name = value.clone()
 end 'reset'
 
 function main() returns ExitCode
 	var b = Box.create(1, name: "a")
-	reset(b, value: b.v)
+	reset(b, value: b.name)
 	return 0
 end 'main'
 

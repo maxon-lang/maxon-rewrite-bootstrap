@@ -40,6 +40,14 @@ without which a clone could not start them.
 Commit the new seeds on their own, saying in the message what they can now compile; `self/` and `runtime/` may use the
 feature from the next commit on.
 
+## A fix to a miscompile
+
+After a fix to a miscompile (wrong code from lowering, the optimizer or a back end), the seeds are renewed before `self/` or
+`runtime/` relies on the fixed form. The gate's compiler is built by the seed: C1 is the seed's code generator's output, so
+until the renewal the compiler the gate tests still carries the fault wherever `self/` uses the form, whatever the fixed
+compiler would make of it. Land the fix with `self/` written around the fault, renew the seeds, and use the form from the
+next commit on, as for a language feature.
+
 ## A change of a layout the seeds bake in
 
 A few layouts are shared between the code a compiler makes and the runtime that code links, and are baked into the seed's

@@ -574,10 +574,19 @@ export type CallAccess
 	export var expr as ast.NodeID
 	export var path as AccessPath
 	export var conv as ast.Convention
+	// scalar is whether the argument is a value that owns nothing and is no view (readsScalar).
+	export var scalar as bool
 
 	export static function make(expr ast.NodeID, consumes path AccessPath, conv ast.Convention) returns CallAccess
-		return CallAccess{expr: expr, path: path, conv: conv}
+		return CallAccess{expr: expr, path: path, conv: conv, scalar: false}
 	end 'make'
+
+	// copiedOutOf is whether this access is a scalar read, copied into the call before it runs, out of what the access other
+	// passes: other is no scalar, so the scalar is a part of it, and the callee that changes the whole reaches the copy
+	// through no name. A scalar passed beside its own place is that place, and overlaps it.
+	export function copiedOutOf(other CallAccess) returns bool
+		return scalar and conv == ast.Convention.convLet and not other.scalar
+	end 'copiedOutOf'
 end 'CallAccess'
 
 export typealias CallAccesses = Array with CallAccess

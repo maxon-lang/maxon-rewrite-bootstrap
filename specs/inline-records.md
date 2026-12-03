@@ -273,7 +273,7 @@ function main() returns ExitCode
 	let after = HeapStats.allocationsLive()
 	var m = PointMap.create()
 	for k in keys 'insert'
-		m.upsert(k.clone(), value: k.x.clone())
+		m.upsert(k.clone(), value: k.x)
 	end 'insert'
 	var found = 0 as Count
 	for k in keys 'lookup'

@@ -44,12 +44,12 @@ function consume(consumes a T) uses T returns Score
 	return 1
 end 'consume'
 
-function reset(mutates b Box with T, value Score) uses T where T implements Copyable
-	b.note(value)
+function reset(mutates b Box with T, value T) uses T where T implements Copyable
+	b.replace(value.clone())
 end 'reset'
 
 function grow(mutates b Box with T) uses T where T implements Copyable
-	reset(b, value: b.tag)
+	reset(b, value: b.item)
 end 'grow'
 
 function main() returns ExitCode

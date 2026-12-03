@@ -12,8 +12,8 @@ type Box
 		name = value
 	end 'rename'
 
-	function assign(mutates self, value Score)
-		v = value
+	function assign(mutates self, value String)
+		name = value.clone()
 	end 'assign'
 
 	static function create(v Score, consumes name String) returns Box
@@ -23,7 +23,7 @@ end 'Box'
 
 function main() returns ExitCode
 	var b = Box.create(1, name: "a")
-	b.assign(b.v)
+	b.assign(b.name)
 	return 0
 end 'main'
 

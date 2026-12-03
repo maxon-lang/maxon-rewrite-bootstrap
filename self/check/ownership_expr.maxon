@@ -1575,14 +1575,14 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 				// The callee gets a copy and reaches the place through no name: the argument only reads it, as a let does.
 				conv = ast.Convention.convLet
 			end 'copied'
-			if conv != ast.Convention.convLet or not readsScalarElement(o, p: p, ms: ms, e: call.ordered.get(i)) then addAccess(o, p: p, ms: ms, e: call.ordered.get(i), conv: conv, views: views)
+			addAccess(o, p: p, ms: ms, e: call.ordered.get(i), conv: conv, views: views)
 		end 'given'
 	end 'args'
 	for j in 1 upto o.accesses.count() 'later'
 		for i in 0 upto j 'earlier'
 			let a = o.accessAt(i).clone()
 			let b = o.accessAt(j).clone()
-			if (a.conv == ast.Convention.convLet and b.conv == ast.Convention.convLet) or not a.path.overlaps(b.path) 'apart'
+			if (a.conv == ast.Convention.convLet and b.conv == ast.Convention.convLet) or not a.path.overlaps(b.path) or a.copiedOutOf(b) or b.copiedOutOf(a) 'apart'
 				continue 'earlier'
 			end 'apart'
 			let msg = overlapMessage(o, p: p, ms: ms, a: a, b: b)
@@ -1599,17 +1599,13 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	end 'later'
 end 'requireExclusive'
 
-// readsScalarElement is whether e is a subscript that reads an element that owns nothing: the value is read into the call
-// and names no place, as the same element read by a lending method (get) is. The subscript is told first, by its node, so
-// that an argument of any other form costs no path.
-function readsScalarElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	if ms.tree().kindOf(placeThrough(o, ms: ms, e: e)) != ast.NodeKind.indexExpr then return false
-	if isManagedOwn(p, ms: ms, t: ownType(o, node: e)) then return false
-	let path = pathOf(o, p: p, ms: ms, e: e)
-	if not path.isPlace() then return false
-	let last = try path.steps.last() otherwise return false
-	return last.isElement()
-end 'readsScalarElement'
+// readsScalar is whether e is a value that owns nothing and is no view: passed let, it is copied into the call before the
+// call runs, whether it is read from a variable, a field, an element or what a lending call lends. A scalar copied out of a
+// lend ends the lend.
+function readsScalar(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	let t = ownType(o, node: e)
+	return t != ast.noType and not isManagedOwn(p, ms: ms, t: t) and not isArrayView(p, ms: ms, t: t)
+end 'readsScalar'
 
 // requireApartFromClosure refuses a closure written as an argument that borrows a place an earlier argument passes
 // mutates, consumes or sets, or that changes a place an earlier argument names: the callee would reach it through both.
@@ -1650,8 +1646,11 @@ end 'isArrayView'
 
 function addAccess(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, conv ast.Convention, views bool)
 	let lent = lentPaths(o, p: p, ms: ms, e: e)
+	let scalar = lent.count() > 0 and readsScalar(o, p: p, ms: ms, e: e)
 	for i in 0 upto lent.count() 'each'
-		o.accesses.push(CallAccess.make(e, path: lent.get(i).clone(), conv: conv))
+		var access = CallAccess.make(e, path: lent.get(i).clone(), conv: conv)
+		access.scalar = scalar
+		o.accesses.push(access)
 	end 'each'
 	// A view that the argument makes (a slice, which borrows its array) reaches the places it borrows through the call too, so
 	// a view of what another argument passes mutates is refused as the place itself would be.

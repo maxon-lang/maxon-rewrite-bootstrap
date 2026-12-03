@@ -44,12 +44,12 @@ type Account uses T
 	var owner as T
 	var balance as Score
 
-	function transfer(mutates self)
-		self.apply(balance)
+	function transfer(mutates self) where T implements Copyable
+		self.apply(owner)
 	end 'transfer'
 
-	function apply(mutates self, amount Score)
-		balance = amount
+	function apply(mutates self, next T) where T implements Copyable
+		owner = next.clone()
 	end 'apply'
 end 'Account'
 

@@ -7077,7 +7077,7 @@ end 'bump'
 
 function main() returns ExitCode
 	var t = Token.create(1)
-	let k = bump(t, seen: t.n.clone())
+	let k = bump(t, seen: t.n)
 	print("{k} {t.n}\n")
 	return 0
 end 'main'

@@ -4990,10 +4990,12 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   `a[i]` and `a[j]` do, for every index). An argument passed `mutates`, `consumes` or `sets`
   must not overlap any other argument of the call, receiver included (`E3186`). The rule applies to every
   argument that names a place, scalars too, except that a value a `consumes` parameter copies (a scalar or a frozen
-  value) is read there as a `let` argument is, so `m.upsert(i, value: i)` is fine, and an element that owns nothing (a
-  scalar) that a subscript reads for a `let` or `consumes` parameter is read into the call and names no place, as the
-  same element that `get` lends is, so `a.push(a[0])` and `a.push(try a.get(0) otherwise 0)` are fine for an array of
-  integers. An argument that is a borrowed place stays borrowed while the later
+  value) is read there as a `let` argument is, so `m.upsert(i, value: i)` is fine, and a value that owns nothing (a
+  scalar) read for a `let` or `consumes` parameter, from a variable, a field, an element or what a lending call lends, is
+  copied into the call before it runs: it may go beside an argument passed `mutates` that holds it, so `b.assign(b.v)`,
+  `a.push(try a.get(0) otherwise 0)` and `try a.set(0, value: try a.get(1) otherwise 0)` are fine for integers, and only
+  beside its own place passed `mutates` (`raise(n, by: n)`) is it refused, as maxon decides both (`CallAccess.copiedOutOf`).
+  An argument that is a borrowed place stays borrowed while the later
   arguments are evaluated, and so does the target of an assignment while its value is, so a call nested there that
   changes an overlapping place is refused too (`E3186`), except for two holds that a change leaves where they are:
   `self` whole held as an argument (`self.captureOf(try self.stop())`) and a field `self.f` held as the target of an
@@ -7988,10 +7990,6 @@ their rule).
   maxon's runtime zeroes its scratch with a call of its own and has no way to hold such an area in a frame) and `vectorCompareBytesEqual`, `vectorMatchMask` and
   `vectorMatchStride` (the search of bytes on 128-bit vectors, whose mask has a stride that depends on the target); none is reachable from a program, and a function at level avx2 reached
   where the processor lacks the instructions is the fault (`#UD`) that the call rule keeps out of every program that compiles.
-- **A scalar element read by a subscript into a call that changes the same array is accepted,** the owner's ruling, where
-  maxon refuses it with `E3186`: `a.push(a[0])` and `a.insert(0, value: a[i])` read the scalar before the call runs, so
-  nothing of the array is lent across it (`check.readsScalarElement`). A String or record element, and a field passed to its
-  own record's method (`b.assign(b.v)`), stay refused as maxon refuses them.
 - **`Array` and `__ManagedMemory` have `swapRemove(at)`,** the owner's addition to both, which maxon has on neither: a remove in
   constant time that moves the last element into the gap, so the order of the rest changes. It throws as `remove` does, and
   an `Array`'s has a proven twin as `remove`'s (see "Proven accesses"). An element leaves an array only by such a removing door.

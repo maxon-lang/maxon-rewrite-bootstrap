@@ -16,8 +16,8 @@ type Box uses T
 		item = next
 	end 'replace'
 
-	function note(mutates self, value Score)
-		let seen = value
+	function note(mutates self, value T) where T implements Copyable
+		item = value.clone()
 	end 'note'
 end 'Box'
 
@@ -45,7 +45,7 @@ function consume(consumes a T) uses T returns Score
 end 'consume'
 
 function grow(mutates b Box with T) uses T where T implements Copyable
-	b.note(b.tag)
+	b.note(b.item)
 end 'grow'
 
 function main() returns ExitCode
