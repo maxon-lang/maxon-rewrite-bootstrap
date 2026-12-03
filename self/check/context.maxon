@@ -481,11 +481,14 @@ export type Checker
 	export var divergingCalls as BoolIntMap
 	// crossingsRefused holds each function whose parameters a spawn or a send of this module's check was refused for (E3217).
 	export var crossingsRefused as BoolIntMap
+	// refusedCasts holds each cast that was refused for the value it casts, a constant that the type it names does not hold. The
+	// cast still has that type, and a use of what it gives is checked as maxon checks it, with the constant the cast was given.
+	export var refusedCasts as BoolIntMap
 
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), pendingKeys: PendingKeyList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, unsoundBodies: BoolIntMap.new(), errorSites: ast.U32List.create(0), fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, wideLets: WideLetList.create(0), scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, statementCall: 0 as ast.NodeID, nameIds: ast.NameIds.none(), tables: true, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, hasLevels: false, guardFn: ast.noFunc, cycled: BoolIntMap.new(), constructibles: BoolIntMap.new(), divergeCandidates: DivergeCandidates.create(0), divergingCalls: BoolIntMap.new(), crossingsRefused: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), pendingKeys: PendingKeyList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, unsoundBodies: BoolIntMap.new(), errorSites: ast.U32List.create(0), fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, wideLets: WideLetList.create(0), scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, statementCall: 0 as ast.NodeID, nameIds: ast.NameIds.none(), tables: true, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, hasLevels: false, guardFn: ast.noFunc, cycled: BoolIntMap.new(), constructibles: BoolIntMap.new(), divergeCandidates: DivergeCandidates.create(0), divergingCalls: BoolIntMap.new(), crossingsRefused: BoolIntMap.new(), refusedCasts: BoolIntMap.new()}
 	end 'make'
 
 	function blockAt(at Count) returns borrowed BlockFrame
@@ -871,6 +874,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		if dk == ast.TypeKind.intRange then admitWide(c, p: p, ms: ms, e: node, t: src)
 		return true
 	end 'fits'
+	if refusesRefusedConstant(c, p: p, ms: ms, node: node, at: at, src: src, target: target, errs: errs) then return false
 	if sk == ast.TypeKind.primCharacter and dk == ast.TypeKind.intRange and wrong.takesCodepoint() 'codepoint'
 		let point = integerized(c, p: p, ms: ms, e: node, t: src, other: target)
 		if point != src 'literal'
@@ -970,6 +974,31 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	return false
 end 'coerce'
 
+// refusedConstant is the type of the constant that a refused cast (Checker.refusedCasts) was given, where e is that cast or a name
+// of a let bound to one, and noType for any other expression.
+function refusedConstant(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
+	let node = ast.through(ms.tree(), e: e)
+	if c.refusedCasts.has(node as Count) then return ast.nodeType(c.typing, node: ast.castExprE(ms.tree(), id: node))
+	if ms.tree().kindOf(node) != ast.NodeKind.nameExpr or not c.typing.names.has(node as Count) then return ast.noType
+	let info = nameInfoOf(c.typing, node: node)
+	if info.kind != ast.NameKind.nameLocal then return ast.noType
+	let entry = c.typing.localAt(info.local as Count)
+	if entry.isVar or entry.isParam or entry.definedAt == 0 or ms.tree().kindOf(entry.definedAt) != ast.NodeKind.letStmt then return ast.noType
+	return refusedConstant(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: entry.definedAt))
+end 'refusedConstant'
+
+// refusesRefusedConstant refuses at at the constant of a refused cast that node gives, where the integer type target does not
+// hold it and its range is not inside target's: the cast still gave the constant, as maxon's range check reads it, so a value
+// of the type the cast names reaches a place that needs another as the constant itself.
+function refusesRefusedConstant(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let constant = refusedConstant(c, p: p, ms: ms, e: node)
+	if constant == ast.noType or ast.typeKind(ms.types, reads: p.types, t: target) != ast.TypeKind.intRange or intRangeCovers(ms.types, reads: p.types, dst: target, src: src) then return false
+	let value = rangeLo(ms.types, reads: p.types, t: constant)
+	if intRangeHolds(ms.types, reads: p.types, dst: target, v: value) then return false
+	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: value.toString(), target: target), errs: errs)
+	return true
+end 'refusesRefusedConstant'
+
 // promiseClaim is what a promise type says it gives: its result, and the error it throws if it throws.
 function promiseClaim(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
 	let result = "'{ast.typeName(ms.types, reads: p.types, t: ast.promiseResult(ms.types, reads: p.types, t: t))}'"
@@ -1032,8 +1061,8 @@ end 'failArms'
 
 // failAlias reports two different integer aliases where one type is needed.
 function failAlias(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, clash Clash, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList)
-	let lName = ast.typeName(ms.types, reads: p.types, t: l)
-	let rName = ast.typeName(ms.types, reads: p.types, t: r)
+	let lName = clashName(p, ms: ms, t: l, other: r)
+	let rName = clashName(p, ms: ms, t: r, other: l)
 	match clash 'k'
 		operator(op) then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.operandAliasMismatch(op, left: lName, right: rName), errs: errs)
 		arms then failArms(c, off: off, got: rName, expected: lName, errs: errs)

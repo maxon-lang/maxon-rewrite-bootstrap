@@ -7447,6 +7447,7 @@ ranged-typealias.md: error.mismatched-type-bounds
 ranged-typealias.md: error.negative-bound-renders-signed
 ranged-typealias.md: error.negative-low-u64-max
 ranged-typealias.md: error.negative-out-of-range
+ranged-typealias.md: error.negative-value-renders-signed
 ranged-typealias.md: error.otherwise-above-ranged-return
 ranged-typealias.md: error.otherwise-outside-ranged-return
 ranged-typealias.md: error.return-float-literal-out-of-range

@@ -532,7 +532,7 @@ function checkLiteralPattern(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		_ = coerce(c, p: p, ms: ms, node: value, at: exprOffset(c, p: p, ms: ms, node: value), src: t, target: expected, wrong: Mismatch.expectedGot, errs: errs)
 		return
 	end 'integer'
-	checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.patternTypeMismatch(gotName(p, ms: ms, t: t), scrutinee: gotName(p, ms: ms, t: st)), errs: errs)
+	checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.patternTypeMismatch(clashName(p, ms: ms, t: t, other: st), scrutinee: clashName(p, ms: ms, t: st, other: t)), errs: errs)
 end 'checkLiteralPattern'
 
 function recordBoolPattern(mutates c Checker, p ast.Project, ms ast.ModuleState, pattern ast.NodeID, value ast.NodeID, mutates state MatchState, mutates errs diag.ErrorList)

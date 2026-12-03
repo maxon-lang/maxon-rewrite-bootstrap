@@ -63,22 +63,43 @@ function sameShape(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID
 end 'sameShape'
 
 // clashName is how a message names the type t that it holds against other, as maxon's do: a function type by its brand
-// where only the brands differ, and by its shape where more does, and a declared type that is spelled as other is with the
-// file that declares it (spelledAlike). Any other type is named as always.
+// where only the brands differ, and by its shape where more does, and a type that is spelled as other is, though it is
+// another type, with where it comes from (clashOrigin). Any other type is named as always. Every message that names two
+// types it holds against each other goes through it.
 function clashName(p ast.Project, ms ast.ModuleState, t ast.TypeID, other ast.TypeID) returns String
 	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.funcTy) and typeHasKind(p, ms: ms, t: other, kind: ast.TypeKind.funcTy) and not sameShape(p, ms: ms, a: t, b: other) 'shapes'
 		return ast.funcShapeSpelling(ms.types, reads: p.types, t: t)
 	end 'shapes'
-	if spelledAlike(p, ms: ms, a: t, b: other) then return "{gotName(p, ms: ms, t: t)} (declared in {declFileName(p, ms: ms, t: t)})"
+	if spelledAlike(p, ms: ms, a: t, b: other) then return "{gotName(p, ms: ms, t: t)} ({clashOrigin(p, ms: ms, t: t, other: other)})"
 	return gotName(p, ms: ms, t: t)
 end 'clashName'
 
-// spelledAlike is whether two types that the module declares, and that are not one type, are spelled alike, as two files
-// of the module that each declare a typealias of one name have them.
+// spelledAlike is whether two types that are not one type are spelled alike, as two files of the module that each declare a
+// typealias of one name have them, or a program's `typealias Byte` and the built-in one.
 function spelledAlike(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID) returns bool
-	if a == b or not declaredHere(p, ms: ms, t: a) or not declaredHere(p, ms: ms, t: b) then return false
+	if a == b then return false
 	return gotName(p, ms: ms, t: a) == gotName(p, ms: ms, t: b)
 end 'spelledAlike'
+
+// clashOrigin says where the type t, which is spelled as other is, comes from: the file of the module that declares it, the
+// module that does, or that it is built in. A generic instance is told by its first type argument that is spelled as the
+// other's and is another type, which is where two instances of one generic differ without showing it.
+function clashOrigin(p ast.Project, ms ast.ModuleState, t ast.TypeID, other ast.TypeID) returns String
+	let count = ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs.count()
+	if count > 0 and count == ast.typeEntry(ms.types, reads: p.types, t: other).typeArgs.count() 'instance'
+		for i in 0 upto count 'args'
+			let arg = ast.typeEntry(ms.types, reads: p.types, t: t).typeArgAt(i)
+			let otherArg = ast.typeEntry(ms.types, reads: p.types, t: other).typeArgAt(i)
+			if spelledAlike(p, ms: ms, a: arg, b: otherArg) then return clashOrigin(p, ms: ms, t: arg, other: otherArg)
+		end 'args'
+	end 'instance'
+	if declaredHere(p, ms: ms, t: t) then return "declared in {declFileName(p, ms: ms, t: t)}"
+	if not ast.typeEntry(ms.types, reads: p.types, t: t).hasDecl or ast.typeEntry(ms.types, reads: p.types, t: t).decl.module == diag.stdlibID then return builtInOrigin
+	return "declared in the module {p.moduleAt(ast.modIndex(ast.typeEntry(ms.types, reads: p.types, t: t).decl.module)).path}"
+end 'clashOrigin'
+
+// builtInOrigin is what a message says of a type that no declaration of the program or of the library made.
+let builtInOrigin = "built in"
 
 function declaredHere(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let e = ast.typeEntry(ms.types, reads: p.types, t: t)

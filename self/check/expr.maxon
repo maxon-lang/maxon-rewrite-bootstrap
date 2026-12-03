@@ -988,7 +988,7 @@ function checkComparison(mutates c Checker, p ast.Project, mutates ms ast.Module
 		setOperand(c, node: e, operand: joined)
 		return methodOperatorCall(c, p: p, ms: ms, e: e, op: op, t: joined, errs: errs)
 	end 'constants'
-	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.comparisonTypeMismatch(gotName(p, ms: ms, t: l), right: gotName(p, ms: ms, t: r)), errs: errs)
+	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.comparisonTypeMismatch(clashName(p, ms: ms, t: l, other: r), right: clashName(p, ms: ms, t: r, other: l)), errs: errs)
 	return ast.noType
 end 'checkComparison'
 
@@ -1092,7 +1092,10 @@ function checkCond(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 end 'checkCond'
 
 // checkCast types a cast. The cast that is the default of a field is refused at the name of the field, as maxon places it, and a
-// value outside the range it casts to waits for the record literal that takes the default (refuseCastRange).
+// value outside the range it casts to waits for the record literal that takes the default (refuseCastRange). In a function a
+// constant that the range does not hold is still a value of the type the cast names, as in maxon, where the constant goes on to the
+// places that use it, so that what is declared from it is typed and the code after it is checked; at file scope, as in a default,
+// and for any other refused cast, there is no value, since maxon stops at the refusal there.
 function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let off = c.defaultAt if e == c.defaultNode else offsetOf(c, p: p, ms: ms, node: e)
 	let targetRef = ast.castExprTarget(ms.tree(), id: e)
@@ -1177,7 +1180,9 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		end 'pattern'
 		if not intRangeHolds(ms.types, reads: p.types, dst: target, v: value) 'doesNotFit'
 			refuseCastRange(c, p: p, ms: ms, e: e, msg: valueOutOfRange(p, ms: ms, value: value.toString(), target: target), errs: errs)
-			return ast.noType
+			if c.fn == ast.noFunc then return ast.noType
+			c.refusedCasts.insert(e as Count, value: true)
+			return target
 		end 'doesNotFit'
 		return target
 	end 'constant'
