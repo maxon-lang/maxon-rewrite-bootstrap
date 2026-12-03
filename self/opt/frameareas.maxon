@@ -41,16 +41,16 @@ export type FrameAreas
 		self.findUses(f)
 		var any = false
 		for a in 0 upto areaBox.count() 'areas'
-			any = any or not kept[a]
+			any = any or not (try kept.get(a) otherwise panic("kept: index out of range"))
 		end 'areas'
 		if not any then return false
 		for w in 0 upto wordSeen.count() 'words'
 			wordSlot.push(0)
 		end 'words'
 		for a in 0 upto areaBox.count() 'slots'
-			if not kept[a] 'promoted'
-				for w in wordStart[a] upto areaSum(wordStart[a], b: areaWords[a]) 'words'
-					if wordSeen[w] then wordSlot[w] = f.newSlot(wordKind[w])
+			if not (try kept.get(a) otherwise panic("kept: index out of range")) 'promoted'
+				for w in (try wordStart.get(a) otherwise panic("wordStart: index out of range")) upto areaSum(try wordStart.get(a) otherwise panic("wordStart: index out of range"), b: try areaWords.get(a) otherwise panic("areaWords: index out of range")) 'words'
+					if (try wordSeen.get(w) otherwise panic("wordSeen: index out of range")) then try wordSlot.set(w, value: f.newSlot(try wordKind.get(w) otherwise panic("wordKind: index out of range"))) otherwise panic("wordSlot: index out of range")
 				end 'words'
 			end 'promoted'
 		end 'slots'
@@ -58,11 +58,11 @@ export type FrameAreas
 			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
 				let w = self.promotedWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x))
-				if w.isSome() then f.instrs.set(k, value: ir.newLoadSlot(x.dst, slot: wordSlot[w.unwrap()]))
+				if w.isSome() then f.instrs.set(k, value: ir.newLoadSlot(x.dst, slot: try wordSlot.get(w.unwrap()) otherwise panic("wordSlot: index out of range")))
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
 				let w = self.promotedWord(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x))
 				if w.isSome() 'promoted'
-					f.instrs.set(k, value: ir.newStoreSlot(wordSlot[w.unwrap()], src: ir.storeFieldSrc(x), borrow: ir.storeFieldBorrow(x)))
+					f.instrs.set(k, value: ir.newStoreSlot(try wordSlot.get(w.unwrap()) otherwise panic("wordSlot: index out of range"), src: ir.storeFieldSrc(x), borrow: ir.storeFieldBorrow(x)))
 				end 'promoted'
 			end 'store'
 		end 'rewrite'
@@ -96,24 +96,24 @@ export type FrameAreas
 		for k in 0 upto f.instrs.count() 'instrs'
 			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opStrBytes 'bytes'
-				boxForeign[ir.strBytesBox(x)] = true
+				try boxForeign.set(ir.strBytesBox(x), value: true) otherwise panic("boxForeign: index out of range")
 			end 'bytes' else if x.op == ir.Opcode.opFrameBox 'iface'
-				boxForeign[ir.frameBoxBox(x)] = true
+				try boxForeign.set(ir.frameBoxBox(x), value: true) otherwise panic("boxForeign: index out of range")
 			end 'iface' else if x.op == ir.Opcode.opFrameArea 'area'
 				let area = self.areaOf(ir.frameAreaBox(x), words: ir.frameAreaWords(x))
-				areaOfReg[regIndex(x.dst)] = plusOne(area)
+				try areaOfReg.set(regIndex(x.dst), value: plusOne(area)) otherwise panic("areaOfReg: index out of range")
 			end 'area'
 		end 'instrs'
 		for a in 0 upto areaBox.count() 'claims'
 			let first = areaBox.get(a)
-			for b in first upto areaSum(first, b: ir.frameAreaBoxes(areaWords[a])) 'boxes'
-				if boxForeign[b] 'foreign'
-					kept[a] = true
-				end 'foreign' else if boxArea[b] == noArea 'free'
-					boxArea[b] = plusOne(a)
+			for b in first upto areaSum(first, b: ir.frameAreaBoxes(try areaWords.get(a) otherwise panic("areaWords: index out of range"))) 'boxes'
+				if (try boxForeign.get(b) otherwise panic("boxForeign: index out of range")) 'foreign'
+					try kept.set(a, value: true) otherwise panic("kept: index out of range")
+				end 'foreign' else if (try boxArea.get(b) otherwise panic("boxArea: index out of range")) == noArea 'free'
+					try boxArea.set(b, value: plusOne(a)) otherwise panic("boxArea: index out of range")
 				end 'free' else 'shared'
-					kept[a] = true
-					kept[areaIndex(boxArea[b])] = true
+					try kept.set(a, value: true) otherwise panic("kept: index out of range")
+					try kept.set(areaIndex(try boxArea.get(b) otherwise panic("boxArea: index out of range")), value: true) otherwise panic("kept: index out of range")
 				end 'shared'
 			end 'boxes'
 		end 'claims'
@@ -123,7 +123,7 @@ export type FrameAreas
 	// areaOf is the area of words words from frame box box, recorded when it is the first FrameArea that names it.
 	function areaOf(mutates self, box Count, words Count) returns Count
 		for a in 0 upto areaBox.count() 'known'
-			if areaBox.get(a) == box and areaWords[a] == words then return a
+			if areaBox.get(a) == box and (try areaWords.get(a) otherwise panic("areaWords: index out of range")) == words then return a
 		end 'known'
 		areaBox.push(box)
 		areaWords.push(words)
@@ -150,7 +150,7 @@ export type FrameAreas
 				reads.clear()
 				ir.instrReads(f, x: x, out: reads)
 				for i in 0 upto reads.count() 'reads'
-					let r = reads[i]
+					let r = try reads.get(i) otherwise panic("reads: index out of range")
 					self.keepRead(r)
 				end 'reads'
 			end 'other'
@@ -159,7 +159,7 @@ export type FrameAreas
 			reads.clear()
 			ir.termReads(f, t: f.blocks.get(b).term, out: reads)
 			for i in 0 upto reads.count() 'reads'
-				let r = reads[i]
+				let r = try reads.get(i) otherwise panic("reads: index out of range")
 				self.keepRead(r)
 			end 'reads'
 		end 'terms'
@@ -167,32 +167,32 @@ export type FrameAreas
 
 	// useWord records a read or a write of the word at offset bytes into the area whose address obj is, as kind.
 	function useWord(mutates self, obj ir.Reg, offset Count, kind ir.IrKind)
-		let area = areaOfReg[regIndex(obj)]
+		let area = try areaOfReg.get(regIndex(obj)) otherwise panic("areaOfReg: index out of range")
 		if area == noArea then return
 		let a = area - 1
-		if offset mod ir.wordBytes != 0 or offset / ir.wordBytes >= areaWords[a] or ir.isVectorKind(kind) 'odd'
-			kept[a] = true
+		if offset mod ir.wordBytes != 0 or offset / ir.wordBytes >= (try areaWords.get(a) otherwise panic("areaWords: index out of range")) or ir.isVectorKind(kind) 'odd'
+			try kept.set(a, value: true) otherwise panic("kept: index out of range")
 			return
 		end 'odd'
-		let w = areaSum(wordStart[a], b: offset / ir.wordBytes)
-		if wordSeen[w] and wordKind[w] != kind then kept[a] = true
-		wordSeen[w] = true
-		wordKind[w] = kind
+		let w = areaSum(try wordStart.get(a) otherwise panic("wordStart: index out of range"), b: offset / ir.wordBytes)
+		if (try wordSeen.get(w) otherwise panic("wordSeen: index out of range")) and (try wordKind.get(w) otherwise panic("wordKind: index out of range")) != kind then try kept.set(a, value: true) otherwise panic("kept: index out of range")
+		try wordSeen.set(w, value: true) otherwise panic("wordSeen: index out of range")
+		try wordKind.set(w, value: kind) otherwise panic("wordKind: index out of range")
 	end 'useWord'
 
 	// keepRead keeps the area whose address r is, which something reads as a value.
 	function keepRead(mutates self, r ir.Reg)
 		if r == ir.noReg then return
-		let area = areaOfReg[regIndex(r)]
-		if area != noArea then kept[area - 1] = true
+		let area = try areaOfReg.get(regIndex(r)) otherwise panic("areaOfReg: index out of range")
+		if area != noArea then try kept.set(area - 1, value: true) otherwise panic("kept: index out of range")
 	end 'keepRead'
 
 	// promotedWord is the word of the areas that the word at offset bytes into the area obj is the address of is, where
 	// that area is made slots.
 	function promotedWord(obj ir.Reg, offset Count) returns Option with Count
-		let area = areaOfReg[regIndex(obj)]
-		if area == noArea or kept[area - 1] then return Option.none
-		return Option.some(areaSum(wordStart[area - 1], b: offset / ir.wordBytes))
+		let area = try areaOfReg.get(regIndex(obj)) otherwise panic("areaOfReg: index out of range")
+		if area == noArea or (try kept.get(area - 1) otherwise panic("kept: index out of range")) then return Option.none
+		return Option.some(areaSum(try wordStart.get(area - 1) otherwise panic("wordStart: index out of range"), b: offset / ir.wordBytes))
 	end 'promotedWord'
 end 'FrameAreas'
 

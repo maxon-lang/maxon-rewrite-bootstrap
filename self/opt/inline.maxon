@@ -221,7 +221,7 @@ end 'Leaves'
 function placeIn(lists PlaceLists, f ast.FuncID) returns Count
 	let l = ast.funcListOf(f)
 	let i = ast.funcPlaceOf(f)
-	if l < lists.count() and i < lists.get(l).count() then return lists.get(l)[i]
+	if l < lists.count() and i < lists.get(l).count() then return try lists.get(l).get(i) otherwise panic("lists: index out of range")
 	return noPlace
 end 'placeIn'
 
@@ -236,7 +236,7 @@ function putPlace(mutates lists PlaceLists, f ast.FuncID, value Count)
 	while lists.get(list).count() <= at 'grow'
 		lists.get(list).push(noPlace)
 	end 'grow'
-	lists.get(list)[at] = value
+	try lists.get(list).set(at, value: value) otherwise panic("lists: index out of range")
 end 'putPlace'
 
 // InlineKind is what a function is to the inliner.
@@ -275,7 +275,7 @@ export type Preemptible
 
 	// holds is whether the function of an index is preemptible.
 	export function holds(index Count) returns bool
-		return marks.count() == 0 or marks[index]
+		return marks.count() == 0 or (try marks.get(index) otherwise panic("marks: index out of range"))
 	end 'holds'
 end 'Preemptible'
 
@@ -316,34 +316,34 @@ function calleesFirst(fns ir.IrFunctionList, slot Count) returns Array with Coun
 	var cursor as Array with Count
 	cursor = Array.create(0)
 	for root in 0 upto fns.count() 'roots'
-		if state[root] != unseenFunction then continue 'roots'
-		state[root] = openFunction
+		if (try state.get(root) otherwise panic("state: index out of range")) != unseenFunction then continue 'roots'
+		try state.set(root, value: openFunction) otherwise panic("state: index out of range")
 		stack.push(root)
 		cursor.push(0)
 		while stack.count() > 0 'walk'
 			let top = stack.count() - 1
 			let i = stack.get(top)
 			var next = noPlace
-			var k = cursor[top]
-			while k < fns[i].instrs.count() and next == noPlace 'calls'
-				if fns[i].instrAt(k).op == ir.Opcode.opCall 'call'
-					let callee = ir.callCallee(fns[i], x: fns[i].instrAt(k))
+			var k = try cursor.get(top) otherwise panic("cursor: index out of range")
+			while k < (try fns.get(i) otherwise panic("fns: index out of range")).instrs.count() and next == noPlace 'calls'
+				if (try fns.get(i) otherwise panic("fns: index out of range")).instrAt(k).op == ir.Opcode.opCall 'call'
+					let callee = ir.callCallee(try fns.get(i) otherwise panic("fns: index out of range"), x: (try fns.get(i) otherwise panic("fns: index out of range")).instrAt(k))
 					if index.holds(callee) 'own'
 						let j = index.placeOf(callee)
-						if state[j] == unseenFunction then next = plusOne(j)
+						if (try state.get(j) otherwise panic("state: index out of range")) == unseenFunction then next = plusOne(j)
 					end 'own'
 				end 'call'
 				k = plusOne(k)
 			end 'calls'
-			cursor[top] = k
+			try cursor.set(top, value: k) otherwise panic("cursor: index out of range")
 			if next == noPlace 'done'
-				state[i] = doneFunction
+				try state.set(i, value: doneFunction) otherwise panic("state: index out of range")
 				order.push(i)
 				_ = stack.pop()
 				_ = try cursor.pop() otherwise panic("opt: an empty walk")
 			end 'done' else 'deeper'
 				let j = linkIndex(next)
-				state[j] = openFunction
+				try state.set(j, value: openFunction) otherwise panic("state: index out of range")
 				stack.push(j)
 				cursor.push(0)
 			end 'deeper'
@@ -482,8 +482,8 @@ export type Inliner
 	// endBlock ends the block being written with the terminator t.
 	function endBlock(mutates self, mutates f ir.IrFunction, consumes t ir.Term)
 		if writingAdded 'added'
-			added[writing].endAt = tail.count()
-			added[writing].term = t
+			(try added.get(writing) otherwise panic("added: index out of range")).endAt = tail.count()
+			(try added.get(writing) otherwise panic("added: index out of range")).term = t
 		end 'added' else 'own'
 			f.blockAt(writing).first = writingFirst
 			f.blockAt(writing).endAt = head.count()
@@ -519,9 +519,9 @@ export type Inliner
 					var place as Count
 					_ = findInlinee(f.instrAt(k), f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
 					if fromOwn 'own'
-						self.splice(f, call: call, callee: ownFns[place], ownBlocks: ownBlocks, span: span)
+						self.splice(f, call: call, callee: try ownFns.get(place) otherwise panic("ownFns: index out of range"), ownBlocks: ownBlocks, span: span)
 					end 'own' else 'named'
-						self.splice(f, call: call, callee: lowered[list][place], ownBlocks: ownBlocks, span: span)
+						self.splice(f, call: call, callee: try lowered.get(list).get(place) otherwise panic("lowered: index out of range"), ownBlocks: ownBlocks, span: span)
 					end 'named'
 					sites = try sites + 1 otherwise panic("opt: more calls inlined than memory")
 				end 'copy' else 'kept'
@@ -557,8 +557,8 @@ export type Inliner
 		var names = paramNames(f, call: call, callee: callee)
 		if callee.blocks.count() == 1 and callee.blocks.get(0).term.kind == ir.TermKind.termRet 'straight'
 			let value = regIndex(ir.retValue(callee.blocks.get(0).term))
-			if names[value] == ir.noReg 'made'
-				if dst != ir.noReg then names[value] = dst
+			if (try names.get(value) otherwise panic("names: index out of range")) == ir.noReg 'made'
+				if dst != ir.noReg then try names.set(value, value: dst) otherwise panic("names: index out of range")
 				freshNames(f, callee: callee, names: names)
 				let at = ir.relocationInto(f, from: callee, names: names, blocks: ir.BlockIDList.create(0))
 				for k in callee.blocks.get(0).first upto callee.blocks.get(0).endAt 'instrs'
@@ -661,7 +661,7 @@ function paramNames(f ir.IrFunction, call ir.Instr, callee ir.IrFunction) return
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
-			names[regIndex(callee.instrs.get(k).dst)] = f.argAt(try argsStart + p otherwise panic("opt: an argument past memory"))
+			try names.set(regIndex(callee.instrs.get(k).dst), value: f.argAt(try argsStart + p otherwise panic("opt: an argument past memory"))) otherwise panic("names: index out of range")
 		end 'param'
 	end 'params'
 	return names
@@ -670,7 +670,7 @@ end 'paramNames'
 // freshNames gives each register of callee that names does not name yet a new register of f of its kind.
 function freshNames(mutates f ir.IrFunction, callee ir.IrFunction, mutates names ir.RegList)
 	for r in 0 upto callee.regs.count() 'fresh'
-		if names[r] == ir.noReg then names[r] = f.newReg(callee.regs.get(r))
+		if (try names.get(r) otherwise panic("names: index out of range")) == ir.noReg then try names.set(r, value: f.newReg(callee.regs.get(r))) otherwise panic("names: index out of range")
 	end 'fresh'
 end 'freshNames'
 
@@ -701,12 +701,12 @@ function findInlinee(x ir.Instr, f ir.IrFunction, own Leaves, leaves LeavesList,
 	let at = module - first
 	if at >= reads.count() or not reads.get(at) then return InlineKind.neither
 	list = at
-	if leaves[at].holds(callee) 'leaf'
-		place = leaves[at].placeOf(callee)
+	if (try leaves.get(at) otherwise panic("leaves: index out of range")).holds(callee) 'leaf'
+		place = (try leaves.get(at) otherwise panic("leaves: index out of range")).placeOf(callee)
 		return InlineKind.leaf
 	end 'leaf'
-	if leaves[at].holdsSharedBody(callee) 'body'
-		place = leaves[at].bodyPlaceOf(callee)
+	if (try leaves.get(at) otherwise panic("leaves: index out of range")).holdsSharedBody(callee) 'body'
+		place = (try leaves.get(at) otherwise panic("leaves: index out of range")).bodyPlaceOf(callee)
 		return InlineKind.body
 	end 'body'
 	return InlineKind.neither
@@ -865,10 +865,10 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 					continue 'instrs'
 				end 'straight'
 				if fromOwn 'own'
-					any = chooseBody(o, f: f, k: k, callee: ownFns[place], looped: looped, flattened: flattened, copied: copied) or any
+					any = chooseBody(o, f: f, k: k, callee: try ownFns.get(place) otherwise panic("ownFns: index out of range"), looped: looped, flattened: flattened, copied: copied) or any
 					if o.plan.forwardable then any = chooseForwarded(o, f: f, k: k, callee: try ownFns.get(place) otherwise panic("opt: a function past the module's"), copied: copied, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) or any
 				end 'own' else 'named'
-					any = chooseBody(o, f: f, k: k, callee: lowered[list][place], looped: looped, flattened: flattened, copied: copied) or any
+					any = chooseBody(o, f: f, k: k, callee: try lowered.get(list).get(place) otherwise panic("lowered: index out of range"), looped: looped, flattened: flattened, copied: copied) or any
 					if o.plan.forwardable then any = chooseForwarded(o, f: f, k: k, callee: try (try lowered.get(list) otherwise panic("opt: a module past the lowered ones")).get(place) otherwise panic("opt: a function past the module's"), copied: copied, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) or any
 				end 'named'
 			end 'body'
@@ -1336,7 +1336,8 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 			if not copiedCost(f.instrAt(k), f: f, current: f.decl, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost) 'kept'
 				try o.plan.flattens.set(at, value: false) otherwise panic("InlinePlan.flattens: an index past the end")
 			end 'kept' else 'copied'
-				o.plan.loopOps[at] = sum(o.plan.loopOpAt(at), b: cost)
+				let loopOpsValue = sum(o.plan.loopOpAt(at), b: cost)
+				try o.plan.loopOps.set(at, value: loopOpsValue) otherwise panic("InlinePlan.loopOps: an index past the end")
 				try o.plan.flattens.set(at, value: o.plan.loopOpAt(at) <= maxLoopOps) otherwise panic("InlinePlan.flattens: an index past the end")
 			end 'copied'
 		end 'instrs'
@@ -1370,9 +1371,9 @@ function copiedCost(x ir.Instr, f ir.IrFunction, current ast.FuncID, own Leaves,
 		return false
 	end 'kept'
 	if fromOwn 'own'
-		return treeCost(ownFns[place], current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost)
+		return treeCost(try ownFns.get(place) otherwise panic("ownFns: index out of range"), current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost)
 	end 'own'
-	return treeCost(lowered[list][place], current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost)
+	return treeCost(try lowered.get(list).get(place) otherwise panic("lowered: index out of range"), current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost)
 end 'copiedCost'
 
 // treeCost is whether g, a leaf or a body copied into current, has calls that are all copied in turn (copiedCost) within
@@ -1665,7 +1666,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 	o.lap(OptPhase.inlining)
 	for n in 0 upto order.count() 'functions'
 		let i = order.get(n)
-		var f = exchange(fns[i], value: ir.IrFunction.new(ast.noFunc, name: "", paramCount: 0))
+		var f = exchange(try fns.get(i) otherwise panic("fns: index out of range"), value: ir.IrFunction.new(ast.noFunc, name: "", paramCount: 0))
 		var changed as bool
 		if preemptible.all() or not preemptible.holds(i) 'every'
 			changed = inlineInto(o, f: f, own: own, ownFns: fns, lowered: lowered, leaves: leaves, reads: reads, first: first)
@@ -1689,7 +1690,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 			if not preemptible.all() and preemptible.holds(i) then ownPreemptible.classify(f, place: i)
 			o.lap(OptPhase.inlining)
 		end 'changed'
-		fns[i] = f
+		try fns.set(i, value: f) otherwise panic("fns: index out of range")
 	end 'functions'
 	for i in 0 upto fns.count() 'refine'
 		refine(o, f: fns.get(i))

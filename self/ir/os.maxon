@@ -185,7 +185,7 @@ end 'lowerCommandLineArgs'
 
 function lowerProcessEnvironmentVariable(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let dst = newReg(l, kind: IrKind.kindString)
-	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsEnvironmentVariable, args: argsOf1(args[0]))
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsEnvironmentVariable, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerProcessEnvironmentVariable'
 
 function lowerProcessExecutablePath(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -277,19 +277,19 @@ function lowerSchedulerYield(mutates l Lowerer, p ast.Project, ms ast.ModuleStat
 end 'lowerSchedulerYield'
 
 function lowerSleep(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSleep, args: argsOf1(args[0]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSleep, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerSleep'
 
 function lowerProcessSetExitCode(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsSetExitCode, args: argsOf1(args[0]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsSetExitCode, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerProcessSetExitCode'
 
 // lowerProcessExitAtOnce is Process.exit: it ends the process with the code at once (rt.os.exitAtOnce), which never
 // returns, so the block ends there, as after a panic.
 function lowerProcessExitAtOnce(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsExitAtOnce, args: argsOf1(args[0]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsExitAtOnce, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 	seal(l, t: newTrap())
 	return konst(l, value: 0 as Word)
 end 'lowerProcessExitAtOnce'
@@ -297,13 +297,13 @@ end 'lowerProcessExitAtOnce'
 // lowerReadStdin is a fresh byte array of what one read of standard input gave: the box of an array of bytes, which a
 // __ManagedMemory of bytes is.
 function lowerReadStdin(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsReadStdin, kind: IrKind.kindManaged, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsReadStdin, kind: IrKind.kindManaged, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerReadStdin'
 
 // lowerOsCommandLineArg is a fresh byte array of the program's argument at an index, empty past the last: maxon's
 // __Builtins.commandLineArg.
 function lowerOsCommandLineArg(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsCommandLineArg, kind: IrKind.kindManaged, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsCommandLineArg, kind: IrKind.kindManaged, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerOsCommandLineArg'
 
 // lowerManagedIsNull is maxon's __Builtins.managedIsNull of a buffer: 0, since a buffer here is always one, where maxon's
@@ -335,7 +335,7 @@ end 'lowerDirectoryCurrentPath'
 
 function lowerFilePathFrom(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let dst = newReg(l, kind: IrKind.kindString)
-	let text = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsPathFrom, args: argsOf1(args[0]))
+	let text = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsPathFrom, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: argsOf1(text))
 end 'lowerFilePathFrom'
 
@@ -346,7 +346,7 @@ let invalidPathText = "FilePath: invalid path"
 function lowerFilePathInit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let errSlot = l.b.f.newSlot(IrKind.kindScalar)
 	let dst = newReg(l, kind: IrKind.kindString)
-	var all = argsOf1(args[0])
+	var all = argsOf1(try args.get(0) otherwise panic("args: index out of range"))
 	all.push(slotAddr(l, slot: errSlot))
 	emitEntry(l, p: p, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsPathFrom, args: all, routine: ast.noFunc)
 	let err = load(l, slot: errSlot)
@@ -390,9 +390,9 @@ function isExecutable(mutates l Lowerer, mode Reg) returns Reg
 end 'isExecutable'
 
 function lowerFileWriteText(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
-	let executable = isExecutable(l, mode: args[2])
-	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsWriteTextMode, args: argsOf3(path, b: args[1], c: executable))
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
+	let executable = isExecutable(l, mode: try args.get(2) otherwise panic("args: index out of range"))
+	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsWriteTextMode, args: argsOf3(path, b: try args.get(1) otherwise panic("args: index out of range"), c: executable))
 	return konst(l, value: 0 as Word)
 end 'lowerFileWriteText'
 
@@ -419,7 +419,7 @@ end 'lowerManagedFileOpenAppend'
 // lowerWriteStandard writes the bytes of the call's second argument to the standard stream its first names, by the runtime's
 // entry, which gives nothing back.
 function lowerWriteStandard(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsWriteStandard, args: argsOf2(args[0], b: args[1]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsWriteStandard, args: argsOf2(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerWriteStandard'
 
@@ -549,18 +549,18 @@ function lowerManagedFileClose(mutates l Lowerer, p ast.Project, ms ast.ModuleSt
 end 'lowerManagedFileClose'
 
 function lowerFileWriteBinary(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
-	let executable = isExecutable(l, mode: args[2])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
+	let executable = isExecutable(l, mode: try args.get(2) otherwise panic("args: index out of range"))
 	// The content (argument 1) is given to the span entry as a span: a view's array, start and count, or an array's box, 0 and its count.
-	var spanned = spannedArgs(l, p: p, ms: ms, c: c, args: argsOf2(path, b: args[1]), reads: spanReads(Rt.rtOsWriteBinaryModeSpan))
+	var spanned = spannedArgs(l, p: p, ms: ms, c: c, args: argsOf2(path, b: try args.get(1) otherwise panic("args: index out of range")), reads: spanReads(Rt.rtOsWriteBinaryModeSpan))
 	spanned.push(executable)
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsWriteBinaryModeSpan, args: spanned)
 	return konst(l, value: 0 as Word)
 end 'lowerFileWriteBinary'
 
 function lowerFileRename(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let from = pathText(l, path: args[0])
-	let target = pathText(l, path: args[1])
+	let from = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
+	let target = pathText(l, path: try args.get(1) otherwise panic("args: index out of range"))
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsRename, args: argsOf2(from, b: target))
 	return konst(l, value: 0 as Word)
 end 'lowerFileRename'
@@ -575,7 +575,7 @@ function lowerFileRenameNew(mutates l Lowerer, p ast.Project, ms ast.ModuleState
 end 'lowerFileRenameNew'
 
 function lowerFileDelete(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsDelete, args: argsOf1(path))
 	return konst(l, value: 0 as Word)
 end 'lowerFileDelete'
@@ -640,7 +640,7 @@ function lowerFileInfo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let attributes = l.b.f.newSlot(IrKind.kindScalar)
 	let dst = newReg(l, kind: IrKind.kindScalar)
 	var all = RegList.create(0)
-	all.push(pathText(l, path: args[0]))
+	all.push(pathText(l, path: try args.get(0) otherwise panic("args: index out of range")))
 	all.push(slotAddr(l, slot: size))
 	all.push(slotAddr(l, slot: createdSlot))
 	all.push(slotAddr(l, slot: accessed))
@@ -655,32 +655,32 @@ function lowerFileInfo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto succ(ast.fileInfoIsReadOnlyField) 'fields'
 		fields.push(noReg)
 	end 'fields'
-	fields[ast.fileInfoSizeField] = load(l, slot: size)
-	fields[ast.fileInfoModifiedTimeField] = modified
-	fields[ast.fileInfoCreatedTimeField] = created
-	fields[ast.fileInfoAccessedTimeField] = load(l, slot: accessed)
-	fields[ast.fileInfoIsDirectoryField] = isDirectory
-	fields[ast.fileInfoIsReadOnlyField] = isReadOnly
+	try fields.set(ast.fileInfoSizeField, value: load(l, slot: size)) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoModifiedTimeField, value: modified) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoCreatedTimeField, value: created) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoAccessedTimeField, value: load(l, slot: accessed)) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoIsDirectoryField, value: isDirectory) otherwise panic("fields: index out of range")
+	try fields.set(ast.fileInfoIsReadOnlyField, value: isReadOnly) otherwise panic("fields: index out of range")
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)
 end 'lowerFileInfo'
 
 function lowerFileExists(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsExists, kind: IrKind.kindScalar, args: argsOf1(path))
 end 'lowerFileExists'
 
 function lowerDirectoryIsDirectory(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsIsDirectory, kind: IrKind.kindScalar, args: argsOf1(path))
 end 'lowerDirectoryIsDirectory'
 
 function lowerDirectoryCreate(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsCreateDirectory, kind: IrKind.kindScalar, args: argsOf1(path))
 end 'lowerDirectoryCreate'
 
 function lowerDirectoryDelete(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsDeleteDirectory, args: argsOf1(path))
 	return konst(l, value: 0 as Word)
 end 'lowerDirectoryDelete'
@@ -690,7 +690,7 @@ end 'lowerDirectoryDelete'
 function lowerDirectoryList(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let site = siteOf(l, p: p, node: c.node)
 	let dst = newReg(l, kind: IrKind.kindManaged)
-	let path = pathText(l, path: args[0])
+	let path = pathText(l, path: try args.get(0) otherwise panic("args: index out of range"))
 	let paths = failing(l, p: p, ms: ms, site: site, dst: dst, symbol: Rt.rtOsList, args: argsOf1(path))
 	let listTy = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: c.node))
 	let pathTy = elementType(p, ms: ms, bt: listTy)
@@ -717,30 +717,30 @@ export let noDeadline = 0 as Word
 
 function lowerSubprocessRun(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let never = konst(l, value: noDeadline)
-	return runSubprocess(l, p: p, ms: ms, c: c, executable: args[0], arguments: args[1], directory: noReg, input: noReg, deadlineMs: never)
+	return runSubprocess(l, p: p, ms: ms, c: c, executable: try args.get(0) otherwise panic("args: index out of range"), arguments: try args.get(1) otherwise panic("args: index out of range"), directory: noReg, input: noReg, deadlineMs: never)
 end 'lowerSubprocessRun'
 
 function lowerSubprocessRunWithDeadline(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let millis = deadlineMs(l, p: p, ms: ms, deadline: args[2])
-	return runSubprocess(l, p: p, ms: ms, c: c, executable: args[0], arguments: args[1], directory: noReg, input: noReg, deadlineMs: millis)
+	let millis = deadlineMs(l, p: p, ms: ms, deadline: try args.get(2) otherwise panic("args: index out of range"))
+	return runSubprocess(l, p: p, ms: ms, c: c, executable: try args.get(0) otherwise panic("args: index out of range"), arguments: try args.get(1) otherwise panic("args: index out of range"), directory: noReg, input: noReg, deadlineMs: millis)
 end 'lowerSubprocessRunWithDeadline'
 
 function lowerSubprocessRunInDirectory(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let millis = deadlineMs(l, p: p, ms: ms, deadline: args[3])
-	let directory = pathText(l, path: args[2])
-	return runSubprocess(l, p: p, ms: ms, c: c, executable: args[0], arguments: args[1], directory: directory, input: noReg, deadlineMs: millis)
+	let millis = deadlineMs(l, p: p, ms: ms, deadline: try args.get(3) otherwise panic("args: index out of range"))
+	let directory = pathText(l, path: try args.get(2) otherwise panic("args: index out of range"))
+	return runSubprocess(l, p: p, ms: ms, c: c, executable: try args.get(0) otherwise panic("args: index out of range"), arguments: try args.get(1) otherwise panic("args: index out of range"), directory: directory, input: noReg, deadlineMs: millis)
 end 'lowerSubprocessRunInDirectory'
 
 function lowerSubprocessRunWithInput(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let millis = deadlineMs(l, p: p, ms: ms, deadline: args[3])
-	return runSubprocess(l, p: p, ms: ms, c: c, executable: args[0], arguments: args[1], directory: noReg, input: args[2], deadlineMs: millis)
+	let millis = deadlineMs(l, p: p, ms: ms, deadline: try args.get(3) otherwise panic("args: index out of range"))
+	return runSubprocess(l, p: p, ms: ms, c: c, executable: try args.get(0) otherwise panic("args: index out of range"), arguments: try args.get(1) otherwise panic("args: index out of range"), directory: noReg, input: try args.get(2) otherwise panic("args: index out of range"), deadlineMs: millis)
 end 'lowerSubprocessRunWithInput'
 
 // lowerBuiltinsRunProcess is __Builtins.runProcess: rt.os.runCommandLine runs the line through the host's shell and gives the
 // child's exit code, failing with a case of RunProcessError.
 function lowerBuiltinsRunProcess(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let dst = newReg(l, kind: IrKind.kindScalar)
-	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsRunCommandLine, args: argsOf1(args[0]))
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsRunCommandLine, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerBuiltinsRunProcess'
 
 // deadlineMs is the milliseconds a WaitDeadline gives, noDeadline for none.
@@ -790,9 +790,9 @@ function runSubprocess(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto succ(ast.collectedOutputCodeField) 'fields'
 		fields.push(noReg)
 	end 'fields'
-	fields[ast.collectedOutputStdoutField] = fetch(l, slot: stdout)
-	fields[ast.collectedOutputStderrField] = fetch(l, slot: stderr)
-	fields[ast.collectedOutputCodeField] = code
+	try fields.set(ast.collectedOutputStdoutField, value: fetch(l, slot: stdout)) otherwise panic("fields: index out of range")
+	try fields.set(ast.collectedOutputStderrField, value: fetch(l, slot: stderr)) otherwise panic("fields: index out of range")
+	try fields.set(ast.collectedOutputCodeField, value: code) otherwise panic("fields: index out of range")
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)
 end 'runSubprocess'
 
@@ -920,64 +920,64 @@ end 'schedCounterOf'
 
 // The debug port's functions call their entries with their words, byte arrays and the executable's text as they are.
 function lowerDebuggeeLaunch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let exe = executableText(l, p: p, ms: ms, exe: args[0])
+	let exe = executableText(l, p: p, ms: ms, exe: try args.get(0) otherwise panic("args: index out of range"))
 	let dst = newReg(l, kind: IrKind.kindScalar)
-	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugLaunch, args: argsOf3(exe, b: args[1], c: args[2]))
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugLaunch, args: argsOf3(exe, b: try args.get(1) otherwise panic("args: index out of range"), c: try args.get(2) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeLaunch'
 
 function lowerDebuggeeWaitEvent(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugWaitEvent, kind: IrKind.kindManaged, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugWaitEvent, kind: IrKind.kindManaged, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeWaitEvent'
 
 function lowerDebuggeeContinueEvent(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let unhandledCase = konst(l, value: ast.dispositionUnhandled as Word)
-	let unhandled = compare(l, op: CmpOp.cmpEq, a: args[2], b: unhandledCase, unsigned: false)
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugContinueEvent, kind: IrKind.kindScalar, args: argsOf3(args[0], b: args[1], c: unhandled))
+	let unhandled = compare(l, op: CmpOp.cmpEq, a: try args.get(2) otherwise panic("args: index out of range"), b: unhandledCase, unsigned: false)
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugContinueEvent, kind: IrKind.kindScalar, args: argsOf3(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range"), c: unhandled))
 end 'lowerDebuggeeContinueEvent'
 
 function lowerDebuggeeReadMemory(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let dst = newReg(l, kind: IrKind.kindManaged)
-	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugReadMemory, args: argsOf3(args[0], b: args[1], c: args[2]))
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugReadMemory, args: argsOf3(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range"), c: try args.get(2) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeReadMemory'
 
 function lowerDebuggeeWriteCode(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtDebugWriteCode, args: argsOf3(args[0], b: args[1], c: args[2]))
+	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtDebugWriteCode, args: argsOf3(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range"), c: try args.get(2) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerDebuggeeWriteCode'
 
 function lowerDebuggeeReadContext(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let dst = newReg(l, kind: IrKind.kindManaged)
-	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugReadContext, args: argsOf1(args[0]))
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDebugReadContext, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeReadContext'
 
 function lowerDebuggeeWriteContext(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtDebugWriteContext, args: argsOf2(args[0], b: args[1]))
+	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtDebugWriteContext, args: argsOf2(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerDebuggeeWriteContext'
 
 function lowerDebuggeeSuspend(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugSuspend, kind: IrKind.kindScalar, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugSuspend, kind: IrKind.kindScalar, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeSuspend'
 
 function lowerDebuggeeResume(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugResume, kind: IrKind.kindScalar, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugResume, kind: IrKind.kindScalar, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeResume'
 
 function lowerDebuggeeBreakIn(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugBreakIn, kind: IrKind.kindScalar, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugBreakIn, kind: IrKind.kindScalar, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeBreakIn'
 
 function lowerDebuggeeDetach(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugDetach, kind: IrKind.kindScalar, args: argsOf1(args[0]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugDetach, kind: IrKind.kindScalar, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeDetach'
 
 function lowerDebuggeeCloseHandle(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugCloseHandle, args: argsOf1(args[0]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugCloseHandle, args: argsOf1(try args.get(0) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerDebuggeeCloseHandle'
 
 function lowerDebuggeeTerminate(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugTerminate, kind: IrKind.kindScalar, args: argsOf2(args[0], b: args[1]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtDebugTerminate, kind: IrKind.kindScalar, args: argsOf2(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range")))
 end 'lowerDebuggeeTerminate'
 
 function lowerProcessEnterBackgroundPriority(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

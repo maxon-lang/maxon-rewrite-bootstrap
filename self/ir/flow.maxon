@@ -39,19 +39,19 @@ export type Defs
 
 	function define(mutates self, r Reg, home Count, at Index)
 		let i = regIndex(r)
-		if defined[i] 'again'
+		if (try defined.get(i) otherwise panic("defined: index out of range")) 'again'
 			againReg.push(r)
 			againSeg.push(home)
 			return
 		end 'again'
-		defined[i] = true
-		seg[i] = home
-		instr[i] = at
+		try defined.set(i, value: true) otherwise panic("defined: index out of range")
+		try seg.set(i, value: home) otherwise panic("seg: index out of range")
+		try instr.set(i, value: at) otherwise panic("instr: index out of range")
 	end 'define'
 
 	// place is where in its segment a register is defined: 0 for a block parameter, k + 1 for the instruction instrs[k].
 	export function place(r Reg) returns Count
-		let at = instr[regIndex(r)]
+		let at = try instr.get(regIndex(r)) otherwise panic("instr: index out of range")
 		if at == noDef then return 0
 		return plusOne(at as Count)
 	end 'place'
@@ -130,7 +130,7 @@ export type Flow
 
 	// endsInFailure is whether the segment s ends in an instruction that can fail rather than in its block's terminator.
 	export function endsInFailure(s Count) returns bool
-		return plusOne(s) < segBase[plusOne(segBlock[s])]
+		return plusOne(s) < (try segBase.get(plusOne(try segBlock.get(s) otherwise panic("segBlock: index out of range"))) otherwise panic("segBase: index out of range"))
 	end 'endsInFailure'
 
 	function segment(mutates self, block Count, first Count, stop Count)
@@ -161,13 +161,13 @@ export type Flow
 	function definitions(mutates self, f IrFunction)
 		defs.reset(f.regs.count())
 		for b in 0 upto f.blocks.count() 'blocks'
-			let entry = segBase[b]
+			let entry = try segBase.get(b) otherwise panic("segBase: index out of range")
 			for i in 0 upto f.blocks.get(b).paramCount 'params'
 				defs.define(f.blockParam(b, i: i), home: entry, at: noDef)
 			end 'params'
 		end 'blocks'
 		for s in 0 upto self.segCount() 'segs'
-			for k in segFirst[s] upto segEnd[s] 'instrs'
+			for k in (try segFirst.get(s) otherwise panic("segFirst: index out of range")) upto (try segEnd.get(s) otherwise panic("segEnd: index out of range")) 'instrs'
 				var home = s
 				if failTarget(f.instrAt(k)) != noBlock then home = plusOne(s)
 				regs.clear()
@@ -189,10 +189,10 @@ export type Flow
 		edgeFrom.clear()
 		edgeTo.clear()
 		for s in 0 upto self.segCount() 'segs'
-			let b = segBlock[s]
+			let b = try segBlock.get(s) otherwise panic("segBlock: index out of range")
 			if self.endsInFailure(s) 'fails'
-				let last = try segEnd[s] - 1 otherwise panic("ir: a segment that fails holds no instruction")
-				let target = segBase[blockIndex(failTarget(f.instrAt(last)))]
+				let last = try (try segEnd.get(s) otherwise panic("segEnd: index out of range")) - 1 otherwise panic("ir: a segment that fails holds no instruction")
+				let target = try segBase.get(blockIndex(failTarget(f.instrAt(last)))) otherwise panic("segBase: index out of range")
 				self.edge(s, dest: target)
 				self.edge(s, dest: plusOne(s))
 				continue 'segs'
@@ -200,7 +200,7 @@ export type Flow
 			successors.clear()
 			visitTerm(successors, f: f, t: f.blockAt(b).term)
 			for e in 0 upto successors.out.count() 'successor'
-				let target = segBase[blockIndex(successors.outAt(e))]
+				let target = try segBase.get(blockIndex(successors.outAt(e))) otherwise panic("segBase: index out of range")
 				self.edge(s, dest: target)
 			end 'successor'
 		end 'segs'
@@ -284,26 +284,30 @@ export function buildCsr(sources Array with Count, targets Array with Count, nod
 	resetCounts(starts, n: plusOne(nodes))
 	for i in 0 upto sources.count() 'count'
 		let at = plusOne(sources.get(i))
-		starts[at] = plusOne(starts[at])
+		let oldStarts = try starts.get(at) otherwise panic("starts: index out of range")
+		try starts.set(at, value: plusOne(oldStarts)) otherwise panic("starts: index out of range")
 	end 'count'
 	for n in 0 upto nodes 'sum'
 		let next = plusOne(n)
-		starts[next] = try starts[next] + starts[n] otherwise panic("ir: more edges than memory")
+		let oldStarts = try starts.get(next) otherwise panic("starts: index out of range")
+		try starts.set(next, value: try oldStarts + (try starts.get(n) otherwise panic("starts: index out of range")) otherwise panic("ir: more edges than memory")) otherwise panic("starts: index out of range")
 	end 'sum'
 	resetCounts(list, n: sources.count())
 	// Filling moves each start to the next node's, so they are moved back one after.
 	for i in 0 upto sources.count() 'fill'
 		let k = sources.get(i)
-		list[starts[k]] = targets[i]
-		starts[k] = plusOne(starts[k])
+		try list.set(try starts.get(k) otherwise panic("starts: index out of range"), value: try targets.get(i) otherwise panic("targets: index out of range")) otherwise panic("list: index out of range")
+		let oldStarts = try starts.get(k) otherwise panic("starts: index out of range")
+		try starts.set(k, value: plusOne(oldStarts)) otherwise panic("starts: index out of range")
 	end 'fill'
 	var n = nodes
 	while n > 0 'shift'
 		let prev = n - 1
-		starts[n] = starts[prev]
+		let startsRead = try starts.get(prev) otherwise panic("starts: index out of range")
+		try starts.set(n, value: startsRead) otherwise panic("starts: index out of range")
 		n = prev
 	end 'shift'
-	starts[0] = 0
+	try starts.set(0, value: 0) otherwise panic("starts: index out of range")
 end 'buildCsr'
 
 // resetCounts makes a n zeros long, in the room it has.

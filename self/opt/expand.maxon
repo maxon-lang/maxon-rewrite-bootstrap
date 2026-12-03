@@ -132,7 +132,7 @@ export type Expander
 			return false
 		end 'byte'
 		self.spanned(f, k: k)
-		if not last and reads[regIndex(x.dst)] == 1 'wait'
+		if not last and (try reads.get(regIndex(x.dst)) otherwise panic("reads: index out of range")) == 1 'wait'
 			pending = true
 			pendingAt = k
 			pendingSymbol = symbol
@@ -212,7 +212,8 @@ export type Expander
 	function countOperands(mutates self)
 		for i in 0 upto operands.count() 'operands'
 			let r = regIndex(operands.get(i))
-			reads[r] = plusOne(reads[r])
+			let oldReads = try reads.get(r) otherwise panic("reads: index out of range")
+			try reads.set(r, value: plusOne(oldReads)) otherwise panic("reads: index out of range")
 		end 'operands'
 	end 'countOperands'
 end 'Expander'

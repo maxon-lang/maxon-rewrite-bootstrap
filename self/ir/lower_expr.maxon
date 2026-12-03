@@ -862,7 +862,7 @@ function emitCallOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 			pushResultArea(l, p: p, ms: ms, args: rest, t: result)
 		end 'owned'
 		let sig = requirementSignature(l, p: p, ms: ms, c: c)
-		let instr = l.b.callWitness(dst, conv: receiverConv(c.info.selfConv), slot: slot, recv: args[0], args: rest, err: err, sig: sig)
+		let instr = l.b.callWitness(dst, conv: receiverConv(c.info.selfConv), slot: slot, recv: try args.get(0) otherwise panic("args: index out of range"), args: rest, err: err, sig: sig)
 		emit(l, i: instr)
 		return
 	end 'witness'
@@ -1278,7 +1278,7 @@ end 'unionWord'
 function nullCaseWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, caseIndex Count, values ExprRefList) returns Reg
 	if caseIndex == payloadCase(ms.types, reads: p.types, t: t) 'payload'
 		let mark = l.pending.count()
-		let v = heldIn(l, p: p, ms: ms, e: values[0], holder: t)
+		let v = heldIn(l, p: p, ms: ms, e: try values.get(0) otherwise panic("values: index out of range"), holder: t)
 		popPending(l, n: mark)
 		return v
 	end 'payload'
@@ -1288,7 +1288,7 @@ function nullCaseWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 end 'nullCaseWord'
 
 function nicheCaseWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, caseIndex Count, values ExprRefList) returns Reg
-	if caseIndex == payloadCase(ms.types, reads: p.types, t: t) then return exprIn(l, p: p, ms: ms, e: values[0])
+	if caseIndex == payloadCase(ms.types, reads: p.types, t: t) then return exprIn(l, p: p, ms: ms, e: try values.get(0) otherwise panic("values: index out of range"))
 	return konst(l, value: unionNicheWord(ms.types, reads: p.types, t: t))
 end 'nicheCaseWord'
 
@@ -1586,9 +1586,9 @@ function selectStart(mutates l Lowerer, kind IrKind, index Reg, count Count) ret
 	let last = pred(count)
 	for i in 0 upto last 'cases'
 		values.push(try i as Word otherwise panic("ir: a case index is out of range"))
-		armTargets.push(targets[i])
+		armTargets.push(try targets.get(i) otherwise panic("targets: index out of range"))
 	end 'cases'
-	let sw = l.b.switch(index, values: values, targets: armTargets, def: targets[last])
+	let sw = l.b.switch(index, values: values, targets: armTargets, def: try targets.get(last) otherwise panic("targets: index out of range"))
 	l.b.terminate(l.cur, t: sw)
 	return Select.make(result, join: join, targets: targets)
 end 'selectStart'

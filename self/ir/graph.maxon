@@ -66,21 +66,21 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	retreatFrom.clear()
 	retreatTo.clear()
 	walk.stack.push(0)
-	walk.cursor.push(succStart[0])
-	reached[0] = true
+	walk.cursor.push(try succStart.get(0) otherwise panic("succStart: index out of range"))
+	try reached.set(0, value: true) otherwise panic("reached: index out of range")
 	try walk.open.set(0, value: true) otherwise panic("GraphWalk.open: an index past the end")
 	while walk.stack.count() > 0 'walk'
 		let top = walk.stack.count() - 1
 		let node = walk.stack.get(top)
 		let at = walk.cursorAt(top)
-		if at < succStart[plusOne(node)] 'more'
+		if at < (try succStart.get(plusOne(node)) otherwise panic("succStart: index out of range")) 'more'
 			try walk.cursor.set(top, value: plusOne(at)) otherwise panic("GraphWalk.cursor: an index past the end")
-			let target = succ[at]
-			if not reached[target] 'unseen'
-				reached[target] = true
+			let target = try succ.get(at) otherwise panic("succ: index out of range")
+			if not (try reached.get(target) otherwise panic("reached: index out of range")) 'unseen'
+				try reached.set(target, value: true) otherwise panic("reached: index out of range")
 				try walk.open.set(target, value: true) otherwise panic("GraphWalk.open: an index past the end")
 				walk.stack.push(target)
-				walk.cursor.push(succStart[target])
+				walk.cursor.push(try succStart.get(target) otherwise panic("succStart: index out of range"))
 			end 'unseen' else if walk.openAt(target) 'retreating'
 				retreatFrom.push(node)
 				retreatTo.push(target)
@@ -95,12 +95,13 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	let n = order.count()
 	for i in 0 upto n / 2 'reverse'
 		let j = try n - 1 - i otherwise panic("ir: an empty walk")
-		let first = order[i]
-		order[i] = order[j]
-		order[j] = first
+		let first = try order.get(i) otherwise panic("order: index out of range")
+		let orderRead = try order.get(j) otherwise panic("order: index out of range")
+		try order.set(i, value: orderRead) otherwise panic("order: index out of range")
+		try order.set(j, value: first) otherwise panic("order: index out of range")
 	end 'reverse'
 	for i in 0 upto n 'number'
-		rpo[order.get(i)] = i
+		try rpo.set(order.get(i), value: i) otherwise panic("rpo: index out of range")
 	end 'number'
 end 'graphReversePostorder'
 
@@ -117,8 +118,8 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 			let s = order.get(i)
 			var found = false
 			var best = 0 as Count
-			for e in predStart[s] upto predStart[plusOne(s)] 'preds'
-				let q = pred[e]
+			for e in (try predStart.get(s) otherwise panic("predStart: index out of range")) upto (try predStart.get(plusOne(s)) otherwise panic("predStart: index out of range")) 'preds'
+				let q = try pred.get(e) otherwise panic("pred: index out of range")
 				if not walk.solvedAt(q) then continue 'preds'
 				if not found 'first'
 					best = q
@@ -127,8 +128,8 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 					best = graphCommonDominator(rpo, idom: idom, a: q, other: best)
 				end 'meet'
 			end 'preds'
-			if found and (not walk.solvedAt(s) or idom[s] != best) 'moved'
-				idom[s] = best
+			if found and (not walk.solvedAt(s) or (try idom.get(s) otherwise panic("idom: index out of range")) != best) 'moved'
+				try idom.set(s, value: best) otherwise panic("idom: index out of range")
 				try walk.solved.set(s, value: true) otherwise panic("GraphWalk.solved: an index past the end")
 				changed = true
 			end 'moved'
@@ -142,11 +143,11 @@ export function graphCommonDominator(rpo Array with Count, idom Array with Count
 	var x = a
 	var y = other
 	while x != y 'meet'
-		while rpo[x] > rpo[y] 'upX'
-			x = idom[x]
+		while (try rpo.get(x) otherwise panic("rpo: index out of range")) > (try rpo.get(y) otherwise panic("rpo: index out of range")) 'upX'
+			x = try idom.get(x) otherwise panic("idom: index out of range")
 		end 'upX'
-		while rpo[y] > rpo[x] 'upY'
-			y = idom[y]
+		while (try rpo.get(y) otherwise panic("rpo: index out of range")) > (try rpo.get(x) otherwise panic("rpo: index out of range")) 'upY'
+			y = try idom.get(y) otherwise panic("idom: index out of range")
 		end 'upY'
 	end 'meet'
 	return x
@@ -155,8 +156,8 @@ end 'graphCommonDominator'
 // graphDominates is whether every path from the entry to the node b passes through the node a, both reached.
 export function graphDominates(rpo Array with Count, idom Array with Count, a Count, b Count) returns bool
 	var x = b
-	while rpo[x] > rpo[a] 'up'
-		x = idom[x]
+	while (try rpo.get(x) otherwise panic("rpo: index out of range")) > (try rpo.get(a) otherwise panic("rpo: index out of range")) 'up'
+		x = try idom.get(x) otherwise panic("idom: index out of range")
 	end 'up'
 	return x == a
 end 'graphDominates'
@@ -200,7 +201,7 @@ export type GraphLoops
 		resetFlags(walk.isHeader, n: nodes)
 		for k in 0 upto retreatFrom.count() 'check'
 			let tail = retreatFrom.get(k)
-			let head = retreatTo[k]
+			let head = try retreatTo.get(k) otherwise panic("retreatTo: index out of range")
 			if not graphDominates(rpo, idom: idom, a: head, b: tail) 'irreducible'
 				panic("ir: an edge back to node {head} from node {tail}, which it does not dominate: the control flow is irreducible")
 			end 'irreducible'
@@ -214,7 +215,7 @@ export type GraphLoops
 			let loop = header.count()
 			let mark = plusOne(loop)
 			header.push(head)
-			parent.push(loopOf[head])
+			parent.push(try loopOf.get(head) otherwise panic("loopOf: index out of range"))
 			let id = try loop as Index otherwise panic("ir: more loops than an index")
 			self.admit(head, mark: mark, loop: id, walk: walk)
 			walk.work.clear()
@@ -227,9 +228,9 @@ export type GraphLoops
 			end 'latches'
 			while walk.work.count() > 0 'members'
 				let n = walk.work.pop()
-				for e in predStart[n] upto predStart[plusOne(n)] 'preds'
-					let q = pred[e]
-					if reached[q] and walk.stampAt(q) != mark 'new'
+				for e in (try predStart.get(n) otherwise panic("predStart: index out of range")) upto (try predStart.get(plusOne(n)) otherwise panic("predStart: index out of range")) 'preds'
+					let q = try pred.get(e) otherwise panic("pred: index out of range")
+					if (try reached.get(q) otherwise panic("reached: index out of range")) and walk.stampAt(q) != mark 'new'
 						self.admit(q, mark: mark, loop: id, walk: walk)
 						walk.work.push(q)
 					end 'new'
@@ -240,17 +241,18 @@ export type GraphLoops
 
 	function admit(mutates self, n Count, mark Count, loop Index, mutates walk GraphWalk)
 		try walk.stamp.set(n, value: mark) otherwise panic("GraphWalk.stamp: an index past the end")
-		loopOf[n] = loop
-		depth[n] = plusOne(depth[n])
+		try loopOf.set(n, value: loop) otherwise panic("loopOf: index out of range")
+		let oldDepth = try depth.get(n) otherwise panic("depth: index out of range")
+		try depth.set(n, value: plusOne(oldDepth)) otherwise panic("depth: index out of range")
 	end 'admit'
 
 	// holds is whether the loop holds the node.
 	export function holds(loop Count, node Count) returns bool
-		var l = loopOf[node]
+		var l = try loopOf.get(node) otherwise panic("loopOf: index out of range")
 		while l != noLoop 'up'
 			let at = l as Count
 			if at == loop then return true
-			l = parent[at]
+			l = try parent.get(at) otherwise panic("parent: index out of range")
 		end 'up'
 		return false
 	end 'holds'

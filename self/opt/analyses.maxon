@@ -88,8 +88,8 @@ export type Analysis
 				if not flow.reachedAt(runner) then continue 'preds'
 				// The entry has no immediate dominator to stop at, so the walk to a join at the entry goes up to it.
 				while s == 0 or runner != flow.idomAt(s) 'up'
-					if stamp[runner] != mark 'new'
-						stamp[runner] = mark
+					if (try stamp.get(runner) otherwise panic("stamp: index out of range")) != mark 'new'
+						try stamp.set(runner, value: mark) otherwise panic("stamp: index out of range")
 						pairFrom.push(runner)
 						pairTo.push(s)
 					end 'new'
@@ -120,20 +120,21 @@ export type Analysis
 		ir.resetCounts(stamp, n: segs)
 		for k in 0 upto flow.retreatTo.count() 'headers'
 			let head = flow.retreatTo.get(k)
-			if stamp[head] == 0 'first'
-				stamp[head] = 1
+			if (try stamp.get(head) otherwise panic("stamp: index out of range")) == 0 'first'
+				try stamp.set(head, value: 1) otherwise panic("stamp: index out of range")
 				headers.push(head)
 			end 'first'
 		end 'headers'
 		ir.resetCounts(stamp, n: segs)
 		for h in 0 upto headers.count() 'each'
 			let mark = plusOne(h)
-			let head = headers[h]
-			stamp[head] = mark
-			loopDepth[head] = plusOne(loopDepth[head])
+			let head = try headers.get(h) otherwise panic("headers: index out of range")
+			try stamp.set(head, value: mark) otherwise panic("stamp: index out of range")
+			let oldLoopDepth = try loopDepth.get(head) otherwise panic("loopDepth: index out of range")
+			try loopDepth.set(head, value: plusOne(oldLoopDepth)) otherwise panic("loopDepth: index out of range")
 			work.clear()
-			for e in latchStart[head] upto latchStart[plusOne(head)] 'latches'
-				let tail = latch[e]
+			for e in (try latchStart.get(head) otherwise panic("latchStart: index out of range")) upto (try latchStart.get(plusOne(head)) otherwise panic("latchStart: index out of range")) 'latches'
+				let tail = try latch.get(e) otherwise panic("latch: index out of range")
 				self.admit(tail, mark: mark)
 			end 'latches'
 			while work.count() > 0 'members'
@@ -148,9 +149,10 @@ export type Analysis
 
 	// admit puts a segment in the loop that mark stamps, once.
 	function admit(mutates self, s Count, mark Count)
-		if stamp[s] == mark then return
-		stamp[s] = mark
-		loopDepth[s] = plusOne(loopDepth[s])
+		if (try stamp.get(s) otherwise panic("stamp: index out of range")) == mark then return
+		try stamp.set(s, value: mark) otherwise panic("stamp: index out of range")
+		let oldLoopDepth = try loopDepth.get(s) otherwise panic("loopDepth: index out of range")
+		try loopDepth.set(s, value: plusOne(oldLoopDepth)) otherwise panic("loopDepth: index out of range")
 		work.push(s)
 	end 'admit'
 
@@ -171,7 +173,8 @@ export type Analysis
 	function countReads(mutates self)
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs.get(i))
-			useCount[r] = plusOne(useCount[r])
+			let oldUseCount = try useCount.get(r) otherwise panic("useCount: index out of range")
+			try useCount.set(r, value: plusOne(oldUseCount)) otherwise panic("useCount: index out of range")
 		end 'each'
 	end 'countReads'
 

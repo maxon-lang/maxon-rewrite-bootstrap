@@ -112,7 +112,7 @@ function searchCaseNames(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		let same = runtime(l, symbol: Rt.rtStreq, kind: IrKind.kindScalar, args: argsOf2(name, b: text))
 		l.b.terminate(l.cur, t: newBranch(same, ifTrue: hit, ifFalse: next))
 		l.cur = hit
-		let index = indices[k as Count]
+		let index = try indices.get(k as Count) otherwise panic("indices: index out of range")
 		var value = noReg
 		if isUnion 'union'
 			value = record(l, p: p, ms: ms, t: t, tag: indexOf(index), values: ExprRefList.create(0))

@@ -111,7 +111,7 @@ function total(mutates l Lowerer, parts TextParts, lengths RegList) returns Reg
 	for i in 0 upto parts.count() 'measured'
 		if not parts.get(i).known 'unknown'
 			let next = newReg(l, kind: IrKind.kindScalar)
-			emit(l, i: newBin(next, op: BinOp.binAdd, left: sum, right: lengths[i], unsigned: true, fail: noBlock))
+			emit(l, i: newBin(next, op: BinOp.binAdd, left: sum, right: try lengths.get(i) otherwise panic("lengths: index out of range"), unsigned: true, fail: noBlock))
 			sum = next
 		end 'unknown'
 	end 'measured'
@@ -128,7 +128,7 @@ function putParts(mutates l Lowerer, p ast.Project, text Reg, parts TextParts, l
 			joined = runtime(l, symbol: Rt.rtStrJoinPut, kind: IrKind.kindManaged, args: argsOf2(joined, b: part))
 		end 'text' else 'digits'
 			var args = argsOf3(joined, b: parts.get(i).value, c: flag(l, on: parts.get(i).unsigned))
-			args.push(lengths[i])
+			args.push(try lengths.get(i) otherwise panic("lengths: index out of range"))
 			joined = runtime(l, symbol: Rt.rtStrJoinDigits, kind: IrKind.kindManaged, args: args)
 		end 'digits'
 	end 'parts'

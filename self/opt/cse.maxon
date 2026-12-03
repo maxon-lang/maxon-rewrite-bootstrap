@@ -157,27 +157,27 @@ export type Cse
 		end 'regs'
 		for k in 0 upto f.instrs.count() 'instrs'
 			if f.instrs.get(k).op == ir.Opcode.opConst 'const'
-				constant[regIndex(f.instrs.get(k).dst)] = true
-				constantValue[regIndex(f.instrs.get(k).dst)] = ir.constValue(f.instrs.get(k))
+				try constant.set(regIndex(f.instrs.get(k).dst), value: true) otherwise panic("constant: index out of range")
+				try constantValue.set(regIndex(f.instrs.get(k).dst), value: ir.constValue(f.instrs.get(k))) otherwise panic("constantValue: index out of range")
 			end 'const'
 		end 'instrs'
 	end 'findConstants'
 
 	// isConstant is whether a constant gives the register of an operand field, which may hold no register.
 	function isConstant(r ir.Reg) returns bool
-		return r != ir.noReg and regIndex(r) < constant.count() and constant[regIndex(r)]
+		return r != ir.noReg and regIndex(r) < constant.count() and (try constant.get(regIndex(r)) otherwise panic("constant: index out of range"))
 	end 'isConstant'
 
 	// sameOperand is whether two operand fields name one value: one register, or two that constants give the same number.
 	function sameOperand(a ir.Reg, b ir.Reg) returns bool
 		if a == b then return true
-		return self.isConstant(a) and self.isConstant(b) and constantValue[regIndex(a)] == constantValue[regIndex(b)]
+		return self.isConstant(a) and self.isConstant(b) and (try constantValue.get(regIndex(a)) otherwise panic("constantValue: index out of range")) == (try constantValue.get(regIndex(b)) otherwise panic("constantValue: index out of range"))
 	end 'sameOperand'
 
 	// operandPart is the bits of an operand field that its key hashes: its constant's number, or its register.
 	function operandPart(r ir.Reg) returns Count
 		if self.isConstant(r) 'constant'
-			let bits = ir.bitsOfWord(constantValue[regIndex(r)])
+			let bits = ir.bitsOfWord(try constantValue.get(regIndex(r)) otherwise panic("constantValue: index out of range"))
 			return (bits xor (bits shr cseHalfShift) xor cseConstantTag) and cseLow32Mask
 		end 'constant'
 		return regPart(r)
@@ -253,19 +253,19 @@ export type Cse
 			let looped = head != ir.noLoop
 			var v = agreedVersion(s, exits: exit, loopWrites: looped and (try facts.clobbers.get(loopIndex(head)) otherwise panic("LoopFacts.clobbers: an index past the end")), analysis: analysis, facts: facts)
 			if v == noVersion then v = self.newVersion()
-			entry[s] = v
-			exit[s] = v
+			try entry.set(s, value: v) otherwise panic("entry: index out of range")
+			try exit.set(s, value: v) otherwise panic("exit: index out of range")
 			if facts.clobberAt(s) != noClobber 'writes'
 				let after = self.newVersion()
-				exit[s] = after
+				try exit.set(s, value: after) otherwise panic("exit: index out of range")
 			end 'writes'
 			var w = agreedVersion(s, exits: outsideExit, loopWrites: looped and facts.clobbersOutsideAt(loopIndex(head)), analysis: analysis, facts: facts)
 			if w == noVersion then w = self.newVersion()
-			outsideEntry[s] = w
-			outsideExit[s] = w
+			try outsideEntry.set(s, value: w) otherwise panic("outsideEntry: index out of range")
+			try outsideExit.set(s, value: w) otherwise panic("outsideExit: index out of range")
 			if facts.lastOutsideAt(s) != noClobber 'writesOutside'
 				let after = self.newVersion()
-				outsideExit[s] = after
+				try outsideExit.set(s, value: after) otherwise panic("outsideExit: index out of range")
 			end 'writesOutside'
 		end 'order'
 	end 'version'
@@ -303,21 +303,21 @@ export type Cse
 		while stack.count() > 0 'pending'
 			let top = stack.count() - 1
 			let s = stack.get(top)
-			let at = cursor[top]
+			let at = try cursor.get(top) otherwise panic("cursor: index out of range")
 			if at < analysis.domStartAt(plusOne(s)) 'child'
-				cursor[top] = plusOne(at)
+				try cursor.set(top, value: plusOne(at)) otherwise panic("cursor: index out of range")
 				let child = analysis.domChildAt(at)
 				self.enter(f, s: child, analysis: analysis, facts: facts)
 			end 'child' else 'leave'
 				let mark = try marks.pop() otherwise panic("opt: an empty walk")
 				while filled.count() > mark 'empty'
 					let slot = filled.pop()
-					slotStamp[slot] = 0
+					try slotStamp.set(slot, value: 0) otherwise panic("slotStamp: index out of range")
 				end 'empty'
 				let learnedMark = try learnedMarks.pop() otherwise panic("opt: an empty walk")
 				while learned.count() > learnedMark 'forget'
 					let r = learned.pop()
-					known[regIndex(r)] = unknownCondition
+					try known.set(regIndex(r), value: unknownCondition) otherwise panic("known: index out of range")
 				end 'forget'
 				let provenMark = try provenMarks.pop() otherwise panic("opt: an empty walk")
 				while provenIndex.count() > provenMark 'unprove'
@@ -353,8 +353,8 @@ export type Cse
 			let k = try analysis.flow.segEndAt(try s - 1 otherwise panic("opt: a segment before the first")) - 1 otherwise panic("opt: an empty segment ends in a check")
 			if not editor.isRemoved(k) and keyed(motionOf(f.instrAt(k))) then self.record(f, k: k, v: noVersion)
 		end 'afterCheck'
-		var v = entry[s]
-		var w = outsideEntry[s]
+		var v = try entry.get(s) otherwise panic("entry: index out of range")
+		var w = try outsideEntry.get(s) otherwise panic("outsideEntry: index out of range")
 		let last = facts.clobberAt(s)
 		let lastOutside = facts.lastOutsideAt(s)
 		for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
@@ -367,9 +367,9 @@ export type Cse
 			if opAt(f, k: k) == ir.Opcode.opCmp then self.decideCompare(f, x: f.instrAt(k), analysis: analysis)
 			let m = motionOf(f.instrAt(k))
 			if m == Motion.clobber 'clobber'
-				v = exit[s] if plusOne(k) == last else self.newVersion()
+				v = (try exit.get(s) otherwise panic("exit: index out of range")) if plusOne(k) == last else self.newVersion()
 				if not storesElement(f, defs: analysis.flow.defs, x: f.instrAt(k)) 'outside'
-					w = outsideExit[s] if plusOne(k) == lastOutside else self.newVersion()
+					w = (try outsideExit.get(s) otherwise panic("outsideExit: index out of range")) if plusOne(k) == lastOutside else self.newVersion()
 				end 'outside'
 				continue 'instrs'
 			end 'clobber'
@@ -383,7 +383,7 @@ export type Cse
 				let dst = f.instrAt(k).dst
 				if dst != ir.noReg 'value'
 					let kept = f.instrAt(linkIndex(earlier)).dst
-					repl[regIndex(dst)] = kept
+					try repl.set(regIndex(dst), value: kept) otherwise panic("repl: index out of range")
 					f.lengthen(kept)
 					replaced = true
 				end 'value'
@@ -411,10 +411,10 @@ export type Cse
 		let from = analysis.flow.segBlockAt(p)
 		if f.blockAt(from).term.kind != ir.TermKind.termBranch then return
 		let cond = ir.branchCond(f.blockAt(from).term)
-		if known[regIndex(cond)] != unknownCondition then return
+		if (try known.get(regIndex(cond)) otherwise panic("known: index out of range")) != unknownCondition then return
 		let b = analysis.flow.segBlockAt(s)
 		let holds = ir.blockIndex(ir.branchIfTrue(f.blockAt(from).term)) == b
-		known[regIndex(cond)] = conditionHolds if holds else conditionFails
+		try known.set(regIndex(cond), value: conditionHolds if holds else conditionFails) otherwise panic("known: index out of range")
 		learned.push(cond)
 		let below = self.comparedBelow(f, cond: cond, holds: holds, analysis: analysis)
 		if below.isSome() 'proves'
@@ -597,7 +597,7 @@ export type Cse
 			let pair = below.unwrap()
 			if self.sameOperand(self.canon(pair.index), b: self.canon(index)) then return Option.some(pair.length)
 		end 'compared'
-		if self.isConstant(index) and constantValue[regIndex(index)] == 0 'zero'
+		if self.isConstant(index) and (try constantValue.get(regIndex(index)) otherwise panic("constantValue: index out of range")) == 0 'zero'
 			return self.nonZero(f, cond: cond, holds: holds, analysis: analysis)
 		end 'zero'
 		return Option.none
@@ -628,10 +628,10 @@ export type Cse
 		let c = x.unwrap()
 		let op = ir.cmpOp(c)
 		if not ((op == ir.CmpOp.cmpNe and holds) or (op == ir.CmpOp.cmpEq and not holds)) then return Option.none
-		if self.isConstant(ir.cmpRight(c)) and constantValue[regIndex(ir.cmpRight(c))] == 0 'rightZero'
+		if self.isConstant(ir.cmpRight(c)) and (try constantValue.get(regIndex(ir.cmpRight(c))) otherwise panic("constantValue: index out of range")) == 0 'rightZero'
 			return Option.some(ir.cmpLeft(c))
 		end 'rightZero'
-		if self.isConstant(ir.cmpLeft(c)) and constantValue[regIndex(ir.cmpLeft(c))] == 0 'leftZero'
+		if self.isConstant(ir.cmpLeft(c)) and (try constantValue.get(regIndex(ir.cmpLeft(c))) otherwise panic("constantValue: index out of range")) == 0 'leftZero'
 			return Option.some(ir.cmpRight(c))
 		end 'leftZero'
 		return Option.none
@@ -661,7 +661,7 @@ export type Cse
 
 	// canon is the register a read of r reads once the replacements found so far are made.
 	function canon(r ir.Reg) returns ir.Reg
-		return repl[regIndex(r)]
+		return try repl.get(regIndex(r)) otherwise panic("repl: index out of range")
 	end 'canon'
 
 	// provenBelow is whether the path to the segment being walked proved index below length.
@@ -694,7 +694,7 @@ export type Cse
 	// takeKnownSide makes a branch of block b on a condition that the branches above it decided a jump to the side it takes.
 	function takeKnownSide(mutates self, mutates f ir.IrFunction, b Count)
 		if f.blockAt(b).term.kind != ir.TermKind.termBranch then return
-		let fact = known[regIndex(ir.branchCond(f.blockAt(b).term))]
+		let fact = try known.get(regIndex(ir.branchCond(f.blockAt(b).term))) otherwise panic("known: index out of range")
 		if fact == conditionHolds 'holds'
 			let jump = ir.newJumpWith(ir.branchIfTrue(f.blockAt(b).term), argsStart: ir.indexOf(ir.branchTrueArgsStart(f.blockAt(b).term)), argsCount: ir.indexOf(ir.branchTrueArgsCount(f.blockAt(b).term)))
 			editor.retarget(f, b: b, t: jump)
@@ -708,9 +708,9 @@ export type Cse
 	// noEntry.
 	function lookup(f ir.IrFunction, k Count, v Count) returns Count
 		var slot = self.hashOf(f, x: f.instrAt(k), v: v) and mask
-		while slotStamp[slot] == stamp 'probe'
-			let other = slotInstr[slot]
-			if slotVersion[slot] == v and self.sameComputation(f, a: f.instrAt(linkIndex(other)), b: f.instrAt(k)) 'hit'
+		while (try slotStamp.get(slot) otherwise panic("slotStamp: index out of range")) == stamp 'probe'
+			let other = try slotInstr.get(slot) otherwise panic("slotInstr: index out of range")
+			if (try slotVersion.get(slot) otherwise panic("slotVersion: index out of range")) == v and self.sameComputation(f, a: f.instrAt(linkIndex(other)), b: f.instrAt(k)) 'hit'
 				return other
 			end 'hit'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
@@ -720,12 +720,12 @@ export type Cse
 
 	function record(mutates self, f ir.IrFunction, k Count, v Count)
 		var slot = self.hashOf(f, x: f.instrAt(k), v: v) and mask
-		while slotStamp[slot] == stamp 'probe'
+		while (try slotStamp.get(slot) otherwise panic("slotStamp: index out of range")) == stamp 'probe'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
 		end 'probe'
-		slotStamp[slot] = stamp
-		slotInstr[slot] = plusOne(k)
-		slotVersion[slot] = v
+		try slotStamp.set(slot, value: stamp) otherwise panic("slotStamp: index out of range")
+		try slotInstr.set(slot, value: plusOne(k)) otherwise panic("slotInstr: index out of range")
+		try slotVersion.set(slot, value: v) otherwise panic("slotVersion: index out of range")
 		filled.push(slot)
 	end 'record'
 end 'Cse'
@@ -808,8 +808,8 @@ function agreedVersion(s Count, exits Array with Count, loopWrites bool, analysi
 			continue 'preds'
 		end 'skip'
 		if v == noVersion 'first'
-			v = exits[p]
-		end 'first' else if exits[p] != v 'differs'
+			v = try exits.get(p) otherwise panic("exits: index out of range")
+		end 'first' else if (try exits.get(p) otherwise panic("exits: index out of range")) != v 'differs'
 			return noVersion
 		end 'differs'
 	end 'preds'

@@ -276,9 +276,9 @@ export type Unroller
 			let inner = facts.headerOfAt(s)
 			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let b = analysis.flow.segBlockAt(s)
-			if not inLoop[b] 'new'
+			if not (try inLoop.get(b) otherwise panic("inLoop: index out of range")) 'new'
 				if f.blockAt(b).term.kind == ir.TermKind.termSwitch then return false
-				inLoop[b] = true
+				try inLoop.set(b, value: true) otherwise panic("inLoop: index out of range")
 				loopBlocks.push(b)
 				size = sum(size, b: plusOne(blockSize(f, b: b)))
 			end 'new'
@@ -292,7 +292,7 @@ export type Unroller
 			let p = analysis.flow.predAt(e)
 			if analysis.flow.reachedAt(p) 'reached'
 				let pb = analysis.flow.segBlockAt(p)
-				if inLoop[pb] 'back'
+				if (try inLoop.get(pb) otherwise panic("inLoop: index out of range")) 'back'
 					latch = pb
 					latches = plusOne(latches)
 				end 'back' else 'in'
@@ -304,9 +304,9 @@ export type Unroller
 		if entries != 1 or latches != 1 or f.blockAt(latch).term.kind != ir.TermKind.termBranch then return false
 		let yes = ir.blockIndex(ir.branchIfTrue(f.blockAt(latch).term))
 		let no = ir.blockIndex(ir.branchIfFalse(f.blockAt(latch).term))
-		if yes == head and not inLoop[no] 'onTrue'
+		if yes == head and not (try inLoop.get(no) otherwise panic("inLoop: index out of range")) 'onTrue'
 			backOnTrue = true
-		end 'onTrue' else if no == head and not inLoop[yes] 'onFalse'
+		end 'onTrue' else if no == head and not (try inLoop.get(yes) otherwise panic("inLoop: index out of range")) 'onFalse'
 			backOnTrue = false
 		end 'onFalse' else 'other'
 			return false
@@ -359,7 +359,7 @@ export type Unroller
 			let b = loopBlocks.get(j)
 			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				let fail = ir.failTarget(f.instrAt(k))
-				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] then return true
+				if fail != ir.noBlock and not (try inLoop.get(ir.blockIndex(fail)) otherwise panic("inLoop: index out of range")) then return true
 			end 'instrs'
 		end 'blocks'
 		return false
@@ -390,8 +390,8 @@ export type Unroller
 		for i in 0 upto pc 'entry'
 			var v as ir.Word
 			let arg = f.argAt(sum(start, b: i))
-			nextKnown[i] = self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)
-			nextValues[i] = v
+			try nextKnown.set(i, value: self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)) otherwise panic("nextKnown: index out of range")
+			try nextValues.set(i, value: v) otherwise panic("nextValues: index out of range")
 		end 'entry'
 		self.advance(pc)
 		let t = f.blockAt(latch).term.clone()
@@ -408,8 +408,8 @@ export type Unroller
 			for i in 0 upto pc 'next'
 				var v as ir.Word
 				let arg = f.argAt(sum(back, b: i))
-				nextKnown[i] = self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)
-				nextValues[i] = v
+				try nextKnown.set(i, value: self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)) otherwise panic("nextKnown: index out of range")
+				try nextValues.set(i, value: v) otherwise panic("nextValues: index out of range")
 			end 'next'
 			self.advance(pc)
 		end 'runs'
@@ -419,8 +419,8 @@ export type Unroller
 	// advance makes the values the header's parameters get next the ones they have.
 	function advance(mutates self, pc Count)
 		for i in 0 upto pc 'params'
-			known[i] = nextKnown[i]
-			values[i] = nextValues[i]
+			try known.set(i, value: try nextKnown.get(i) otherwise panic("nextKnown: index out of range")) otherwise panic("known: index out of range")
+			try values.set(i, value: try nextValues.get(i) otherwise panic("nextValues: index out of range")) otherwise panic("values: index out of range")
 		end 'params'
 	end 'advance'
 
@@ -431,8 +431,8 @@ export type Unroller
 		if depth > maxCounterDepth then return false
 		for i in 0 upto f.blockAt(head).paramCount 'params'
 			if f.blockParam(head, i: i) == r 'param'
-				value = values[i]
-				return known[i]
+				value = try values.get(i) otherwise panic("values: index out of range")
+				return try known.get(i) otherwise panic("known: index out of range")
 			end 'param'
 		end 'params'
 		let at = defs.instrAt(regIndex(r))
@@ -480,10 +480,10 @@ export type Unroller
 		ir.resetCounts(slotOf, n: regs)
 		outside.clear()
 		for r in 0 upto regs 'regs'
-			definedIn[r] = flow.defs.definedAt(r) and inLoop[flow.segBlockAt(flow.defs.segAt(r))]
+			try definedIn.set(r, value: flow.defs.definedAt(r) and (try inLoop.get(flow.segBlockAt(flow.defs.segAt(r))) otherwise panic("inLoop: index out of range"))) otherwise panic("definedIn: index out of range")
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
-			if inLoop[b] then continue 'blocks'
+			if (try inLoop.get(b) otherwise panic("inLoop: index out of range")) then continue 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrAt(k), out: reads)
@@ -501,10 +501,10 @@ export type Unroller
 	function noteOutside(mutates self, f ir.IrFunction, defs ir.Defs) returns bool
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads.get(i))
-			if definedIn[r] and slotOf[r] == noUnrollSlot 'defined'
+			if (try definedIn.get(r) otherwise panic("definedIn: index out of range")) and (try slotOf.get(r) otherwise panic("slotOf: index out of range")) == noUnrollSlot 'defined'
 				if ir.owning(f.regAt(r)) then return false
 				outside.push(reads.get(i))
-				slotOf[r] = plusOne(0)
+				try slotOf.set(r, value: plusOne(0)) otherwise panic("slotOf: index out of range")
 			end 'defined'
 		end 'reads'
 		return true
@@ -517,7 +517,7 @@ export type Unroller
 		for i in 0 upto outside.count() 'slots'
 			let r = regIndex(outside.get(i))
 			let kind = f.regAt(r)
-			slotOf[r] = plusOne(f.newSlot(kind))
+			try slotOf.set(r, value: plusOne(f.newSlot(kind))) otherwise panic("slotOf: index out of range")
 		end 'slots'
 		datums.clear()
 		for i in 0 upto f.datums.count() 'datums'
@@ -538,7 +538,7 @@ export type Unroller
 		for c in 0 upto copies 'copies'
 			names.clear()
 			for r in 0 upto regs 'names'
-				if definedIn[r] 'fresh'
+				if (try definedIn.get(r) otherwise panic("definedIn: index out of range")) 'fresh'
 					let kind = f.regAt(r)
 					names.push(f.newReg(kind))
 				end 'fresh' else 'same'
@@ -551,21 +551,21 @@ export type Unroller
 			end 'blocks'
 			let base = sum(original, b: try c * perCopy otherwise panic("opt: more copies than memory"))
 			for j in 0 upto perCopy 'own'
-				blocks[loopBlocks[j]] = ir.blockOf(sum(base, b: j))
+				try blocks.set(try loopBlocks.get(j) otherwise panic("loopBlocks: index out of range"), value: ir.blockOf(sum(base, b: j))) otherwise panic("blocks: index out of range")
 			end 'own'
-			blocks[head] = ir.blockOf(head)
+			try blocks.set(head, value: ir.blockOf(head)) otherwise panic("blocks: index out of range")
 			let last = plusOne(c) == copies
-			if not last then blocks[head] = ir.blockOf(sum(sum(base, b: perCopy), b: headAt))
+			if not last then try blocks.set(head, value: ir.blockOf(sum(sum(base, b: perCopy), b: headAt))) otherwise panic("blocks: index out of range")
 			let at = ir.Relocation.make(names.clone(), blocks: blocks, args: 0, cases: 0, slots: 0, bodies: 0, frameBoxes: 0, strings: 0, types: 0, callees: 0, datums: datums.clone(), tables: tables.clone())
 			for j in 0 upto perCopy 'copy'
-				let b = loopBlocks[j]
+				let b = try loopBlocks.get(j) otherwise panic("loopBlocks: index out of range")
 				self.copyBlock(f, b: b, at: at, defs: defs, leaves: last or not chained)
 			end 'copy'
 			if f.keepsSpans 'bound'
 				for i in 0 upto debugCount 'values'
-					if f.debugAt(i).kind == ir.DebugKind.debugValue and regIndex(f.debugAt(i).reg) < regs and definedIn[regIndex(f.debugAt(i).reg)] 'copied'
+					if f.debugAt(i).kind == ir.DebugKind.debugValue and regIndex(f.debugAt(i).reg) < regs and (try definedIn.get(regIndex(f.debugAt(i).reg)) otherwise panic("definedIn: index out of range")) 'copied'
 						let binding = f.debugAt(i).binding
-						let r = names[regIndex(f.debugAt(i).reg)]
+						let r = try names.get(regIndex(f.debugAt(i).reg)) otherwise panic("names: index out of range")
 						ir.holdIn(f, binding: binding, r: r)
 					end 'copied'
 				end 'values'
@@ -602,7 +602,7 @@ export type Unroller
 		let nb = editor.addBlock(f, before: head, params: params, start: 0, count: params.count(), t: ir.newTrap())
 		for i in 0 upto f.blockAt(b).paramCount 'paramStores'
 			let r = f.blockParam(b, i: i)
-			if slotOf[regIndex(r)] != noUnrollSlot 'carried'
+			if (try slotOf.get(regIndex(r)) otherwise panic("slotOf: index out of range")) != noUnrollSlot 'carried'
 				editor.append(nb, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: ir.renamedReg(at.names, r: r), borrow: false), span: ir.noSpan)
 			end 'carried'
 		end 'paramStores'
@@ -680,7 +680,7 @@ export type Unroller
 			let b = loopBlocks.get(j)
 			for i in 0 upto f.blockAt(b).paramCount 'params'
 				let r = f.blockParam(b, i: i)
-				if slotOf[regIndex(r)] != noUnrollSlot 'carried'
+				if (try slotOf.get(regIndex(r)) otherwise panic("slotOf: index out of range")) != noUnrollSlot 'carried'
 					let store = ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false)
 					if f.blockAt(b).first == f.blockAt(b).endAt 'empty'
 						editor.append(b, x: store, span: ir.noSpan)
@@ -740,7 +740,7 @@ export type Unroller
 		var any = false
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads.get(i))
-			if r < slotOf.count() and slotOf.get(r) != noUnrollSlot and names[r] == reads.get(i) 'carried'
+			if r < slotOf.count() and slotOf.get(r) != noUnrollSlot and (try names.get(r) otherwise panic("names: index out of range")) == reads.get(i) 'carried'
 				let kind = f.regAt(r)
 				let v = f.newReg(kind)
 				let load = ir.newLoadSlot(v, slot: slotIn(slotOf, r: reads.get(i)))
@@ -749,7 +749,7 @@ export type Unroller
 				end 'term' else 'instr'
 					editor.replace(k, x: load)
 				end 'instr'
-				names[r] = v
+				try names.set(r, value: v) otherwise panic("names: index out of range")
 				any = true
 			end 'carried'
 		end 'reads'
@@ -759,7 +759,7 @@ export type Unroller
 	// forget names each register of reads as itself again.
 	function forget(mutates self)
 		for i in 0 upto reads.count() 'reads'
-			names[regIndex(reads.get(i))] = reads.get(i)
+			try names.set(regIndex(reads.get(i)), value: reads.get(i)) otherwise panic("names: index out of range")
 		end 'reads'
 	end 'forget'
 end 'Unroller'
@@ -769,7 +769,7 @@ let noInstr = 4294967295 as Count
 
 // slotIn is the slot that slotOf says carries r.
 function slotIn(slotOf Array with Count, r ir.Reg) returns Count
-	return try slotOf[regIndex(r)] - 1 otherwise panic("opt: a carried value with no slot")
+	return try (try slotOf.get(regIndex(r)) otherwise panic("slotOf: index out of range")) - 1 otherwise panic("opt: a carried value with no slot")
 end 'slotIn'
 
 // blockSize is how many instructions block b of f holds.

@@ -130,7 +130,7 @@ function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array w
 	if f.blockParams.count() == 0 then return
 	for b in 1 upto f.blocks.count() 'blocks'
 		for i in 0 upto f.blocks.get(b).paramCount 'params'
-			params[regIndex(f.blockParam(b, i: i))] = true
+			try params.set(regIndex(f.blockParam(b, i: i)), value: true) otherwise panic("params: index out of range")
 		end 'params'
 	end 'blocks'
 	var changed = true
@@ -143,8 +143,8 @@ function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array w
 				let target = ir.blockIndex(edges.out.get(e))
 				for i in 0 upto edges.argsCountAt(e) 'args'
 					let p = regIndex(f.blockParam(target, i: i))
-					if params[p] and not fitsWithin(f, defs: defs, params: params, r: f.argAt(sum(edges.argsStartAt(e), b: i)), depth: maxFitDepth) 'stops'
-						params[p] = false
+					if (try params.get(p) otherwise panic("params: index out of range")) and not fitsWithin(f, defs: defs, params: params, r: f.argAt(sum(edges.argsStartAt(e), b: i)), depth: maxFitDepth) 'stops'
+						try params.set(p, value: false) otherwise panic("params: index out of range")
 						changed = true
 					end 'stops'
 				end 'args'

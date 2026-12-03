@@ -124,12 +124,12 @@ export type Ssa
 	// number) and each parameter placed for the slot, or the slot it stays in.
 	function nameValues(mutates self, mutates f ir.IrFunction)
 		for k in 0 upto f.instrs.count() 'stores'
-			if f.instrAt(k).op == ir.Opcode.opStoreSlot and not keep[k] 'promoted'
-				ir.holdIn(f, binding: names[ir.storeSlotSlot(f.instrAt(k))], r: ir.storeSlotSrc(f.instrAt(k)))
+			if f.instrAt(k).op == ir.Opcode.opStoreSlot and not (try keep.get(k) otherwise panic("keep: index out of range")) 'promoted'
+				ir.holdIn(f, binding: try names.get(ir.storeSlotSlot(f.instrAt(k))) otherwise panic("names: index out of range"), r: ir.storeSlotSrc(f.instrAt(k)))
 			end 'promoted'
 		end 'stores'
 		for k in 0 upto paramReg.count() 'params'
-			ir.holdIn(f, binding: names[paramSlot[k]], r: paramReg.get(k))
+			ir.holdIn(f, binding: try names.get(try paramSlot.get(k) otherwise panic("paramSlot: index out of range")) otherwise panic("names: index out of range"), r: paramReg.get(k))
 		end 'params'
 		ir.reslot(f, promoted: promotable, kept: newSlot)
 	end 'nameValues'
@@ -139,12 +139,12 @@ export type Ssa
 		let n = f.slots.count()
 		ir.resetFlags(promotable, n: n)
 		for v in 0 upto n 'all'
-			promotable[v] = true
+			try promotable.set(v, value: true) otherwise panic("promotable: index out of range")
 		end 'all'
 		for k in 0 upto f.instrs.count() 'instrs'
 			let op = f.instrs.get(k).op
 			if op == ir.Opcode.opSlotAddr 'addr'
-				promotable[ir.slotAddrSlot(f.instrs.get(k))] = false
+				try promotable.set(ir.slotAddrSlot(f.instrs.get(k)), value: false) otherwise panic("promotable: index out of range")
 			end 'addr' else if op == ir.Opcode.opLoadSlot 'load'
 				let v = ir.loadSlotSlot(f.instrs.get(k))
 				self.requireKind(f, v: v, r: f.instrs.get(k).dst)
@@ -159,8 +159,8 @@ export type Ssa
 		ir.resetCounts(newSlot, n: n)
 		var stays = 0 as Count
 		for v in 0 upto n 'number'
-			if not promotable[v] 'stays'
-				newSlot[v] = stays
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
+				try newSlot.set(v, value: stays) otherwise panic("newSlot: index out of range")
 				stays = plusOne(stays)
 			end 'stays'
 		end 'number'
@@ -173,7 +173,7 @@ export type Ssa
 	// requireKind keeps the slot v in the frame when the register r that it is read into or stored from is of another kind,
 	// since a register in its place would then change kind.
 	function requireKind(mutates self, f ir.IrFunction, v Count, r ir.Reg)
-		if f.regAt(regIndex(r)) != f.slotAt(v) then promotable[v] = false
+		if f.regAt(regIndex(r)) != f.slotAt(v) then try promotable.set(v, value: false) otherwise panic("promotable: index out of range")
 	end 'requireKind'
 
 	// splitEntry gives a function whose entry is the target of an edge, a loop at its start, a new entry that only jumps to
@@ -229,16 +229,16 @@ export type Ssa
 
 	function noteUse(mutates self, v Count, s Count)
 		let mark = plusOne(s)
-		if not promotable[v] or defMark[v] == mark or useMark[v] == mark then return
-		useMark[v] = mark
+		if not (try promotable.get(v) otherwise panic("promotable: index out of range")) or (try defMark.get(v) otherwise panic("defMark: index out of range")) == mark or (try useMark.get(v) otherwise panic("useMark: index out of range")) == mark then return
+		try useMark.set(v, value: mark) otherwise panic("useMark: index out of range")
 		useFrom.push(v)
 		useTo.push(s)
 	end 'noteUse'
 
 	function noteDef(mutates self, v Count, s Count)
 		let mark = plusOne(s)
-		if not promotable[v] or defMark[v] == mark then return
-		defMark[v] = mark
+		if not (try promotable.get(v) otherwise panic("promotable: index out of range")) or (try defMark.get(v) otherwise panic("defMark: index out of range")) == mark then return
+		try defMark.set(v, value: mark) otherwise panic("defMark: index out of range")
 		defFrom.push(v)
 		defTo.push(s)
 	end 'noteDef'
@@ -260,7 +260,7 @@ export type Ssa
 			repl.push(ir.regOf(r))
 		end 'identity'
 		for v in 0 upto f.slots.count() 'slots'
-			if promotable[v] 'promoted'
+			if (try promotable.get(v) otherwise panic("promotable: index out of range")) 'promoted'
 				self.liveness(v)
 				self.frontiers(f, v: v)
 			end 'promoted'
@@ -274,20 +274,20 @@ export type Ssa
 	function liveness(mutates self, v Count)
 		let stamp = plusOne(v)
 		work.clear()
-		for e in defStart[v] upto defStart[plusOne(v)] 'defs'
-			defHere[defSeg[e]] = stamp
+		for e in (try defStart.get(v) otherwise panic("defStart: index out of range")) upto (try defStart.get(plusOne(v)) otherwise panic("defStart: index out of range")) 'defs'
+			try defHere.set(try defSeg.get(e) otherwise panic("defSeg: index out of range"), value: stamp) otherwise panic("defHere: index out of range")
 		end 'defs'
-		for e in useStart[v] upto useStart[plusOne(v)] 'uses'
-			let s = useSeg[e]
-			liveMark[s] = stamp
+		for e in (try useStart.get(v) otherwise panic("useStart: index out of range")) upto (try useStart.get(plusOne(v)) otherwise panic("useStart: index out of range")) 'uses'
+			let s = try useSeg.get(e) otherwise panic("useSeg: index out of range")
+			try liveMark.set(s, value: stamp) otherwise panic("liveMark: index out of range")
 			work.push(s)
 		end 'uses'
 		while work.count() > 0 'walk'
 			let s = work.pop()
 			for e in analysis.flow.predStartAt(s) upto analysis.flow.predStartAt(plusOne(s)) 'preds'
 				let q = analysis.flow.predAt(e)
-				if analysis.flow.reachedAt(q) and liveMark[q] != stamp and defHere[q] != stamp 'through'
-					liveMark[q] = stamp
+				if analysis.flow.reachedAt(q) and (try liveMark.get(q) otherwise panic("liveMark: index out of range")) != stamp and (try defHere.get(q) otherwise panic("defHere: index out of range")) != stamp 'through'
+					try liveMark.set(q, value: stamp) otherwise panic("liveMark: index out of range")
 					work.push(q)
 				end 'through'
 			end 'preds'
@@ -299,25 +299,25 @@ export type Ssa
 	function frontiers(mutates self, mutates f ir.IrFunction, v Count)
 		let stamp = plusOne(v)
 		work.clear()
-		for e in defStart[v] upto defStart[plusOne(v)] 'defs'
-			let d = defSeg[e]
-			queued[d] = stamp
+		for e in (try defStart.get(v) otherwise panic("defStart: index out of range")) upto (try defStart.get(plusOne(v)) otherwise panic("defStart: index out of range")) 'defs'
+			let d = try defSeg.get(e) otherwise panic("defSeg: index out of range")
+			try queued.set(d, value: stamp) otherwise panic("queued: index out of range")
 			work.push(d)
 		end 'defs'
 		while work.count() > 0 'walk'
 			let d = work.pop()
 			for e in analysis.frontStartAt(d) upto analysis.frontStartAt(plusOne(d)) 'front'
 				let join = analysis.frontAt(e)
-				if placed[join] == stamp or liveMark[join] != stamp then continue 'front'
-				placed[join] = stamp
+				if (try placed.get(join) otherwise panic("placed: index out of range")) == stamp or (try liveMark.get(join) otherwise panic("liveMark: index out of range")) != stamp then continue 'front'
+				try placed.set(join, value: stamp) otherwise panic("placed: index out of range")
 				let kind = f.slotAt(v)
 				let r = self.newReg(f, kind: kind)
 				paramOrder.push(paramReg.count())
 				paramBlock.push(analysis.flow.segBlockAt(join))
 				paramSlot.push(v)
 				paramReg.push(r)
-				if queued[join] != stamp 'more'
-					queued[join] = stamp
+				if (try queued.get(join) otherwise panic("queued: index out of range")) != stamp 'more'
+					try queued.set(join, value: stamp) otherwise panic("queued: index out of range")
 					work.push(join)
 				end 'more'
 			end 'front'
@@ -340,7 +340,7 @@ export type Ssa
 		end 'empty'
 		ir.resetFlags(keep, n: f.instrs.count())
 		for k in 0 upto f.instrs.count() 'keep'
-			keep[k] = true
+			try keep.set(k, value: true) otherwise panic("keep: index out of range")
 		end 'keep'
 		undoSlot.clear()
 		undoValue.clear()
@@ -357,16 +357,16 @@ export type Ssa
 		while stack.count() > 0 'walk'
 			let top = stack.count() - 1
 			let s = stack.get(top)
-			let at = cursor[top]
+			let at = try cursor.get(top) otherwise panic("cursor: index out of range")
 			if at < analysis.domStartAt(plusOne(s)) 'child'
-				cursor[top] = plusOne(at)
+				try cursor.set(top, value: plusOne(at)) otherwise panic("cursor: index out of range")
 				let child = analysis.domChildAt(at)
 				self.enter(f, s: child)
 			end 'child' else 'done'
-				let height = heights[top]
+				let height = try heights.get(top) otherwise panic("heights: index out of range")
 				while undoSlot.count() > height 'undo'
 					let v = undoSlot.pop()
-					cur[v] = try undoValue.pop() otherwise panic("opt: an empty undo")
+					try cur.set(v, value: try undoValue.pop() otherwise panic("opt: an empty undo")) otherwise panic("cur: index out of range")
 				end 'undo'
 				_ = stack.pop()
 				_ = try cursor.pop() otherwise panic("opt: an empty walk")
@@ -383,10 +383,10 @@ export type Ssa
 		heights.push(undoSlot.count())
 		let b = analysis.flow.segBlockAt(s)
 		if analysis.blockSeg(b) == s 'first'
-			for e in paramStart[b] upto paramStart[plusOne(b)] 'params'
-				let k = paramAt[e]
-				let v = paramSlot[k]
-				let r = paramReg[k]
+			for e in (try paramStart.get(b) otherwise panic("paramStart: index out of range")) upto (try paramStart.get(plusOne(b)) otherwise panic("paramStart: index out of range")) 'params'
+				let k = try paramAt.get(e) otherwise panic("paramAt: index out of range")
+				let v = try paramSlot.get(k) otherwise panic("paramSlot: index out of range")
+				let r = try paramReg.get(k) otherwise panic("paramReg: index out of range")
 				self.set(v, r: r)
 			end 'params'
 		end 'first'
@@ -401,8 +401,8 @@ export type Ssa
 
 	function set(mutates self, v Count, r ir.Reg)
 		undoSlot.push(v)
-		undoValue.push(cur[v])
-		cur[v] = r
+		undoValue.push(try cur.get(v) otherwise panic("cur: index out of range"))
+		try cur.set(v, value: r) otherwise panic("cur: index out of range")
 	end 'set'
 
 	// instr renames the instruction instrs[k]: what it reads, and, for a promoted slot, the slot.
@@ -411,40 +411,40 @@ export type Ssa
 		let op = f.instrAt(k).op
 		if op == ir.Opcode.opLoadSlot 'load'
 			let v = ir.loadSlotSlot(f.instrAt(k))
-			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
+				ir.setInstrSlot(f.instrAt(k), slot: try newSlot.get(v) otherwise panic("newSlot: index out of range"))
 				return
 			end 'stays'
 			let value = self.valueOf(f, v: v)
-			repl[regIndex(f.instrAt(k).dst)] = value
-			keep[k] = false
+			try repl.set(regIndex(f.instrAt(k).dst), value: value) otherwise panic("repl: index out of range")
+			try keep.set(k, value: false) otherwise panic("keep: index out of range")
 		end 'load' else if op == ir.Opcode.opStoreSlot 'store'
 			let v = ir.storeSlotSlot(f.instrAt(k))
-			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
+				ir.setInstrSlot(f.instrAt(k), slot: try newSlot.get(v) otherwise panic("newSlot: index out of range"))
 				return
 			end 'stays'
 			self.set(v, r: ir.storeSlotSrc(f.instrAt(k)))
-			keep[k] = false
+			try keep.set(k, value: false) otherwise panic("keep: index out of range")
 		end 'store' else if op == ir.Opcode.opMoveSlot 'move'
 			let v = ir.moveSlotSlot(f.instrAt(k))
-			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
+				ir.setInstrSlot(f.instrAt(k), slot: try newSlot.get(v) otherwise panic("newSlot: index out of range"))
 				return
 			end 'stays'
 			let value = self.valueOf(f, v: v)
-			repl[regIndex(f.instrAt(k).dst)] = value
+			try repl.set(regIndex(f.instrAt(k).dst), value: value) otherwise panic("repl: index out of range")
 			self.set(v, r: knownEmpty)
-			keep[k] = false
+			try keep.set(k, value: false) otherwise panic("keep: index out of range")
 		end 'move' else if op == ir.Opcode.opDropSlot 'drop'
 			let v = ir.dropSlotSlot(f.instrAt(k))
-			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
+				ir.setInstrSlot(f.instrAt(k), slot: try newSlot.get(v) otherwise panic("newSlot: index out of range"))
 				return
 			end 'stays'
-			let value = cur[v]
+			let value = try cur.get(v) otherwise panic("cur: index out of range")
 			if value == knownEmpty 'empty'
-				keep[k] = false
+				try keep.set(k, value: false) otherwise panic("keep: index out of range")
 				dropsRemoved = try dropsRemoved + 1 otherwise panic("opt: a count past memory")
 				return
 			end 'empty'
@@ -453,13 +453,13 @@ export type Ssa
 			_ = exchange(f.instrAt(k), value: ir.newDrop(value, ty: ty))
 			self.set(v, r: knownEmpty)
 		end 'drop' else if op == ir.Opcode.opSlotAddr 'addr'
-			ir.setInstrSlot(f.instrAt(k), slot: newSlot[ir.slotAddrSlot(f.instrAt(k))])
+			ir.setInstrSlot(f.instrAt(k), slot: try newSlot.get(ir.slotAddrSlot(f.instrAt(k))) otherwise panic("newSlot: index out of range"))
 		end 'addr'
 	end 'instr'
 
 	// valueOf is the register that holds the value of the promoted slot v here.
 	function valueOf(mutates self, mutates f ir.IrFunction, v Count) returns ir.Reg
-		let r = cur[v]
+		let r = try cur.get(v) otherwise panic("cur: index out of range")
 		if r != knownEmpty then return r
 		if f.slotAt(v) == ir.IrKind.kindString 'string'
 			if zeroString == ir.noReg 'make'
@@ -493,7 +493,7 @@ export type Ssa
 	end 'passesToParams'
 
 	function placedAt(b Count) returns Count
-		return try paramStart[plusOne(b)] - paramStart[b] otherwise panic("opt: parameters out of order")
+		return try (try paramStart.get(plusOne(b)) otherwise panic("paramStart: index out of range")) - (try paramStart.get(b) otherwise panic("paramStart: index out of range")) otherwise panic("opt: parameters out of order")
 	end 'placedAt'
 
 	// rebuildTerm makes the terminator of block b again with the targets and the arguments that retargetFrom, retargetTo
@@ -565,8 +565,8 @@ export type Ssa
 		end 'old'
 		if extending 'params'
 			let tb = ir.blockIndex(target)
-			for e in paramStart[tb] upto paramStart[plusOne(tb)] 'each'
-				let v = paramSlot[paramAt[e]]
+			for e in (try paramStart.get(tb) otherwise panic("paramStart: index out of range")) upto (try paramStart.get(plusOne(tb)) otherwise panic("paramStart: index out of range")) 'each'
+				let v = try paramSlot.get(try paramAt.get(e) otherwise panic("paramAt: index out of range")) otherwise panic("paramSlot: index out of range")
 				let value = self.valueOf(f, v: v)
 				f.args.push(value)
 			end 'each'
@@ -592,7 +592,7 @@ export type Ssa
 				if zeroString != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroString)
 			end 'entry'
 			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
-				if keep[k] 'kept'
+				if (try keep.get(k) otherwise panic("keep: index out of range")) 'kept'
 					order.push(k)
 					ir.keepSpan(spans, f: f, k: k)
 				end 'kept'
@@ -601,8 +601,8 @@ export type Ssa
 			for i in 0 upto f.blockAt(b).paramCount 'old'
 				blockParams.push(f.blockParam(b, i: i))
 			end 'old'
-			for e in paramStart[b] upto paramStart[plusOne(b)] 'placed'
-				blockParams.push(paramReg[paramAt[e]])
+			for e in (try paramStart.get(b) otherwise panic("paramStart: index out of range")) upto (try paramStart.get(plusOne(b)) otherwise panic("paramStart: index out of range")) 'placed'
+				blockParams.push(try paramReg.get(try paramAt.get(e) otherwise panic("paramAt: index out of range")) otherwise panic("paramReg: index out of range"))
 			end 'placed'
 			f.blockAt(b).first = first
 			f.blockAt(b).endAt = order.count()
@@ -618,7 +618,7 @@ export type Ssa
 		blockParams = oldParams
 		var stays = 0 as Count
 		for v in 0 upto f.slots.count() 'slots'
-			if not promotable[v] 'stays'
+			if not (try promotable.get(v) otherwise panic("promotable: index out of range")) 'stays'
 				let kind = f.slots.get(v)
 				try f.slots.set(stays, value: kind) otherwise panic("IrFunction.slots: an index past the end")
 				stays = plusOne(stays)

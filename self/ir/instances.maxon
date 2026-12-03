@@ -106,7 +106,7 @@ function requireErasable(p ast.Project, ms ast.ModuleState, module diag.ModuleID
 	var erased = ast.noType
 	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics)
 	for i in 0 upto info.typeArgs.count() 'args'
-		if info.typeArgs.get(i) == p.builtins.erasedTy and erased == ast.noType then erased = generics[i]
+		if info.typeArgs.get(i) == p.builtins.erasedTy and erased == ast.noType then erased = try generics.get(i) otherwise panic("generics: index out of range")
 	end 'args'
 	if erased == ast.noType then return true
 	var seen = ast.FuncIDList.create(0)
@@ -251,24 +251,24 @@ function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.
 	for i in 0 upto slots.count() 'slots'
 		let gi = indexOfParam(generics, param: slots.get(i).paramTy)
 		// An erased argument is never read (requireErasable), so no call goes through its bounds.
-		if args[gi] == p.builtins.erasedTy then continue 'slots'
+		if (try args.get(gi) otherwise panic("args: index out of range")) == p.builtins.erasedTy then continue 'slots'
 		let declared = slots.get(i).ifaceTy
-		if ast.typeKind(ms.types, reads: p.types, t: written[gi]) == ast.TypeKind.typeParam 'passed'
+		if ast.typeKind(ms.types, reads: p.types, t: try written.get(gi) otherwise panic("written: index out of range")) == ast.TypeKind.typeParam 'passed'
 			let passedIface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: written)
-			witnesses.push(ast.Witness.make(slots.get(i).paramTy, ifaceTy: declared, module: passedWitness(p, ms: ms, enclosing: enclosing, param: written[gi], iface: passedIface)))
+			witnesses.push(ast.Witness.make(slots.get(i).paramTy, ifaceTy: declared, module: passedWitness(p, ms: ms, enclosing: enclosing, param: try written.get(gi) otherwise panic("written: index out of range"), iface: passedIface)))
 			continue 'slots'
 		end 'passed'
 		let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: args)
-		if standsForInterface(p, ms: ms, t: args[gi]) 'interfaceValue'
+		if standsForInterface(p, ms: ms, t: try args.get(gi) otherwise panic("args: index out of range")) 'interfaceValue'
 			// A value of the interface meets the bound by its own table, which every call through the bound uses.
-			witnesses.push(ast.Witness.make(slots.get(i).paramTy, ifaceTy: declared, module: ast.declaringModuleIn(ms.types, reads: p.types, t: args[gi])))
+			witnesses.push(ast.Witness.make(slots.get(i).paramTy, ifaceTy: declared, module: ast.declaringModuleIn(ms.types, reads: p.types, t: try args.get(gi) otherwise panic("args: index out of range"))))
 			continue 'slots'
 		end 'interfaceValue'
-		let argName = ast.typeName(ms.types, reads: p.types, t: args[gi])
+		let argName = ast.typeName(ms.types, reads: p.types, t: try args.get(gi) otherwise panic("args: index out of range"))
 		let ifaceName = ast.typeName(ms.types, reads: p.types, t: iface)
 		let mark = errs.count()
 		// A frozen value meets a bound by the conformance of the type it holds (check.requireConforms).
-		match consumes ast.conformanceSource(p, ms: ms, from: module, t: ast.contentType(ms.types, reads: p.types, t: args[gi]), iface: iface) 'source'
+		match consumes ast.conformanceSource(p, ms: ms, from: module, t: ast.contentType(ms.types, reads: p.types, t: try args.get(gi) otherwise panic("args: index out of range")), iface: iface) 'source'
 			found(c) then witnesses.push(ast.Witness.make(slots.get(i).paramTy, ifaceTy: declared, module: c.module))
 			ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: argName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 			absent then pushInstanceError(p, module: module, site: site, code: diag.errBoundNotMet, message: "'{argName}' must implement {ifaceName} for '{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}', but {ast.describeModule(p, modID: module)}, which makes this call, sees no declaration that says so: declare 'extension {argName} implements {ifaceName}' in it or in a module it names", errs: errs)
@@ -291,7 +291,7 @@ function requireOneConformance(p ast.Project, ms ast.ModuleState, module diag.Mo
 			let a = witnesses.get(j).clone()
 			let b = witnesses.get(i).clone()
 			if a.paramTy == b.paramTy and a.module != b.module and sharesInterface(ms.types, reads: p.types, a: a.ifaceTy, b: b.ifaceTy) 'diamond'
-				let argName = ast.typeName(ms.types, reads: p.types, t: args[indexOfParam(generics, param: a.paramTy)])
+				let argName = ast.typeName(ms.types, reads: p.types, t: try args.get(indexOfParam(generics, param: a.paramTy)) otherwise panic("args: index out of range"))
 				let message = "'{argName}' meets the bounds {ast.typeName(ms.types, reads: p.types, t: a.ifaceTy)} and {ast.typeName(ms.types, reads: p.types, t: b.ifaceTy)} of '{ast.typeName(ms.types, reads: p.types, t: a.paramTy)}' in '{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}' by conformances of two modules, {ast.describeModule(p, modID: a.module)} and {ast.describeModule(p, modID: b.module)}, and both bounds extend one interface, whose methods each of them gives: declare both conformances in one module"
 				pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: message, errs: errs)
 				return false

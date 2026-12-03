@@ -40,7 +40,7 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	for i in 0 upto from.cases.count() 'cases'
 		// A pass that writes a switch again leaves the cases of the old one in the pool, which name blocks that may be gone.
 		var target = noBlock
-		if named[i] then target = relocatedBlock(blocks, b: from.cases.get(i).target)
+		if (try named.get(i) otherwise panic("named: index out of range")) then target = relocatedBlock(blocks, b: from.cases.get(i).target)
 		dest.cases.push(SwitchCase.make(from.cases.get(i).value, target: target, args: shiftedIndex(from.cases.get(i).args, by: args), argCount: from.cases.get(i).argCount))
 	end 'cases'
 	let slots = dest.slots.count()
@@ -90,7 +90,7 @@ function namedCases(f IrFunction) returns Array with bool
 		if f.blocks.get(b).term.kind == TermKind.termSwitch 'switch'
 			let start = switchCasesStart(f.blocks.get(b).term)
 			for i in 0 upto switchCasesCount(f.blocks.get(b).term) 'cases'
-				named[try start + i otherwise panic("ir: a case past memory")] = true
+				try named.set(try start + i otherwise panic("ir: a case past memory"), value: true) otherwise panic("named: index out of range")
 			end 'cases'
 		end 'switch'
 	end 'blocks'
@@ -136,9 +136,9 @@ export function shiftedWord(v Word, by Count) returns Word
 end 'shiftedWord'
 
 export function remappedIndex(map Array with Index, i Index) returns Index
-	return map[try i as Count otherwise panic("ir: a pool index is out of range")]
+	return try map.get(try i as Count otherwise panic("ir: a pool index is out of range")) otherwise panic("map: index out of range")
 end 'remappedIndex'
 
 export function relocatedBlock(blocks BlockIDList, b BlockID) returns BlockID
-	return blocks[blockIndex(b)]
+	return try blocks.get(blockIndex(b)) otherwise panic("blocks: index out of range")
 end 'relocatedBlock'

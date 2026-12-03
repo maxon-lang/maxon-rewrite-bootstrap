@@ -451,7 +451,7 @@ type Verifier
 				scratch.clear()
 				instrReads(f, x: f.instrAt(k), out: scratch)
 				for r in 0 upto scratch.count() 'reads'
-					let read = scratch[r]
+					let read = try scratch.get(r) otherwise panic("scratch: index out of range")
 					self.checkRead(read, seg: s, key: plusOne(k), block: b)
 				end 'reads'
 			end 'instrs'
@@ -459,7 +459,7 @@ type Verifier
 				scratch.clear()
 				termReads(f, t: f.blockAt(b).term, out: scratch)
 				for r in 0 upto scratch.count() 'reads'
-					let read = scratch[r]
+					let read = try scratch.get(r) otherwise panic("scratch: index out of range")
 					self.checkRead(read, seg: s, key: plusOne(f.blockAt(b).endAt), block: b)
 				end 'reads'
 			end 'term'
@@ -477,8 +477,8 @@ type Verifier
 			let edgesIn = try flow.predStartAt(plusOne(target)) - flow.predStartAt(target) otherwise panic("ir: edges out of order")
 			var entering = edgesIn as Count
 			if target == 0 then entering = plusOne(entering)
-			if entering != 1 and not reported[target] 'shared'
-				reported[target] = true
+			if entering != 1 and not (try reported.get(target) otherwise panic("reported: index out of range")) 'shared'
+				try reported.set(target, value: true) otherwise panic("reported: index out of range")
 				self.problem("b{flow.segBlockAt(target)}, where an instruction of b{flow.segBlockAt(s)} fails to, has {entering} edges in: a block that an instruction's failure goes to has that edge as its only one")
 			end 'shared'
 		end 'segs'

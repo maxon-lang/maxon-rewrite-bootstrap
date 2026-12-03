@@ -133,7 +133,7 @@ end 'threadAndFold'
 // no loop has none, and has no hot loop to refuse.
 export function sourceOf(p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, lazy ir.IrFunctionList, inRuntime bool) returns Option with ir.IrFunction
 	var instances = ir.instancesOf(p, ms: ms, fns: fns)
-	var f = ir.lowerFunction(p, ms: ms, fn: fns[at].decl, instances: instances, inRuntime: inRuntime)
+	var f = ir.lowerFunction(p, ms: ms, fn: (try fns.get(at) otherwise panic("fns: index out of range")).decl, instances: instances, inRuntime: inRuntime)
 	expandFunctionWith(f, copies: lazy)
 	var o = Optimizer.new()
 	optimizeFunction(o, f: f)

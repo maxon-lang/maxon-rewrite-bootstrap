@@ -101,7 +101,7 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	end 'store'
 	for k in 0 upto params.count() 'storeParams'
 		if params.get(k) != noSlot 'read'
-			let v = paramReg(l, index: k, kind: paramKinds[k])
+			let v = paramReg(l, index: k, kind: try paramKinds.get(k) otherwise panic("paramKinds: index out of range"))
 			emit(l, i: newStoreField(envReg, offset: at, src: v, borrow: owning(regKind(l, v: v))))
 			at = nextCapture(at)
 		end 'read'
@@ -352,13 +352,13 @@ function capturedSlots(instrs InstrList, outerSlots Count) returns Array with Co
 			slot = slotAddrSlot(instrs.get(k))
 		end 'address' else if op == Opcode.opStoreSlot 'store'
 			let target = storeSlotSlot(instrs.get(k))
-			if target < outerSlots then stored[target] = true
+			if target < outerSlots then try stored.set(target, value: true) otherwise panic("stored: index out of range")
 		end 'store'
-		if slot < outerSlots then read[slot] = true
+		if slot < outerSlots then try read.set(slot, value: true) otherwise panic("read: index out of range")
 	end 'instrs'
 	var captured = Array.create(0) as Array with Count
 	for k in 0 upto outerSlots 'slots'
-		if read[k] and not stored[k] then captured.push(k)
+		if (try read.get(k) otherwise panic("read: index out of range")) and not (try stored.get(k) otherwise panic("stored: index out of range")) then captured.push(k)
 	end 'slots'
 	return captured
 end 'capturedSlots'

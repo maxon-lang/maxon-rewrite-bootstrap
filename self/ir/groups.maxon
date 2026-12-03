@@ -117,7 +117,7 @@ end 'pairHalf'
 // lowerTrailingZeros is __Builtins.trailingZeros, by which a set of matches of a control word names its first slot.
 function lowerTrailingZeros(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let d = newReg(l, kind: IrKind.kindScalar)
-	emit(l, i: newTrailingZeros(d, src: args[0]))
+	emit(l, i: newTrailingZeros(d, src: try args.get(0) otherwise panic("args: index out of range")))
 	return d
 end 'lowerTrailingZeros'
 
@@ -125,16 +125,16 @@ end 'lowerTrailingZeros'
 // with 0, and then each group's first word with the control word.
 function lowerGroupsCreate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let words = binary(l, op: BinOp.binMul, left: args[0], right: g.groupWords())
+	let words = binary(l, op: BinOp.binMul, left: try args.get(0) otherwise panic("args: index out of range"), right: g.groupWords())
 	let size = konst(l, value: wordBytes as Word)
 	let out = entry(l, p: p, site: g.site, symbol: Rt.rtArrayNewWith, kind: IrKind.kindManaged, args: argsOf2(words, b: size))
 	let empty = konst(l, value: 0 as Word)
 	entryVoid(l, p: p, site: g.site, symbol: Rt.rtArrayFill, args: argsOf3(out, b: words, c: empty))
-	let groups = countedLoopBegin(l, limit: args[0])
+	let groups = countedLoopBegin(l, limit: try args.get(0) otherwise panic("args: index out of range"))
 	let group = countedLoopIndex(l, loop: groups)
 	let index = binary(l, op: BinOp.binMul, left: group, right: g.groupWords())
 	let addr = elementEntry(l, p: p, site: g.site, symbol: Rt.rtArrayElem, args: argsOf2(out, b: index), checked: false)
-	emit(l, i: newStoreAt(addr, src: args[1]))
+	emit(l, i: newStoreAt(addr, src: try args.get(1) otherwise panic("args: index out of range")))
 	countedLoopEnd(l, loop: groups)
 	return out
 end 'lowerGroupsCreate'
@@ -146,7 +146,7 @@ end 'lowerGroupsCount'
 
 function lowerGroupsControl(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let addr = controlWord(l, p: p, g: g, arr: recv, group: args[0])
+	let addr = controlWord(l, p: p, g: g, arr: recv, group: try args.get(0) otherwise panic("args: index out of range"))
 	let d = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLoadAt(d, addr: addr, filled: false))
 	return d
@@ -154,8 +154,8 @@ end 'lowerGroupsControl'
 
 function lowerGroupsSetControl(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let addr = controlWord(l, p: p, g: g, arr: recv, group: args[0])
-	emit(l, i: newStoreAt(addr, src: args[1]))
+	let addr = controlWord(l, p: p, g: g, arr: recv, group: try args.get(0) otherwise panic("args: index out of range"))
+	emit(l, i: newStoreAt(addr, src: try args.get(1) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerGroupsSetControl'
 
@@ -181,11 +181,11 @@ function pairLend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 end 'pairLend'
 
 function lowerGroupsFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return pairLend(l, p: p, ms: ms, c: c, recv: recv, at: args[0], half: firstHalf)
+	return pairLend(l, p: p, ms: ms, c: c, recv: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: firstHalf)
 end 'lowerGroupsFirst'
 
 function lowerGroupsSecond(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return pairLend(l, p: p, ms: ms, c: c, recv: recv, at: args[0], half: secondHalf)
+	return pairLend(l, p: p, ms: ms, c: c, recv: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: secondHalf)
 end 'lowerGroupsSecond'
 
 // pairEmpty drops what a half whose address is addr held and leaves it empty, which a drop does to a managed half; a
@@ -209,17 +209,17 @@ end 'pairStore'
 // before either half is written, so a pair is never left half written.
 function lowerGroupsPut(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let first = pairHalf(l, p: p, g: g, arr: recv, at: args[0], half: firstHalf)
-	let second = pairHalf(l, p: p, g: g, arr: recv, at: args[0], half: secondHalf)
-	pairStore(l, p: p, ms: ms, g: g, addr: first, half: firstHalf, v: args[1])
-	pairStore(l, p: p, ms: ms, g: g, addr: second, half: secondHalf, v: args[2])
+	let first = pairHalf(l, p: p, g: g, arr: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: firstHalf)
+	let second = pairHalf(l, p: p, g: g, arr: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: secondHalf)
+	pairStore(l, p: p, ms: ms, g: g, addr: first, half: firstHalf, v: try args.get(1) otherwise panic("args: index out of range"))
+	pairStore(l, p: p, ms: ms, g: g, addr: second, half: secondHalf, v: try args.get(2) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerGroupsPut'
 
 function lowerGroupsSetSecond(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let addr = pairHalf(l, p: p, g: g, arr: recv, at: args[0], half: secondHalf)
-	pairStore(l, p: p, ms: ms, g: g, addr: addr, half: secondHalf, v: args[1])
+	let addr = pairHalf(l, p: p, g: g, arr: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: secondHalf)
+	pairStore(l, p: p, ms: ms, g: g, addr: addr, half: secondHalf, v: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerGroupsSetSecond'
 
@@ -238,18 +238,18 @@ function pairTake(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 end 'pairTake'
 
 function lowerGroupsTakeFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return pairTake(l, p: p, ms: ms, c: c, recv: recv, at: args[0], half: firstHalf)
+	return pairTake(l, p: p, ms: ms, c: c, recv: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: firstHalf)
 end 'lowerGroupsTakeFirst'
 
 function lowerGroupsTakeSecond(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return pairTake(l, p: p, ms: ms, c: c, recv: recv, at: args[0], half: secondHalf)
+	return pairTake(l, p: p, ms: ms, c: c, recv: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: secondHalf)
 end 'lowerGroupsTakeSecond'
 
 // lowerGroupsClear drops both halves of the pair at an index and leaves them empty.
 function lowerGroupsClear(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let first = pairHalf(l, p: p, g: g, arr: recv, at: args[0], half: firstHalf)
-	let second = pairHalf(l, p: p, g: g, arr: recv, at: args[0], half: secondHalf)
+	let first = pairHalf(l, p: p, g: g, arr: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: firstHalf)
+	let second = pairHalf(l, p: p, g: g, arr: recv, at: try args.get(0) otherwise panic("args: index out of range"), half: secondHalf)
 	pairEmpty(l, p: p, ms: ms, g: g, addr: first, half: firstHalf)
 	pairEmpty(l, p: p, ms: ms, g: g, addr: second, half: secondHalf)
 	return konst(l, value: 0 as Word)

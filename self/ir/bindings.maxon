@@ -89,7 +89,7 @@ export function reslot(mutates f IrFunction, promoted Array with bool, kept Arra
 			if promoted.get(slot) 'promoted'
 				f.debug.get(i).slot = noBinding
 			end 'promoted' else 'stays'
-				f.debug.get(i).slot = kept[slot]
+				f.debug.get(i).slot = try kept.get(slot) otherwise panic("kept: index out of range")
 			end 'stays'
 		end 'slotted'
 	end 'entries'

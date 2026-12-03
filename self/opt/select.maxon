@@ -56,7 +56,7 @@ export type Converter
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock then self.enter(fail)
-				if f.instrAt(k).dst != ir.noReg then definedAt[regIndex(f.instrAt(k).dst)] = plusOne(k)
+				if f.instrAt(k).dst != ir.noReg then try definedAt.set(regIndex(f.instrAt(k).dst), value: plusOne(k)) otherwise panic("definedAt: index out of range")
 			end 'instrs'
 			editor.loadEdges(f, b: b)
 			for e in 0 upto editor.edges.out.count() 'edges'
@@ -68,7 +68,8 @@ export type Converter
 
 	function enter(mutates self, target ir.BlockID)
 		let t = ir.blockIndex(target)
-		entries[t] = plusOne(entries[t])
+		let oldEntries = try entries.get(t) otherwise panic("entries: index out of range")
+		try entries.set(t, value: plusOne(oldEntries)) otherwise panic("entries: index out of range")
 	end 'enter'
 
 	// convertSide converts the branch that ends block p when its side to block side, the one it takes where its condition
@@ -76,7 +77,7 @@ export type Converter
 	// arguments from otherStart of f.args.
 	function convertSide(mutates self, mutates f ir.IrFunction, p Count, side ir.BlockID, other ir.BlockID, otherStart Count, otherCount Count, holds bool) returns bool
 		let s = ir.blockIndex(side)
-		if s == p or side == other or rewritten[s] or entries[s] != 1 or f.blockAt(s).paramCount != 0 then return false
+		if s == p or side == other or (try rewritten.get(s) otherwise panic("rewritten: index out of range")) or (try entries.get(s) otherwise panic("entries: index out of range")) != 1 or f.blockAt(s).paramCount != 0 then return false
 		let jump = f.blockAt(s).term.clone()
 		if jump.kind != ir.TermKind.termJump or ir.jumpTarget(jump) != other or ir.jumpArgsCount(jump) != otherCount 'joins'
 			return false
@@ -90,11 +91,11 @@ export type Converter
 			let here = f.argAt(sum(ir.jumpArgsStart(jump), b: i))
 			let there = f.argAt(sum(otherStart, b: i))
 			if here == there then continue 'args'
-			let at = definedAt[regIndex(here)]
+			let at = try definedAt.get(regIndex(here)) otherwise panic("definedAt: index out of range")
 			if at == 0 or not self.inBlock(f, k: minusOne(at), b: s) or f.instrAt(minusOne(at)).op != ir.Opcode.opBin or ir.binLeft(f.instrAt(minusOne(at))) != there 'notUpdate'
 				return false
 			end 'notUpdate'
-			updates[i] = at
+			try updates.set(i, value: at) otherwise panic("updates: index out of range")
 			any = true
 		end 'args'
 		if not any then return false
@@ -102,11 +103,11 @@ export type Converter
 		passed.clear()
 		for i in 0 upto otherCount 'args'
 			let there = f.argAt(sum(otherStart, b: i))
-			if updates[i] == 0 'same'
+			if (try updates.get(i) otherwise panic("updates: index out of range")) == 0 'same'
 				passed.push(there)
 				continue 'args'
 			end 'same'
-			let k = minusOne(updates[i])
+			let k = minusOne(try updates.get(i) otherwise panic("updates: index out of range"))
 			let amount = self.amountOf(f, p: p, k: k, mask: mask)
 			let update = f.instrAt(k).clone()
 			let kind = f.regAt(regIndex(update.dst))
@@ -117,8 +118,8 @@ export type Converter
 		let start = f.args.count()
 		f.args.append(passed.clone())
 		editor.retarget(f, b: p, t: ir.newJumpWith(other, argsStart: ir.indexOf(start), argsCount: ir.indexOf(passed.count())))
-		rewritten[p] = true
-		rewritten[s] = true
+		try rewritten.set(p, value: true) otherwise panic("rewritten: index out of range")
+		try rewritten.set(s, value: true) otherwise panic("rewritten: index out of range")
 		converted = plusOne(converted)
 		return true
 	end 'convertSide'
@@ -131,9 +132,9 @@ export type Converter
 		if op != ir.BinOp.binAdd and op != ir.BinOp.binSub and op != ir.BinOp.binOr and op != ir.BinOp.binXor 'notIdentity'
 			return false
 		end 'notIdentity'
-		let left = definedAt[regIndex(ir.binLeft(f.instrAt(k)))]
+		let left = try definedAt.get(regIndex(ir.binLeft(f.instrAt(k)))) otherwise panic("definedAt: index out of range")
 		if left != 0 and self.inBlock(f, k: minusOne(left), b: s) then return false
-		let right = definedAt[regIndex(ir.binRight(f.instrAt(k)))]
+		let right = try definedAt.get(regIndex(ir.binRight(f.instrAt(k)))) otherwise panic("definedAt: index out of range")
 		return right != 0 and f.instrAt(minusOne(right)).op == ir.Opcode.opConst
 	end 'isUpdate'
 
@@ -146,7 +147,7 @@ export type Converter
 	// 1, and a branch tests any other word for 0.
 	function maskOf(mutates self, mutates f ir.IrFunction, p Count, holds bool) returns ir.Reg
 		let cond = ir.branchCond(f.blockAt(p).term)
-		let at = definedAt[regIndex(cond)]
+		let at = try definedAt.get(regIndex(cond)) otherwise panic("definedAt: index out of range")
 		if holds and at != 0 and (f.instrAt(minusOne(at)).op == ir.Opcode.opCmp or f.instrAt(minusOne(at)).op == ir.Opcode.opFCmp) 'comparison'
 			return cond
 		end 'comparison'
@@ -163,7 +164,7 @@ export type Converter
 	// instructions appended to block p: the mask itself for a constant of 1, else the constant and'ed with the mask's
 	// negation, all ones or none.
 	function amountOf(mutates self, mutates f ir.IrFunction, p Count, k Count, mask ir.Reg) returns ir.Reg
-		let value = ir.constValue(f.instrAt(minusOne(definedAt[regIndex(ir.binRight(f.instrAt(k)))])))
+		let value = ir.constValue(f.instrAt(minusOne(try definedAt.get(regIndex(ir.binRight(f.instrAt(k)))) otherwise panic("definedAt: index out of range"))))
 		if value == oneValue then return mask
 		let ones = f.newReg(ir.IrKind.kindScalar)
 		editor.append(p, x: ir.newNeg(ones, src: mask, fail: ir.noBlock), span: ir.noSpan)

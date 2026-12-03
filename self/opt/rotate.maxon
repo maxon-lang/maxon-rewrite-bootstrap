@@ -107,9 +107,10 @@ export type Rotator
 	function countIn(mutates self, b Count, analysis Analysis, facts LoopFacts)
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs.get(i))
-			readCount[r] = plusOne(readCount[r])
+			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
 			if analysis.flow.defs.definedAt(r) and analysis.flow.segBlockAt(analysis.flow.defs.segAt(r)) != b 'elsewhere'
-				readElsewhere[r] = true
+				try readElsewhere.set(r, value: true) otherwise panic("readElsewhere: index out of range")
 			end 'elsewhere'
 		end 'each'
 	end 'countIn'
@@ -144,7 +145,7 @@ export type Rotator
 		let m = motionOf(f.instrAt(k))
 		if not (m == Motion.constant or m == Motion.pure or m == Motion.divides or m == Motion.read) then return false
 		let dst = f.instrAt(k).dst
-		return dst == ir.noReg or not readElsewhere[regIndex(dst)]
+		return dst == ir.noReg or not (try readElsewhere.get(regIndex(dst)) otherwise panic("readElsewhere: index out of range"))
 	end 'copyable'
 
 	// oneWayIn is whether one edge enters segment s.
@@ -208,7 +209,7 @@ export type Rotator
 		for i in 0 upto count 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
 			let tallied = sum(sum(self.readsOf(i, region: regionHeader), b: self.readsOf(i, region: regionLoop)), b: self.readsOf(i, region: regionExit))
-			if readCount[p] != tallied then ok = false
+			if (try readCount.get(p) otherwise panic("readCount: index out of range")) != tallied then ok = false
 		end 'params'
 		self.markParams(f, hb: hb, mark: false)
 		return ok
@@ -217,22 +218,23 @@ export type Rotator
 	function markParams(mutates self, f ir.IrFunction, hb Count, mark bool)
 		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
-			paramMark[p] = plusOne(i) if mark else noParam
+			try paramMark.set(p, value: plusOne(i) if mark else noParam) otherwise panic("paramMark: index out of range")
 		end 'params'
 	end 'markParams'
 
 	// readsOf is how many reads of parameter i were counted in region.
 	function readsOf(i Count, region Count) returns Count
-		return readsIn[sum(try i * regions otherwise panic("opt: a block past memory"), b: region)]
+		return try readsIn.get(sum(try i * regions otherwise panic("opt: a block past memory"), b: region)) otherwise panic("readsIn: index out of range")
 	end 'readsOf'
 
 	// tally counts the reads in regs of each marked parameter as reads in region.
 	function tally(mutates self, region Count)
 		for i in 0 upto regs.count() 'each'
-			let mark = paramMark[regIndex(regs.get(i))]
+			let mark = try paramMark.get(regIndex(regs.get(i))) otherwise panic("paramMark: index out of range")
 			if mark != noParam 'param'
 				let at = sum(try linkIndex(mark) * regions otherwise panic("opt: a block past memory"), b: region)
-				readsIn[at] = plusOne(readsIn[at])
+				let oldReadsIn = try readsIn.get(at) otherwise panic("readsIn: index out of range")
+				try readsIn.set(at, value: plusOne(oldReadsIn)) otherwise panic("readsIn: index out of range")
 			end 'param'
 		end 'each'
 	end 'tally'
@@ -300,7 +302,7 @@ export type Rotator
 		let after = analysis.flow.segBaseAt(ir.blockIndex(out))
 		self.renameAs(f, root: after, exit: true, analysis: analysis, facts: facts)
 		for i in 0 upto latches.count() 'latches'
-			let latch = latches[i]
+			let latch = try latches.get(i) otherwise panic("latches: index out of range")
 			self.copyTest(f, hb: hb, latch: latch, into: into)
 		end 'latches'
 		// The guard passes the parameters themselves.
@@ -358,13 +360,13 @@ export type Rotator
 	function renameAs(mutates self, mutates f ir.IrFunction, root Count, exit bool, analysis Analysis, facts LoopFacts)
 		if more.count() == 0 then return
 		for i in 0 upto more.count() 'set'
-			let p = exitParams[i] if exit else loopParams[i]
-			names[regIndex(p)] = more.get(i)
+			let p = (try exitParams.get(i) otherwise panic("exitParams: index out of range")) if exit else (try loopParams.get(i) otherwise panic("loopParams: index out of range"))
+			try names.set(regIndex(p), value: more.get(i)) otherwise panic("names: index out of range")
 		end 'set'
 		self.renameRegion(f, root: root, analysis: analysis, facts: facts)
 		for i in 0 upto more.count() 'reset'
-			let p = exitParams[i] if exit else loopParams[i]
-			names[regIndex(p)] = p
+			let p = (try exitParams.get(i) otherwise panic("exitParams: index out of range")) if exit else (try loopParams.get(i) otherwise panic("loopParams: index out of range"))
+			try names.set(regIndex(p), value: p) otherwise panic("names: index out of range")
 		end 'reset'
 	end 'renameAs'
 
@@ -386,9 +388,11 @@ export type Rotator
 			let r = regIndex(regs.get(i))
 			if r >= counted then continue 'each'
 			if by 'more'
-				readCount[r] = plusOne(readCount[r])
+				let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
+				try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
 			end 'more' else 'fewer'
-				readCount[r] = try readCount[r] - 1 otherwise panic("opt: a read that was not counted")
+				let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
+				try readCount.set(r, value: try oldReadCount - 1 otherwise panic("opt: a read that was not counted")) otherwise panic("readCount: index out of range")
 			end 'fewer'
 		end 'each'
 	end 'countAs'
@@ -402,7 +406,7 @@ export type Rotator
 		self.countAs(false)
 		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
-			names[p] = f.argAt(sum(start, b: i))
+			try names.set(p, value: f.argAt(sum(start, b: i))) otherwise panic("names: index out of range")
 		end 'params'
 		copied.clear()
 		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'defs'
@@ -410,21 +414,21 @@ export type Rotator
 			if dst != ir.noReg 'value'
 				let kind = f.regAt(regIndex(dst))
 				let fresh = self.newReg(f, kind: kind)
-				names[regIndex(dst)] = fresh
+				try names.set(regIndex(dst), value: fresh) otherwise panic("names: index out of range")
 				copied.push(dst)
 			end 'value'
 		end 'defs'
 		regs.clear()
 		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'copy'
 			var x = ir.renamedCopy(f, x: f.instrAt(k).clone(), names: names)
-			if x.dst != ir.noReg then x.dst = names[regIndex(x.dst)]
+			if x.dst != ir.noReg then x.dst = try names.get(regIndex(x.dst)) otherwise panic("names: index out of range")
 			ir.instrReads(f, x: x, out: regs)
 			editor.append(latch, x: x, span: ir.spanAt(f, k: k))
 		end 'copy'
 		// The copy's branch: the header's, read through names, each edge passing what the jump passed for the parameters
 		// that its target was given.
 		let t = f.blockAt(hb).term.clone()
-		let cond = names[regIndex(ir.branchCond(t))]
+		let cond = try names.get(regIndex(ir.branchCond(t))) otherwise panic("names: index out of range")
 		let trueStart = f.args.count()
 		self.copyEdgeArgs(f, start: ir.branchTrueArgsStart(t), count: ir.branchTrueArgsCount(t), target: ir.branchIfTrue(t), into: into, jumpStart: start, hb: hb)
 		let middle = f.args.count()
@@ -435,11 +439,11 @@ export type Rotator
 		self.countAs(true)
 		for i in 0 upto f.blockAt(hb).paramCount 'reset'
 			let p = f.blockParam(hb, i: i)
-			names[regIndex(p)] = p
+			try names.set(regIndex(p), value: p) otherwise panic("names: index out of range")
 		end 'reset'
 		for i in 0 upto copied.count() 'resetDefs'
 			let d = copied.get(i)
-			names[regIndex(d)] = d
+			try names.set(regIndex(d), value: d) otherwise panic("names: index out of range")
 		end 'resetDefs'
 	end 'copyTest'
 
@@ -448,14 +452,14 @@ export type Rotator
 	function copyEdgeArgs(mutates self, mutates f ir.IrFunction, start Count, count Count, target ir.BlockID, into ir.BlockID, jumpStart Count, hb Count)
 		for i in 0 upto count 'args'
 			let r = f.argAt(sum(start, b: i))
-			let named = names[regIndex(r)]
+			let named = try names.get(regIndex(r)) otherwise panic("names: index out of range")
 			f.args.push(named)
 		end 'args'
 		let toLoop = target == into
 		let given = loopParams.count() if toLoop else exitParams.count()
 		for i in 0 upto given 'given'
-			let p = loopParams[i] if toLoop else exitParams[i]
-			let r = names[regIndex(p)]
+			let p = (try loopParams.get(i) otherwise panic("loopParams: index out of range")) if toLoop else (try exitParams.get(i) otherwise panic("exitParams: index out of range"))
+			let r = try names.get(regIndex(p)) otherwise panic("names: index out of range")
 			f.args.push(r)
 		end 'given'
 	end 'copyEdgeArgs'

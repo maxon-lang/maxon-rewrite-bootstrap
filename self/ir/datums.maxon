@@ -32,7 +32,7 @@ end 'datumWordWidth'
 export function datumWordsOf(words DatumWordList, first Count, count Count) returns Count
 	var total = 0 as Count
 	for i in first upto try first + count otherwise panic("ir: a datum past memory") 'each'
-		total = try total + datumWordWidth(words[i]) otherwise panic("ir: a datum past memory")
+		total = try total + datumWordWidth(try words.get(i) otherwise panic("words: index out of range")) otherwise panic("ir: a datum past memory")
 	end 'each'
 	return total
 end 'datumWordsOf'
@@ -363,7 +363,7 @@ function datumRecord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, t 
 		end 'cases'
 		if form == UnionForm.unionNiche 'niche'
 			if caseIndex == payloadCase(ms.types, reads: p.types, t: t) 'payload'
-				return datumWord(b, p: p, ms: ms, module: values[0].module, e: values[0].node, w: w)
+				return datumWord(b, p: p, ms: ms, module: (try values.get(0) otherwise panic("values: index out of range")).module, e: (try values.get(0) otherwise panic("values: index out of range")).node, w: w)
 			end 'payload'
 			w = DatumWord.make(DatumPart.scalar, value: unionNicheWord(ms.types, reads: p.types, t: t))
 			return true

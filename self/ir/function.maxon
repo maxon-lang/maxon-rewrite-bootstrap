@@ -343,8 +343,8 @@ export type IrFunction
 		var high = floatStarts.count()
 		while low < high 'search'
 			let mid = low + (high - low) / 2
-			let at = floatStarts[mid]
-			if at == start then return floatMasks[mid]
+			let at = try floatStarts.get(mid) otherwise panic("floatStarts: index out of range")
+			if at == start then return try floatMasks.get(mid) otherwise panic("floatMasks: index out of range")
 			if at < start 'above'
 				low = mid + 1
 			end 'above' else 'below'
@@ -416,19 +416,19 @@ export type IrFunction
 	end 'newFrameBoxes'
 
 	export function stringAt(i Index) returns String
-		return strings[try i as Count otherwise panic("ir: a string index is out of range")].clone()
+		return (try strings.get(try i as Count otherwise panic("ir: a string index is out of range")) otherwise panic("strings: index out of range")).clone()
 	end 'stringAt'
 
 	export function typeAt(i Index) returns ast.TypeID
-		return types[try i as Count otherwise panic("ir: a type index is out of range")]
+		return try types.get(try i as Count otherwise panic("ir: a type index is out of range")) otherwise panic("types: index out of range")
 	end 'typeAt'
 
 	export function calleeAt(i Index) returns ast.FuncID
-		return callees[try i as Count otherwise panic("ir: a callee index is out of range")]
+		return try callees.get(try i as Count otherwise panic("ir: a callee index is out of range")) otherwise panic("callees: index out of range")
 	end 'calleeAt'
 
 	export function tableAt(i Index) returns WitnessTable
-		return tables[try i as Count otherwise panic("ir: a table index is out of range")].clone()
+		return (try tables.get(try i as Count otherwise panic("ir: a table index is out of range")) otherwise panic("tables: index out of range")).clone()
 	end 'tableAt'
 
 	// datumIndex is where the function holds the constant d, which it holds once however many reads name it.
@@ -453,7 +453,7 @@ export type IrFunction
 	end 'tableIndex'
 
 	export function bodyName(i Count) returns String
-		return bodies[i].name.clone()
+		return (try bodies.get(i) otherwise panic("bodies: index out of range")).name.clone()
 	end 'bodyName'
 
 	export function regsText(start Count, count Count) returns String
@@ -461,7 +461,7 @@ export type IrFunction
 		for i in 0 upto count 'each'
 			if i > 0 then b.append(", ".toByteArray())
 			let at = try start + i otherwise panic("ir: a register list is out of range")
-			b.append("%{args[at]}".toByteArray())
+			b.append("%{try args.get(at) otherwise panic("args: index out of range")}".toByteArray())
 		end 'each'
 		return String.from(b)
 	end 'regsText'
@@ -471,9 +471,9 @@ export type IrFunction
 		for i in 0 upto count 'each'
 			if i > 0 then b.append(", ".toByteArray())
 			let at = try start + i otherwise panic("ir: a case list is out of range")
-			b.append("{cases[at].value}: b{cases[at].target}".toByteArray())
-			if cases[at].argCount > 0 'args'
-				b.append("({self.regsText(cases[at].argsStart(), count: cases[at].argsCount())})".toByteArray())
+			b.append("{(try cases.get(at) otherwise panic("cases: index out of range")).value}: b{(try cases.get(at) otherwise panic("cases: index out of range")).target}".toByteArray())
+			if (try cases.get(at) otherwise panic("cases: index out of range")).argCount > 0 'args'
+				b.append("({self.regsText((try cases.get(at) otherwise panic("cases: index out of range")).argsStart(), count: (try cases.get(at) otherwise panic("cases: index out of range")).argsCount())})".toByteArray())
 			end 'args'
 		end 'each'
 		return String.from(b)
@@ -482,7 +482,7 @@ export type IrFunction
 	// regsInto appends args[start] on, count of them, to out.
 	export function regsInto(start Count, count Count, mutates out RegList)
 		for i in 0 upto count 'each'
-			out.push(args[try start + i otherwise panic("ir: a register list is out of range")])
+			out.push(try args.get(try start + i otherwise panic("ir: a register list is out of range")) otherwise panic("args: index out of range"))
 		end 'each'
 	end 'regsInto'
 
@@ -490,20 +490,20 @@ export type IrFunction
 	export function caseArgsInto(start Count, count Count, mutates out RegList)
 		for i in 0 upto count 'each'
 			let at = try start + i otherwise panic("ir: a case list is out of range")
-			self.regsInto(cases[at].argsStart(), count: cases[at].argsCount(), out: out)
+			self.regsInto((try cases.get(at) otherwise panic("cases: index out of range")).argsStart(), count: (try cases.get(at) otherwise panic("cases: index out of range")).argsCount(), out: out)
 		end 'each'
 	end 'caseArgsInto'
 
 	// blockParam is the parameter i of block b.
 	export function blockParam(b Count, i Count) returns Reg
-		return blockParams[try blocks[b].params + i otherwise panic("ir: a block parameter is out of range")]
+		return try blockParams.get(try (try blocks.get(b) otherwise panic("blocks: index out of range")).params + i otherwise panic("ir: a block parameter is out of range")) otherwise panic("blockParams: index out of range")
 	end 'blockParam'
 
 	// blockHeader is how the printer writes a block's label: its number, and its parameters when it has any.
 	export function blockHeader(b Count) returns String
-		if blocks[b].paramCount == 0 then return "b{b}"
+		if (try blocks.get(b) otherwise panic("blocks: index out of range")).paramCount == 0 then return "b{b}"
 		var list = ByteArray.create(0)
-		for i in 0 upto blocks[b].paramCount 'each'
+		for i in 0 upto (try blocks.get(b) otherwise panic("blocks: index out of range")).paramCount 'each'
 			if i > 0 then list.append(", ".toByteArray())
 			list.append("%{self.blockParam(b, i: i)}".toByteArray())
 		end 'each'
@@ -563,14 +563,15 @@ export typealias IrFunctionList = Array with IrFunction
 
 // renamedReg is the register that names puts in place of r.
 export function renamedReg(names RegList, r Reg) returns Reg
-	return names[try r as Count otherwise panic("ir: a register that does not exist is renamed")]
+	return try names.get(try r as Count otherwise panic("ir: a register that does not exist is renamed")) otherwise panic("names: index out of range")
 end 'renamedReg'
 
 // renameRegs replaces each register r of args[start] on, count of them, with names[r].
 export function renameRegs(mutates args RegList, start Count, count Count, names RegList)
 	for i in 0 upto count 'each'
 		let at = try start + i otherwise panic("ir: a register list is out of range")
-		args[at] = renamedReg(names, r: args[at])
+		let oldArgs = try args.get(at) otherwise panic("args: index out of range")
+		try args.set(at, value: renamedReg(names, r: oldArgs)) otherwise panic("args: index out of range")
 	end 'each'
 end 'renameRegs'
 
@@ -578,7 +579,7 @@ end 'renameRegs'
 export function renameCaseArgs(mutates args RegList, cases CaseList, start Count, count Count, names RegList)
 	for i in 0 upto count 'each'
 		let at = try start + i otherwise panic("ir: a case list is out of range")
-		renameRegs(args, start: cases[at].argsStart(), count: cases[at].argsCount(), names: names)
+		renameRegs(args, start: (try cases.get(at) otherwise panic("cases: index out of range")).argsStart(), count: (try cases.get(at) otherwise panic("cases: index out of range")).argsCount(), names: names)
 	end 'each'
 end 'renameCaseArgs'
 

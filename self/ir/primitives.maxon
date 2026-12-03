@@ -182,7 +182,7 @@ end 'indexType'
 function elementType(p ast.Project, ms ast.ModuleState, bt ast.TypeID) returns ast.TypeID
 	let kind = ast.typeKind(ms.types, reads: p.types, t: bt)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: bt)
-	if kind == ast.TypeKind.builtinArray then return args[0]
+	if kind == ast.TypeKind.builtinArray then return try args.get(0) otherwise panic("args: index out of range")
 	panic("lower: {ast.typeName(ms.types, reads: p.types, t: bt)} has no elements")
 end 'elementType'
 
@@ -241,8 +241,8 @@ function lowerMapLiteralAs(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	let applied = applyType(l, p: p, ms: ms, t: ty)
 	let columns = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: applied).typeArgs)
 	let mark = l.pending.count()
-	let keys = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprElemsRef(p.moduleAt(l.mi).tree, id: e), element: columns[0])
-	let values = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprValuesRef(p.moduleAt(l.mi).tree, id: e), element: columns[1])
+	let keys = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprElemsRef(p.moduleAt(l.mi).tree, id: e), element: try columns.get(0) otherwise panic("columns: index out of range"))
+	let values = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprValuesRef(p.moduleAt(l.mi).tree, id: e), element: try columns.get(1) otherwise panic("columns: index out of range"))
 	let made = newReg(l, kind: IrKind.kindManaged)
 	emitCall(l, p: p, ms: ms, dst: made, target: target, args: argsOf2(keys, b: values))
 	popPending(l, n: mark)
@@ -394,14 +394,14 @@ end 'arrayOfCall'
 // lowerArrayCreate is an array of count zero elements. An element with no zero value is refused unless count is 0, so
 // only an array of one with a zero value has slots to fill.
 export function lowerArrayCreate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
+	return arrayZeroed(l, p: p, ms: ms, c: c, count: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayCreate'
 
 // lowerArrayEmptySlots is a slot array's create(n): n empty slots, all 0, as resize grows an array of a type parameter.
 function lowerArrayEmptySlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	let out = arrayNewWith(l, p: p, ms: ms, box: a, count: args[0])
-	arrayGrowZero(l, p: p, ms: ms, box: a, arr: out, newLength: args[0])
+	let out = arrayNewWith(l, p: p, ms: ms, box: a, count: try args.get(0) otherwise panic("args: index out of range"))
+	arrayGrowZero(l, p: p, ms: ms, box: a, arr: out, newLength: try args.get(0) otherwise panic("args: index out of range"))
 	return out
 end 'lowerArrayEmptySlots'
 
@@ -409,10 +409,10 @@ end 'lowerArrayEmptySlots'
 // with room for n.
 function lowerArrayCreateZeroed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	if ast.boolLitValue(p.moduleAt(l.mi).tree, id: c.orderedAt(1)) 'zeroed'
-		return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
+		return arrayZeroed(l, p: p, ms: ms, c: c, count: try args.get(0) otherwise panic("args: index out of range"))
 	end 'zeroed'
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayNewWith(l, p: p, ms: ms, box: a, count: args[0])
+	return arrayNewWith(l, p: p, ms: ms, box: a, count: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayCreateZeroed'
 
 // lowerManagedMemoryCreate is maxon's buffer of a stated capacity: an empty buffer with room for it, as create(n, zeroed: false)
@@ -471,11 +471,11 @@ end 'lowerFixedArrayCreate'
 // lowerFixedArrayFilled is a fixed array of the count its type states, of copies of the value.
 function lowerFixedArrayFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let n = statedCountOfCall(l, p: p, ms: ms, c: c)
-	return arrayFilled(l, p: p, ms: ms, c: c, count: n, value: args[0])
+	return arrayFilled(l, p: p, ms: ms, c: c, count: n, value: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerFixedArrayFilled'
 
 function lowerFixedArrayCreateCounted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
+	return arrayZeroed(l, p: p, ms: ms, c: c, count: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerFixedArrayCreateCounted'
 
 // lowerFixedArrayCount is the count the type states, or the box's length for a runtime-sized fixed array.
@@ -492,7 +492,7 @@ end 'lowerFixedArrayCount'
 // array or a fixed array: the read a subscript proved inside the array makes (arrayRead).
 function lowerArrayGetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return provenLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: args[0])
+	return provenLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayGetProven'
 
 // provenLendAt lends the element at an index that the checker proved inside the count: its place, where the call lends with
@@ -528,7 +528,7 @@ end 'elementLendAt'
 // lowerArraySetProven replaces the element at an index that the checker proved inside the count.
 function lowerArraySetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: args[0], v: args[1], checked: false)
+	arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), v: try args.get(1) otherwise panic("args: index out of range"), checked: false)
 	return konst(l, value: 0 as Word)
 end 'lowerArraySetProven'
 
@@ -536,7 +536,7 @@ end 'lowerArraySetProven'
 function lowerFixedArrayRefill(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
-	arrayRefill(l, p: p, ms: ms, box: a, arr: recv, newLength: n, value: args[0])
+	arrayRefill(l, p: p, ms: ms, box: a, arr: recv, newLength: n, value: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerFixedArrayRefill'
 
@@ -557,12 +557,12 @@ function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 end 'hasZero'
 
 function lowerArrayFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return arrayFilled(l, p: p, ms: ms, c: c, count: args[0], value: args[1])
+	return arrayFilled(l, p: p, ms: ms, c: c, count: try args.get(0) otherwise panic("args: index out of range"), value: try args.get(1) otherwise panic("args: index out of range"))
 end 'lowerArrayFilled'
 
 // lowerArrayFromMemory is the array whose box the buffer it consumes is: the same value under the array's type.
 function lowerArrayFromMemory(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return args[0]
+	return try args.get(0) otherwise panic("args: index out of range")
 end 'lowerArrayFromMemory'
 
 function lowerArrayCount(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -585,7 +585,7 @@ end 'lowerArrayIsEmpty'
 // lowerArrayGet lends the element at index, which fails with indexOutOfBounds past the end, as maxon's get does.
 function lowerArrayGet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return elementLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: args[0])
+	return elementLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayGet'
 
 // lowerManagedByteAt is a buffer's get, of the buffer of bytes that the checker holds byteAt to.
@@ -598,20 +598,20 @@ end 'lowerManagedByteAt'
 function lowerArraySet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	if not slotsMayBeEmpty(p, ms: ms, box: a) and failingAccess(l, p: p) 'failing'
-		arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: args[0], v: args[1], checked: true)
+		arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), v: try args.get(1) otherwise panic("args: index out of range"), checked: true)
 		tookFailure(l)
 		return konst(l, value: 0 as Word)
 	end 'failing'
-	let ok = arrayBoundsBegin(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
-	dropValue(l, p: p, ms: ms, v: args[1], t: arrayElem(p, ms: ms, box: a))
+	let ok = arrayBoundsBegin(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
+	dropValue(l, p: p, ms: ms, v: try args.get(1) otherwise panic("args: index out of range"), t: arrayElem(p, ms: ms, box: a))
 	failUnlessEnd(l, p: p, ms: ms, errorCase: ast.errorIndexOutOfBounds, ok: ok)
-	arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: args[0], v: args[1], checked: false)
+	arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), v: try args.get(1) otherwise panic("args: index out of range"), checked: false)
 	return konst(l, value: 0 as Word)
 end 'lowerArraySet'
 
 export function lowerArrayPush(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayPush(l, p: p, ms: ms, box: a, arr: recv, v: args[0])
+	arrayPush(l, p: p, ms: ms, box: a, arr: recv, v: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayPush'
 
@@ -730,7 +730,7 @@ end 'sideIndex'
 // lowerArrayAppend moves the elements of other, which the call consumes, in after the last.
 function lowerArrayAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayAppendMove(l, p: p, ms: ms, box: a, arr: recv, other: args[0])
+	arrayAppendMove(l, p: p, ms: ms, box: a, arr: recv, other: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayAppend'
 
@@ -739,29 +739,29 @@ function lowerArrayInsert(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 	let at = l.b.f.newSlot(IrKind.kindScalar)
-	emit(l, i: newStoreSlot(at, src: args[0], borrow: false))
+	emit(l, i: newStoreSlot(at, src: try args.get(0) otherwise panic("args: index out of range"), borrow: false))
 	let clamp = l.b.newBlock()
 	let insert = l.b.newBlock()
-	let above = compare(l, op: CmpOp.cmpGt, a: args[0], b: n, unsigned: true)
+	let above = compare(l, op: CmpOp.cmpGt, a: try args.get(0) otherwise panic("args: index out of range"), b: n, unsigned: true)
 	l.b.terminate(l.cur, t: newBranch(above, ifTrue: clamp, ifFalse: insert))
 	l.cur = clamp
 	emit(l, i: newStoreSlot(at, src: n, borrow: false))
 	goTo(l, target: insert)
 	let index = load(l, slot: at)
-	arrayInsert(l, p: p, ms: ms, box: a, arr: recv, index: index, v: args[1])
+	arrayInsert(l, p: p, ms: ms, box: a, arr: recv, index: index, v: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayInsert'
 
 function lowerArrayRemove(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayInBounds(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
-	return arrayRemove(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: true)
+	arrayInBounds(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
+	return arrayRemove(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), checked: true)
 end 'lowerArrayRemove'
 
 // lowerArrayRemoveProven moves out the element at an index that the checker proved inside the count, with no test.
 function lowerArrayRemoveProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayRemove(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: false)
+	return arrayRemove(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), checked: false)
 end 'lowerArrayRemoveProven'
 
 // lowerArraySwapRemove moves out the element at an index, putting the last element in its place: a swap of the two, which
@@ -843,22 +843,22 @@ end 'lowerArrayClear'
 // lowerArrayTruncate drops the elements at and above the new length.
 function lowerArrayTruncate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayTruncate(l, p: p, ms: ms, box: a, arr: recv, newLength: args[0])
+	arrayTruncate(l, p: p, ms: ms, box: a, arr: recv, newLength: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayTruncate'
 
 // lowerArrayReserve makes the buffer hold a number of elements, which changes no part of the array's value.
 function lowerArrayReserve(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayReserve(l, p: p, ms: ms, box: a, arr: recv, count: args[0])
+	arrayReserve(l, p: p, ms: ms, box: a, arr: recv, count: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayReserve'
 
 // lowerArrayResize makes the array newLength elements long: it drops the ones above and pushes zeros below.
 function lowerArrayResize(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayTruncate(l, p: p, ms: ms, box: a, arr: recv, newLength: args[0])
-	arrayGrowZero(l, p: p, ms: ms, box: a, arr: recv, newLength: args[0])
+	arrayTruncate(l, p: p, ms: ms, box: a, arr: recv, newLength: try args.get(0) otherwise panic("args: index out of range"))
+	arrayGrowZero(l, p: p, ms: ms, box: a, arr: recv, newLength: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayResize'
 
@@ -874,31 +874,31 @@ end 'lowerArrayElementSize'
 // lowerArraySwap exchanges two elements, failing with indexOutOfBounds for an index past the end.
 function lowerArraySwap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arraySwap(l, p: p, ms: ms, box: a, arr: recv, i: args[0], j: args[1])
+	arraySwap(l, p: p, ms: ms, box: a, arr: recv, i: try args.get(0) otherwise panic("args: index out of range"), j: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArraySwap'
 
 // lowerArrayIsFilled is whether the slot at an index holds an element, trapping past the end as a subscript does.
 function lowerArrayIsFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return slotFilled(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: true)
+	return slotFilled(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), checked: true)
 end 'lowerArrayIsFilled'
 
 function lowerArrayClearSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayClearSlot(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	arrayClearSlot(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayClearSlot'
 
 function lowerArrayFillSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayFillSlot(l, p: p, ms: ms, box: a, arr: recv, index: args[0], v: args[1])
+	arrayFillSlot(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), v: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayFillSlot'
 
 function lowerArrayTakeSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayTakeSlot(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	return arrayTakeSlot(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayTakeSlot'
 
 // lowerArrayLendSlot lends the element at an index to be changed (ast.lendsToChange): the address of its word, for a
@@ -906,7 +906,7 @@ end 'lowerArrayTakeSlot'
 // (lentInByte); past the end and at an empty slot it traps, as a subscript's read does.
 function lowerArrayLendSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	let place = arrayLend(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: true)
+	let place = arrayLend(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), checked: true)
 	// A call that lends a tuple gives its box, whose elements a reader borrows (lendsByAddressAt), never its word's address.
 	let elem = arrayElem(p, ms: ms, box: a)
 	if not ast.isTupleType(ms.types, reads: p.types, t: elem) or not heldInBox(elementWay(p, ms: ms, box: a)) then return place
@@ -929,7 +929,7 @@ end 'heldInBox'
 
 function lowerArraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arraySlice(l, p: p, ms: ms, box: a, arr: recv, start: args[0], endIndex: args[1])
+	return arraySlice(l, p: p, ms: ms, box: a, arr: recv, start: try args.get(0) otherwise panic("args: index out of range"), endIndex: try args.get(1) otherwise panic("args: index out of range"))
 end 'lowerArraySlice'
 
 function lowerArrayFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -963,36 +963,36 @@ end 'lowerArrayLastProven'
 
 function lowerArrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayContains(l, p: p, ms: ms, box: a, arr: recv, value: args[0])
+	return arrayContains(l, p: p, ms: ms, box: a, arr: recv, value: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayContains'
 
 function lowerArrayContainsSequence(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayContainsSequence(l, p: p, ms: ms, box: a, arr: recv, sequence: args[0])
+	return arrayContainsSequence(l, p: p, ms: ms, box: a, arr: recv, sequence: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayContainsSequence'
 
 function lowerArrayEquals(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayEquals(l, p: p, ms: ms, box: a, arr: recv, other: args[0])
+	return arrayEquals(l, p: p, ms: ms, box: a, arr: recv, other: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayEquals'
 
 // lowerArrayGrowFilled pushes copies of the value up to the new length.
 function lowerArrayGrowFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayGrowFilled(l, p: p, ms: ms, box: a, arr: recv, newLength: args[0], value: args[1])
+	arrayGrowFilled(l, p: p, ms: ms, box: a, arr: recv, newLength: try args.get(0) otherwise panic("args: index out of range"), value: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayGrowFilled'
 
 // lowerArrayRefill makes the array copies of the value, as many as the new length.
 function lowerArrayRefill(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayRefill(l, p: p, ms: ms, box: a, arr: recv, newLength: args[0], value: args[1])
+	arrayRefill(l, p: p, ms: ms, box: a, arr: recv, newLength: try args.get(0) otherwise panic("args: index out of range"), value: try args.get(1) otherwise panic("args: index out of range"))
 	return konst(l, value: 0 as Word)
 end 'lowerArrayRefill'
 
 // lowerSlotKeyFromWord is the slot key whose word is the argument, the same word.
 function lowerSlotKeyFromWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return args[0]
+	return try args.get(0) otherwise panic("args: index out of range")
 end 'lowerSlotKeyFromWord'
 
 // lowerSlotKeyWord is the word of a slot key, the key itself.
@@ -1005,11 +1005,11 @@ function lowerStringByteLength(mutates l Lowerer, p ast.Project, ms ast.ModuleSt
 end 'lowerStringByteLength'
 
 function lowerStringByteAt(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return runtime(l, symbol: Rt.rtStrByteAt, kind: IrKind.kindScalar, args: argsOf2(recv, b: args[0]))
+	return runtime(l, symbol: Rt.rtStrByteAt, kind: IrKind.kindScalar, args: argsOf2(recv, b: try args.get(0) otherwise panic("args: index out of range")))
 end 'lowerStringByteAt'
 
 function lowerStringSliceBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return stringView(l, text: recv, from: args[0], until: args[1], checked: true)
+	return stringView(l, text: recv, from: try args.get(0) otherwise panic("args: index out of range"), until: try args.get(1) otherwise panic("args: index out of range"), checked: true)
 end 'lowerStringSliceBytes'
 
 // lowerStringToByteArray is a new byte array of the string's UTF-8 bytes.

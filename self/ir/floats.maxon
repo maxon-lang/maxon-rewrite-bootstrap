@@ -71,12 +71,12 @@ end 'branchUnless'
 
 // lowerFloatToBits is __Builtins.floatToBits: a float is the 64 bits of its double already, so its bits are its register.
 function lowerFloatToBits(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return args[0]
+	return try args.get(0) otherwise panic("args: index out of range")
 end 'lowerFloatToBits'
 
 // lowerBitsToFloat is __Builtins.bitsToFloat, the inverse of floatToBits: the integer is the 64 bits of the double already.
 function lowerBitsToFloat(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return args[0]
+	return try args.get(0) otherwise panic("args: index out of range")
 end 'lowerBitsToFloat'
 
 // floatNegation flips the sign of a double, its bit 63, as IEEE-754 negates: -(0.0) is -0.0 and a NaN keeps its payload.
@@ -111,7 +111,7 @@ end 'floatFitted'
 
 // floatArg is the double of the argument of a float function.
 function floatArg(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, args RegList) returns Reg
-	return floatOf(l, p: p, ms: ms, v: args[0], e: c.orderedAt(0))
+	return floatOf(l, p: p, ms: ms, v: try args.get(0) otherwise panic("args: index out of range"), e: c.orderedAt(0))
 end 'floatArg'
 
 function floatUnary(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, args RegList, op FUnaryOp) returns Reg
@@ -124,7 +124,7 @@ end 'floatUnary'
 // lowerFloatTrunc gives an integer argument back as it is, as the checker types it (check.truncatedInteger).
 function lowerFloatTrunc(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let argTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.orderedAt(0)))
-	if ast.isIntType(ms.types, reads: p.types, t: argTy) then return args[0]
+	if ast.isIntType(ms.types, reads: p.types, t: argTy) then return try args.get(0) otherwise panic("args: index out of range")
 	let a = floatArg(l, p: p, ms: ms, c: c, args: args)
 	let d = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newFloatToInt(d, src: a))
@@ -158,8 +158,8 @@ end 'lowerFloatAbs'
 
 // floatPick is the first argument where it compares as op to the second, and the second otherwise, a NaN among them.
 function floatPick(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, args RegList, op CmpOp) returns Reg
-	let a = floatOf(l, p: p, ms: ms, v: args[0], e: c.orderedAt(0))
-	let b = floatOf(l, p: p, ms: ms, v: args[1], e: c.orderedAt(1))
+	let a = floatOf(l, p: p, ms: ms, v: try args.get(0) otherwise panic("args: index out of range"), e: c.orderedAt(0))
+	let b = floatOf(l, p: p, ms: ms, v: try args.get(1) otherwise panic("args: index out of range"), e: c.orderedAt(1))
 	let slot = l.b.f.newSlot(IrKind.kindScalar)
 	emit(l, i: newStoreSlot(slot, src: b, borrow: false))
 	let cond = newReg(l, kind: IrKind.kindScalar)

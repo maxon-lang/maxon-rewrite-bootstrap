@@ -84,8 +84,8 @@ end 'lowerArrayMakeViewProven'
 // arrayView is the view of the elements of an array from start up to endIndex, the call's two arguments: checked, it fails
 // with indexOutOfBounds where start is past endIndex or endIndex past the count.
 function arrayView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList, checked bool) returns Reg
-	let start = args[0]
-	let endIndex = args[1]
+	let start = try args.get(0) otherwise panic("args: index out of range")
+	let endIndex = try args.get(1) otherwise panic("args: index out of range")
 	if checked 'checked'
 		let box = arrayOfCall(l, p: p, ms: ms, c: c)
 		countBoundsTest(l, p: p)
@@ -112,13 +112,13 @@ end 'lowerArrayViewIsEmpty'
 // lowerArrayViewGet lends the element at index, failing with indexOutOfBounds past the view's end.
 function lowerArrayViewGet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = viewOfCall(l, p: p, ms: ms, c: c)
-	return viewElementChecked(l, p: p, ms: ms, box: box, view: recv, index: args[0])
+	return viewElementChecked(l, p: p, ms: ms, box: box, view: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayViewGet'
 
 // lowerArrayViewGetProven lends the element at an index that the checker proved inside the view's count, with no test.
 function lowerArrayViewGetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = viewOfCall(l, p: p, ms: ms, c: c)
-	return viewElement(l, p: p, ms: ms, box: box, view: recv, index: args[0])
+	return viewElement(l, p: p, ms: ms, box: box, view: recv, index: try args.get(0) otherwise panic("args: index out of range"))
 end 'lowerArrayViewGetProven'
 
 function lowerArrayViewFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -164,8 +164,8 @@ end 'lowerArrayViewToArray'
 // where start is past endIndex or endIndex past the view's count; it sees the same array from the view's start plus start.
 function lowerArrayViewSlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	countBoundsTest(l, p: p)
-	let start = args[0]
-	let endIndex = args[1]
+	let start = try args.get(0) otherwise panic("args: index out of range")
+	let endIndex = try args.get(1) otherwise panic("args: index out of range")
 	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
 	let length = viewWord(l, view: recv, word: viewCountWord)
@@ -185,14 +185,14 @@ end 'lowerArrayViewSlice'
 function lowerArrayViewEquals(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = viewOfCall(l, p: p, ms: ms, c: c)
 	let mine = heldView(l, view: recv)
-	let theirs = heldView(l, view: args[0])
+	let theirs = heldView(l, view: try args.get(0) otherwise panic("args: index out of range"))
 	let result = l.b.f.newSlot(IrKind.kindScalar)
 	let no = konst(l, value: 0 as Word)
 	emit(l, i: newStoreSlot(result, src: no, borrow: false))
 	let walk = l.b.newBlock()
 	let done = l.b.newBlock()
 	let count = viewWord(l, view: recv, word: viewCountWord)
-	let otherCount = viewWord(l, view: args[0], word: viewCountWord)
+	let otherCount = viewWord(l, view: try args.get(0) otherwise panic("args: index out of range"), word: viewCountWord)
 	let sameCount = compare(l, op: CmpOp.cmpEq, a: count, b: otherCount, unsigned: true)
 	l.b.terminate(l.cur, t: newBranch(sameCount, ifTrue: walk, ifFalse: done))
 	l.cur = walk
@@ -244,7 +244,7 @@ end 'viewSearch'
 
 function lowerArrayViewContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = viewOfCall(l, p: p, ms: ms, c: c)
-	let found = viewSearch(l, p: p, ms: ms, box: box, view: recv, value: args[0])
+	let found = viewSearch(l, p: p, ms: ms, box: box, view: recv, value: try args.get(0) otherwise panic("args: index out of range"))
 	return load(l, slot: found)
 end 'lowerArrayViewContains'
 

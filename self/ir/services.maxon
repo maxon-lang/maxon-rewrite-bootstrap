@@ -155,7 +155,7 @@ end 'stoppedFailure'
 function stoppedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, errTy ast.TypeID, captures RegList) returns Reg
 	let applied = applyType(l, p: p, ms: ms, t: errTy)
 	if heldAsNull(ms.types, reads: p.types, t: applied) 'null'
-		return wrappedError(l, p: p, ms: ms, value: captures[0], t: applied)
+		return wrappedError(l, p: p, ms: ms, value: try captures.get(0) otherwise panic("captures: index out of range"), t: applied)
 	end 'null'
 	let box = newReg(l, kind: IrKind.kindManaged)
 	emit(l, i: newAlloc(box, bytes: caseBoxBytes(ms.types, reads: p.types, owner: applied, caseIndex: 0 as Count), drop: 0))
@@ -539,7 +539,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	for i in 0 upto params 'borrowed'
 		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(i))
 		if fn.params.get(i).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
-			emitDropReg(inner, src: owned[i], ty: dropType(l, p: p, ms: ms, t: ty))
+			emitDropReg(inner, src: try owned.get(i) otherwise panic("owned: index out of range"), ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
 	end 'borrowed'
 	if factory 'store'
@@ -620,20 +620,20 @@ end 'lowerReplyLater'
 function lowerReplyAnswer(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let site = siteOf(l, p: p, node: c.node)
 	let t = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
-	let valueTy = ast.typeArgsOf(ms.types, reads: p.types, t: t)[0]
+	let valueTy = try ast.typeArgsOf(ms.types, reads: p.types, t: t).get(0) otherwise panic("typeArgsOf: index out of range")
 	let held = entry(l, p: p, site: site, symbol: Rt.rtReplyHeld, kind: IrKind.kindScalar, args: argsOf1(recv))
 	let answered = l.b.newBlock()
 	let unanswered = l.b.newBlock()
 	let done = l.b.newBlock()
 	l.b.terminate(l.cur, t: newBranch(held, ifTrue: answered, ifFalse: unanswered))
 	l.cur = answered
-	let value = boxed(l, p: p, ms: ms, v: args[0], t: valueTy)
+	let value = boxed(l, p: p, ms: ms, v: try args.get(0) otherwise panic("args: index out of range"), t: valueTy)
 	entryVoid(l, p: p, site: site, symbol: Rt.rtReplyAnswer, args: argsOf2(recv, b: value))
 	l.b.terminate(l.cur, t: newJump(done))
 	l.cur = unanswered
 	if holderOwns(l, p: p, ms: ms, t: valueTy) 'owned'
 		let drop = dropType(l, p: p, ms: ms, t: valueTy)
-		emitDropReg(l, src: args[0], ty: drop)
+		emitDropReg(l, src: try args.get(0) otherwise panic("args: index out of range"), ty: drop)
 	end 'owned'
 	// The Reply holds no cell, so its drop does nothing but end it.
 	let replyDrop = dropType(l, p: p, ms: ms, t: t)
@@ -1103,12 +1103,12 @@ function dropUnhandled(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 end 'dropUnhandled'
 
 function lowerServiceViewMark(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceViewMark, args: argsOf3(args[0], b: args[1], c: args[2]))
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceViewMark, args: argsOf3(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range"), c: try args.get(2) otherwise panic("args: index out of range")))
 	return konst(l, value: 0 as Word)
 end 'lowerServiceViewMark'
 
 function lowerServiceViewMarked(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceViewMarked, kind: IrKind.kindScalar, args: argsOf2(args[0], b: args[1]))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceViewMarked, kind: IrKind.kindScalar, args: argsOf2(try args.get(0) otherwise panic("args: index out of range"), b: try args.get(1) otherwise panic("args: index out of range")))
 end 'lowerServiceViewMarked'
 
 // Posted messages (runtime/service.maxon, "Posted messages"): a registration's message is a behaviour of the watcher's
@@ -1241,7 +1241,7 @@ function postedHandler(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	for j in 0 upto fn.params.count() 'borrowed'
 		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(j))
 		if fn.params.get(j).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
-			emitDropReg(inner, src: args[j], ty: dropType(l, p: p, ms: ms, t: ty))
+			emitDropReg(inner, src: try args.get(j) otherwise panic("args: index out of range"), ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
 	end 'borrowed'
 end 'postedHandler'
@@ -1250,7 +1250,7 @@ end 'postedHandler'
 // PostedMessage, which a source of posted messages takes.
 function lowerServicePost(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let handleTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
-	let record = postedRecord(l, p: p, ms: ms, c: c, watcher: recv, watcherTy: handleTy, message: args[0])
+	let record = postedRecord(l, p: p, ms: ms, c: c, watcher: recv, watcherTy: handleTy, message: try args.get(0) otherwise panic("args: index out of range"))
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: argsOf1(record))
 end 'lowerServicePost'
 
@@ -1290,9 +1290,9 @@ function lowerServiceNotifyStopped(mutates l Lowerer, p ast.Project, mutates ms 
 	let postedTy = applyType(l, p: p, ms: ms, t: c.info.paramSpecAt(0).ty)
 	let record = newReg(l, kind: IrKind.kindScalar)
 	let offset = recordFieldOffset(ms.types, reads: p.types, owner: postedTy, index: 0 as Count)
-	emit(l, i: newLoadField(record, obj: args[0], offset: offset))
+	emit(l, i: newLoadField(record, obj: try args.get(0) otherwise panic("args: index out of range"), offset: offset))
 	let drop = dropType(l, p: p, ms: ms, t: postedTy)
-	emitDropReg(l, src: args[0], ty: drop)
+	emitDropReg(l, src: try args.get(0) otherwise panic("args: index out of range"), ty: drop)
 	let site = siteOf(l, p: p, node: c.node)
 	let handle = handleOf(l, p: p, ms: ms, c: c, recv: recv)
 	entryVoid(l, p: p, site: site, symbol: Rt.rtServiceNotifyStopped, args: argsOf2(handle, b: record))

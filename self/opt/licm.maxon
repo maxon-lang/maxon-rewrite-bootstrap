@@ -122,14 +122,14 @@ export type Licm
 		ir.resetCounts(home, n: n)
 		ir.resetCounts(witness, n: n)
 		for r in 0 upto n 'regs'
-			if analysis.flow.defs.definedAt(r) then home[r] = analysis.flow.defs.segAt(r)
+			if analysis.flow.defs.definedAt(r) then try home.set(r, value: analysis.flow.defs.segAt(r)) otherwise panic("home: index out of range")
 		end 'regs'
 		ir.resetCounts(runsAt, n: f.instrs.count())
 		ir.resetCounts(target, n: f.instrs.count())
 		ir.resetCounts(lastAt, n: f.instrs.count())
 		for s in 0 upto analysis.flow.segCount() 'segs'
 			for i in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
-				runsAt[i] = s
+				try runsAt.set(i, value: s) otherwise panic("runsAt: index out of range")
 			end 'instrs'
 		end 'segs'
 		order.clear()
@@ -168,7 +168,8 @@ export type Licm
 	function countReads(mutates self)
 		for i in 0 upto regs.count() 'reads'
 			let r = regIndex(regs.get(i))
-			readCount[r] = plusOne(readCount[r])
+			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
 		end 'reads'
 	end 'countReads'
 
@@ -177,7 +178,7 @@ export type Licm
 		let head = facts.loops.headerAt(l)
 		let mark = plusOne(l)
 		self.findMustSeg(l, analysis: analysis, facts: facts)
-		guardFirst[l] = guardBlock.count()
+		try guardFirst.set(l, value: guardBlock.count()) otherwise panic("guardFirst: index out of range")
 		chain = 0
 		// The prefix first, from the header's block on.
 		var b = analysis.flow.segBlockAt(head)
@@ -185,7 +186,7 @@ export type Licm
 		var stored = false
 		var walking = true
 		while walking 'walk'
-			walked[b] = mark
+			try walked.set(b, value: mark) otherwise panic("walked: index out of range")
 			for s in analysis.flow.segBaseAt(b) upto analysis.flow.segBaseAt(plusOne(b)) 'segs'
 				if not facts.loops.holds(l, node: s) 'outside'
 					prefix = false
@@ -210,20 +211,20 @@ export type Licm
 				b = ir.blockIndex(next)
 			end 'on'
 		end 'walk'
-		guardCount[l] = try guardBlock.count() - guardFirst[l] otherwise panic("opt: guards out of order")
-		if guardCount[l] > 0 'guarded'
-			anyLeft[l] = true
+		try guardCount.set(l, value: try guardBlock.count() - (try guardFirst.get(l) otherwise panic("guardFirst: index out of range")) otherwise panic("opt: guards out of order")) otherwise panic("guardCount: index out of range")
+		if (try guardCount.get(l) otherwise panic("guardCount: index out of range")) > 0 'guarded'
+			try anyLeft.set(l, value: true) otherwise panic("anyLeft: index out of range")
 			self.findMustSeg(l, analysis: analysis, facts: facts)
 		end 'guarded'
 		for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
 			let s = facts.memberAt(m)
-			if walked[analysis.flow.segBlockAt(s)] == mark then continue 'members'
+			if (try walked.get(analysis.flow.segBlockAt(s)) otherwise panic("walked: index out of range")) == mark then continue 'members'
 			let inner = facts.headerOfAt(s)
 			if inner != ir.noLoop and loopIndex(inner) != l 'innerHeader'
 				self.fromInner(f, inner: loopIndex(inner), l: l, analysis: analysis, facts: facts)
 			end 'innerHeader'
 			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
-				if target[k] == noTarget 'inPlace'
+				if (try target.get(k) otherwise panic("target: index out of range")) == noTarget 'inPlace'
 					_ = self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 				end 'inPlace'
 			end 'instrs'
@@ -233,12 +234,12 @@ export type Licm
 	// fromInner considers again, for loop l, what left its inner loop inner and went no further.
 	function fromInner(mutates self, f ir.IrFunction, inner Count, l Count, analysis Analysis, facts LoopFacts)
 		let mark = plusOne(inner)
-		var link = leftFirst[inner]
+		var link = try leftFirst.get(inner) otherwise panic("leftFirst: index out of range")
 		while link != noChain 'moved'
 			let i = linkIndex(link)
-			link = leftNext[i]
-			let k = order[i]
-			if target[k] == mark and lastAt[k] == plusOne(i) 'there'
+			link = try leftNext.get(i) otherwise panic("leftNext: index out of range")
+			let k = try order.get(i) otherwise panic("order: index out of range")
+			if (try target.get(k) otherwise panic("target: index out of range")) == mark and (try lastAt.get(k) otherwise panic("lastAt: index out of range")) == plusOne(i) 'there'
 				_ = self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 			end 'there'
 		end 'moved'
@@ -259,7 +260,7 @@ export type Licm
 		end 'jump'
 		if t.kind != ir.TermKind.termBranch then return ir.noBlock
 		let c = ir.branchCond(t)
-		if facts.loops.holds(l, node: home[regIndex(c)]) then return ir.noBlock
+		if facts.loops.holds(l, node: try home.get(regIndex(c)) otherwise panic("home: index out of range")) then return ir.noBlock
 		let ifTrue = ir.branchIfTrue(t)
 		let ifFalse = ir.branchIfFalse(t)
 		var contTrue = true
@@ -273,8 +274,8 @@ export type Licm
 		let cont = ifTrue if contTrue else ifFalse
 		let fail = ifFalse if contTrue else ifTrue
 		let last = try analysis.flow.segBaseAt(plusOne(b)) - 1 otherwise panic("opt: a block with no segment")
-		guardSegLoop[last] = plusOne(l)
-		guardSegFail[last] = analysis.flow.segBaseAt(ir.blockIndex(fail))
+		try guardSegLoop.set(last, value: plusOne(l)) otherwise panic("guardSegLoop: index out of range")
+		try guardSegFail.set(last, value: analysis.flow.segBaseAt(ir.blockIndex(fail))) otherwise panic("guardSegFail: index out of range")
 		guardBlock.push(b)
 		guardCond.push(c)
 		guardFail.push(fail)
@@ -292,7 +293,7 @@ export type Licm
 	function prefixGoesTo(b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
 		let at = ir.blockIndex(b)
 		let s = analysis.flow.segBaseAt(at)
-		return facts.loops.holds(l, node: s) and walked[at] != plusOne(l) and facts.headerOfAt(s) == ir.noLoop
+		return facts.loops.holds(l, node: s) and (try walked.get(at) otherwise panic("walked: index out of range")) != plusOne(l) and facts.headerOfAt(s) == ir.noLoop
 	end 'prefixGoesTo'
 
 	// onlyFails is whether block b is outside loop l and only fails: it and the blocks it jumps on to, at most
@@ -334,7 +335,7 @@ export type Licm
 			pure gives true
 			divides gives inPrefix
 			check gives inPrefix and self.failStaysOut(f, x: x, l: l, analysis: analysis, facts: facts) and (not stored or self.onlyFails(f, b: ir.failTarget(x), l: l, analysis: analysis, facts: facts))
-			read gives not facts.clobbersFor(l, f: f, defs: analysis.flow.defs, x: x) and (inPrefix or analysis.flow.dominates(runsAt[k], b: mustSeg) or self.witnessed(x, l: l) or x.op == ir.Opcode.opLoadSlot or readsLentPlace(f, defs: analysis.flow.defs, x: x))
+			read gives not facts.clobbersFor(l, f: f, defs: analysis.flow.defs, x: x) and (inPrefix or analysis.flow.dominates(try runsAt.get(k) otherwise panic("runsAt: index out of range"), b: mustSeg) or self.witnessed(x, l: l) or x.op == ir.Opcode.opLoadSlot or readsLentPlace(f, defs: analysis.flow.defs, x: x))
 			sharedRead or
 			quiet or
 			clobber gives false
@@ -343,35 +344,35 @@ export type Licm
 			return false
 		end 'stays'
 		let mark = plusOne(l)
-		target[k] = mark
-		chainOf[k] = chain
-		runsAt[k] = facts.loops.headerAt(l)
+		try target.set(k, value: mark) otherwise panic("target: index out of range")
+		try chainOf.set(k, value: chain) otherwise panic("chainOf: index out of range")
+		try runsAt.set(k, value: facts.loops.headerAt(l)) otherwise panic("runsAt: index out of range")
 		order.push(k)
 		leftNext.push(noChain)
 		let link = order.count()
-		if leftLast[l] == noChain 'first'
-			leftFirst[l] = link
+		if (try leftLast.get(l) otherwise panic("leftLast: index out of range")) == noChain 'first'
+			try leftFirst.set(l, value: link) otherwise panic("leftFirst: index out of range")
 		end 'first' else 'more'
-			leftNext[linkIndex(leftLast[l])] = link
+			try leftNext.set(linkIndex(try leftLast.get(l) otherwise panic("leftLast: index out of range")), value: link) otherwise panic("leftNext: index out of range")
 		end 'more'
-		leftLast[l] = link
-		lastAt[k] = order.count()
-		anyLeft[l] = true
+		try leftLast.set(l, value: link) otherwise panic("leftLast: index out of range")
+		try lastAt.set(k, value: order.count()) otherwise panic("lastAt: index out of range")
+		try anyLeft.set(l, value: true) otherwise panic("anyLeft: index out of range")
 		hoisted = plusOne(hoisted)
 		let box = boxRead(x)
-		if box != ir.noReg then witness[regIndex(box)] = mark
+		if box != ir.noReg then try witness.set(regIndex(box), value: mark) otherwise panic("witness: index out of range")
 		regs.clear()
 		ir.instrWrites(x, out: regs)
 		let outside = analysis.flow.idomAt(facts.loops.headerAt(l))
 		for i in 0 upto regs.count() 'writes'
-			if regs.get(i) != ir.noReg then home[regIndex(regs.get(i))] = outside
+			if regs.get(i) != ir.noReg then try home.set(regIndex(regs.get(i)), value: outside) otherwise panic("home: index out of range")
 		end 'writes'
 		return true
 	end 'consider'
 
 	// witnessed is whether x reads an array's buffer whose box a read that left loop l before it read.
 	function witnessed(x ir.Instr, l Count) returns bool
-		return x.op == ir.Opcode.opBuffer and witness[regIndex(ir.bufferSrc(x))] == plusOne(l)
+		return x.op == ir.Opcode.opBuffer and (try witness.get(regIndex(ir.bufferSrc(x))) otherwise panic("witness: index out of range")) == plusOne(l)
 	end 'witnessed'
 
 	// foldsIntoAccess is whether x, at k, is a sum of a register and a constant that only the access right after it reads,
@@ -383,7 +384,7 @@ export type Licm
 			return false
 		end 'variable'
 		let next = plusOne(k)
-		if next >= f.instrs.count() or readCount[regIndex(x.dst)] != 1 or not analysis.flow.defs.definedAt(regIndex(x.dst)) or next >= analysis.flow.segEndAt(analysis.flow.defs.segAt(regIndex(x.dst))) 'apart'
+		if next >= f.instrs.count() or (try readCount.get(regIndex(x.dst)) otherwise panic("readCount: index out of range")) != 1 or not analysis.flow.defs.definedAt(regIndex(x.dst)) or next >= analysis.flow.segEndAt(analysis.flow.defs.segAt(regIndex(x.dst))) 'apart'
 			return false
 		end 'apart'
 		let op = f.instrs.get(next).op
@@ -400,7 +401,7 @@ export type Licm
 		ir.instrReads(f, x: x, out: regs)
 		for i in 0 upto regs.count() 'reads'
 			let r = regs.get(i)
-			if facts.loops.holds(l, node: home[regIndex(r)]) and not self.isConstant(f, r: r, analysis: analysis, facts: facts) 'varies'
+			if facts.loops.holds(l, node: try home.get(regIndex(r)) otherwise panic("home: index out of range")) and not self.isConstant(f, r: r, analysis: analysis, facts: facts) 'varies'
 				return false
 			end 'varies'
 		end 'reads'
@@ -447,7 +448,7 @@ export type Licm
 	// readsOutside is whether every register in regs is defined outside loop l.
 	function readsOutside(l Count, analysis Analysis, facts LoopFacts) returns bool
 		for i in 0 upto regs.count() 'each'
-			if facts.loops.holds(l, node: home[regIndex(regs.get(i))]) then return false
+			if facts.loops.holds(l, node: try home.get(regIndex(regs.get(i))) otherwise panic("home: index out of range")) then return false
 		end 'each'
 		return true
 	end 'readsOutside'
@@ -459,9 +460,9 @@ export type Licm
 		ir.resetCounts(chainStart, n: facts.loops.loopCount())
 		chainBlock.clear()
 		for l in 0 upto facts.loops.loopCount() 'loops'
-			if anyLeft[l] 'some'
+			if (try anyLeft.get(l) otherwise panic("anyLeft: index out of range")) 'some'
 				let ph = self.preheaderOf(f, l: l, analysis: analysis, facts: facts)
-				preheader[l] = ph
+				try preheader.set(l, value: ph) otherwise panic("preheader: index out of range")
 				self.chainGuards(f, l: l, ph: ph, analysis: analysis, facts: facts)
 			end 'some'
 		end 'loops'
@@ -470,9 +471,9 @@ export type Licm
 			names.push(ir.regOf(r))
 		end 'names'
 		for i in 0 upto order.count() 'order'
-			let k = order[i]
-			if lastAt[k] == plusOne(i) 'last'
-				let l = try target[k] - 1 otherwise panic("opt: an instruction that moved has no loop")
+			let k = try order.get(i) otherwise panic("order: index out of range")
+			if (try lastAt.get(k) otherwise panic("lastAt: index out of range")) == plusOne(i) 'last'
+				let l = try (try target.get(k) otherwise panic("target: index out of range")) - 1 otherwise panic("opt: an instruction that moved has no loop")
 				self.move(f, k: k, l: l, analysis: analysis, facts: facts)
 			end 'last'
 		end 'order'
@@ -484,16 +485,16 @@ export type Licm
 	// a jump on.
 	function chainGuards(mutates self, mutates f ir.IrFunction, l Count, ph Count, analysis Analysis, facts LoopFacts)
 		let hb = analysis.flow.segBlockAt(facts.loops.headerAt(l))
-		chainStart[l] = chainBlock.count()
+		try chainStart.set(l, value: chainBlock.count()) otherwise panic("chainStart: index out of range")
 		chainBlock.push(ph)
 		var last = ph
 		params.clear()
-		for g in guardFirst[l] upto sum(guardFirst[l], b: guardCount[l]) 'guards'
+		for g in (try guardFirst.get(l) otherwise panic("guardFirst: index out of range")) upto sum(try guardFirst.get(l) otherwise panic("guardFirst: index out of range"), b: try guardCount.get(l) otherwise panic("guardCount: index out of range")) 'guards'
 			let next = editor.addBlock(f, before: hb, params: params, start: 0, count: 0, t: f.blockAt(last).term.clone())
 			let on = ir.blockOf(next)
-			let branch = ir.newBranch(guardCond[g], ifTrue: on, ifFalse: guardFail[g]) if guardContTrue[g] else ir.newBranch(guardCond[g], ifTrue: guardFail[g], ifFalse: on)
+			let branch = ir.newBranch(try guardCond.get(g) otherwise panic("guardCond: index out of range"), ifTrue: on, ifFalse: try guardFail.get(g) otherwise panic("guardFail: index out of range")) if (try guardContTrue.get(g) otherwise panic("guardContTrue: index out of range")) else ir.newBranch(try guardCond.get(g) otherwise panic("guardCond: index out of range"), ifTrue: try guardFail.get(g) otherwise panic("guardFail: index out of range"), ifFalse: on)
 			editor.retarget(f, b: last, t: branch)
-			editor.retarget(f, b: guardBlock[g], t: ir.newJumpWith(guardCont[g], argsStart: ir.indexOf(guardArgsStart[g]), argsCount: ir.indexOf(guardArgsCount[g])))
+			editor.retarget(f, b: try guardBlock.get(g) otherwise panic("guardBlock: index out of range"), t: ir.newJumpWith(try guardCont.get(g) otherwise panic("guardCont: index out of range"), argsStart: ir.indexOf(try guardArgsStart.get(g) otherwise panic("guardArgsStart: index out of range")), argsCount: ir.indexOf(try guardArgsCount.get(g) otherwise panic("guardArgsCount: index out of range"))))
 			chainBlock.push(next)
 			last = next
 		end 'guards'
@@ -506,7 +507,7 @@ export type Licm
 		for i in 0 upto regs.count() 'writes'
 			if regs.get(i) != ir.noReg then f.lengthen(regs.get(i))
 		end 'writes'
-		let into = chainBlock[sum(chainStart[l], b: chainOf[k])]
+		let into = try chainBlock.get(sum(try chainStart.get(l) otherwise panic("chainStart: index out of range"), b: try chainOf.get(k) otherwise panic("chainOf: index out of range"))) otherwise panic("chainBlock: index out of range")
 		self.appendToPreheader(f, x: f.instrAt(k).clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
 		editor.remove(k)
 	end 'move'
@@ -521,7 +522,7 @@ export type Licm
 		params.clear()
 		for i in 0 upto regs.count() 'reads'
 			let r = regs.get(i)
-			if facts.loops.holds(l, node: home[regIndex(r)]) and names[regIndex(r)] == r 'constant'
+			if facts.loops.holds(l, node: try home.get(regIndex(r)) otherwise panic("home: index out of range")) and (try names.get(regIndex(r)) otherwise panic("names: index out of range")) == r 'constant'
 				let def = try analysis.flow.defs.instrAt(regIndex(r)) as Count otherwise panic("opt: a constant with no definition")
 				let kind = f.regAt(regIndex(r))
 				let copy = f.newReg(kind)
@@ -529,7 +530,7 @@ export type Licm
 				var c = f.instrAt(def).clone()
 				c.dst = copy
 				editor.append(ph, x: c, span: ir.spanAt(f, k: def))
-				names[regIndex(r)] = copy
+				try names.set(regIndex(r), value: copy) otherwise panic("names: index out of range")
 				params.push(r)
 			end 'constant'
 		end 'reads'
@@ -538,7 +539,7 @@ export type Licm
 			ir.renameInstrReads(moved, args: f.args, names: names)
 			for i in 0 upto params.count() 'reset'
 				let r = params.get(i)
-				names[regIndex(r)] = r
+				try names.set(regIndex(r), value: r) otherwise panic("names: index out of range")
 			end 'reset'
 		end 'renamed'
 		editor.append(ph, x: moved, span: span)
@@ -570,7 +571,7 @@ export type Licm
 		end 'own'
 		let made = ir.blockOf(f.blocks.count())
 		if edges == 1 'oneEdge'
-			let pb = stack[0]
+			let pb = try stack.get(0) otherwise panic("stack: index out of range")
 			editor.loadEdges(f, b: pb)
 			var start = 0 as Count
 			var count = 0 as Count

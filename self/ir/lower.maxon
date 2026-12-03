@@ -71,10 +71,10 @@ function declareSlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	for i in 0 upto ids.count() 'each'
 		let loc = localEntry(p, module: l.fnModule, id: ids.get(i))
 		if not loc.isParam 'slotted'
-			if slotOf(loc) >= count or filled[slotOf(loc)] 'dense'
+			if slotOf(loc) >= count or (try filled.get(slotOf(loc)) otherwise panic("filled: index out of range")) 'dense'
 				panic("lower: local slots of {funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: l.fn)} are not dense")
 			end 'dense'
-			filled[slotOf(loc)] = true
+			try filled.set(slotOf(loc), value: true) otherwise panic("filled: index out of range")
 			try l.b.f.slots.set(slotOf(loc), value: kindOf(l, p: p, ms: ms, t: loc.ty)) otherwise panic("IrFunction.slots: an index past the end")
 			// A local that borrows (a binding of a part, a let of a lent result) holds the lender's address as it is.
 			if not loc.projected 'owns'
