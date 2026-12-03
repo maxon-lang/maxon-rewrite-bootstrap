@@ -141,7 +141,7 @@ func gate() {
 	switch os.Args[1] {
 	case "check":
 		if slices.Contains(args, focusedFlag) {
-			err = focusedGate(h, args)
+			err = focusedGate(args)
 			break
 		}
 		err = maxonGate(checkCommand, args...)
@@ -269,18 +269,3 @@ func quiet(env []string, name string, args ...string) error {
 
 // cacheVariable names the environment variable that turns the compiler's build cache off, or names its directory.
 const cacheVariable = "MINIMAXON_CACHE"
-
-// step runs one step, and names it when it fails.
-type step struct {
-	name string
-	run  func() error
-}
-
-func runSteps(steps []step) error {
-	for _, s := range steps {
-		if err := timed(s.name, s.run); err != nil {
-			return fmt.Errorf("%v\ncheck failed at: %s", err, s.name)
-		}
-	}
-	return nil
-}

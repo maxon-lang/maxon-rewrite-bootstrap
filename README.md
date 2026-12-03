@@ -411,7 +411,7 @@ them do, and ends, as every gate does, with the proof that the seed reproduces i
 
 `--focused` (`go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]`, or `check.ps1 --focused`,
 `check.sh --focused`) is the gate of a landing, the one every machine and script calls: CI runs the full gate on main, and a landing runs on its rebased
-tip the steps that what it changed calls for. It is no list of steps of its own: `focusedRules` in `cmd/gate/focused.go` gives each step of the gate's
+tip the steps that what it changed calls for. It is no list of steps of its own: `ruleOf` in `gate/check/focused.maxon` gives each step of the gate's
 lists a rule by its name, and a test holds every rule to a step that exists. Always: the compiler from the seed, `fmt --check self runtime tests stdlib`,
 `rewrite --single-line-if --check self runtime stdlib`, `check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
 (`spec-test specs --require-passed`), the unshared spec step (`specs unshared`, below) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
@@ -710,7 +710,7 @@ program is, and `--only-errors` leaves out, as `--skip-passed` leaves out the pa
 `maxoncstderr` block: a module the reach lacks shows in a test that expects errors as an error that is missing or another, and the tests
 that expect one are a sixth of the tests. On this 12-core machine the full run on the shared library takes 69 s, the errors alone on a library each 39 s and every test on a library each 234 s.
 The step `specs unshared` of the spec lane, in every gate and in CI's full gate, is `spec-test specs --require-passed --no-shared-library --only-errors`: about 39 s here, and about 70 s on Linux, 150 s on Windows and 140 s on macOS added to CI's spec step,
-which takes 2 to 4.5 minutes on the shared library. Only the focused gate runs it over every test (no `--only-errors`, about 234 s here), and only when the scan itself changed (`reachChange` in `cmd/gate/focused.go`:
+which takes 2 to 4.5 minutes on the shared library. Only the focused gate runs it over every test (no `--only-errors`, about 234 s here), and only when the scan itself changed (`reachChange` in `gate/check/focused.maxon`:
 `self/project/libscan*` and `self/driver/libindex*`); the plan names which it chose. CI never runs the full unshared run, which would add about 7, 15 and 14 minutes on Linux, Windows and macOS. It is that narrow since the ordinary programs that a wrong reach would break are
 compiled on a library of their own by the corpus already (`tests/errors`, `tests/run`), so the errors-only step and the corpus cover the class, and the full run guards the two files that decide the reach. The step keeps and replays no results, which are of the shared run. The corpus compiles
 every program on a library of its own already (`tests/errors`, `tests/run`).

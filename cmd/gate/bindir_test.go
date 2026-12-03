@@ -90,7 +90,7 @@ func TestEveryPathTheGateWritesIsOwned(t *testing.T) {
 		filepath.Join(binDirName, "selftest-x64-linux"), filepath.Join(binDirName, "selftest-arm64-macos"),
 		filepath.Join(binDirName, "maxon-spec-app-dir-tool.exe"), filepath.Join(binDirName, "selftime-1234"),
 	}
-	for _, target := range targets {
+	for _, target := range []string{"x64-windows", "x64-linux", "arm64-linux", "arm64-macos"} {
 		transient = append(transient, filepath.Join(binDirName, "selftest-"+target))
 	}
 	for life, paths := range map[binLife][]string{keptByOwner: kept, perStep: transient} {

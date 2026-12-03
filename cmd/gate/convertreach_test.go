@@ -162,7 +162,7 @@ func callChain(seen map[string]string, name string) string {
 func TestSpecConversionNeverReadsTheBuiltinTables(t *testing.T) {
 	src := parseConverter(t)
 	if len(src.outside) > 0 {
-		t.Errorf("%v name a built-in table outside a function: it is read whatever is converted, so a change of %s calls for the regeneration of specs/ (libraryOnlyTables in cmd/gate/focused.go)", src.outside, generatedFile)
+		t.Errorf("%v name a built-in table outside a function: it is read whatever is converted, so a change of %s calls for the regeneration of specs/ (libraryOnlyTables in gate/check/focused.maxon)", src.outside, generatedFile)
 	}
 	// The library conversion reads the tables, so a run that finds none is a test that looks at nothing.
 	library := src.reach(libraryEntry, false)
@@ -175,7 +175,7 @@ func TestSpecConversionNeverReadsTheBuiltinTables(t *testing.T) {
 	}
 	for _, name := range slices.Sorted(maps.Keys(spec)) {
 		if src.tableUsers[name] {
-			t.Errorf("the conversion of a spec reaches %s, which names a built-in table (%s): a change of %s now calls for the regeneration of specs/, so take libraryOnlyTables out of conversionChange and interpretChange in cmd/gate/focused.go", name, callChain(spec, name), generatedFile)
+			t.Errorf("the conversion of a spec reaches %s, which names a built-in table (%s): a change of %s now calls for the regeneration of specs/, so take libraryOnlyTables out of conversionChange and interpretChange in gate/check/focused.maxon", name, callChain(spec, name), generatedFile)
 		}
 	}
 }

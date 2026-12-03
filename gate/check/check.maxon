@@ -5,15 +5,7 @@
 // the host's seed reproduces itself, which is what holds a renewed seed on its own platform. Go builds and tests only the tools
 // still written in it.
 
-let usage = "usage: gate check [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...] | gate check --list | gate check --step=<name> [--every-system]"
-
-// listFlag prints the steps of the gate that are not the suites', a line `before\t<name>` or `after\t<name>` each, and stepFlag
-// runs one of them alone, untimed, as the focused gate of cmd/gate does; everySystemFlag has the step vet run for vetSystems.
-let listFlag = "--list"
-
-let stepFlag = "--step="
-
-let everySystemFlag = "--every-system"
+let usage = "usage: gate check [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
 
 // compilerFromSeedStep is the step that builds bin/minimaxon, which every part of the gate needs.
 let compilerFromSeedStep = "compiler from the seed"
@@ -93,9 +85,11 @@ type Gate
 	var host as suites.Host
 	// everySystem is whether vet checks the Go for each of vetSystems, and not only for the host's own.
 	var everySystem as bool
+	// maxonStdlib is maxon's stdlib directory, which the check that the library regenerates reads, or "" where none is named.
+	var maxonStdlib as String
 
-	static function make(consumes host suites.Host, everySystem bool) returns Gate
-		return Gate{host: host, everySystem: everySystem}
+	static function make(consumes host suites.Host, everySystem bool, maxonStdlib String) returns Gate
+		return Gate{host: host, everySystem: everySystem, maxonStdlib: maxonStdlib.clone()}
 	end 'make'
 
 	// provesReproduction is whether the run ends with the proof that the host's seed reproduces itself: every run whose parts
@@ -126,7 +120,7 @@ type Gate
 			vet then try self.vet()
 			compilerFromSeed then try compilers.Builder.make().buildCompiler(compilers.BuildMethod.bySeed)
 			generators then try generatedUnchanged()
-			libraryRegenerates then try libraryRegeneratesIfMaxon()
+			libraryRegenerates then try libraryRegeneratesIfMaxon(maxonStdlib)
 			chain then try seed.provedHostSeed()
 		end 'work'
 	end 'perform'
@@ -249,10 +243,9 @@ function generatedUnchanged() throws sys.Failure
 	throw sys.fail("generated files were stale and are regenerated now; review and commit them:\n  {changed.joined(separator: "\n  ")}")
 end 'generatedUnchanged'
 
-// libraryRegeneratesIfMaxon checks that stdlib/ regenerates as committed from the directory maxonStdlibVariable names, and says
-// the step is skipped where none is named.
-function libraryRegeneratesIfMaxon() throws sys.Failure
-	let dir = try Process.environmentVariable(maxonStdlibVariable) otherwise ""
+// libraryRegeneratesIfMaxon checks that stdlib/ regenerates as committed from maxon's stdlib directory, and says the step is
+// skipped where none is named.
+function libraryRegeneratesIfMaxon(dir String) throws sys.Failure
 	if dir == "" 'unnamed'
 		suites.skip(libraryStep, why: "maxon is not checked out here: set {maxonStdlibVariable} to maxon's stdlib directory to run it, or run gate stdlib --check <maxon stdlib dir>")
 		return
@@ -265,13 +258,10 @@ type Options
 	var hostOnly as bool
 	var part as String
 	var recordSpecs as String
-	var list as bool
-	var only as String
-	var everySystem as bool
 	var testArgs as StringArray
 
 	static function parse(args StringArray) returns Options
-		var o = Options{hostOnly: false, part: "", recordSpecs: "", list: false, only: "", everySystem: false, testArgs: StringArray.create(0)}
+		var o = Options{hostOnly: false, part: "", recordSpecs: "", testArgs: StringArray.create(0)}
 		for arg in args 'args'
 			if arg == suites.hostOnlyFlag 'hostOnly'
 				o.hostOnly = true
@@ -279,13 +269,7 @@ type Options
 				o.part = flagValue(arg, flag: suites.partFlag)
 			end 'part' else if arg.startsWith(suites.recordSpecsFlag) 'record'
 				o.recordSpecs = flagValue(arg, flag: suites.recordSpecsFlag)
-			end 'record' else if arg == listFlag 'list'
-				o.list = true
-			end 'list' else if arg.startsWith(stepFlag) 'step'
-				o.only = flagValue(arg, flag: stepFlag)
-			end 'step' else if arg == everySystemFlag 'every'
-				o.everySystem = true
-			end 'every' else 'test'
+			end 'record' else 'test'
 				o.testArgs.push(arg.clone())
 			end 'test'
 		end 'args'
@@ -299,15 +283,9 @@ end 'flagValue'
 
 // run is the command `gate check`.
 export function run(args StringArray) returns ExitCode
+	if args.contains(focusedFlag) then return runFocused(args)
 	let started = sys.now()
 	let o = Options.parse(args)
-	if o.list 'list'
-		for s in before() 'before'
-			print("before\t{s.name}\n")
-		end 'before'
-		print("after\t{chainStep().name}\n")
-		return 0
-	end 'list'
 	let part = try suites.checkedPart(o.part) otherwise (error) 'part'
 		print("{error.text()}\n")
 		return 2
@@ -317,8 +295,7 @@ export function run(args StringArray) returns ExitCode
 		print("check: {target} has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")\n")
 		return 1
 	end 'noSeed'
-	var gate = Gate.make(suites.Host.of(target, hostOnly: o.hostOnly, part: part), everySystem: o.everySystem)
-	if o.only != "" then return ranAlone(gate, name: o.only)
+	var gate = Gate.make(suites.Host.of(target, hostOnly: o.hostOnly, part: part), everySystem: false, maxonStdlib: try Process.environmentVariable(maxonStdlibVariable) otherwise "")
 	let compiler = try sys.absolute(compilers.compilerPath()) otherwise (error) 'path'
 		print("{error.text()}\n")
 		return 1
@@ -336,18 +313,3 @@ export function run(args StringArray) returns ExitCode
 	print("{failure}\n")
 	return 1
 end 'run'
-
-// ranAlone runs the step of the name alone, untimed, for the focused gate that times it.
-function ranAlone(gate Gate, name String) returns ExitCode
-	var all = before()
-	all.push(chainStep())
-	for s in all 'steps'
-		if s.name != name then continue 'steps'
-		let failure = gate.failureOfStep(s)
-		if failure == "" then return 0
-		print("{failure}\n")
-		return 1
-	end 'steps'
-	print("check: no step {name}\n{usage}\n")
-	return 2
-end 'ranAlone'

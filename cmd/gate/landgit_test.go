@@ -17,7 +17,7 @@ import (
 
 // This file runs git, which costs a process per command (a push or a fetch costs two) and a lookup of git on PATH that `go test`
 // logs and checks at each run, so it is built only with the tag that the gate gives the Go tests when a change calls for it
-// (realGitTag, focused.go's realGitChange) and in every full gate.
+// (realGitTag, gate/check/focused.maxon's rule of the step real git tests) and in every full gate.
 
 // gitTestEnv is what keeps the user's and the system's git configuration out of a test repository, and gives it an author.
 var gitTestEnv = []string{

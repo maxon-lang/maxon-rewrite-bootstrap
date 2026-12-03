@@ -4,7 +4,7 @@
 // hostSkippedStep the focused gate's own step after "benchmarks compile" (hostskipped.maxon).
 let singleLineIfStep = "single-line ifs"
 
-let hostSkippedStep = "programs the host skips compile"
+export let hostSkippedStep = "programs the host skips compile"
 
 // singleLineIfRoots are the trees that keep a block if only where `rewrite --single-line-if` would (README, "The subset").
 // tests/ is left out: its programs are written to say what they test, in either form.

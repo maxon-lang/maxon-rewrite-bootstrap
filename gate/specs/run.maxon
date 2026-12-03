@@ -503,7 +503,7 @@ end 'regenerate'
 // regenerateReporting is `gate specs --summary`, the focused gate's step, which says in a line what its run counted (the
 // runner's list of the failures of the tests that are not listed is some thousand lines) and what failed it, then the files it
 // changed in specs/, which are the change's to commit.
-function regenerateReporting(maxonSpecs String) throws sys.Failure
+export function regenerateReporting(maxonSpecs String) throws sys.Failure
 	let run = try regenerated(maxonSpecs, advance: false)
 	let out = run.ran.output.clone()
 	let counts = countsOf(out)

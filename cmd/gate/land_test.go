@@ -507,44 +507,6 @@ func TestClassifyLandingAfterACheckedRecheck(t *testing.T) {
 	}
 }
 
-// Every name of a tier's steps is a step of the gate's lists, so that a renamed step cannot leave a tier running less.
-func TestTierStepsNameStepsOfTheLists(t *testing.T) {
-	for _, tier := range []landTier{tierLibrary, tierCompiler, tierRegenerated} {
-		steps, err := tierSteps(testCandidates(false), landCheck{tier: tier, changed: []string{specsPassedPath}})
-		if err != nil || len(steps) != len(tierStepNames[tier]) {
-			t.Errorf("tier %s: %d steps, %v", tier, len(steps), err)
-		}
-	}
-	if _, err := tierSteps(testCandidates(false), landCheck{tier: tierFull}); err == nil {
-		t.Error("the full gate has no steps of a tier of its own")
-	}
-}
-
-// The regeneration of specs/ is a step of the regenerating tier when what changed calls for it, run just before the spec step
-// that requires the listed passes, which is a step of it always.
-func TestRegeneratingTierRegeneratesSpecsWhenTheirInputsChanged(t *testing.T) {
-	names := func(changed ...string) []string {
-		steps, err := tierSteps(testCandidates(false), landCheck{tier: tierRegenerated, changed: changed})
-		if err != nil {
-			t.Fatal(err)
-		}
-		var got []string
-		for _, s := range steps {
-			got = append(got, s.name)
-		}
-		return got
-	}
-	for _, changed := range [][]string{{"specs/passed.txt"}, {"self/driver/skips.tsv"}, {"specs/abs.md", "docs/a.md"}} {
-		got := names(changed...)
-		if at := slices.Index(got, specsRegenerates); at < 0 || at+1 >= len(got) || got[at+1] != "specs" {
-			t.Errorf("a change of %v chose %v, want the regeneration of specs/ and then the spec step", changed, got)
-		}
-	}
-	if got := names("self/diag/codes_gen.maxon"); slices.Contains(got, specsRegenerates) || !slices.Contains(got, "specs") {
-		t.Errorf("a generated table alone chose %v, want the spec step and no regeneration of specs/", got)
-	}
-}
-
 func TestParseLand(t *testing.T) {
 	if _, err := parseLand([]string{"--squash"}); err == nil {
 		t.Error("--squash without a message was accepted")

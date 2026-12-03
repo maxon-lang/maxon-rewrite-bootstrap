@@ -181,13 +181,8 @@ func land(h host, args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	focusedArgs := []string{focusedFlag}
-	if o.maxonSpecs != "" {
-		focusedArgs = append(focusedArgs, maxonSpecsFlag+o.maxonSpecs)
-	}
-	if o.maxonStdlib != "" {
-		focusedArgs = append(focusedArgs, maxonStdlibFlag+o.maxonStdlib)
-	}
+	focusedArgs := append([]string{focusedFlag}, maxonFlags(o.maxonSpecs, o.maxonStdlib)...)
+
 	l := &landing{
 		git:       landGit{},
 		out:       os.Stdout,
@@ -197,11 +192,11 @@ func land(h host, args []string) error {
 		clock:     gateClock,
 		gateTimes: gateTimesSummary,
 	}
-	l.focused = func() error { return l.withMachine(func() error { return focusedGate(h, focusedArgs) }) }
+	l.focused = func() error { return l.withMachine(func() error { return focusedGate(focusedArgs) }) }
 	l.regenerate = func() error { return l.withMachine(func() error { return regenerateGenerated(h) }) }
 	l.tiered = func(check landCheck) error {
 		return l.withMachine(func() error {
-			return runLandTier(h, check, focusedOptions{maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib})
+			return runLandTier(check, o.maxonSpecs, o.maxonStdlib)
 		})
 	}
 	l.selfTime = &selfTimer{
@@ -240,30 +235,35 @@ func (l *landing) underMachineLock(run func() error) error {
 	return run()
 }
 
-// runLandTier runs the steps of a tier below the full gate.
-func runLandTier(h host, check landCheck, o focusedOptions) error {
-	pinHashSeed()
-	o = o.withChanged(check.changed)
-	if o.maxonStdlib != "" {
-		// The step is the full gate's, which reads the directory from the environment.
-		if err := os.Setenv(maxonStdlibVariable, o.maxonStdlib); err != nil {
-			return err
-		}
+// runLandTier runs the steps of a tier below the full gate: gate/'s focused gate runs the steps of the tier's names, and the
+// regeneration of specs/ among them only when what changed calls for it.
+func runLandTier(check landCheck, maxonSpecs, maxonStdlib string) error {
+	names, ok := tierStepNames[check.tier]
+	if !ok {
+		return fmt.Errorf("landing tier %s has no steps of its own", check.tier)
 	}
-	candidates, err := focusedCandidates(h, o)
+	dir, err := os.MkdirTemp("", "minimaxon-tier-")
 	if err != nil {
 		return err
 	}
-	steps, err := tierSteps(candidates, check)
-	if err != nil {
+	defer os.RemoveAll(dir)
+	changed := filepath.Join(dir, "changed")
+	if err := os.WriteFile(changed, []byte(strings.Join(check.changed, "\n")), 0o644); err != nil {
 		return err
 	}
-	if slices.ContainsFunc(steps, func(s step) bool { return s.name == specsRegenerates }) {
-		if err := requireMaxonSpecs(o); err != nil {
-			return err
-		}
+	return focusedRun(append([]string{focusedFlag, focusedStepsFlag + strings.Join(names, ","), focusedChangedFlag + changed}, maxonFlags(maxonSpecs, maxonStdlib)...))
+}
+
+// maxonFlags are the flags that name maxon's specs and stdlib directories to the focused gate, where they are named.
+func maxonFlags(maxonSpecs, maxonStdlib string) []string {
+	var flags []string
+	if maxonSpecs != "" {
+		flags = append(flags, maxonSpecsFlag+maxonSpecs)
 	}
-	return runSteps(steps)
+	if maxonStdlib != "" {
+		flags = append(flags, maxonStdlibFlag+maxonStdlib)
+	}
+	return flags
 }
 
 // gateTimesSummary is the total of the steps run and the two slowest, as the line of a landing gives them.

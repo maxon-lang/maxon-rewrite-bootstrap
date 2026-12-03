@@ -2,53 +2,13 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	pathpkg "path"
 	"path/filepath"
 	"strings"
 )
 
-// The gate is gate/'s (gate check, gate/check): this gate runs it as a command of gate/, and the focused gate asks it for its
-// steps that are not the suites' (--list) and runs each one it chose (--step=).
-
-// The flags of gate check that the focused gate gives: the list of the steps, one step alone, and vet for every system that
-// CI's lanes build for.
-const (
-	checkListFlag        = "--list"
-	checkStepFlag        = "--step="
-	checkEverySystemFlag = "--every-system"
-	// checkBefore and checkAfter begin the lines of gate check --list of the steps before the suites and after them.
-	checkBefore = "before"
-	checkAfter  = "after"
-)
-
-// listCheckSteps gives gate check's lines of its steps that are not the suites' (--list).
-var listCheckSteps = func() ([]string, error) {
-	return maxonGateOutput(checkCommand, checkListFlag)
-}
-
-// checkSteps are the steps of gate check that are not the suites', those that come before them and those after, each run alone
-// by gate check, vet for every system.
-func checkSteps() (before, after []step, err error) {
-	lines, err := listCheckSteps()
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, line := range lines {
-		when, name, ok := strings.Cut(strings.TrimSuffix(line, "\r"), suitesLaneSeparator)
-		if !ok || when != checkBefore && when != checkAfter {
-			return nil, nil, fmt.Errorf("gate check %s: %q is no line `%s|%s\\t<step>`", checkListFlag, line, checkBefore, checkAfter)
-		}
-		s := step{name, func() error { return maxonGate(checkCommand, checkStepFlag+name, checkEverySystemFlag) }}
-		if when == checkBefore {
-			before = append(before, s)
-		} else {
-			after = append(after, s)
-		}
-	}
-	return before, after, nil
-}
+// The gate is gate/'s (gate check, gate/check): this gate runs it as a command of gate/.
 
 // generatedMarker is what a generator's output has in its name.
 const generatedMarker = "_gen."

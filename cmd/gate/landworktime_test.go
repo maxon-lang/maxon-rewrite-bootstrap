@@ -31,7 +31,9 @@ func TestEveryTimeOfALandingCountsOnlyItsWorkingTime(t *testing.T) {
 	}
 	step := func(name string, work time.Duration) error {
 		return l.underMachineLock(func() error {
-			return timed(name, func() error { clock.advance(work); return nil })
+			clock.advance(work)
+			stepTimes = append(stepTimes, stepTime{name, work})
+			return nil
 		})
 	}
 	l.focused = func() error {

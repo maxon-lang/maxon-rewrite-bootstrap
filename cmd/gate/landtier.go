@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"slices"
-	"strings"
 )
 
 // landTier is how much of the gate a landing repeats on the tip it rebased onto a main that moved since the tip was gated. The
@@ -114,7 +113,7 @@ func classifyLanding(own, over []string, checked bool) (landTier, string) {
 	return tierLibrary, "the two sides share no file and do not both change the compiler or its runtime"
 }
 
-// tierStepNames are the steps of the gate's lists (focusedCandidates) that a tier below the full gate runs, in the order of
+// tierStepNames are the steps of the gate (gate/check) that a tier below the full gate runs, in the order of
 // the lists. The compiler is built first, since the Go tests format with it and the corpus runs on it. The regeneration of
 // specs/ is among a tier's steps only when what changed calls for it (conversionChange), and comes before the spec step that
 // holds the listed tests to pass.
@@ -122,25 +121,4 @@ var tierStepNames = map[landTier][]string{
 	tierLibrary:     {"compiler from the seed", "library regenerates", "Go tests"},
 	tierCompiler:    {"compiler from the seed", "library regenerates", "envrun", "Go tests", "corpus"},
 	tierRegenerated: {"compiler from the seed", "library regenerates", "envrun", "Go tests", "corpus", specsRegenerates, "specs", specsUnsharedStep},
-}
-
-// tierSteps are the steps that the tier runs, chosen from the candidates of the focused gate, so that a step is defined once.
-func tierSteps(all []candidate, check landCheck) ([]step, error) {
-	names, ok := tierStepNames[check.tier]
-	if !ok {
-		return nil, fmt.Errorf("landing tier %s has no steps of its own", check.tier)
-	}
-	if len(matching(check.changed, conversionChange)) == 0 {
-		names = slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == specsRegenerates })
-	}
-	var steps []step
-	for _, c := range all {
-		if slices.Contains(names, c.name) {
-			steps = append(steps, c.step)
-		}
-	}
-	if len(steps) != len(names) {
-		return nil, fmt.Errorf("landing tier %s names steps %s, and the gate's lists have %d of them", check.tier, strings.Join(names, ", "), len(steps))
-	}
-	return steps, nil
 }

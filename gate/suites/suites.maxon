@@ -12,7 +12,7 @@
 // done. Every step runs in this process, lane by lane, and the first that fails stops the run.
 
 // targets are every target the compiler compiles for, in the order the gate checks them.
-function targets() returns StringArray
+export function targets() returns StringArray
 	var all = StringArray.create(0)
 	all.append(["x64-windows", "x64-linux", "arm64-linux", "arm64-macos"])
 	return all
@@ -55,22 +55,7 @@ export let hostOnlyFlag = "--host-only"
 
 export let partFlag = "--part="
 
-// stepFlag runs one step alone, as the focused gate of cmd/gate runs the steps it chose, and listFlag prints every step, a line
-// `<lane>\t<name>` each, in the order the focused gate runs them.
-let stepFlag = "--step="
-
-let listFlag = "--list"
-
-// onlyHostTargetFlag has the checks of the runtime and the library run for the host's target alone, and the spec step leave
-// out the names of the list's scoped rows (a focused gate's: the other targets' are CI's); plainSpecsFlag has the spec step run
-// without the interpreter; everySpecUnsharedFlag has the unshared spec step run every test (specsUnsharedStep).
-let onlyHostTargetFlag = "--only-host-target"
-
-let plainSpecsFlag = "--plain-specs"
-
-let everySpecUnsharedFlag = "--every-spec-unshared"
-
-let usage = "usage: gate suites <compiler> [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [--step=<name> | --list] [--only-host-target] [--plain-specs] [--every-spec-unshared] [corpus args...]"
+let usage = "usage: gate suites <compiler> [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...]"
 
 // The lanes.
 let preludeLane = "prelude"
@@ -304,6 +289,9 @@ export type Suite
 	// recordSpecs is maxon's specs directory when the run converts the specs and records the list of the tests that pass, and
 	// empty for a run that only requires the list.
 	export var recordSpecs as String
+	// onlyHostTarget has the checks of the runtime and the library run for the host's target alone, and the spec step leave out
+	// the names of the list's scoped rows (a focused gate's: the other targets' are CI's); plainSpecs has the spec step run without
+	// the interpreter; everySpecUnshared has the unshared spec step run every test (specsUnsharedStep).
 	export var onlyHostTarget as bool
 	export var plainSpecs as bool
 	export var everySpecUnshared as bool
@@ -731,14 +719,9 @@ type Options
 	var recordSpecs as String
 	var hostOnly as bool
 	var part as String
-	var only as String
-	var list as bool
-	var onlyHostTarget as bool
-	var plainSpecs as bool
-	var everySpecUnshared as bool
 
 	static function parse(args StringArray) returns Options
-		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), recordSpecs: "", hostOnly: false, part: "", only: "", list: false, onlyHostTarget: false, plainSpecs: false, everySpecUnshared: false}
+		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), recordSpecs: "", hostOnly: false, part: ""}
 		for arg in args 'args'
 			o.take(arg)
 		end 'args'
@@ -750,19 +733,9 @@ type Options
 			recordSpecs = flagValue(arg, flag: recordSpecsFlag)
 		end 'record' else if arg.startsWith(partFlag) 'part'
 			part = flagValue(arg, flag: partFlag)
-		end 'part' else if arg.startsWith(stepFlag) 'step'
-			only = flagValue(arg, flag: stepFlag)
-		end 'step' else if arg == hostOnlyFlag 'hostOnly'
+		end 'part' else if arg == hostOnlyFlag 'hostOnly'
 			hostOnly = true
-		end 'hostOnly' else if arg == listFlag 'list'
-			list = true
-		end 'list' else if arg == onlyHostTargetFlag 'onlyHost'
-			onlyHostTarget = true
-		end 'onlyHost' else if arg == plainSpecsFlag 'plain'
-			plainSpecs = true
-		end 'plain' else if arg == everySpecUnsharedFlag 'every'
-			everySpecUnshared = true
-		end 'every' else if compilers.count() == 0 'compiler'
+		end 'hostOnly' else if compilers.count() == 0 'compiler'
 			compilers.push(arg.clone())
 		end 'compiler' else 'test'
 			testArgs.push(arg.clone())
@@ -789,16 +762,6 @@ export function run(args StringArray) returns ExitCode
 	var suite = Suite.make(Host.of(hosts.target(), hostOnly: o.hostOnly, part: checked), compiler: compiler)
 	suite.testArgs = o.testArgs.clone()
 	suite.recordSpecs = o.recordSpecs.clone()
-	suite.onlyHostTarget = o.onlyHostTarget
-	suite.plainSpecs = o.plainSpecs
-	suite.everySpecUnshared = o.everySpecUnshared
-	if o.list 'list'
-		for s in suite.steps() 'steps'
-			print("{s.lane}\t{s.name}\n")
-		end 'steps'
-		return 0
-	end 'list'
-	if o.only != "" then return ranAlone(suite, name: o.only)
 	var times = Times.create()
 	let failure = failureOf(suite, times: times)
 	times.printTable(sys.since(started))
@@ -810,19 +773,6 @@ end 'run'
 function flagValue(arg String, flag String) returns String
 	return arg.sliceBytes(flag.byteLength(), endPos: arg.byteLength()).clone()
 end 'flagValue'
-
-// ranAlone runs the step of the name alone, untimed, for the focused gate that times it.
-function ranAlone(suite Suite, name String) returns ExitCode
-	for s in suite.steps() 'steps'
-		if s.name != name then continue 'steps'
-		let failure = suite.failureOfStep(s)
-		if failure == "" then return 0
-		print("{failure}\n")
-		return 1
-	end 'steps'
-	print("suites: no step {name}\n")
-	return 2
-end 'ranAlone'
 
 // failureOf runs the suites, each step timed into times, and gives what failed them, or "".
 export function failureOf(suite Suite, mutates times Times) returns String
@@ -878,6 +828,19 @@ export function secondsText(d sys.Nanos) returns String
 	return "{text} s"
 end 'secondsText'
 
+// minutesText is a span in minutes with a tenth, as the summary of a focused gate writes it.
+function minutesText(d sys.Nanos) returns String
+	let tenths = sys.roundedTo(d, unit: tenthOfAMinute) / tenthOfAMinute
+	return "{tenths / 10}.{tenths mod 10}"
+end 'minutesText'
+
+let tenthOfAMinute = 6000000000 as sys.Nanos
+
+let wholeSecond = 1000000000 as sys.Nanos
+
+// summarySlowest is how many of the slowest steps the summary of a focused gate names.
+let summarySlowest = 2
+
 typealias Spans = Array with sys.Nanos
 
 typealias Indices = Array with Count
@@ -906,8 +869,17 @@ export type Times
 		return "{failure}\ncheck failed at: {name}"
 	end 'ended'
 
-	// printTable prints the steps, the longest first, and the time since the run began.
-	export function printTable(total sys.Nanos)
+	// text is the times as a file of them has them, a line `<name>\t<nanoseconds>` each, which the Go's landing reads.
+	export function text() returns String
+		var out = ""
+		for (i, name) in names.enumerated() 'lines'
+			out = "{out}{name}\t{try spans.get(i as Count) otherwise 0}\n"
+		end 'lines'
+		return out
+	end 'text'
+
+	// longestFirst are the indices of the steps, the longest first and steps of equal time in the order they ran.
+	function longestFirst() returns Indices
 		var order = Indices.create(0)
 		for (i, span) in spans.enumerated() 'order'
 			var at = order.count()
@@ -918,6 +890,28 @@ export type Times
 			end 'place'
 			order.insert(at, value: i as Count)
 		end 'order'
+		return order
+	end 'longestFirst'
+
+	// printSummary ends a focused gate: its total and its two slowest steps in minutes, then the time of each step in seconds in
+	// the order they ran.
+	export function printSummary(total sys.Nanos)
+		var slowest = StringArray.create(0)
+		for i in self.longestFirst() 'slowest'
+			if slowest.count() == summarySlowest then break 'slowest'
+			slowest.push("{try names.get(i) otherwise ""} {minutesText(try spans.get(i) otherwise 0)} min")
+		end 'slowest'
+		var each = StringArray.create(0)
+		for (i, name) in names.enumerated() 'each'
+			each.push("{name} {sys.roundedTo(try spans.get(i as Count) otherwise 0, unit: wholeSecond) / wholeSecond}")
+		end 'each'
+		print("gate time: total {minutesText(total)} min; slowest: {slowest.joined(separator: ", ")}\n")
+		print("step times (s): {each.joined(separator: "; ")}\n")
+	end 'printSummary'
+
+	// printTable prints the steps, the longest first, and the time since the run began.
+	export function printTable(total sys.Nanos)
+		let order = self.longestFirst()
 		print("\nsteps by time:\n")
 		for i in order 'rows'
 			print("  {secondsText(try spans.get(i) otherwise 0)}  {try names.get(i) otherwise ""}\n")

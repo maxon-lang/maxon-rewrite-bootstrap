@@ -141,7 +141,7 @@ go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon
 (`.\check.ps1 --focused` and `./check.sh --focused` are the same.) `--since` defaults to the merge base with `origin/main`;
 the paths that count are those changed since it plus the working tree. The two maxon directories are maxon's `specs` and
 `stdlib` (or `MAXON_SPECS` and `MAXON_STDLIB`); the run asks for them only when the change calls for the step that reads them.
-It is built from `cmd/gate`'s own step list, each step having a rule by its name (`focusedRules` in `cmd/gate/focused.go`), so
+It is built from the gate's own step list (`gate/check`), each step having a rule by its name (`ruleOf` in `gate/check/focused.maxon`), so
 a step added to the gate is either left out of the landing or given its rule there, never listed a second time.
 
 Always, on the rebased tip: build from the seed, `fmt --check self runtime tests stdlib`,
