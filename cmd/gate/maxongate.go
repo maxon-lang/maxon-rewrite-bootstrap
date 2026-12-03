@@ -46,6 +46,15 @@ const (
 	digestCommand        = "digest"
 	cacheCommand         = "cache"
 	convertSpecsCommand  = "convertspecs"
+	// specsCommand regenerates specs/ and records the list of the tests that pass (`gate specs [--advance-source] <dir>`), records
+	// it from specs/ as they are (`--record`), or is the focused gate's regeneration (`--summary`).
+	specsCommand = "specs"
+	// specStepCommand is the gate's spec step, which holds the tests of the list to passing.
+	specStepCommand = "specstep"
+	// passedRowsCommand merges two sides of specs/passed.txt in conflict (`gate passedrows union <base> <ours> <theirs> <out>`).
+	passedRowsCommand = "passedrows"
+	// summaryFlag has gate specs say in a line what its run counted, as the focused gate's step does.
+	summaryFlag = "--summary"
 	// convertSpecsCompilerFlag names the compiler that gate convertspecs formats and fixes with.
 	convertSpecsCompilerFlag = "--compiler="
 	// fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current.

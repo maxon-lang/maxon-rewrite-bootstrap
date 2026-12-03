@@ -325,84 +325,9 @@ func stage(name string, env []string, compiler string, args ...string) error {
 	return nil
 }
 
-// regenerateSpecs regenerates specs/ from maxon's spec tests: the converter (convert/) converts their syntax, then the compiler's fix
-// command applies the fix of each diagnostic that minimaxon's language differences raise (README, "Where it differs from
-// Maxon"), on every target's branches of a test. The compiler is bin/minimaxon, built first when it is not of the sources
-// as they are (currentCompiler). The run at the end runs every test (replayed when it can, specRun) and writes specs/passed.txt again: the
-// new passes are added, a listed test that the conversion now skips is dropped (the line "DROPPED"), and a listed test that
-// fails stays, so the gate goes on failing until it is fixed.
-func regenerateSpecs(h host, maxonSpecs string, advance bool) error {
-	out, replayed, err := regeneratedSpecs(h, maxonSpecs, advance)
-	fmt.Print(out)
-	if replayed != "" {
-		fmt.Println(replayed)
-	}
-	if err != nil {
-		return err
-	}
-	scoped, err := listedScopedCount()
-	if err == nil {
-		fmt.Println("specs/passed.txt: " + scoped)
-	}
-	return err
-}
-
-// regeneratedSpecs is regenerateSpecs, giving what the runner wrote and the line that says it replayed instead of printing them.
-func regeneratedSpecs(h host, maxonSpecs string, advance bool) (string, string, error) {
-	pinHashSeed()
-	compiler, err := currentCompiler(h)
-	if err != nil {
-		return "", "", err
-	}
-	if err := convertSpecsIfStale(compiler, maxonSpecs, advance); err != nil {
-		return "", "", err
-	}
-	out, replayed, err := specRun(compiler, true, "--record-passed")
-	if err != nil {
-		return out, replayed, err
-	}
-	return out, replayed, recordScopedRowsOnLinux(h, compiler)
-}
-
-// recordSpecs writes specs/passed.txt again from a run of every spec test as specs/ are, with no conversion (`gate specs
-// --record`): the run of the regeneration, under the same pins of the hash's seed and tier (pinHashSeed) and with the
-// interpreter, so that what it records is what the gate's spec step requires. A run of `minimaxon spec-test specs --record-passed`
-// by hand has none of the pins, and records what passes under the processor's own hash tier.
-func recordSpecs(h host) error {
-	pinHashSeed()
-	compiler, err := currentCompiler(h)
-	if err != nil {
-		return err
-	}
-	out, replayed, err := specRun(compiler, true, "--record-passed")
-	if replayed != "" {
-		fmt.Println(replayed)
-	}
-	if err != nil {
-		fmt.Print(out)
-		return err
-	}
-	if err := recordScopedRowsOnLinux(h, compiler); err != nil {
-		return err
-	}
-	counts := specCounts.FindString(out)
-	scoped, err := listedScopedCount()
-	if err != nil {
-		return err
-	}
-	fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt; %s\n", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)), scoped)
-	return nil
-}
-
 // advanceSourceFlag is the converter's flag that lets a conversion of the specs move the pin of specs/SOURCE to another source
 // (convert/specsource.maxon), which `gate specs` passes on.
 const advanceSourceFlag = "--advance-source"
-
-// recordFlag is `gate specs --record`, recordSpecs.
-const recordFlag = "--record"
-
-// recordCommand is the command that records the spec tests that pass, which the spec step's hint names.
-const recordCommand = "go run ./cmd/gate specs " + recordFlag
 
 // convertSpecsIfStale converts maxon's spec tests and fixes them with the compiler, unless what the conversion and the fix read
 // and wrote are as they were when they last ended (gate convertspecs, gate/specs).

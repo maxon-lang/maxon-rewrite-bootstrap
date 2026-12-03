@@ -284,7 +284,7 @@ func (g landGit) resolveConflict(ctx context.Context, path string) (bool, error)
 	merged := ""
 	switch resolution {
 	case resolveRowsSorted:
-		merged, err = unionPassedRows(texts[baseStage], texts[mainStage], texts[landingStage])
+		merged, err = passedRowsUnion(texts[baseStage], texts[mainStage], texts[landingStage])
 	case resolveSelfTimes:
 		merged, err = unionSelfTimeRows(texts[baseStage], texts[mainStage], texts[landingStage])
 	default:
@@ -381,4 +381,38 @@ func (g landGit) deleteLock(ctx context.Context, lease string) error {
 func (g landGit) pushLockRef(ctx context.Context, lease, refspec string) error {
 	_, err := g.run(ctx, "push", "--quiet", "--force-with-lease="+landLockRef+":"+lease, landRemote, refspec)
 	return err
+}
+
+// passedRowsUnion merges the two sides of specs/passed.txt that both changed from base: every test that either side added, none
+// that a side deleted, and for a test both sides hold the union of their scopes, sorted by test (gate passedrows union,
+// gate/passedrows), by gate/ as this run built it. The real git tests give it the gate/ they built.
+var passedRowsUnion = func(base, ours, theirs string) (string, error) {
+	gate, err := gateProgram()
+	if err != nil {
+		return "", err
+	}
+	return passedRowsUnionBy(gate, base, ours, theirs)
+}
+
+// passedRowsUnionBy is passedRowsUnion by the build of gate/ at gate.
+func passedRowsUnionBy(gate, base, ours, theirs string) (string, error) {
+	dir, err := os.MkdirTemp("", "minimaxon-passed-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	args := []string{passedRowsCommand, "union"}
+	for i, text := range []string{base, ours, theirs} {
+		path := filepath.Join(dir, strconv.Itoa(i))
+		if err := os.WriteFile(path, []byte(text), resolvedFileMode); err != nil {
+			return "", err
+		}
+		args = append(args, path)
+	}
+	merged := filepath.Join(dir, "merged")
+	if out, err := output(nil, "", gate, append(args, merged)...); err != nil {
+		return "", fmt.Errorf("%s%w", out, err)
+	}
+	text, err := os.ReadFile(merged)
+	return string(text), err
 }

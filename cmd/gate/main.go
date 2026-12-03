@@ -183,19 +183,6 @@ func gate() {
 		}
 		err = renewSeeds(h, opts)
 		printStepTable()
-	case "specs":
-		if len(args) == 1 && args[0] == recordFlag {
-			err = recordSpecs(h)
-			break
-		}
-		advance := len(args) > 0 && args[0] == advanceSourceFlag
-		if advance {
-			args = args[1:]
-		}
-		if len(args) != 1 {
-			fail(errors.New("specs: name maxon's specs directory"))
-		}
-		err = regenerateSpecs(h, args[0], advance)
 	case "stdlib":
 		checkOnly := len(args) > 0 && args[0] == "--check"
 		if checkOnly {
@@ -209,7 +196,7 @@ func gate() {
 		} else {
 			err = stdlib(h, false, args[0])
 		}
-	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand:
+	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand:
 		err = maxonGate(os.Args[1], args...)
 	default:
 		fmt.Fprint(os.Stderr, usage)

@@ -87,12 +87,3 @@ test 'the flags are read as Go reads them'
 		refused then return
 	end 'note'
 end 'the flags are read as Go reads them'
-
-test 'a duration is written as Go writes it'
-	if durationText(0) != "0s" then panic("{durationText(0)}")
-	if durationText(850000000) != "850ms" then panic("{durationText(850000000)}")
-	if durationText(1250000000) != "1.25s" then panic("{durationText(1250000000)}")
-	if durationText(62500000000) != "1m2.5s" then panic("{durationText(62500000000)}")
-	if durationText(3600000000000) != "1h0m0s" then panic("{durationText(3600000000000)}")
-	if roundedToMillisecond(1500000) != 2000000 or roundedToMillisecond(1499999) != 1000000 then panic("rounding")
-end 'a duration is written as Go writes it'

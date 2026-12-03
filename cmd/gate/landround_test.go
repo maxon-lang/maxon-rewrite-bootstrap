@@ -601,34 +601,22 @@ func TestAConflictInAnotherFileAborts(t *testing.T) {
 	}
 }
 
+// The sorted union of specs/passed.txt is gate passedrows union's, and gate/passedrows/passedrows.maxtest holds it.
 func TestUnionOfRows(t *testing.T) {
 	for _, c := range []struct {
 		name               string
-		sorted             bool
 		base, ours, theirs string
 		want               string
 	}{
-		{"sorted: both added in one place", true, "a\nc\n", "a\ne\nc\n", "a\nb\nc\n", "a\nb\nc\ne\n"},
-		{"sorted: the same row on both sides is one", true, "a\n", "a\nb\n", "a\nb\nc\n", "a\nb\nc\n"},
-		{"sorted: a row that main dropped stays dropped", true, "a\nb\n", "a\n", "a\nb\nc\n", "a\nc\n"},
-		{"sorted: a row that the landing dropped stays dropped", true, "a\nb\n", "a\nb\nx\n", "a\n", "a\nx\n"},
-		{"sorted: no common ancestor", true, "", "b\n", "a\n", "a\nb\n"},
-		{"in order: both appended", false, "# header\nrow1\n", "# header\nrow1\nmain\n", "# header\nrow1\nmine\n", "# header\nrow1\nmain\nmine\n"},
-		{"in order: the landing's run goes after the row it followed", false, "h\nr1\nr2\n", "h\nr1\nmain\nr2\n", "h\nr1\nr2\nmine\nmine2\n", "h\nr1\nmain\nr2\nmine\nmine2\n"},
-		{"in order: a row at the top", false, "r1\n", "r1\nmain\n", "top\nr1\n", "top\nr1\nmain\n"},
-		{"in order: the same row on both sides is one", false, "h\n", "h\nsame\nmain\n", "h\nsame\nmine\n", "h\nsame\nmain\nmine\n"},
-		{"in order: a row that main dropped stays dropped", false, "h\nold\n", "h\n", "h\nold\nmine\n", "h\nmine\n"},
-		{"in order: a row that the landing dropped stays dropped", false, "h\nold\n", "h\nold\nmain\n", "h\n", "h\nmain\n"},
-		{"in order: no common ancestor", false, "", "a\n", "b\n", "a\nb\n"},
+		{"both appended", "# header\nrow1\n", "# header\nrow1\nmain\n", "# header\nrow1\nmine\n", "# header\nrow1\nmain\nmine\n"},
+		{"the landing's run goes after the row it followed", "h\nr1\nr2\n", "h\nr1\nmain\nr2\n", "h\nr1\nr2\nmine\nmine2\n", "h\nr1\nmain\nr2\nmine\nmine2\n"},
+		{"a row at the top", "r1\n", "r1\nmain\n", "top\nr1\n", "top\nr1\nmain\n"},
+		{"the same row on both sides is one", "h\n", "h\nsame\nmain\n", "h\nsame\nmine\n", "h\nsame\nmain\nmine\n"},
+		{"a row that main dropped stays dropped", "h\nold\n", "h\n", "h\nold\nmine\n", "h\nmine\n"},
+		{"a row that the landing dropped stays dropped", "h\nold\n", "h\nold\nmain\n", "h\n", "h\nmain\n"},
+		{"no common ancestor", "", "a\n", "b\n", "a\nb\n"},
 	} {
-		got := unionRows(c.base, c.ours, c.theirs)
-		if c.sorted {
-			var err error
-			if got, err = unionPassedRows(c.base, c.ours, c.theirs); err != nil {
-				t.Fatalf("%s: %v", c.name, err)
-			}
-		}
-		if got != c.want {
+		if got := unionRows(c.base, c.ours, c.theirs); got != c.want {
 			t.Errorf("%s: the union is %q, want %q", c.name, got, c.want)
 		}
 	}

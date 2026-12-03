@@ -18,7 +18,7 @@ const (
 	// resolveByHand is every file that no tool merges: the landing stops and names it.
 	resolveByHand conflictResolution = iota
 	// resolveRowsSorted is the list of passes, kept in the order the program that writes it sorts them in: the union of the two
-	// sides' rows, a row both hold having the union of their scopes (unionPassedRows).
+	// sides' rows, a row both hold having the union of their scopes (passedRowsUnion, gate passedrows union).
 	resolveRowsSorted
 	// resolveRowsInFileOrder is a table of rows that people append to: the union of the two sides' rows, each side's rows where
 	// they were.
@@ -35,7 +35,7 @@ const (
 const specsPassedPath = specsDir + "/" + specsPassedFile
 
 // specsOutput tells whether a path, with slashes, is a file that the regeneration of specs/ writes: the converted spec files
-// (convertSpecs) and the list of passes (specRun with --record-passed).
+// (convertSpecs) and the list of passes (gate specs, with --record-passed).
 func specsOutput(path string) bool {
 	dir, name := pathpkg.Split(path)
 	return dir == specsDir+"/" && (convertedSpec(name) || name == specsPassedFile)
@@ -89,7 +89,7 @@ func rowSet(rows []string) map[string]bool {
 // unionRows merges the two sides of a table of rows that both changed from base: every row that either side added, and no row
 // that a side deleted, so that a row that one side removed does not come back for the other's not knowing of it. Ours keeps its
 // rows where they are and a row that theirs added goes after the row it followed, and after the rows that ours added there, so
-// that two sides that appended to the end have main's rows first. The list of passes is merged by unionPassedRows.
+// that two sides that appended to the end have main's rows first. The list of passes is merged by passedRowsUnion.
 func unionRows(base, ours, theirs string) string {
 	baseRows, ourRows, theirRows := splitRows(base), splitRows(ours), splitRows(theirs)
 	inBase, inOurs, inTheirs := rowSet(baseRows), rowSet(ourRows), rowSet(theirRows)

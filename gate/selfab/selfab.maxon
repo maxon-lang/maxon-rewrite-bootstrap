@@ -302,7 +302,7 @@ function recordPair(i Count, runs Count, pair Times, mutates timesA Times, mutat
 	let tb = try pair.get(1) otherwise panic("selfab: no time of B")
 	timesA.push(ta)
 	timesB.push(tb)
-	printError("run {try i + 1 otherwise panic("selfab: too many runs")} of {runs}: A {durationText(roundedToMillisecond(ta))}, B {durationText(roundedToMillisecond(tb))}\n")
+	printError("run {try i + 1 otherwise panic("selfab: too many runs")} of {runs}: A {sys.durationText(sys.roundedTo(ta, unit: sys.millisecond))}, B {sys.durationText(sys.roundedTo(tb, unit: sys.millisecond))}\n")
 end 'recordPair'
 
 // TouchCase is a module whose source a measurement touches, one module of the compiler: the one nothing but main names, or one

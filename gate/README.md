@@ -5,13 +5,14 @@ command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column, and what the Go asks of it: `program`, `selfargs` and `digest` |
+| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
 | `compilers/` | the port of `compiler.go`: `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
 | `programs/` | the port of the memo of `converter.go`: `convert/`, `gen/`, `envrun/` and `fuzzshards/` built by `bin/minimaxon` (`gen/` by the seed, since `bin/minimaxon` is built from what it writes; `envrun/` and `fuzzshards/` by the compiler of the run that asks, `gate program <source> <compiler>`) into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
 | `stamp/` | the port of the stamps of `times.go`: the SHA-256 digest of files by their full names (`gate digest`), a stamp's short name, and whether a kept stamp holds |
-| `specs/` | the port of the conversion of `seed.go` (`convertSpecsIfStale`, `convertSpecs`), `fixcache.go` and `layoutkey.go`: `gate convertspecs`, maxon's spec tests converted into `specs/` and fixed, skipped while what it reads and wrote is as it was, fix's cache of each file's fixed text by its key, and the layout key of the converter's cache, which `gate specs` (Go) and the prelude of a recording run of the suites run before the spec tests |
+| `specs/` | the port of the conversion of `seed.go` (`convertSpecsIfStale`, `convertSpecs`), `fixcache.go` and `layoutkey.go`: `gate convertspecs`, maxon's spec tests converted into `specs/` and fixed, skipped while what it reads and wrote is as it was, fix's cache of each file's fixed text by its key, and the layout key of the converter's cache, which the prelude of a recording run of the suites runs before the spec tests; and the port of the runs of the spec tests (`run.maxon`, of `specRun`, `specsRequired`, `recordSpecs`, `regenerateSpecs` and `specslinux.go`): `gate specs [--advance-source \| --summary] <maxon specs dir>` (the regeneration, `--summary` the focused gate's step), `gate specs --record`, and `gate specstep`, the gate's spec step, each run replayed from the kept results when their stamp holds, and on Windows the run under WSL of the rows scoped without `x64-linux` |
+| `passedrows/` | the port of `scopedrows.go`: the rows of `specs/passed.txt` and their scopes, the union of two sides of it in conflict (`gate passedrows union`, which the landing's rebase runs) and the count of the scoped rows |
 | `cachetest/` | the port of `cache.go`: `gate cache`, the gate's step that holds the build cache to an uncached build |
 | `preempt/` | the port of `preempt.go`: `gate preempt`, the stress of fast preemption |
 | `listing/` | the port of `internal/listing`: `stdlib/files.txt` |
@@ -27,8 +28,8 @@ every other command uses: it builds and stamps `bin/minimaxon` (`compilers/`) an
 (`programs/`). On arm64 Linux, which has no seed, the compiler of the suites builds it. The Go runs a ported command as a child
 (`maxonGate`): `go run ./cmd/gate selfab ...`, and asks it what it shares with commands still in Go: the compiler
 (`gate compiler`), the converter, `envrun/` and `fuzzshards/` (`gate program convert`, `gate program <source> <compiler>`), the arguments of a build of `self/` (`gate selfargs`) and the digest
-of a stamp (`gate digest`); `gate specs` and a recording run of the suites have `gate convertspecs` convert and fix the specs. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
-child inherits; a command of `gate/` started without a live holder there refuses to run (`hosts.requireHeavyLock`), since
+of a stamp (`gate digest`); a recording run of the suites has `gate convertspecs` convert and fix the specs, its spec step is `gate specstep`, and a landing's rebase merges a conflict in `specs/passed.txt` with `gate passedrows union`. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
+child inherits; a command of `gate/` started without a live holder there refuses to run (`hosts.requireHeavyLock`; `passedrows`, a merge of text that a landing's rebase runs without the lock, needs none), since
 taking the lock itself needs a library surface that does not exist yet (a named mutex on Windows, `flock` elsewhere). The
 gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
 
@@ -44,4 +45,6 @@ the ported one (`gate selftime` runs `gate cachedrebuild` for the cached rebuild
 - `--base-compiler` is a path from the repository's root, where the Go gate runs every command.
 - A program of the repository (`convert/`, `gen/`, `envrun/`, `fuzzshards/`) is kept in `bin/` with a stamp of what it was built from, so that a run whose
   inputs are as they were builds nothing; the Go built it once in each run, the build cache making that cheap.
+- A spec run's output is the runner's standard output followed by its standard error, where the Go read the two as they were
+  written, interleaved; the lines the gate reads from it (the counts, `LOST`, `NEW`, `DROPPED`) are on standard output.
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

@@ -84,7 +84,7 @@ type suiteRun struct {
 	recordSpecs string
 	// onlyHostTarget has the checks of the runtime and the library run for the host's target alone: a focused gate's
 	// (focused.go), the other targets' being CI's. Such a gate also leaves out the names of the list's scoped rows, which only the
-	// full gate prints (specsRequired).
+	// full gate prints (specStep).
 	onlyHostTarget bool
 	// plainSpecs has the spec step run without the interpreter (a focused gate's, when nothing it reads changed).
 	plainSpecs bool
@@ -235,9 +235,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
 		{step{cacheCommand, func() error { return maxonGate(cacheCommand, r.compiler) }}, "builds"},
 		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, debugInfoLane},
-		{step{"specs", func() error {
-			return specsRequired(r.h, r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget)
-		}}, "specs"},
+		{step{"specs", func() error { return r.specStep() }}, "specs"},
 		// The step above compiles every test on one library that it parsed whole, which a run of a hundred tests or more does, so
 		// that the reach a user's program gets from the library's scan never applies to it: this one gives each test its own.
 		{step{specsUnsharedStep, func() error { return specsUnshared(r.compiler, r.everySpecUnshared) }}, "specs"},
@@ -715,64 +713,35 @@ func refusesUnwritableOutput(compiler string) error {
 }
 
 var (
-	specCounts  = regexp.MustCompile(`(?m)^(\d+) passed, \d+ failed, \d+ skipped`)
-	specNew     = regexp.MustCompile(`(?m)^NEW `)
-	specDropped = regexp.MustCompile(`(?m)^DROPPED `)
-	specLost    = regexp.MustCompile(`(?m)^(LOST [^\r\n]*|\d+ tests of [^\r\n]* did not pass)`)
-	// specTools is the line of the runs of the tests that have a deadline row, whatever host runs them.
-	specTools = regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(specToolRunsPrefix) + `[^\r\n]*`)
+	specCounts = regexp.MustCompile(`(?m)^(\d+) passed, \d+ failed, \d+ skipped`)
+	specLost   = regexp.MustCompile(`(?m)^(LOST [^\r\n]*|\d+ tests of [^\r\n]* did not pass)`)
 )
 
-// specToolRunsPrefix begins the line that the spec runner prints of those runs: toolRunsPrefix in self/driver/spec.maxon, which a test
-// holds this to.
-const specToolRunsPrefix = "Slow tool starts: "
-
-// specsRequired runs every spec test (or replays the results of an earlier run of the same inputs, specRun), and fails when
-// a test that specs/passed.txt lists does not pass (the line "LOST file.md: test: what"). The tests that pass and are not
-// listed are counted (the line "NEW file.md: test"), so that the list can be extended. A run that records also writes the
-// list again in the same run, as `gate specs` does: the new passes are added, a listed test that the conversion now skips is
-// dropped (the line "DROPPED"), and a listed test that fails stays, so the gate fails on it until it is fixed.
-func specsRequired(h host, compiler string, record, interpret, namesScoped bool) error {
-	flags := []string{specRequireFlag}
-	if record {
-		flags = append(flags, "--record-passed")
+// specStep is the spec step (gate specstep, gate/specs): every spec test runs, or the results of an earlier run of the same inputs
+// are replayed, and a test that specs/passed.txt lists and that does not pass fails it. A run that records also writes the list
+// again, as `gate specs` does; the full gate names the scoped rows.
+func (r suiteRun) specStep() error {
+	var args []string
+	if r.recordSpecs != "" {
+		args = append(args, recordFlag)
 	}
-	out, replayed, runErr := specRun(compiler, interpret, flags...)
-	if replayed != "" {
-		defer fmt.Println(replayed)
+	if !r.plainSpecs {
+		args = append(args, specInterpretFlag)
 	}
-	if tools := specTools.FindString(out); tools != "" {
-		fmt.Println(tools)
+	if !r.onlyHostTarget {
+		args = append(args, namesScopedFlag)
 	}
-	counts := specCounts.FindString(out)
-	if counts == "" {
-		return noCountError(out, runErr)
-	}
-	if runErr != nil {
-		lost := specLost.FindAllString(out, -1)
-		return fmt.Errorf("%s\nspecs: %s", strings.Join(lost, "\n"), counts)
-	}
-	news := len(specNew.FindAllString(out, -1))
-	if record {
-		if err := recordScopedRowsOnLinux(h, compiler); err != nil {
-			return err
-		}
-	}
-	scoped, names, err := scopedReport(abs(filepath.Join(specsDir, specsPassedFile)))
-	if err != nil {
-		return err
-	}
-	if record {
-		fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt; %s\n", counts, news, len(specDropped.FindAllString(out, -1)), scoped)
-	} else {
-		fmt.Printf("specs: %s; %d new, to add to specs/passed.txt with: %s; %s\n", counts, news, recordCommand, scoped)
-	}
-	if namesScoped && len(names) > 0 {
-		fmt.Println(scopedHeading)
-		fmt.Println(strings.Join(names, "\n"))
-	}
-	return nil
+	return maxonGate(specStepCommand, append(args, abs(r.compiler))...)
 }
+
+// recordFlag has the spec step record the list of the tests that pass, and namesScopedFlag name its scoped rows.
+const (
+	recordFlag      = "--record"
+	namesScopedFlag = "--names-scoped"
+	// specInterpretFlag has every spec test that passes run under the interpreter too, which fails it for a proven access out of
+	// range: a read the checker proved in range, lowered with no check, that is out of range shows there and nothing else.
+	specInterpretFlag = "--interpret"
+)
 
 // specsUnsharedStep is the step that holds the spec tests to the reach that a user's program gets. The runner compiles the
 // library once for a run of sharedLibraryFromTests tests or more (the spec step), and then no test is compiled on the modules
@@ -799,7 +768,7 @@ func specsUnsharedArgs(everyTest bool) []string {
 // specsUnshared runs the step: the runner's counts are printed, and a listed test that does not pass fails it (the line
 // "LOST file.md: test: what"). The results are not kept or replayed, which are of a run of every test on the shared library.
 func specsUnshared(compiler string, everyTest bool) error {
-	if err := gateSpecProcesses.buildEnvRunner(compiler); err != nil {
+	if err := buildEnvRunner(compiler); err != nil {
 		return err
 	}
 	dir, err := scratchDir("minimaxon-specs-")
@@ -808,7 +777,7 @@ func specsUnshared(compiler string, everyTest bool) error {
 	}
 	defer os.RemoveAll(dir)
 	defer removeStepOutputsMatching(binDirName, specTestOutputs)
-	out, runErr := gateSpecProcesses.run(dir, compiler, specsUnsharedArgs(everyTest)...)
+	out, runErr := output(nil, dir, compiler, specsUnsharedArgs(everyTest)...)
 	counts := specCounts.FindString(out)
 	if counts == "" {
 		return noCountError(out, runErr)
@@ -820,73 +789,8 @@ func specsUnshared(compiler string, everyTest bool) error {
 	return nil
 }
 
-// A full spec run (--require-passed or --record-passed, and nothing else) keeps the result of every test in specResults
-// beside specStamp, the stamp of everything those results depend on, which is written only when the run ended and nothing
-// it depends on changed while it ran. A later full run whose stamp is the same takes the results from the file instead of
-// compiling and running every test again (`spec-test specs --replay-results=`), but for the tests of the current specs/passed.txt
-// that did not pass, which run again, and counts them against that list, which is why it is not in the stamp. A failure or a loss
-// that was by chance must not be the next run's, and only a test of the list can fail a run. Whatever is in doubt (no stamp, a different input, a run that did not
-// end, a file that is not of these tests) runs every test.
-var (
-	specResults = filepath.Join(binDirName, "spec-results.txt")
-	specStamp   = filepath.Join(binDirName, "spec-results.stamp")
-)
-
-// specInterpretFlag has every spec test that passes run under the interpreter too, which fails it for a proven access out of
-// range: a read the checker proved in range, lowered with no check, that is out of range shows there and nowhere else.
-const specInterpretFlag = "--interpret"
-
 // specRequireFlag has the runner fail the run when a test of specs/passed.txt does not pass.
 const specRequireFlag = "--require-passed"
-
-// specSaveFlag and specReplayFlag are the runner's flags that keep the result of every test in a file and take the tests that
-// passed from one (saveResultsFlag and replayResultsFlag in self/driver/spec.maxon).
-const (
-	specSaveFlag   = "--save-results="
-	specReplayFlag = "--replay-results="
-)
-
-// replayRefusedCode is the runner's code when it refuses results that are not those of its tests (replayRefusedExitCode in
-// self/driver).
-const replayRefusedCode = 3
-
-// specStampEnvironment is the environment that a test inherits and a result can follow.
-var specStampEnvironment = []string{"MAXON_MAX_PROCS", "MAXON_HASH_SEED", "MAXON_HASH_TIER", cacheVariable}
-
-// specStampOf is the text a spec run's results are kept under, equal texts being equal inputs: the compiler, which holds the
-// runner and finds the runtime and the library beside itself, the spec files (the conversion's skips are lines of them),
-// the skip table the conversion reads, the sources that every test is compiled with, and the environment. The list of the
-// tests that passed is read again by every run, which is why it is left out.
-func specStampOf(tools specProcesses, compiler string, flags []string) (string, error) {
-	compilerSum, err := tools.digest([]string{compiler}, nil)
-	if err != nil {
-		return "", err
-	}
-	inputs, err := tools.digest([]string{"specs", "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}, []string{abs(filepath.Join("specs", "passed.txt"))})
-	if err != nil {
-		return "", err
-	}
-	var env []string
-	for _, name := range specStampEnvironment {
-		env = append(env, name+"="+os.Getenv(name))
-	}
-	return fmt.Sprintf("compiler %s\ninputs %s\nflags %s\nenvironment %s", compilerSum, inputs, strings.Join(flags, " "), strings.Join(env, " ")), nil
-}
-
-// specProcesses are the two things a spec run starts, which a test of the run's bookkeeping replaces: the build of envrun/ and
-// the compiler's runner of the spec tests, run in dir.
-type specProcesses struct {
-	buildEnvRunner func(compiler string) error
-	run            func(dir, compiler string, args ...string) (string, error)
-	// digest is the stamp digest of files (pathsDigest).
-	digest func(paths, exclude []string) (string, error)
-}
-
-var gateSpecProcesses = specProcesses{
-	buildEnvRunner: buildEnvRunner,
-	run:            func(dir, compiler string, args ...string) (string, error) { return output(nil, dir, compiler, args...) },
-	digest:         pathsDigest,
-}
 
 // exitCoder is what an error of a command that ran and exited with a code is (*exec.ExitError).
 type exitCoder interface{ ExitCode() int }
@@ -925,76 +829,4 @@ func runnerEnd(err error) string {
 // noCountError is the error of a spec runner that printed no count, with what it printed and how it ended.
 func noCountError(out string, runErr error) error {
 	return fmt.Errorf("%s\nthe spec runner printed no count: %s", out, runnerEnd(runErr))
-}
-
-// specRun runs the spec tests, under the interpreter too when interpret, with the flags that say what the run makes of the
-// results (--require-passed, --record-passed or both), and gives what the runner wrote, the line that says it replayed, and
-// whether it ended as required. When the kept results are of the current stamp the run takes the tests that passed from them and
-// runs again every test of specs/passed.txt that did not (--replay-results=), whatever became of it before: a loss is never
-// replayed, so a failure by chance (a test of a deadline that a loaded machine ended) is not the next run's, and the verdict on
-// every test that can fail the run is a fresh one. A test that is not on the list is replayed as it was, which fails nothing
-// (the tests that are not supported yet are over a tenth of the run, and would otherwise be compiled again by every gate). The run
-// keeps the results of every test again (--save-results=). envrun/ sets the environment a test's directives ask for (procs,
-// preempt) for its program alone.
-func specRun(compiler string, interpret bool, classifying ...string) (string, string, error) {
-	return specRunWith(gateSpecProcesses, compiler, interpret, classifying...)
-}
-
-func specRunWith(tools specProcesses, compiler string, interpret bool, classifying ...string) (string, string, error) {
-	if err := tools.buildEnvRunner(compiler); err != nil {
-		return "", "", err
-	}
-	var runFlags []string
-	if interpret {
-		runFlags = []string{specInterpretFlag}
-	}
-	classifying = append(classifying, "--env-runner="+abs(envRunnerPath()))
-	stamp, err := specStampOf(tools, compiler, runFlags)
-	if err != nil {
-		return "", "", err
-	}
-	// The interpreter acts in the directory it is started in, where the spec tests that write files would leave them.
-	dir, err := scratchDir("minimaxon-specs-")
-	if err != nil {
-		return "", "", err
-	}
-	defer os.RemoveAll(dir)
-	// The spec tests write beside the compiler that runs them, which is in bin/.
-	defer removeStepOutputsMatching(binDirName, specTestOutputs)
-	args := slices.Concat([]string{"spec-test", abs("specs")}, runFlags, []string{specSaveFlag + abs(specResults)}, classifying)
-	if isFile(specResults) && stampHolds(specStamp, stamp) {
-		// The stamp goes while the run rewrites the results, so that a run that is killed leaves nothing to replay.
-		os.Remove(specStamp)
-		out, err := tools.run(dir, compiler, slices.Concat(args, []string{specReplayFlag + abs(specResults)})...)
-		if code, ran := exitCodeOf(err); !ran || code != replayRefusedCode {
-			replayed := fmt.Sprintf("replayed: the results of the run that stamp %s was written for, kept in %s, but for the tests of specs/passed.txt that did not pass, which ran again", stampID(stamp), specResults)
-			return out, replayed, keepSpecResults(tools, compiler, runFlags, stamp, err)
-		}
-		fmt.Println("the kept results are not of these tests, so every test runs")
-	}
-	os.Remove(specStamp)
-	os.Remove(specResults)
-	if err := os.MkdirAll(binDirName, 0o755); err != nil {
-		return "", "", err
-	}
-	out, runErr := tools.run(dir, compiler, args...)
-	return out, "", keepSpecResults(tools, compiler, runFlags, stamp, runErr)
-}
-
-// keepSpecResults keeps the results that a run of the spec tests wrote under the stamp it began with, when it ended and
-// nothing it depends on changed while it ran, and gives runErr, or the error of keeping them. A run ends with the runner's code
-// 0 (all as required) or 1 (a test did not pass); another code is a crash or a refusal. The results of a run that ended hold
-// the tests that failed, and the next run runs them again (specRun).
-func keepSpecResults(tools specProcesses, compiler string, runFlags []string, stamp string, runErr error) error {
-	code, ran := exitCodeOf(runErr)
-	ended := ran && (code == 0 || code == 1)
-	if after, err := specStampOf(tools, compiler, runFlags); ended && err == nil && after == stamp && isFile(specResults) {
-		if err := os.WriteFile(specStamp, []byte(stamp), 0o644); err != nil {
-			return err
-		}
-		return runErr
-	}
-	os.Remove(specStamp)
-	os.Remove(specResults)
-	return runErr
 }

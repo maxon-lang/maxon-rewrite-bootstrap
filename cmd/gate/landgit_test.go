@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -102,6 +103,41 @@ func commitFile(t *testing.T, repo landGit, name, text, message string) {
 }
 
 // The tests that run git: they hold the real commands of landGit to what the fake of the landing's logic assumes of them. The
+// The union of specs/passed.txt is gate/'s (gate passedrows union), built once by the host's seed for these tests.
+func init() {
+	built := sync.OnceValues(func() (string, error) {
+		h, err := currentHost()
+		if err != nil {
+			return "", err
+		}
+		if h.seed == "" {
+			return "", errors.New("the host has no seed to build gate/ with")
+		}
+		root, err := filepath.Abs(filepath.Join("..", ".."))
+		if err != nil {
+			return "", err
+		}
+		dir, err := os.MkdirTemp("", "minimaxon-realgit-")
+		if err != nil {
+			return "", err
+		}
+		exe := filepath.Join(dir, gateSource+h.exe)
+		cmd := exec.Command(filepath.Join(root, h.seed), "build", gateSource, "--output="+exe)
+		cmd.Dir = root
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return "", fmt.Errorf("%s%w", out, err)
+		}
+		return exe, nil
+	})
+	passedRowsUnion = func(base, ours, theirs string) (string, error) {
+		gate, err := built()
+		if err != nil {
+			return "", err
+		}
+		return passedRowsUnionBy(gate, base, ours, theirs)
+	}
+}
+
 // lock's and the checkout's commands are tried on a repository of their own each, at the same time.
 func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 	t.Run("the lock", func(t *testing.T) {
@@ -255,7 +291,7 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 	})
 
 	// A row that main scoped to one more host and the landing to another is one row with both, whether git conflicts on its line or
-	// merges two lines of one test with no conflict (the readers then unite them, scopedrows.go).
+	// merges two lines of one test with no conflict (the readers then unite them, gate/passedrows).
 	t.Run("a row that both sides scoped", func(t *testing.T) {
 		t.Parallel()
 		repo, resolved := conflictingRepo(t, map[string]string{specsPassedPath: "a.md: t1 @x64-windows\n"},
@@ -282,18 +318,10 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		if err != nil || strings.Count(string(text), "z.md: dup") != 2 {
 			t.Fatalf("the list is %q (%v) after the rebase, want git to have merged both lines of the test", text, err)
 		}
-		listed, err := parsePassedRows(string(text))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var dup []string
-		for _, r := range listed {
-			if strings.HasPrefix(r.key, "z.md") {
-				dup = append(dup, r.String())
+		for _, line := range []string{"z.md: dup @x64-linux", "z.md: dup @arm64-macos"} {
+			if !strings.Contains(string(text), line) {
+				t.Errorf("the list %q lacks %q: the readers unite the two lines of the test (gate/passedrows, self/driver/passedlist.maxon)", text, line)
 			}
-		}
-		if want := []string{"z.md: dup @x64-linux,arm64-macos"}; !slices.Equal(dup, want) {
-			t.Errorf("the test reads as %q, want one row with both scopes %q", dup, want)
 		}
 	})
 

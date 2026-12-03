@@ -22,10 +22,24 @@ export type Ran
 	export var output as String
 	export var succeeded as bool
 	export var ending as String
+	export var status as TerminationStatus
 
-	static function make(consumes output String, succeeded bool, consumes ending String) returns Ran
-		return Ran{output: output, succeeded: succeeded, ending: ending}
+	static function make(consumes output String, status TerminationStatus) returns Ran
+		let ending = match status 'status'
+			exited(code) gives "exit status {code}"
+			signalled(signal) gives "signal {signal}"
+		end 'status'
+		return Ran{output: output, succeeded: status.isSuccess(), ending: ending, status: status.clone()}
 	end 'make'
+
+	// endText says how the program ended, for a failure of a step whose program ended without what the step reads: the code it
+	// exited with, or the signal that ended it.
+	export function endText() returns String
+		return match status 'status'
+			exited(code) gives "it exited with code {code}"
+			signalled(signal) gives "it was terminated: signal {signal}"
+		end 'status'
+	end 'endText'
 end 'Ran'
 
 // noEnvironment is the environment of a program that gets the gate's own and nothing more.
@@ -56,11 +70,7 @@ export function ran(dir String, env EnvMap, name String, args StringArray) retur
 	let out = try config.run() otherwise (e) 'unstarted'
 		throw fail("{commandText(name, args: args)}: {e.displayReason()}")
 	end 'unstarted'
-	let ending = match out.status 'status'
-		exited(code) gives "exit status {code}"
-		signalled(signal) gives "signal {signal}"
-	end 'status'
-	return Ran.make("{out.stdout}{out.stderr}", succeeded: out.succeeded(), ending: ending)
+	return Ran.make("{out.stdout}{out.stderr}", status: out.status)
 end 'ran'
 
 // execute runs the program as ran does, with what it wrote on the gate's standard error, and fails when it does.
@@ -192,6 +202,44 @@ export function since(start Nanos) returns Nanos
 end 'since'
 
 let nanosPerMilli = 1000000
+
+let nanosPerSecond = 1000000000
+
+let secondsPerMinute = 60
+
+let minutesPerHour = 60
+
+// millisecond and tenthOfASecond are the units a time is rounded to before it is written.
+export let millisecond = nanosPerMilli as Nanos
+
+export let tenthOfASecond = 100000000 as Nanos
+
+// roundedTo is the span rounded to the nearest multiple of unit, halves away from zero, as Go's Duration.Round.
+export function roundedTo(d Nanos, unit Nanos) returns Nanos
+	if unit == 0 then return d
+	let rest = d mod unit
+	let whole = try (d - rest) as Nanos otherwise panic("gate: a remainder above the time")
+	if rest >= unit / 2 then return try (whole + unit) as Nanos otherwise panic("gate: a time past i64.max nanoseconds")
+	return whole
+end 'roundedTo'
+
+// durationText is a span of whole milliseconds as Go's Duration.String writes it: 0s, 850ms, 1.25s, 1m2.5s, 1h0m0s.
+export function durationText(d Nanos) returns String
+	if d == 0 then return "0s"
+	if d < nanosPerSecond then return "{d / nanosPerMilli}ms"
+	let seconds = d / nanosPerSecond
+	var fraction = "{(d mod nanosPerSecond) / nanosPerMilli:03}"
+	while fraction.endsWith("0") 'zeros'
+		fraction = fraction.sliceBytes(0, endPos: fraction.byteLength() - 1).clone()
+	end 'zeros'
+	var secondsText = "{seconds mod secondsPerMinute}"
+	if fraction != "" then secondsText = "{secondsText}.{fraction}"
+	let minutes = seconds / secondsPerMinute
+	if minutes == 0 then return "{secondsText}s"
+	let hours = minutes / minutesPerHour
+	if hours == 0 then return "{minutes}m{secondsText}s"
+	return "{hours}h{minutes mod minutesPerHour}m{secondsText}s"
+end 'durationText'
 
 // milliseconds is the span in milliseconds.
 export function milliseconds(d Nanos) returns FullRangeFloat

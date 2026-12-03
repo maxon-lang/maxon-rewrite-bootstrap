@@ -83,7 +83,7 @@ function convertIfStale(compiler String, maxonSpecs String, advance bool) throws
 	inputs.push(programs.converterSource.clone())
 	inputs.push(compiler.clone())
 	inputs.append(["runtime", "stdlib"])
-	inputs.push(sys.joined(sys.joined("self", rel: "driver"), rel: "skips.tsv"))
+	inputs.push(skipRowsPath())
 	let before = try Stamp.of(inputs)
 	if stamp.stampHolds(stampPath, stamp: before.text) 'kept'
 		print("specs: conversion and fix skipped, the inputs and the specs are those of the last ones (stamp {stamp.stampID(before.text)})\n")

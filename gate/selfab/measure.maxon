@@ -198,38 +198,5 @@ function sideText(name String, times Times) returns String
 	return "  {sys.padRight(name, width: 28)} median {sys.milliseconds(median(times)):7.1} ms  range {sys.milliseconds(minimumOf(times)):7.1}-{sys.milliseconds(maximumOf(times)):7.1} ms\n"
 end 'sideText'
 
-let nanosPerMilli = 1000000
-
-let nanosPerSecond = 1000000000
-
-let secondsPerMinute = 60
-
-let minutesPerHour = 60
-
-// roundedToMillisecond is the span rounded to the nearest millisecond, halves away from zero, as Go's Duration.Round.
-export function roundedToMillisecond(d sys.Nanos) returns sys.Nanos
-	let whole = d / nanosPerMilli * nanosPerMilli
-	if d - whole >= nanosPerMilli / 2 then return try whole + nanosPerMilli otherwise panic("selfab: a time past i64.max nanoseconds")
-	return whole
-end 'roundedToMillisecond'
-
-// durationText is a span of whole milliseconds as Go's Duration.String writes it: 0s, 850ms, 1.25s, 1m2.5s, 1h0m0s.
-export function durationText(d sys.Nanos) returns String
-	if d == 0 then return "0s"
-	if d < nanosPerSecond then return "{d / nanosPerMilli}ms"
-	let seconds = d / nanosPerSecond
-	var fraction = "{(d mod nanosPerSecond) / nanosPerMilli:03}"
-	while fraction.endsWith("0") 'zeros'
-		fraction = fraction.sliceBytes(0, endPos: fraction.byteLength() - 1).clone()
-	end 'zeros'
-	var secondsText = "{seconds mod secondsPerMinute}"
-	if fraction != "" then secondsText = "{secondsText}.{fraction}"
-	let minutes = seconds / secondsPerMinute
-	if minutes == 0 then return "{secondsText}s"
-	let hours = minutes / minutesPerHour
-	if hours == 0 then return "{minutes}m{secondsText}s"
-	return "{hours}h{minutes mod minutesPerHour}m{secondsText}s"
-end 'durationText'
-
 // Sides are indexes of the sides, 0 for A and 1 for B.
 typealias Sides = Array with Count

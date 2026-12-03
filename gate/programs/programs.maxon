@@ -12,6 +12,9 @@ export let converterSource = "convert"
 // generatorsSource is the program of the generators.
 export let generatorsSource = "gen"
 
+// envRunnerSource is the program that the runners of the spec tests and the corpus start an executable through.
+export let envRunnerSource = "envrun"
+
 let stampSuffix = ".stamp"
 
 // inputs are what a build of the program of the source directory below root ("" for the gate's own) by the compiler reads: the

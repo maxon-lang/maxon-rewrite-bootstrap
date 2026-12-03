@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir>"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out>"
 
 let selfabCommand = "selfab"
 
@@ -33,6 +33,12 @@ let cacheCommand = "cache"
 
 let convertSpecsCommand = "convertspecs"
 
+let specsCommand = "specs"
+
+let specStepCommand = "specstep"
+
+let passedRowsCommand = "passedrows"
+
 // fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
@@ -43,7 +49,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand])
+	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand])
 	return all
 end 'commands'
 
@@ -62,14 +68,19 @@ function main() returns ExitCode
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
-	try hosts.requireHeavyLock() otherwise (error) 'unlocked'
-		printError("{error.text()}\n")
-		return exitFailed
-	end 'unlocked'
+	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
+	if command != passedRowsCommand 'heavy'
+		try hosts.requireHeavyLock() otherwise (error) 'unlocked'
+			printError("{error.text()}\n")
+			return exitFailed
+		end 'unlocked'
+	end 'heavy'
 	if command == selfabCommand then return selfab.run(rest)
 	if command == stdlibCommand then return library.run(rest)
 	if command == preemptCommand then return preempt.run(rest)
 	if command == convertSpecsCommand then return specs.run(rest)
+	if command == specsCommand then return specs.runSpecs(rest)
+	if command == specStepCommand then return specs.runStep(rest)
 	if command == cachedRebuildCommand then return cachedRebuild(rest)
 	return ended(ran(command, args: rest))
 end 'main'
@@ -129,7 +140,9 @@ function runCommand(command String, args StringArray) throws sys.Failure
 	end 'digest' else if command == cacheCommand 'cache'
 		try requireArgs(args, count: 1)
 		try cachetest.run(try args.get(0) otherwise throw sys.fail(usage))
-	end 'cache' else 'unknown'
+	end 'cache' else if command == passedRowsCommand 'passedRows'
+		try passedRows(args)
+	end 'passedRows' else 'unknown'
 		panic("gate: a command that main took is not run")
 	end 'unknown'
 end 'runCommand'
@@ -148,6 +161,14 @@ function generate() throws sys.Failure
 	let out = try sys.ran("", env: sys.noEnvironment(), name: gen, args: StringArray.create(0))
 	if not out.succeeded then throw sys.fail("{out.output}{gen}: {out.ending}")
 end 'generate'
+
+// passedRows merges the three sides of specs/passed.txt in conflict, read from the files base, ours and theirs, and writes the
+// merge to out (passedrows.union): the landing's resolution of a conflict in the list.
+function passedRows(args StringArray) throws sys.Failure
+	if args.count() != 5 or args.get(0) != "union" then throw sys.fail(usage)
+	let merged = try passedrows.union(try sys.readText(args.get(1)), ours: try sys.readText(args.get(2)), theirs: try sys.readText(args.get(3)))
+	try sys.writeText(args.get(4), text: merged)
+end 'passedRows'
 
 // digest is the stamp digest of the paths, without the files the flags name.
 function digest(args StringArray) returns String throws sys.Failure

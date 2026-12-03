@@ -257,7 +257,7 @@ func focusedCandidates(h host, o focusedOptions) []candidate {
 	suiteSteps, _ := run.steps()
 	for _, s := range suiteSteps {
 		if s.name == "specs" {
-			steps = append(steps, step{specsRegenerates, func() error { return regenerateSpecsReporting(h, o.maxonSpecs) }})
+			steps = append(steps, step{specsRegenerates, func() error { return maxonGate(specsCommand, summaryFlag, o.maxonSpecs) }})
 		}
 		steps = append(steps, s.step)
 		if s.name == "benchmarks compile" {
@@ -448,37 +448,6 @@ func mainCINote() {
 		return
 	}
 	fmt.Printf("NOTE: main is red: its last finished CI run is %s %s (%s, %s); a red main with a known owner does not stop a landing: name what is red and who has it in the report, and hold only if nobody owns it or this change touches what fails\n", short, r.Conclusion, r.WorkflowName, r.URL)
-}
-
-// regenerateSpecsReporting is `gate specs`, which says in a line what its run counted (the runner's list of the failures of
-// the tests that are not listed is some thousand lines) and what failed it, then the files it changed in specs/, which are
-// the change's to commit.
-func regenerateSpecsReporting(h host, maxonSpecs string) error {
-	out, replayed, err := regeneratedSpecs(h, maxonSpecs, false)
-	if counts := specCounts.FindString(out); counts != "" {
-		line := fmt.Sprintf("specs regenerated: %s; %d new, %d dropped", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)))
-		if scoped, scopedErr := listedScopedCount(); scopedErr != nil {
-			err = errors.Join(err, scopedErr)
-		} else {
-			line += "; " + scoped
-		}
-		fmt.Println(line)
-	}
-	if replayed != "" {
-		fmt.Println(replayed)
-	}
-	if err != nil {
-		if lost := specLost.FindAllString(out, -1); len(lost) > 0 {
-			fmt.Println(strings.Join(lost, "\n"))
-		} else {
-			lines := strings.Split(strings.TrimSpace(out), "\n")
-			fmt.Println(strings.Join(lines[max(0, len(lines)-20):], "\n"))
-		}
-	}
-	if changes, _ := output(nil, "", "git", "status", "--short", "--", "specs"); strings.TrimSpace(changes) != "" {
-		fmt.Printf("NOTE: the regeneration left these files of specs/ differing from the commit, which the landing carries:\n%s", changes)
-	}
-	return err
 }
 
 // focusedGate is `check --focused`: it chooses the steps from the paths that changed, runs them and says how long each took.
