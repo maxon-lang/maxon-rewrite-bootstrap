@@ -561,6 +561,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 03ac1f10 | A behaviour's record goes through the heap's uncounted doors, so the process totals agree with the calling thread by design | 209342 | 1792 | 1774 | 1760 | 8585348 | 821.2 | — | joyces-macbook-pro.local arm64-macos |  | 1133 |
 | 2026-12-03 | 52973af3 | The spec runner stages a test's library overlay and runtime file in a copy of that tier of its own | 209578 | 2595 | 2645 | 2547 | 8873397 | 810.1 | 845.5 | desky x64-windows |  | 1788 |
 | 2026-12-03 | 1aa6b91a | An async call of any built-in that maxon declares as a library function starts the core's function that makes the call | 209571 | 1764 | 1769 | 1724 | 8596228 | 821.1 | — | joyces-macbook-pro.local arm64-macos |  | 1143 |
+| 2026-12-03 | da28d685 | Process.isAlive on macOS reads the one process it asks about, as maxon's does | 209571 | 1757 | 1741 | 1744 | 8596228 | 823.8 | — | joyces-macbook-pro.local arm64-macos |  | 1140 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
