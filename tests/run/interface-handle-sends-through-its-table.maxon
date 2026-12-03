@@ -86,7 +86,7 @@ function main() returns ExitCode
 	sinks.push(adder.handle)
 	let doubler = spawn Doubler.create()
 	sinks.push(doubler.handle)
-	let first = fill(sinks[0], by: 5)
+	let first = fill(sinks.get(0), by: 5)
 	let second = sinks.get(1)
 	try second.put(1) otherwise panic("a running service takes the send")
 	let doubled = fill(second, by: 2)

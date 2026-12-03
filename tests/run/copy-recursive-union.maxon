@@ -22,7 +22,7 @@ end 'Node'
 function sizeOf(kids Array with Node) returns Count throws ArithmeticError
 	var total = 0 as Count
 	for i in 0 upto kids.count() 'each'
-		total = try total + kids[i].size()
+		total = try total + kids.get(i).size()
 	end 'each'
 	return total
 end 'sizeOf'
@@ -30,7 +30,7 @@ end 'sizeOf'
 function join(kids Array with Node) returns String
 	var out = ""
 	for i in 0 upto kids.count() 'each'
-		out = "{out} {kids[i].text()}"
+		out = "{out} {kids.get(i).text()}"
 	end 'each'
 	return out
 end 'join'

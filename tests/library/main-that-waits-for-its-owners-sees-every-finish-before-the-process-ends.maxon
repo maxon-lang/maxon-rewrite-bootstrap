@@ -36,7 +36,7 @@ function main() returns ExitCode
 	end 'spawn'
 	for i in 0 upto jobsEach 'jobs'
 		for w in 0 upto workerCount 'workers'
-			try workers[w].job() otherwise ignore
+			try (try workers.get(w) otherwise panic("workers: index out of range")).job() otherwise ignore
 		end 'workers'
 	end 'jobs'
 	for worker in workers.drain() 'end'

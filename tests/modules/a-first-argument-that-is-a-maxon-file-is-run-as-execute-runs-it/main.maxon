@@ -3,6 +3,6 @@
 // expect-exit: 3
 function main() returns ExitCode
 	let args = CommandLine.args()
-	print("{args[1]} {args[2]}\n")
+	print("{try args.get(1) otherwise panic("args: index out of range")} {try args.get(2) otherwise panic("args: index out of range")}\n")
 	return 3
 end 'main'

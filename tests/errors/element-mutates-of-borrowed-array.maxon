@@ -1,4 +1,4 @@
-// expect-error: E2013 at 15:9
+// expect-error: E2013 at 15:8
 type Cell
 	export var n as Count
 
@@ -12,7 +12,7 @@ function touch(mutates c Cell)
 end 'touch'
 
 function f(a Array with Cell)
-	touch(a[0])
+	touch(try a.get(0) otherwise panic("a: index out of range"))
 end 'f'
 
 function main() returns ExitCode

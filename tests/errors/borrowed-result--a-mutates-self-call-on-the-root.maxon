@@ -27,11 +27,11 @@ type Shelf
 	end 'all'
 
 	function at(i Count) returns borrowed String
-		return all()[i]
+		return try all().get(i) otherwise panic("all: index out of range")
 	end 'at'
 
 	function tag(i Count) returns borrowed Tag
-		return self.tags[i]
+		return try self.tags.get(i) otherwise panic("tags: index out of range")
 	end 'tag'
 end 'Shelf'
 

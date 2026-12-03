@@ -64,7 +64,7 @@ function main() returns ExitCode
 	for (count, _) in nameds 'named'
 		print("{count}\n")
 	end 'named'
-	let (x, y) = pairs[1]
+	let (x, y) = pairs.get(1).clone()
 	print("{x} {y}\n")
 	return 0
 end 'main'

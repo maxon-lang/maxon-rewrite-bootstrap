@@ -40,7 +40,7 @@ service Calc
 		var out = ""
 		for i in 0 upto self.labels.count() 'each'
 			if i > 0 then out = "{out},"
-			out = "{out}{self.labels[i]}"
+			out = "{out}{self.labels.get(i)}"
 		end 'each'
 		return out
 	end 'joined'

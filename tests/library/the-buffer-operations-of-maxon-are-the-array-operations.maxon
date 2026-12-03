@@ -10,7 +10,7 @@ typealias Words = Array with Count
 function show(names Names) returns String
 	var text = ""
 	for i in 0 upto names.count() 'each'
-		text = "{text}{names[i]};"
+		text = "{text}{names.get(i)};"
 	end 'each'
 	return text
 end 'show'
@@ -45,7 +45,7 @@ function main() returns ExitCode
 	words.push(20)
 	words.managed.append(words.clone().managed)
 	try words.managed.swap(0, j: 3) otherwise return 6
-	print("{octets[0]}{octets[1]}{octets[2]} {words[0]} {words[3]}\n")
+	print("{try octets.get(0) otherwise panic("octets: index out of range")}{try octets.get(1) otherwise panic("octets: index out of range")}{try octets.get(2) otherwise panic("octets: index out of range")} {words.get(0)} {try words.get(3) otherwise panic("words: index out of range")}\n")
 	return 0
 end 'main'
 

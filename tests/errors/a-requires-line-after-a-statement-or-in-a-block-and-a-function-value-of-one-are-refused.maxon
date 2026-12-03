@@ -8,7 +8,7 @@ typealias Counts = Array with Count
 function at(xs Counts, i Count) returns Count
 	requires i < xs.count()
 
-	return xs[i]
+	return try xs.get(i) otherwise panic("xs: index out of range")
 end 'at'
 
 function late(xs Counts, i Count) returns Count

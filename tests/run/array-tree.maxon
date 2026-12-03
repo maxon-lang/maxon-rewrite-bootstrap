@@ -11,7 +11,7 @@ type Tree
 	function sum() returns Count throws ArithmeticError
 		var total = value
 		for i in 0 upto kids.count() 'each'
-			total = try total + kids[i].sum()
+			total = try total + kids.get(i).sum()
 		end 'each'
 		return total
 	end 'sum'
@@ -23,7 +23,7 @@ type Tree
 	function depth() returns Count throws ArithmeticError
 		var deepest = 0 as Count
 		for i in 0 upto kids.count() 'each'
-			let d = try kids[i].depth()
+			let d = try kids.get(i).depth()
 			if d > deepest then deepest = d
 		end 'each'
 		return try deepest + 1
@@ -38,9 +38,9 @@ function main() returns ExitCode
 	root.add(left)
 	root.add(Tree.make(3))
 	try 'report'
-		print("{root.sum()} {root.depth()} {root.kids[0].kids.count()}\n")
-		root.kids[0].kids[1].value = 50
-		root.kids[1].add(Tree.make(7))
+		print("{root.sum()} {root.depth()} {(try root.kids.get(0) otherwise panic("kids: index out of range")).kids.count()}\n")
+		(try (try root.kids.get(0) otherwise panic("kids: index out of range")).kids.get(1) otherwise panic("kids: index out of range")).value = 50
+		(try root.kids.get(1) otherwise panic("kids: index out of range")).add(Tree.make(7))
 		print("{root.sum()} {root.depth()}\n")
 	end 'report' otherwise 'failed'
 		return 1

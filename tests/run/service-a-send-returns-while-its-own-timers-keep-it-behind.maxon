@@ -36,7 +36,7 @@ service Churner implements Ends
 
 	export function tick(mutates self, i Count)
 		self.fires = try self.fires + 1 otherwise self.fires
-		if self.churning then self.timers[i].rearm(1, message: self.handle.post(Churner.Message.tick(i)))
+		if self.churning then (try self.timers.get(i) otherwise panic("timers: index out of range")).rearm(1, message: self.handle.post(Churner.Message.tick(i)))
 	end 'tick'
 
 	// count is the fires so far, and whether the service is behind as it answers.
@@ -84,7 +84,7 @@ function main() returns ExitCode
 		let more = "fires" if k == 0 else "more fires"
 		let seen = more if fires > last else "no {more}"
 		let behind = "behind" if answer.endsWith(" behind") else "not behind"
-		print("the {names[k]} ask was answered after {seen}, {behind}\n")
+		print("the {try names.get(k) otherwise panic("names: index out of range")} ask was answered after {seen}, {behind}\n")
 		last = fires
 	end 'ask'
 	let stopped = try c.stop() otherwise panic("a send to a service that runs")

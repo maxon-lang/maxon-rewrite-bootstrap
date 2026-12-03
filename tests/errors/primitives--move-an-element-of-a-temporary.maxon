@@ -86,9 +86,9 @@ function total(x T) uses T returns Count where T implements Shape
 	return x.area()
 end 'total'
 
-// expect-error: E3901 at 91:16
+// expect-error: E3927 at 91:14
 function main() returns ExitCode
-	let c = make()[0]
+	let c = try make().get(0) otherwise panic("make: index out of range")
 	print("{c.n}")
 	return 0
 end 'main'

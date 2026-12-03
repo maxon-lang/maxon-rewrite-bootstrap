@@ -7,7 +7,7 @@ function sumAt(a Counts, k Count) returns Count
 	var sum = 0 as Count
 	var i = 0 as Count
 	while i < 3 'each'
-		sum = try sum + a[k] otherwise panic("sum overflowed")
+		sum = try sum + (try a.get(k) otherwise panic("a: index out of range")) otherwise panic("sum overflowed")
 		i = i + 1
 	end 'each'
 	return sum
@@ -20,7 +20,7 @@ function main() returns ExitCode
 	var i = 0 as Count
 	while i < 3 'each'
 		print("{i}\n")
-		print("{a[k]}\n")
+		print("{try a.get(k) otherwise panic("a: index out of range")}\n")
 		i = i + 1
 	end 'each'
 	return 0

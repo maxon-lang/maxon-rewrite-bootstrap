@@ -57,10 +57,10 @@ function grow(n Count) returns Count throws ArithmeticError
 	let removed = try notes.remove(3) otherwise panic("index out of range")
 	var kept = NoteArray.create(0)
 	kept.push(removed)
-	notes[1] = Note.make("replaced")
-	notes[2].tags.push("one")
-	notes[2].tags.push("two")
-	notes[2].tags.push(label(9))
+	try notes.set(1, value: Note.make("replaced")) otherwise panic("notes: index out of range")
+	(try notes.get(2) otherwise panic("notes: index out of range")).tags.push("one")
+	(try notes.get(2) otherwise panic("notes: index out of range")).tags.push("two")
+	(try notes.get(2) otherwise panic("notes: index out of range")).tags.push(label(9))
 	try 'm'
 		let note = notes.pop()
 		print("{note.text} ")
@@ -68,7 +68,7 @@ function grow(n Count) returns Count throws ArithmeticError
 		print("none ")
 	end 'none'
 	let again = try notes.pop() otherwise panic("the array is empty")
-	print("{again.text} {kept[0].text} {notes.count()}\n")
+	print("{again.text} {kept.get(0).text} {notes.count()}\n")
 	return notes.count() + kept.count()
 end 'grow'
 
@@ -77,12 +77,12 @@ function slots() returns Count throws ArithmeticError
 	held.push(Slot.filled(Note.make("a"), rank: 1))
 	held.push(Slot.named(label(2)))
 	held.push(Slot.vacant)
-	held[0] = Slot.named("b")
-	held[2] = Slot.filled(Note.make("c"), rank: 3)
+	held.set(0, value: Slot.named("b"))
+	held.set(2, value: Slot.filled(Note.make("c"), rank: 3))
 	let copy = held.clone()
 	var total = 0 as Count
 	for i in 0 upto copy.count() 'each'
-		match copy[i] 'm'
+		match copy.get(i) 'm'
 			filled(note, rank) then total = try total + rank
 			named(text) then total = try total + 10
 			vacant then total = try total + 100
@@ -101,7 +101,7 @@ function nested() returns Count
 		grid.push(row)
 	end 'rows'
 	let copy = grid.clone()
-	print("{copy[2][5]} ")
+	print("{try (try copy.get(2) otherwise panic("copy: index out of range")).get(5) otherwise panic("copy: index out of range")} ")
 	return grid.count()
 end 'nested'
 

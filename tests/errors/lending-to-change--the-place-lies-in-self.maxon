@@ -1,8 +1,8 @@
 // expect-error: E3926 at 26:10
 // expect-error: E3926 at 26:10
-// expect-error: E9000 at 34:15
+// expect-error: E3926 at 30:10
 // expect-error: E3926 at 26:10
-// expect-error: E9000 at 34:15
+// expect-error: E9000 at 46:10
 // A place lent to be changed lies in 'self', outside any frozen value, and is no element yet: a parameter's place and a
 // frozen value's contents are E3926, an element and a tuple E9000.
 typealias Integer = int(i64.min to i64.max)
@@ -31,7 +31,7 @@ type Box
 	end 'fromMutatesParam'
 
 	function element(mutates self) returns borrowed Integer
-		return items[0]
+		return try items.get(0) otherwise panic("items: index out of range")
 	end 'element'
 
 	function inFrozen(mutates self) returns borrowed Cell

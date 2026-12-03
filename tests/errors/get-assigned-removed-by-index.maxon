@@ -1,4 +1,4 @@
-// expect-error: E3186 at 34:29
+// expect-error: E3186 at 34:85
 typealias Names = Array with String
 
 typealias Rows = Array with Row
@@ -31,9 +31,6 @@ end 'bump'
 function main() returns ExitCode
 	var rows = Rows.create(0)
 	rows.push(Row.make())
-	match rows[0].items[shrink(rows)] 'm'
-		named(n) then print(n)
-		anonymous then print("none")
-	end 'm'
+	try (try rows.get(0) otherwise panic("rows: index out of range")).cells.set(shrink(rows), value: "x") otherwise panic("cells: index out of range")
 	return 0
 end 'main'

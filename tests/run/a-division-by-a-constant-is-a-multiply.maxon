@@ -54,10 +54,10 @@ end 'signedByConstants'
 function signedByDivisors(x FullRangeInt, divisors Ints) returns Ints
 	var out = Ints.create(0)
 	for i in 0 upto divisors.count() 'quotients'
-		out.push(try x / divisors[i] otherwise 0)
+		out.push(try x / divisors.get(i) otherwise 0)
 	end 'quotients'
 	for i in 0 upto divisors.count() 'remainders'
-		out.push(try x mod divisors[i] otherwise 0)
+		out.push(try x mod divisors.get(i) otherwise 0)
 	end 'remainders'
 	return out
 end 'signedByDivisors'
@@ -94,10 +94,10 @@ end 'unsignedByConstants'
 function unsignedByDivisors(x Count, divisors Counts) returns Counts
 	var out = Counts.create(0)
 	for i in 0 upto divisors.count() 'quotients'
-		out.push(try x / divisors[i] otherwise 0)
+		out.push(try x / divisors.get(i) otherwise 0)
 	end 'quotients'
 	for i in 0 upto divisors.count() 'remainders'
-		out.push(try x mod divisors[i] otherwise 0)
+		out.push(try x mod divisors.get(i) otherwise 0)
 	end 'remainders'
 	return out
 end 'unsignedByDivisors'
@@ -118,8 +118,8 @@ function main() returns ExitCode
 		let byDivisors = signedByDivisors(x, divisors: signedDivisors)
 		for i in 0 upto byConstants.count() 'each'
 			checked = try checked + 1 otherwise panic("too many checked")
-			if byConstants[i] != byDivisors[i] 'differs'
-				print("{x} at {i}: {byConstants[i]} and {byDivisors[i]}\n")
+			if byConstants.get(i) != (try byDivisors.get(i) otherwise panic("byDivisors: index out of range")) 'differs'
+				print("{x} at {i}: {byConstants.get(i)} and {try byDivisors.get(i) otherwise panic("byDivisors: index out of range")}\n")
 				wrong = try wrong + 1 otherwise panic("too many wrong")
 			end 'differs'
 		end 'each'
@@ -129,8 +129,8 @@ function main() returns ExitCode
 		let byDivisors = unsignedByDivisors(x, divisors: unsignedDivisors)
 		for i in 0 upto byConstants.count() 'each'
 			checked = try checked + 1 otherwise panic("too many checked")
-			if byConstants[i] != byDivisors[i] 'differs'
-				print("{x} at {i}: {byConstants[i]} and {byDivisors[i]}\n")
+			if byConstants.get(i) != (try byDivisors.get(i) otherwise panic("byDivisors: index out of range")) 'differs'
+				print("{x} at {i}: {byConstants.get(i)} and {try byDivisors.get(i) otherwise panic("byDivisors: index out of range")}\n")
 				wrong = try wrong + 1 otherwise panic("too many wrong")
 			end 'differs'
 		end 'each'

@@ -16,6 +16,6 @@ function main() returns ExitCode
 	let xs = Bytes from ['c', 'd']
 	var ys = Bytes.create(0)
 	ys.push('e')
-	print("{first()} {b} {xs[0]} {xs[1]} {ys[0]} {xs.count()}\n")
+	print("{first()} {b} {try xs.get(0) otherwise panic("xs: index out of range")} {try xs.get(1) otherwise panic("xs: index out of range")} {ys.get(0)} {xs.count()}\n")
 	return 0
 end 'main'

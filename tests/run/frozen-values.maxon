@@ -14,7 +14,7 @@ type Doc
 	function total() returns Count throws ArithmeticError
 		var sum = 0 as Count
 		for i in 0 upto words.count() 'each'
-			sum = try sum + words[i]
+			sum = try sum + words.get(i)
 		end 'each'
 		return sum
 	end 'total'
@@ -40,7 +40,7 @@ end 'describe'
 function main() returns ExitCode
 	try 'run'
 		let doc = freeze(Doc.make("notes"))
-		print("{doc.title} {doc.total()} {doc.words[1]} {doc.words.count()}\n")
+		print("{doc.title} {doc.total()} {try doc.words.get(1) otherwise panic("words: index out of range")} {doc.words.count()}\n")
 		print("{describe(doc)}\n")
 		let again = share(doc)
 		print("{again.title}\n")

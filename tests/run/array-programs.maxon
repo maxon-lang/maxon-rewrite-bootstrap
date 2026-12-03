@@ -47,11 +47,11 @@ function primesBelow(limit Count) returns Count
 	var prime = Array.filled(limit, value: true)
 	var found = 0 as Count
 	for i in 2 upto limit 'candidates'
-		if prime[i] 'is'
+		if (try prime.get(i) otherwise panic("prime: index out of range")) 'is'
 			found = found + 1
 			var j = try i * i otherwise limit
 			while j < limit 'strike'
-				prime[j] = false
+				try prime.set(j, value: false) otherwise panic("prime: index out of range")
 				j = try j + i otherwise limit
 			end 'strike'
 		end 'is'
@@ -64,10 +64,10 @@ function sort(mutates a Array with Count)
 	while swapped 'passes'
 		swapped = false
 		for i in 1 upto a.count() 'scan'
-			if a[i - 1] > a[i] 'out'
-				let t = a[i]
-				a[i] = a[i - 1]
-				a[i - 1] = t
+			if a.get(i - 1) > a.get(i) 'out'
+				let t = a.get(i)
+				a.set(i, value: a.get(i - 1))
+				a.set(i - 1, value: t)
 				swapped = true
 			end 'out'
 		end 'scan'
@@ -83,17 +83,17 @@ function main() returns ExitCode
 	sort(a)
 	var line = ""
 	for i in 0 upto a.count() 'show'
-		line = "{line}{a[i]},"
+		line = "{line}{a.get(i)},"
 	end 'show'
 	print("{line}\n")
 	var counters = CounterArray.create(0)
 	for i in 0 upto 3 'make'
 		counters.push(Counter.make())
 	end 'make'
-	counters[1].bump()
-	counters[1].bump()
-	counters[2].bump()
-	print("{counters[0].value()} {counters[1].value()} {counters[2].value()}\n")
+	(try counters.get(1) otherwise panic("counters: index out of range")).bump()
+	(try counters.get(1) otherwise panic("counters: index out of range")).bump()
+	(try counters.get(2) otherwise panic("counters: index out of range")).bump()
+	print("{(try counters.get(0) otherwise panic("counters: index out of range")).value()} {(try counters.get(1) otherwise panic("counters: index out of range")).value()} {(try counters.get(2) otherwise panic("counters: index out of range")).value()}\n")
 	var stack = Stack.make()
 	stack.push(10)
 	stack.push(20)
@@ -103,12 +103,12 @@ function main() returns ExitCode
 	fib.push(1)
 	let rounds = 30 as Count
 	for i in 2 upto rounds 'memo'
-		fib.push(try fib[i - 1] + fib[i - 2] otherwise break)
+		fib.push(try (try fib.get(i - 1) otherwise panic("fib: index out of range")) + (try fib.get(i - 2) otherwise panic("fib: index out of range")) otherwise break)
 	end 'memo'
-	print("{fib[29]} {fib.count()}\n")
+	print("{try fib.get(29) otherwise panic("fib: index out of range")} {fib.count()}\n")
 	let shape = Shape.row(a)
 	match shape 'm'
-		row(cells) then print("row of {cells.count()} starting {cells[0]}\n")
+		row(cells) then print("row of {cells.count()} starting {try cells.get(0) otherwise panic("cells: index out of range")}\n")
 		empty then print("empty\n")
 	end 'm'
 	return 0

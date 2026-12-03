@@ -103,6 +103,6 @@ function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
 	let w = wipe(a)
-	if a[0] == w then print("eq\n")
+	if (try a.get(0) otherwise panic("a: index out of range")) == w then print("eq\n")
 	return 0
 end 'main'

@@ -28,8 +28,8 @@ function main() returns ExitCode
 		if c == "z" then break 'keep'
 		kept.push(c.clone())
 	end 'keep'
-	print("{kept.count()} {kept[0]}{kept[1]}\n")
-	let built = "{kept[0]}é{kept[1]}"
+	print("{kept.count()} {try kept.get(0) otherwise panic("kept: index out of range")}{try kept.get(1) otherwise panic("kept: index out of range")}\n")
+	let built = "{try kept.get(0) otherwise panic("kept: index out of range")}é{try kept.get(1) otherwise panic("kept: index out of range")}"
 	for outer in built 'outer'
 		for inner in built 'inner'
 			print("{outer}{inner};")

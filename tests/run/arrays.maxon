@@ -24,7 +24,7 @@ end 'shift'
 function total(items Array with Count) returns Count throws ArithmeticError
 	var sum = 0 as Count
 	for i in 0 upto items.count() 'sum'
-		sum = try sum + items[i]
+		sum = try sum + items.get(i)
 	end 'sum'
 	return sum
 end 'total'
@@ -34,7 +34,7 @@ function length(items Array with T) uses T returns Count
 end 'length'
 
 function duplicate(mutates items Array with T, at Count) uses T where T implements Copyable
-	items.insert(at, value: items[at].clone())
+	items.insert(at, value: (try items.get(at) otherwise panic("items: index out of range")).clone())
 end 'duplicate'
 
 function popOr(mutates items Array with Count, fallback Count) returns Count
@@ -47,16 +47,16 @@ function main() returns ExitCode
 		a.push(i as Count)
 	end 'grow'
 	let sum = try total(a) otherwise return 1
-	print("{a.count()} {sum} {a[999]}\n")
+	print("{a.count()} {sum} {try a.get(999) otherwise panic("a: index out of range")}\n")
 	var b = CountArray.filled(3, value: 7)
 	b.insert(0, value: 1)
 	b.insert(2, value: 2)
 	b.insert(b.count(), value: 3)
-	print("{b[0]} {b[1]} {b[2]} {b[3]} {b[4]} {b[5]}\n")
+	print("{b.get(0)} {b.get(1)} {b.get(2)} {try b.get(3) otherwise panic("b: index out of range")} {try b.get(4) otherwise panic("b: index out of range")} {try b.get(5) otherwise panic("b: index out of range")}\n")
 	print("{b.remove(1)} {b.count()} {b.remove(b.count() - 1)} {b.count()}\n")
-	bump(b[0])
-	b[1] = try b[0] + b[1] otherwise b[1]
-	print("{b[0]} {b[1]} {b[2]} {b[3]}\n")
+	bump(b.get(0))
+	try b.set(1, value: try b.get(0) + (try b.get(1) otherwise panic("b: index out of range")) otherwise (try b.get(1) otherwise panic("b: index out of range"))) otherwise panic("b: index out of range")
+	print("{b.get(0)} {try b.get(1) otherwise panic("b: index out of range")} {try b.get(2) otherwise panic("b: index out of range")} {try b.get(3) otherwise panic("b: index out of range")}\n")
 	var empty = CountArray.create(0)
 	print("{empty.isEmpty()} {b.isEmpty()} {popOr(empty, fallback: 42)} {popOr(b, fallback: 42)} {b.count()}\n")
 	try 'popped'
@@ -68,22 +68,22 @@ function main() returns ExitCode
 	var points = PointArray.create(0)
 	points.push(Point.make(1, y: 2))
 	points.push(Point.make(3, y: 4))
-	shift(points[1])
-	points[0].y = 9
+	shift(points.get(1))
+	points.get(0).y = 9
 	var copied = points.clone()
-	copied[0].x = 100
-	print("{points[0].x} {points[0].y} {points[1].x} {points[1].y} {copied[0].x} {copied.count()}\n")
+	(try copied.get(0) otherwise panic("copied: index out of range")).x = 100
+	print("{points.get(0).x} {points.get(0).y} {points.get(1).x} {points.get(1).y} {(try copied.get(0) otherwise panic("copied: index out of range")).x} {copied.count()}\n")
 	let taken = points.remove(0)
 	print("{taken.y} {points.count()} {length(points)} {length(a)}\n")
 	duplicate(points, at: 0)
-	points[0].x = 5
-	print("{points[0].x} {points[1].x} {points.count()}\n")
+	(try points.get(0) otherwise panic("points: index out of range")).x = 5
+	print("{(try points.get(0) otherwise panic("points: index out of range")).x} {(try points.get(1) otherwise panic("points: index out of range")).x} {points.count()}\n")
 	var grid = CountArrayArray.create(0)
 	grid.push(CountArray.filled(3, value: 0))
 	grid.push(CountArray.filled(2, value: 1))
-	grid[0][1] = 5
-	grid[1].push(8)
-	print("{grid[0][0]} {grid[0][1]} {grid[1].count()} {grid[1][2]} {grid.count()}\n")
+	try grid.get(0).set(1, value: 5) otherwise panic("grid: index out of range")
+	grid.get(1).push(8)
+	print("{try grid.get(0).get(0) otherwise panic("grid: index out of range")} {try grid.get(0).get(1) otherwise panic("grid: index out of range")} {grid.get(1).count()} {try grid.get(1).get(2) otherwise panic("grid: index out of range")} {grid.count()}\n")
 	return 0
 end 'main'
 

@@ -4,7 +4,7 @@ let primes = [2 as Count, 3, 5, 7, 11, 13]
 
 function holds(set Array with Count, n Count) returns bool
 	for i in 0 upto set.count() 'each'
-		if set[i] == n then return true
+		if set.get(i) == n then return true
 	end 'each'
 	return false
 end 'holds'

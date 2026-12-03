@@ -25,21 +25,21 @@ function main() returns ExitCode
 	end 'each'
 	let a = Words from [18446744073709551615, 18446744073709551615, 0]
 	let b = Words from [1, 0, 5]
-	let s0 = __Builtins.addWithCarry(a[0], b[0], 0)
-	let c0 = __Builtins.addCarryOut(a[0], b[0], 0)
-	let s1 = __Builtins.addWithCarry(a[1], b[1], c0)
-	let c1 = __Builtins.addCarryOut(a[1], b[1], c0)
-	let s2 = __Builtins.addWithCarry(a[2], b[2], c1)
-	let c2 = __Builtins.addCarryOut(a[2], b[2], c1)
+	let s0 = __Builtins.addWithCarry(try a.get(0) otherwise panic("a: index out of range"), try b.get(0) otherwise panic("b: index out of range"), 0)
+	let c0 = __Builtins.addCarryOut(try a.get(0) otherwise panic("a: index out of range"), try b.get(0) otherwise panic("b: index out of range"), 0)
+	let s1 = __Builtins.addWithCarry(try a.get(1) otherwise panic("a: index out of range"), try b.get(1) otherwise panic("b: index out of range"), c0)
+	let c1 = __Builtins.addCarryOut(try a.get(1) otherwise panic("a: index out of range"), try b.get(1) otherwise panic("b: index out of range"), c0)
+	let s2 = __Builtins.addWithCarry(try a.get(2) otherwise panic("a: index out of range"), try b.get(2) otherwise panic("b: index out of range"), c1)
+	let c2 = __Builtins.addCarryOut(try a.get(2) otherwise panic("a: index out of range"), try b.get(2) otherwise panic("b: index out of range"), c1)
 	print("{s0} {s1} {s2} {c2}\n")
 	let m = Words from [0, 0, 7]
 	let n = Words from [1, 0, 2]
-	let d0 = __Builtins.subtractWithBorrow(m[0], n[0], 0)
-	let e0 = __Builtins.subtractBorrowOut(m[0], n[0], 0)
-	let d1 = __Builtins.subtractWithBorrow(m[1], n[1], e0)
-	let e1 = __Builtins.subtractBorrowOut(m[1], n[1], e0)
-	let d2 = __Builtins.subtractWithBorrow(m[2], n[2], e1)
-	let e2 = __Builtins.subtractBorrowOut(m[2], n[2], e1)
+	let d0 = __Builtins.subtractWithBorrow(try m.get(0) otherwise panic("m: index out of range"), try n.get(0) otherwise panic("n: index out of range"), 0)
+	let e0 = __Builtins.subtractBorrowOut(try m.get(0) otherwise panic("m: index out of range"), try n.get(0) otherwise panic("n: index out of range"), 0)
+	let d1 = __Builtins.subtractWithBorrow(try m.get(1) otherwise panic("m: index out of range"), try n.get(1) otherwise panic("n: index out of range"), e0)
+	let e1 = __Builtins.subtractBorrowOut(try m.get(1) otherwise panic("m: index out of range"), try n.get(1) otherwise panic("n: index out of range"), e0)
+	let d2 = __Builtins.subtractWithBorrow(try m.get(2) otherwise panic("m: index out of range"), try n.get(2) otherwise panic("n: index out of range"), e1)
+	let e2 = __Builtins.subtractBorrowOut(try m.get(2) otherwise panic("m: index out of range"), try n.get(2) otherwise panic("n: index out of range"), e1)
 	print("{d0} {d1} {d2} {e2}\n")
 	return 0
 end 'main'

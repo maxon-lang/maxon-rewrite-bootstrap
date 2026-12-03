@@ -17,7 +17,7 @@ function main() returns ExitCode
 	end 'each'
 	words.clear()
 	words.push("another string, longer, that may take the freed block {2}")
-	print("{keep[0]()}\n")
+	print("{(try keep.get(0) otherwise panic("keep: index out of range"))()}\n")
 	return 0
 end 'main'
 

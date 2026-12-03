@@ -60,7 +60,7 @@ typealias Colors = Array with Color
 function strayBytes(bytes Bytes, start Count, value Byte) returns Count
 	var stray = 0 as Count
 	for i in start upto bytes.count() 'each'
-		if bytes[i] != value 'stray'
+		if bytes.get(i) != value 'stray'
 			stray = try stray + 1 otherwise panic("stray")
 		end 'stray'
 	end 'each'
@@ -71,7 +71,7 @@ end 'strayBytes'
 function strayInts(ints Ints, start Count, value I64) returns Count
 	var stray = 0 as Count
 	for i in start upto ints.count() 'each'
-		if ints[i] != value 'stray'
+		if ints.get(i) != value 'stray'
 			stray = try stray + 1 otherwise panic("stray")
 		end 'stray'
 	end 'each'
@@ -112,7 +112,7 @@ function main() returns ExitCode
 	flags.resize(4097)
 	var nonzero = 0 as Count
 	for i in 0 upto 4097 'reals'
-		if reals[i] != 0.0 or flags[i] 'set'
+		if (try reals.get(i) otherwise panic("reals: index out of range")) != 0.0 or (try flags.get(i) otherwise panic("flags: index out of range")) 'set'
 			nonzero = try nonzero + 1 otherwise panic("nonzero")
 		end 'set'
 	end 'reals'
@@ -122,11 +122,11 @@ function main() returns ExitCode
 	let copy = points.clone()
 	var off = 0 as Count
 	for i in 0 upto 4096 'points'
-		if half[i].x != -5 or half[i].y != 6 or copy[i].x != -5 or copy[i].y != 6 'off'
+		if (try half.get(i) otherwise panic("half: index out of range")).x != -5 or (try half.get(i) otherwise panic("half: index out of range")).y != 6 or (try copy.get(i) otherwise panic("copy: index out of range")).x != -5 or (try copy.get(i) otherwise panic("copy: index out of range")).y != 6 'off'
 			off = try off + 1 otherwise panic("off")
 		end 'off'
 	end 'points'
-	print("points: {points.count()} {off} {copy.count()} {half.count()} {copy[4096].x}\n")
+	print("points: {points.count()} {off} {copy.count()} {half.count()} {(try copy.get(4096) otherwise panic("copy: index out of range")).x}\n")
 	var colors = Colors.create(4097)
 	var reds = 0 as Count
 	for color in colors 'colors'

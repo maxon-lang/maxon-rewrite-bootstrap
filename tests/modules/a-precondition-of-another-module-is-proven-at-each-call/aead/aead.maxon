@@ -5,10 +5,10 @@ export function sealInPlace(mutates buffer ByteArray, from Count, until Count) r
 
 	var i = from
 	while i < until requires until <= buffer.count() - 16 'mark'
-		buffer[i] = 7
+		buffer.set(i, value: 7)
 		i = i + 1
 	end 'mark'
-	buffer[until + 15] = 16
+	buffer.set(until + 15, value: 16)
 	return until - from
 end 'sealInPlace'
 

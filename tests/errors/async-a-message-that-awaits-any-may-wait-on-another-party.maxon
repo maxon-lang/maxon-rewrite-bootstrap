@@ -20,7 +20,7 @@ service Picker
 		var held = TagPromises.create(0)
 		held.push(async nap(1))
 		let at = held.awaitAny() as Count
-		return await held[at]
+		return await (try held.get(at) otherwise panic("held: index out of range"))
 	end 'pick'
 end 'Picker'
 

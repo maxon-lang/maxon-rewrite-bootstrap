@@ -102,6 +102,6 @@ end 'bump'
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
-	if a[0].clone() == wipe(a) then print("eq\n")
+	if a.get(0).clone() == wipe(a) then print("eq\n")
 	return 0
 end 'main'

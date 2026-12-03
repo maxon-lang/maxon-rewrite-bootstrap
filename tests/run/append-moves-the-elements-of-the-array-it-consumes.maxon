@@ -40,19 +40,19 @@ function main() returns ExitCode
 	print("{bytes.count()} {String.from(bytes)}\n")
 	var counts = [1, 2] as Array with Count
 	counts.append([3, 4] as Array with Count)
-	print("{counts.count()} {counts[0]},{counts[1]},{counts[2]},{counts[3]}\n")
+	print("{counts.count()} {try counts.get(0) otherwise panic("counts: index out of range")},{try counts.get(1) otherwise panic("counts: index out of range")},{try counts.get(2) otherwise panic("counts: index out of range")},{try counts.get(3) otherwise panic("counts: index out of range")}\n")
 	var names = ["x"] as Array with String
 	var more = Array.create(0) as Array with String
 	more.push("y")
 	more.push("z")
 	names.append(more)
-	print("{names[0]},{names[1]},{names[2]}\n")
+	print("{try names.get(0) otherwise panic("names: index out of range")},{try names.get(1) otherwise panic("names: index out of range")},{try names.get(2) otherwise panic("names: index out of range")}\n")
 	var nested = Array.create(0) as Array with Array with Count
 	nested.push([1] as Array with Count)
 	var others = Array.create(0) as Array with Array with Count
 	others.push([2] as Array with Count)
 	nested.append(others)
-	print("[{nested[0][0]}] [{nested[1][0]}]\n")
+	print("[{try nested.get(0).get(0) otherwise panic("nested: index out of range")}] [{try (try nested.get(1) otherwise panic("nested: index out of range")).get(0) otherwise panic("nested: index out of range")}]\n")
 	var points = Array.create(0) as Array with Point
 	points.push(Point.make(3))
 	var nodes = Array.create(0) as Array with Node
@@ -63,15 +63,15 @@ function main() returns ExitCode
 	var morePoints = Array.create(0) as Array with Point
 	morePoints.push(Point.make(4))
 	points.append(morePoints)
-	print("{nodes[0].name}{points[0].x} {nodes[1].name}{points[1].x}\n")
+	print("{nodes.get(0).name}{points.get(0).x} {(try nodes.get(1) otherwise panic("nodes: index out of range")).name}{(try points.get(1) otherwise panic("points: index out of range")).x}\n")
 	var filled = Array.create(0) as Array with String
 	filled.growFilled(3, value: "s")
 	filled.growFilled(2, value: "never")
 	var empty = Array.create(0) as Array with String
 	empty.refill(0, value: "gone")
-	print("{filled[0]},{filled[1]},{filled[2]} {empty.count()}\n")
+	print("{try filled.get(0) otherwise panic("filled: index out of range")},{try filled.get(1) otherwise panic("filled: index out of range")},{try filled.get(2) otherwise panic("filled: index out of range")} {empty.count()}\n")
 	empty.refill(2, value: "t")
-	print("{empty[0]},{empty[1]}\n")
+	print("{try empty.get(0) otherwise panic("empty: index out of range")},{try empty.get(1) otherwise panic("empty: index out of range")}\n")
 	var promises = Array.create(0) as Array with Promise with Count
 	promises.push(async one())
 	var later = Array.create(0) as Array with Promise with Count

@@ -41,7 +41,7 @@ type NameWalker implements Walker with String
 	end 'over'
 
 	function current() returns borrowed String
-		return names[at]
+		return try names.get(at) otherwise panic("names: index out of range")
 	end 'current'
 
 	function advance(mutates self) throws IterationError

@@ -19,14 +19,14 @@ function main() returns ExitCode
 	counts.append(Array.create(0))
 	none.append(counts.clone())
 	none.append(counts.clone())
-	print("{counts.count()} {none.count()} {none[3]}\n")
+	print("{counts.count()} {none.count()} {try none.get(3) otherwise panic("none: index out of range")}\n")
 	var names = Array.create(0) as Array with String
 	names.push("a")
 	var more = Array.create(0) as Array with String
 	more.push("b")
 	more.push("c")
 	names.append(more.clone())
-	more[0] = "z"
+	more.set(0, value: "z")
 	names.append(more.slice(1, endIndex: 2).toArray())
 	print("{joinedText(names)} {joinedText(more)}\n")
 	var bytes = "ab".toByteArray()

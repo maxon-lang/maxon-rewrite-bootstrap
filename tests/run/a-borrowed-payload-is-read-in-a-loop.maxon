@@ -10,7 +10,7 @@ end 'Bag'
 function weighted(items Counts) returns Count
 	var sum = 0 as Count
 	for i in 0 upto items.count() 'each'
-		sum = try sum + items[i] * (i + 1) otherwise panic("sum overflowed")
+		sum = try sum + items.get(i) * (i + 1) otherwise panic("sum overflowed")
 	end 'each'
 	return sum
 end 'weighted'

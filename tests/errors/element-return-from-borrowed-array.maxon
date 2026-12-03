@@ -1,4 +1,4 @@
-// expect-error: E3900 at 11:11
+// expect-error: E3900 at 11:16
 type Cell
 	export var n as Count
 
@@ -8,7 +8,7 @@ type Cell
 end 'Cell'
 
 function f(xs Array with Cell) returns Cell
-	return xs[0]
+	return try xs.get(0) otherwise panic("xs: index out of range")
 end 'f'
 
 function main() returns ExitCode

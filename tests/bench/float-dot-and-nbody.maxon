@@ -17,7 +17,7 @@ let dt = 0.01
 function dot(a Reals, b Reals) returns Real
 	var sum = 0.0 as Real
 	for i in 0 upto a.count() 'each'
-		sum = sum + a[i] * b[i]
+		sum = sum + a.get(i) * (try b.get(i) otherwise panic("b: index out of range"))
 	end 'each'
 	return sum
 end 'dot'
@@ -26,37 +26,37 @@ end 'dot'
 function advance(mutates x Reals, mutates y Reals, mutates z Reals, mutates vx Reals, mutates vy Reals, mutates vz Reals, mass Reals)
 	for i in 0 upto bodies 'pulled'
 		for j in i + 1 upto bodies 'pulling'
-			let dx = x[i] - x[j]
-			let dy = y[i] - y[j]
-			let dz = z[i] - z[j]
+			let dx = (try x.get(i) otherwise panic("x: index out of range")) - (try x.get(j) otherwise panic("x: index out of range"))
+			let dy = (try y.get(i) otherwise panic("y: index out of range")) - (try y.get(j) otherwise panic("y: index out of range"))
+			let dz = (try z.get(i) otherwise panic("z: index out of range")) - (try z.get(j) otherwise panic("z: index out of range"))
 			let d2 = dx * dx + dy * dy + dz * dz + 0.01
 			let mag = dt / (d2 * sqrt(d2))
-			let mi = mass[i] * mag
-			let mj = mass[j] * mag
-			vx[i] = vx[i] - dx * mj
-			vy[i] = vy[i] - dy * mj
-			vz[i] = vz[i] - dz * mj
-			vx[j] = vx[j] + dx * mi
-			vy[j] = vy[j] + dy * mi
-			vz[j] = vz[j] + dz * mi
+			let mi = (try mass.get(i) otherwise panic("mass: index out of range")) * mag
+			let mj = (try mass.get(j) otherwise panic("mass: index out of range")) * mag
+			try vx.set(i, value: (try vx.get(i) otherwise panic("vx: index out of range")) - dx * mj) otherwise panic("vx: index out of range")
+			try vy.set(i, value: (try vy.get(i) otherwise panic("vy: index out of range")) - dy * mj) otherwise panic("vy: index out of range")
+			try vz.set(i, value: (try vz.get(i) otherwise panic("vz: index out of range")) - dz * mj) otherwise panic("vz: index out of range")
+			try vx.set(j, value: (try vx.get(j) otherwise panic("vx: index out of range")) + dx * mi) otherwise panic("vx: index out of range")
+			try vy.set(j, value: (try vy.get(j) otherwise panic("vy: index out of range")) + dy * mi) otherwise panic("vy: index out of range")
+			try vz.set(j, value: (try vz.get(j) otherwise panic("vz: index out of range")) + dz * mi) otherwise panic("vz: index out of range")
 		end 'pulling'
 	end 'pulled'
 	for i in 0 upto bodies 'moved'
-		x[i] = x[i] + dt * vx[i]
-		y[i] = y[i] + dt * vy[i]
-		z[i] = z[i] + dt * vz[i]
+		try x.set(i, value: (try x.get(i) otherwise panic("x: index out of range")) + dt * (try vx.get(i) otherwise panic("vx: index out of range"))) otherwise panic("x: index out of range")
+		try y.set(i, value: (try y.get(i) otherwise panic("y: index out of range")) + dt * (try vy.get(i) otherwise panic("vy: index out of range"))) otherwise panic("y: index out of range")
+		try z.set(i, value: (try z.get(i) otherwise panic("z: index out of range")) + dt * (try vz.get(i) otherwise panic("vz: index out of range"))) otherwise panic("z: index out of range")
 	end 'moved'
 end 'advance'
 
 function energy(x Reals, y Reals, z Reals, vx Reals, vy Reals, vz Reals, mass Reals) returns Real
 	var e = 0.0 as Real
 	for i in 0 upto bodies 'kinetic'
-		e = e + 0.5 * mass[i] * (vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i])
+		e = e + 0.5 * (try mass.get(i) otherwise panic("mass: index out of range")) * ((try vx.get(i) otherwise panic("vx: index out of range")) * (try vx.get(i) otherwise panic("vx: index out of range")) + (try vy.get(i) otherwise panic("vy: index out of range")) * (try vy.get(i) otherwise panic("vy: index out of range")) + (try vz.get(i) otherwise panic("vz: index out of range")) * (try vz.get(i) otherwise panic("vz: index out of range")))
 		for j in i + 1 upto bodies 'potential'
-			let dx = x[i] - x[j]
-			let dy = y[i] - y[j]
-			let dz = z[i] - z[j]
-			e = e - mass[i] * mass[j] / sqrt(dx * dx + dy * dy + dz * dz + 0.01)
+			let dx = (try x.get(i) otherwise panic("x: index out of range")) - (try x.get(j) otherwise panic("x: index out of range"))
+			let dy = (try y.get(i) otherwise panic("y: index out of range")) - (try y.get(j) otherwise panic("y: index out of range"))
+			let dz = (try z.get(i) otherwise panic("z: index out of range")) - (try z.get(j) otherwise panic("z: index out of range"))
+			e = e - (try mass.get(i) otherwise panic("mass: index out of range")) * (try mass.get(j) otherwise panic("mass: index out of range")) / sqrt(dx * dx + dy * dy + dz * dz + 0.01)
 		end 'potential'
 	end 'kinetic'
 	return e

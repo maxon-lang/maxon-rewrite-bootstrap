@@ -33,7 +33,7 @@ function main() returns ExitCode
 	for i in 0 upto 500000 'loop'
 		let e = Entry.make(i)
 		let copied = e.clone()
-		total = total + (copied.points[1].y + e.points[0].x)
+		total = total + ((try copied.points.get(1) otherwise panic("points: index out of range")).y + (try e.points.get(0) otherwise panic("points: index out of range")).x)
 	end 'loop'
 	print("{total}\n")
 	return 0

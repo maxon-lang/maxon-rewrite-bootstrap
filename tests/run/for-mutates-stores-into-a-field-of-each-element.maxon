@@ -28,6 +28,6 @@ function main() returns ExitCode
 	for mutates x in xs 'bump'
 		x.inner.n = try x.inner.n + 1 otherwise 0
 	end 'bump'
-	print("{xs[0].inner.n} {xs[1].inner.n} {xs[2].inner.n}\n")
+	print("{xs.get(0).inner.n} {xs.get(1).inner.n} {xs.get(2).inner.n}\n")
 	return 0
 end 'main'

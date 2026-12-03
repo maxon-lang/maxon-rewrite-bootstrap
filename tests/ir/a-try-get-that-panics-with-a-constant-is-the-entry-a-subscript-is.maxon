@@ -39,7 +39,7 @@ function weightOfItem(items Items, i Count) returns Count
 end 'weightOfItem'
 
 function weightBySubscript(items Items, i Count) returns Count
-	return items[i].weight
+	return (try items.get(i) otherwise panic("items: index out of range")).weight
 end 'weightBySubscript'
 
 function countOfIndex(counts Counts, i Count) returns Count
@@ -47,7 +47,7 @@ function countOfIndex(counts Counts, i Count) returns Count
 end 'countOfIndex'
 
 function countBySubscript(counts Counts, i Count) returns Count
-	return counts[i]
+	return try counts.get(i) otherwise panic("counts: index out of range")
 end 'countBySubscript'
 
 function setPrice(mutates items Items, i Count, price Count)

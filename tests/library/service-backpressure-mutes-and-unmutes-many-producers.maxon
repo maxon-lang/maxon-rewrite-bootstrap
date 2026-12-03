@@ -99,14 +99,14 @@ function main() returns ExitCode
 	end 'consumers'
 	var producers = Producers.create(0)
 	for i in 0 upto producerCount 'producers'
-		let producer = spawn Producer.create(consumers[i mod consumerCount].handle)
+		let producer = spawn Producer.create((try consumers.get(i mod consumerCount) otherwise panic("consumers: index out of range")).handle)
 		producers.push(producer)
 	end 'producers'
 	for r in 0 upto rounds 'rounds'
 		for p in producers 'each'
 			try p.produce() otherwise ignore
 		end 'each'
-		try consumers[r mod consumerCount].take() otherwise ignore
+		try (try consumers.get(r mod consumerCount) otherwise panic("consumers: index out of range")).take() otherwise ignore
 	end 'rounds'
 	while handledBy(consumers) < handledInAll 'drain'
 		sleep(1)

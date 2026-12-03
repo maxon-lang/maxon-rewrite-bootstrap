@@ -23,7 +23,7 @@ export type Shelf
 	export function total() returns Count throws ArithmeticError
 		var sum = 0 as Count
 		for i in 0 upto items.count() 'each'
-			sum = try sum + items[i].weight
+			sum = try sum + items.get(i).weight
 		end 'each'
 		return sum
 	end 'total'
@@ -36,7 +36,7 @@ end 'Shelf'
 export function heaviest(items Array with Item) returns Count
 	var best = 0 as Count
 	for i in 0 upto items.count() 'scan'
-		if items[i].weight > best then best = items[i].weight
+		if items.get(i).weight > best then best = items.get(i).weight
 	end 'scan'
 	return best
 end 'heaviest'
@@ -47,7 +47,7 @@ end 'length'
 
 export function firstOr(items Array with T, consumes fallback T) uses T returns T where T implements Copyable
 	if items.isEmpty() then return fallback
-	return items[0].clone()
+	return items.get(0).clone()
 end 'firstOr'
 
 export function drain(mutates shelf Shelf) returns Array with Item

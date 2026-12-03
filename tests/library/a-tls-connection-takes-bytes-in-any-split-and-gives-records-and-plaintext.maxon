@@ -103,7 +103,7 @@ function main() returns ExitCode
 	wholeClient.takeRecords(wholeAnswer)
 	var at = 0 as Count
 	while at < whole.count() 'eachRecord'
-		let length = (whole[at + 3] as Count) * 256 + (whole[at + 4] as Count)
+		let length = ((try whole.get(at + 3) otherwise panic("whole: index out of range")) as Count) * 256 + ((try whole.get(at + 4) otherwise panic("whole: index out of range")) as Count)
 		let until = at + 5 + length
 		try splitClient.feed(try whole.slice(at as ElementIndex, endIndex: until as ElementIndex).toArray() otherwise panic("a record inside the flight")) otherwise return 11
 		at = until

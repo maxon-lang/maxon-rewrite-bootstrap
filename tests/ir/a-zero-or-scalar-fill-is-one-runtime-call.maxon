@@ -64,6 +64,6 @@ function main() returns ExitCode
 	var s = sevens(3)
 	moreSevens(s, n: 5)
 	let k = Array.create(3) as Array with Color
-	print("{b.count()} {c.count()} {s.count()} {s[4]} {k.count()}\n")
+	print("{b.count()} {c.count()} {s.count()} {try s.get(4) otherwise panic("s: index out of range")} {k.count()}\n")
 	return 0
 end 'main'

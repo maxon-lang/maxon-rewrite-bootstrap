@@ -28,7 +28,7 @@ function main() returns ExitCode
 	let s = stepper()
 	let pair = Pair.create(stepper())
 	let all = [stepper()]
-	print("{s.step(1)} {stepper().step(2)} {pair.first.step(3)} {all[0].step(4)}\n")
+	print("{s.step(1)} {stepper().step(2)} {pair.first.step(3)} {(try all.get(0) otherwise panic("all: index out of range")).step(4)}\n")
 	return 0
 end 'main'
 

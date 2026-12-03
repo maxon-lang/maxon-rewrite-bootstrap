@@ -30,7 +30,7 @@ end 'Holder'
 typealias Lists = Array with frozen with Tree
 
 function listAt(lists Lists, i Count) returns borrowed Tree
-	return lists[i]
+	return try lists.get(i) otherwise panic("lists: index out of range")
 end 'listAt'
 
 function firstRecords(lists Lists) returns borrowed Array with Count
@@ -40,7 +40,7 @@ end 'firstRecords'
 function total(t Tree) returns Count
 	var n = 0 as Count
 	for i in 0 upto t.records.count() 'each'
-		n = try n + t.records[i] otherwise 0 as Count
+		n = try n + t.records.get(i) otherwise 0 as Count
 	end 'each'
 	return n
 end 'total'
@@ -49,11 +49,11 @@ function main() returns ExitCode
 	let frozenTree = freeze(Tree.make([2, 3]))
 	let shared = Holder.ofShared(share(frozenTree))
 	let owned = Holder.ofOwned(Tree.make([7]))
-	print("{total(shared.tree())} {total(owned.tree())} {shared.tree().records[1]}\n")
+	print("{total(shared.tree())} {total(owned.tree())} {try shared.tree().records.get(1) otherwise panic("records: index out of range")}\n")
 	var lists = Lists.create(0)
 	lists.push(share(frozenTree))
 	lists.push(freeze(Tree.make([5, 6, 7])))
-	print("{total(listAt(lists, i: 1))} {firstRecords(lists).count()} {firstRecords(lists)[0]}\n")
+	print("{total(listAt(lists, i: 1))} {firstRecords(lists).count()} {try firstRecords(lists).get(0) otherwise panic("firstRecords: index out of range")}\n")
 	return 0
 end 'main'
 

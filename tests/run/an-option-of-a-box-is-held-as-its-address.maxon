@@ -69,7 +69,7 @@ function main() returns ExitCode
 		ps.push(find((i * 3) as Small))
 	end 'fill'
 	for i in 0 upto ps.count() 'each'
-		printLine(show(ps[i].clone()))
+		printLine(show(ps.get(i).clone()))
 	end 'each'
 	var h = Holder.make(find(1), xs: Either.got([1 as Small, 2, 3]))
 	printLine(show(h.p.clone()))

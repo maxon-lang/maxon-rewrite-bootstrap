@@ -47,9 +47,9 @@ function rotate(mutates l List with T, consumes item T) uses T returns Count
 end 'rotate'
 
 function swapFirst(mutates a Array with T, mutates b Array with T) uses T where T implements Copyable
-	let t = a[0].clone()
-	a[0] = b[0].clone()
-	b[0] = t
+	let t = (try a.get(0) otherwise panic("a: index out of range")).clone()
+	try a.set(0, value: (try b.get(0) otherwise panic("b: index out of range")).clone()) otherwise panic("a: index out of range")
+	try b.set(0, value: t) otherwise panic("b: index out of range")
 end 'swapFirst'
 
 function find(p SlotMap with T, handle SlotKey with T) uses T returns Option with T where T implements Copyable
@@ -60,7 +60,7 @@ function find(p SlotMap with T, handle SlotKey with T) uses T returns Option wit
 end 'find'
 
 function nested(mutates grid Array with (Array with T), consumes item T) uses T
-	grid[0].push(item)
+	(try grid.get(0) otherwise panic("grid: index out of range")).push(item)
 end 'nested'
 
 function main() returns ExitCode

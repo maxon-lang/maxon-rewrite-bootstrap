@@ -25,14 +25,14 @@ type View
 	end 'make'
 
 	function entry(slot Count, index Count) returns borrowed Entry
-		if slot == own then return mine[index]
-		return read[slot][index]
+		if slot == own then return try mine.get(index) otherwise panic("mine: index out of range")
+		return try (try read.get(slot) otherwise panic("read: index out of range")).get(index) otherwise panic("read: index out of range")
 	end 'entry'
 end 'View'
 
 function typeEntry(v View, slot Count, index Count) returns borrowed Entry
-	if slot == v.own then return v.mine[index]
-	return v.read[slot][index]
+	if slot == v.own then return try v.mine.get(index) otherwise panic("mine: index out of range")
+	return try (try v.read.get(slot) otherwise panic("read: index out of range")).get(index) otherwise panic("read: index out of range")
 end 'typeEntry'
 
 function nameOf(v View, slot Count, index Count) returns borrowed String
@@ -40,7 +40,7 @@ function nameOf(v View, slot Count, index Count) returns borrowed String
 end 'nameOf'
 
 function first(e Entry) returns borrowed String
-	return e.fields[0]
+	return try e.fields.get(0) otherwise panic("fields: index out of range")
 end 'first'
 
 function countOf(e Entry) returns borrowed Count
@@ -65,8 +65,8 @@ function main() returns ExitCode
 	print("{n}\n")
 	if typeEntry(v, slot: 1, index: 0).name == "Other" then print("other\n")
 	print("{v.entry(0, index: 0).name} {nameOf(v, slot: 1, index: 0)}\n")
-	print("{first(typeEntry(v, slot: 0, index: 0))} {countOf(v.mine[0])}\n")
-	let s = pick(v.mine[0].name, b: v.read[1][0].name, left: false).clone()
+	print("{first(typeEntry(v, slot: 0, index: 0))} {countOf(try v.mine.get(0) otherwise panic("mine: index out of range"))}\n")
+	let s = pick((try v.mine.get(0) otherwise panic("mine: index out of range")).name, b: (try (try v.read.get(1) otherwise panic("read: index out of range")).get(0) otherwise panic("read: index out of range")).name, left: false).clone()
 	let x = 3 as Count
 	let y = 4 as Count
 	print("{s} {pick(x, b: y, left: true)}\n")

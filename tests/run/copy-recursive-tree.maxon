@@ -12,7 +12,7 @@ type Tree
 	function sum() returns Count throws ArithmeticError
 		var total = value
 		for i in 0 upto kids.count() 'each'
-			total = try total + kids[i].sum()
+			total = try total + kids.get(i).sum()
 		end 'each'
 		return total
 	end 'sum'
@@ -24,7 +24,7 @@ type Tree
 	function describe() returns String
 		var text = "{name}({value}"
 		for i in 0 upto kids.count() 'each'
-			text = "{text} {kids[i].describe()}"
+			text = "{text} {kids.get(i).describe()}"
 		end 'each'
 		return "{text})"
 	end 'describe'
@@ -43,8 +43,8 @@ end 'build'
 function main() returns ExitCode
 	let original = build()
 	var copied = original.clone()
-	copied.kids[0].kids[1].value = 50
-	copied.kids[0].name = "changed"
+	(try (try copied.kids.get(0) otherwise panic("kids: index out of range")).kids.get(1) otherwise panic("kids: index out of range")).value = 50
+	(try copied.kids.get(0) otherwise panic("kids: index out of range")).name = "changed"
 	copied.add(Tree.make(9, name: "extra"))
 	print("{original.describe()}\n{copied.describe()}\n")
 	let again = copied.clone()

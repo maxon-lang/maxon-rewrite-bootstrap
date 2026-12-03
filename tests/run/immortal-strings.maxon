@@ -34,11 +34,11 @@ function main() returns ExitCode
 	words.push("one")
 	words.push(greeting)
 	words.push(Color.green.name)
-	words[0] = "uno"
+	words.set(0, value: "uno")
 	let moved = pass("passed")
 	let mark = Mark.text("payload").clone()
 	let named = mark.name
-	print("{a} {b} {label.text} {again.text} {words[0]} {words[1]} {words[2]} {moved} {named} {greeting}\n")
+	print("{a} {b} {label.text} {again.text} {words.get(0)} {words.get(1)} {words.get(2)} {moved} {named} {greeting}\n")
 	return 0
 end 'main'
 

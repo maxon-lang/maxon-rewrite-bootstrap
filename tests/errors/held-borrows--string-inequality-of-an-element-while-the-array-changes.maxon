@@ -99,11 +99,11 @@ function bump(mutates s String)
 	s = "b"
 end 'bump'
 
-// expect-error: E3186 at 106:18
+// expect-error: E3186 at 106:69
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
-	if a[0] != wipe(a) 'ne'
+	if (try a.get(0) otherwise panic("a: index out of range")) != wipe(a) 'ne'
 		print("ne\n")
 	end 'ne'
 	return 0

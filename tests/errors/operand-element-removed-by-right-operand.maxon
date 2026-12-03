@@ -1,4 +1,4 @@
-// expect-error: E3186 at 16:18
+// expect-error: E3186 at 16:69
 typealias Names = Array with String
 
 function label(n Count) returns String
@@ -13,7 +13,7 @@ end 'wipe'
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
-	if a[0] == wipe(a) 'eq'
+	if (try a.get(0) otherwise panic("a: index out of range")) == wipe(a) 'eq'
 		print("eq\n")
 	end 'eq'
 	return 0

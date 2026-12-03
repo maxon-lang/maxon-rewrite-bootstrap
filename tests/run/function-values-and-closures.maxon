@@ -45,7 +45,7 @@ function main() returns ExitCode
 	var ops = Picks.create(0)
 	ops.push(larger)
 	ops.push(function(a Integer, b Integer) gives a if a < b else b)
-	print("{ops[0](4, 2)} {ops[1](4, 2)}\n")
+	print("{(ops.get(0))(4, 2)} {(ops.get(1))(4, 2)}\n")
 	let words = "x".clone()
 	let w = function() returns String gives "{words}!"
 	print("{w()}\n")

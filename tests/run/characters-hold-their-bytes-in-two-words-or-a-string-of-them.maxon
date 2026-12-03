@@ -29,11 +29,11 @@ function main() returns ExitCode
 	chars.push('x')
 	chars.push(family.clone())
 	chars.push(pick('é'))
-	let holder = Holder.make(chars[1].clone())
+	let holder = Holder.make(chars.get(1).clone())
 	let copied = chars.clone()
-	if copied[0] != 'x' or copied[1] != family or holder.c != family or copied[0] > copied[2] then return 2
+	if (try copied.get(0) otherwise panic("copied: index out of range")) != 'x' or (try copied.get(1) otherwise panic("copied: index out of range")) != family or holder.c != family or (try copied.get(0) otherwise panic("copied: index out of range")) > (try copied.get(2) otherwise panic("copied: index out of range")) then return 2
 	if kind('q') != 1 or kind('-') != 2 or kind(family) != 3 or kind('é') != 4 then return 3
-	let text = "{copied[2]}{family}{'\''}"
+	let text = "{try copied.get(2) otherwise panic("copied: index out of range")}{family}{'\''}"
 	if text.byteLength() != 28 or "{family}" != "👨‍👩‍👧‍👦" or "{'a':q}" != "'a'" then return 4
 	if family.byteLength() != 25 or 'é'.codepoint() != 233 then return 5
 	let ascii = try 'A'.asciiValue() otherwise 0

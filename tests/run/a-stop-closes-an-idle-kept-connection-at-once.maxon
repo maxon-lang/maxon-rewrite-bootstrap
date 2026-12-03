@@ -57,7 +57,7 @@ function headEnd(bytes ByteArray) returns Count
 	// The last four bytes read, one to a byte of the word: CR LF CR LF ends the head.
 	var last = 0 as Count
 	for j in 0 upto bytes.count() 'seek'
-		last = try (last * 256 + bytes[j] as Count) mod 4294967296 otherwise 0
+		last = try (last * 256 + bytes.get(j) as Count) mod 4294967296 otherwise 0
 		if last == 218762506 then return j + 1
 	end 'seek'
 	return 0

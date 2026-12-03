@@ -86,9 +86,9 @@ function total(x T) uses T returns Count where T implements Shape
 	return x.area()
 end 'total'
 
-// expect-error: E3186 at 92:17
+// expect-error: E3186 at 92:65
 function main() returns ExitCode
 	var a = CellArray.create(0)
-	pair(a[0], b: a[1])
+	pair(try a.get(0) otherwise panic("a: index out of range"), b: try a.get(1) otherwise panic("a: index out of range"))
 	return 0
 end 'main'

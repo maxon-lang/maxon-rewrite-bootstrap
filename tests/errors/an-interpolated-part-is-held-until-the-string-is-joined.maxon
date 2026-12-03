@@ -46,8 +46,8 @@ function field(consumes a Rec, mutates b Rec) returns String
 end 'field'
 
 function element(consumes a Array with String, mutates b Array with String) returns String
-	let x = "{a[0]} {swallow(a, result: "s")}"
-	return "{b[0]} {rebuild(b, result: x)}"
+	let x = "{try a.get(0) otherwise panic("a: index out of range")} {swallow(a, result: "s")}"
+	return "{try b.get(0) otherwise panic("b: index out of range")} {rebuild(b, result: x)}"
 end 'element'
 
 function lent(consumes a Rec, mutates b Rec) returns String
@@ -79,8 +79,8 @@ end 'main'
 // expect-error: E3186 at 40:28
 // expect-error: E3186 at 44:26
 // expect-error: E3186 at 45:25
-// expect-error: E3186 at 49:27
-// expect-error: E3186 at 50:26
+// expect-error: E3186 at 49:76
+// expect-error: E3186 at 50:75
 // expect-error: E3186 at 54:32
 // expect-error: E3186 at 55:31
 // expect-error: E3186 at 59:24

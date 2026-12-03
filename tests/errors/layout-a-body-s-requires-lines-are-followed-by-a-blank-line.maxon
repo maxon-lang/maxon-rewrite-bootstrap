@@ -5,7 +5,7 @@ typealias Counts = Array with Count
 // code; here it follows them at once.
 function at(counts Counts, i Count) returns Count
 	requires i < counts.count()
-	return counts[i]
+	return try counts.get(i) otherwise panic("counts: index out of range")
 end 'at'
 
 function main() returns ExitCode

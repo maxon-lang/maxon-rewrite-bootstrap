@@ -32,7 +32,7 @@ end 'Cell'
 
 function main() returns ExitCode
 	var a = CellOptionArray.create(0)
-	match a[0] 'm'
+	match (try a.get(0) otherwise panic("a: index out of range")) 'm'
 		some(c) then a.push(CellOption.none)
 		none then print("none")
 	end 'm'

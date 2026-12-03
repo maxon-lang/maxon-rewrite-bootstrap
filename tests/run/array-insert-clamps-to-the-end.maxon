@@ -6,7 +6,7 @@ function main() returns ExitCode
 	a.insert(2, value: 5)
 	a.insert(9, value: 6)
 	a.insert(0, value: 7)
-	print("{a.count()} {a[0]} {a[1]} {a[2]} {a[3]} {a[4]}\n")
+	print("{a.count()} {a.get(0)} {a.get(1)} {a.get(2)} {try a.get(3) otherwise panic("a: index out of range")} {try a.get(4) otherwise panic("a: index out of range")}\n")
 	return 0
 end 'main'
 

@@ -90,8 +90,8 @@ function main() returns ExitCode
 	var a = CellArray.create(0)
 	a.push(Cell.make(1))
 	a.push(Cell.make(2))
-	let t = a[0].clone()
-	a[0] = a[1].clone()
-	a[1] = t
+	let t = a.get(0).clone()
+	a.set(0, value: a.get(1).clone())
+	a.set(1, value: t)
 	return 0
 end 'main'

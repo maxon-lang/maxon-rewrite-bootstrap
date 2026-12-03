@@ -8,7 +8,7 @@ export type Gauges
 	end 'make'
 
 	export function at(i Count) returns borrowed Count
-		return levels[i]
+		return try levels.get(i) otherwise panic("levels: index out of range")
 	end 'at'
 end 'Gauges'
 

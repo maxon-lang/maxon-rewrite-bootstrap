@@ -55,7 +55,7 @@ end 'endWorking'
 // fill puts a new worker into the empty slot at, which the exchange gives back.
 function fill(mutates slots Slots, at Amount, id Amount)
 	let i = at as Count
-	match consumes exchange(slots[i], value: Slot.open(spawn Worker.create(id))) 'old'
+	match consumes exchange(try slots.get(i) otherwise panic("slots: index out of range"), value: Slot.open(spawn Worker.create(id))) 'old'
 		empty then print("slot {at} filled with worker {id}\n")
 		open(w) then endOpen(w, at: at)
 	end 'old'
@@ -65,7 +65,7 @@ function main() returns ExitCode
 	var slots = Slots.create(0)
 	slots.push(Slot.empty)
 	slots.push(Slot.open(spawn Worker.create(10)))
-	let taken = exchange(slots[1], value: Slot.empty)
+	let taken = exchange(slots.get(1), value: Slot.empty)
 	endSlot(taken, at: 1)
 	fill(slots, at: 0, id: 11)
 	fill(slots, at: 1, id: 12)

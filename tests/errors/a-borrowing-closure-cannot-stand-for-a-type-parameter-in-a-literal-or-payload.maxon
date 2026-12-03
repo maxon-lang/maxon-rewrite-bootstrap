@@ -26,7 +26,7 @@ end 'boxed'
 function listed(s String) returns Count
 	let c = function() gives s.byteLength() as Count
 	let a = [c]
-	return a[0]()
+	return (try a.get(0) otherwise panic("a: index out of range"))()
 end 'listed'
 
 function wrapped(s String) returns Count

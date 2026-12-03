@@ -103,7 +103,7 @@ function main() returns ExitCode
 	end 'spawn'
 	var fed = Feeds.create(0)
 	for s in 0 upto services 'feed'
-		fed.push(async feed(keepers[s].handle, s: s))
+		fed.push(async feed((try keepers.get(s) otherwise panic("keepers: index out of range")).handle, s: s))
 	end 'feed'
 	var replied = 0 as Count
 	for done in fed.drain() 'await'
@@ -112,8 +112,8 @@ function main() returns ExitCode
 	var sent = 0 as Count
 	var want = 0 as Count
 	for s in 0 upto services 'reports'
-		print("service {s} {try await keepers[s].report() otherwise "stopped"}\n")
-		sent = try sent + (try await keepers[s].bytes() otherwise 0) otherwise panic("the count passes a word")
+		print("service {s} {try await (try keepers.get(s) otherwise panic("keepers: index out of range")).report() otherwise "stopped"}\n")
+		sent = try sent + (try await (try keepers.get(s) otherwise panic("keepers: index out of range")).bytes() otherwise 0) otherwise panic("the count passes a word")
 		want = try want + expected(s) otherwise panic("the count passes a word")
 	end 'reports'
 	let total = try sent + replied otherwise panic("the count passes a word")

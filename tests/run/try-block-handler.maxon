@@ -50,7 +50,7 @@ end 'anonymous'
 function sumDigits(parts StringArray) returns Amount
 	var total = 0 as Amount
 	for i in 0 upto parts.count() 'each'
-		let d = try parseDigit(parts[i]) otherwise (e) 'bad'
+		let d = try parseDigit(parts.get(i)) otherwise (e) 'bad'
 			if e == ParseError.empty then continue
 			break
 		end 'bad'

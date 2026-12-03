@@ -100,8 +100,11 @@ function bump(mutates s String)
 end 'bump'
 
 function main() returns ExitCode
-	var a = Names.create(0)
-	a.push(label(1))
-	print(a[a.count() / 2])
+	var rows = Rows.create(0)
+	rows.push(Row.make())
+	rows.get(0).cells.push(label(1))
+	print(try rows.get(0).cells.get(rows.count() / 2) otherwise panic("cells: index out of range"))
+	try rows.get(0).cells.set(rows.count() / 2, value: "x") otherwise panic("cells: index out of range")
+	bump(try rows.get(0).cells.get(rows.count() / 2) otherwise panic("cells: index out of range"))
 	return 0
 end 'main'

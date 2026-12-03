@@ -29,7 +29,7 @@ function main() returns ExitCode
 	print("\n")
 	let cases = Color.allCases
 	let names = Color.allCaseNames
-	print("{cases.count()} {names.count()} {names[1]}\n")
+	print("{cases.count()} {names.count()} {try names.get(1) otherwise panic("names: index out of range")}\n")
 	var pairs = 0 as Count
 	for _ in Color.allCases 'outer'
 		for _ in Color.allCases 'inner'

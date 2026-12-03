@@ -20,7 +20,7 @@ function main() returns ExitCode
 	let cursor = try sockets.cursor() otherwise panic("cursor")
 	print("{(try cursor.peek(2) otherwise panic("peek")).fd}\n")
 	var counts = [1, 2] as Array with Count
-	counts.push(counts[0])
+	counts.push(try counts.get(0) otherwise panic("counts: index out of range"))
 	counts.push(try counts.get(1) otherwise 0)
 	print("{counts.count()} {try counts.get(3) otherwise 0}\n")
 	return 0

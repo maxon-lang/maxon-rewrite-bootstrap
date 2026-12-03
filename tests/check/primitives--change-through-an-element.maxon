@@ -89,7 +89,7 @@ end 'total'
 function main() returns ExitCode
 	var a = CellArray.create(0)
 	a.push(Cell.make(1))
-	a[0].n = 3
-	touch(a[0])
+	a.get(0).n = 3
+	touch(a.get(0))
 	return 0
 end 'main'

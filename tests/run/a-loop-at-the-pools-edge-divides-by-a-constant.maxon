@@ -76,19 +76,19 @@ function inArray(n Word, remainder bool) returns Word
 	for i in 0 upto n 'each'
 		for k in 0 upto 10 'chain'
 			var other = i
-			if k > 0 then other = a[k - 1]
+			if k > 0 then other = try a.get(k - 1) otherwise panic("a: index out of range")
 			if k mod 2 == 0 'sum'
-				a[k] = try a[k] + other otherwise panic("out of range")
+				try a.set(k, value: try (try a.get(k) otherwise panic("a: index out of range")) + other otherwise panic("out of range")) otherwise panic("a: index out of range")
 			end 'sum' else 'mix'
-				a[k] = a[k] xor other
+				try a.set(k, value: (try a.get(k) otherwise panic("a: index out of range")) xor other) otherwise panic("a: index out of range")
 			end 'mix'
 		end 'chain'
 		var e = 0 as Word
-		e = try t / a[10] otherwise 0
-		if remainder then e = try i mod a[10] otherwise 0
+		e = try t / (try a.get(10) otherwise panic("a: index out of range")) otherwise 0
+		if remainder then e = try i mod (try a.get(10) otherwise panic("a: index out of range")) otherwise 0
 		t = try t + e otherwise panic("out of range")
 		for k in 0 upto 10 'add'
-			t = try t + a[k] otherwise panic("out of range")
+			t = try t + (try a.get(k) otherwise panic("a: index out of range")) otherwise panic("out of range")
 		end 'add'
 	end 'each'
 	return t

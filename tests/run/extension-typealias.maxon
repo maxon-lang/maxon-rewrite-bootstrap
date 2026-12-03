@@ -19,7 +19,7 @@ extension Holder
 	function first(i Idx) returns Idx
 		var bag = Bag.create(0)
 		bag.push(i)
-		return bag[0]
+		return bag.get(0)
 	end 'first'
 
 	function marked(m Mark) returns Mark

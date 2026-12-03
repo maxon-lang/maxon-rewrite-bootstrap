@@ -8,7 +8,7 @@ export type Shelf
 	end 'make'
 
 	export function at(i Count) returns borrowed String
-		return names[i]
+		return try names.get(i) otherwise panic("names: index out of range")
 	end 'at'
 end 'Shelf'
 

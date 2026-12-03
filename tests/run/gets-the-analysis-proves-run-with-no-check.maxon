@@ -26,16 +26,16 @@ end 'bump'
 function doubled(mutates xs Counts) returns Count
 	var total = 0 as Count
 	for i in 0 upto xs.count() 'each'
-		xs[i] = try xs[i] * 2 otherwise panic("doubled overflowed")
-		total = try total + xs[i] otherwise panic("total overflowed")
+		xs.set(i, value: try xs.get(i) * 2 otherwise panic("doubled overflowed"))
+		total = try total + xs.get(i) otherwise panic("total overflowed")
 	end 'each'
 	return total
 end 'doubled'
 
 function neighbours(xs Counts, i Count) returns Count
 	if i < xs.count() 'inside'
-		let here = xs[i]
-		if i + 1 < xs.count() then return try here + xs[i + 1] otherwise panic("sum overflowed")
+		let here = xs.get(i)
+		if i + 1 < xs.count() then return try here + xs.get(i + 1) otherwise panic("sum overflowed")
 		return here
 	end 'inside'
 	return 0
@@ -47,9 +47,9 @@ function reverse(mutates ys Counts)
 	var hi = ys.count()
 	hi = hi - 1
 	while lo < hi requires hi < ys.count() 'swap'
-		let a = ys[lo]
-		ys[lo] = ys[hi]
-		ys[hi] = a
+		let a = ys.get(lo)
+		ys.set(lo, value: ys.get(hi))
+		ys.set(hi, value: a)
 		lo = lo + 1
 		hi = hi - 1
 	end 'swap'
@@ -60,7 +60,7 @@ function search(xs Counts, wanted Count) returns Count
 	var hi = xs.count()
 	while lo < hi requires hi <= xs.count() 'halve'
 		let mid = lo + (hi - lo) / 2
-		if xs[mid] < wanted 'below'
+		if xs.get(mid) < wanted 'below'
 			lo = mid + 1
 		end 'below' else 'atOrAbove'
 			hi = mid
@@ -72,24 +72,24 @@ end 'search'
 function moved(mutates points Points) returns Count
 	var total = 0 as Count
 	for i in 0 upto points.count() 'each'
-		points[i].x = points[i].y
-		bump(points[i].y)
-		total = try total + points[i].x + points[i].y otherwise panic("total overflowed")
+		points.get(i).x = points.get(i).y
+		bump(points.get(i).y)
+		total = try total + points.get(i).x + points.get(i).y otherwise panic("total overflowed")
 	end 'each'
 	return total
 end 'moved'
 
 function shouted(mutates bytes ByteArray, mutates words Strings) returns String
 	for i in 0 upto bytes.count() 'bytes'
-		let b = bytes[i]
-		if b >= 97 and b <= 122 then bytes[i] = b - 32
+		let b = bytes.get(i)
+		if b >= 97 and b <= 122 then bytes.set(i, value: b - 32)
 	end 'bytes'
 	for i in 0 upto words.count() 'words'
-		words[i] = "{words[i]}!"
+		words.set(i, value: "{words.get(i)}!")
 	end 'words'
 	var text = String.from(bytes)
 	for i in 0 upto words.count() 'join'
-		text = "{text} {words[i]}"
+		text = "{text} {words.get(i)}"
 	end 'join'
 	return text
 end 'shouted'
@@ -98,9 +98,9 @@ function fixedSum() returns Count
 	var four = Four.create()
 	var total = 0 as Count
 	for i in 0 upto countof(Four) 'fill'
-		four[i] = i + 1
-		bump(four[i])
-		total = try total + four[i] otherwise panic("total overflowed")
+		four.set(i, value: i + 1)
+		bump(four.get(i))
+		total = try total + four.get(i) otherwise panic("total overflowed")
 	end 'fill'
 	return total
 end 'fixedSum'
@@ -123,7 +123,7 @@ function main() returns ExitCode
 	for k in 0 upto 5 'sorted'
 		sorted.push(k * 2 + 1)
 	end 'sorted'
-	print("{total} {xs[0]}{xs[4]} {neighbours(xs, i: 1)} {neighbours(xs, i: 4)} {search(sorted, wanted: 5)} {search(sorted, wanted: 10)}\n")
+	print("{total} {try xs.get(0) otherwise panic("xs: index out of range")}{try xs.get(4) otherwise panic("xs: index out of range")} {neighbours(xs, i: 1)} {neighbours(xs, i: 4)} {search(sorted, wanted: 5)} {search(sorted, wanted: 10)}\n")
 	print("{moved(points)} {shouted(bytes, words: words)} {fixedSum()}\n")
 	return 0
 end 'main'

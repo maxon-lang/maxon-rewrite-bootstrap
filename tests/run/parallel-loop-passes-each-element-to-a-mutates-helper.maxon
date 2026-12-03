@@ -49,7 +49,7 @@ function main() returns ExitCode
 		replace(c)
 		if c.value == 7 then c.label = "seven"
 	end 'others'
-	let relabelled = others[0].label == "seven" and others[1].label == "seven"
-	print("{xs[0]} {xs[3]} {cells[0].label} {cells[2].label} {others[1].value} {relabelled}\n")
+	let relabelled = others.get(0).label == "seven" and others.get(1).label == "seven"
+	print("{try xs.get(0) otherwise panic("xs: index out of range")} {try xs.get(3) otherwise panic("xs: index out of range")} {(try cells.get(0) otherwise panic("cells: index out of range")).label} {(try cells.get(2) otherwise panic("cells: index out of range")).label} {others.get(1).value} {relabelled}\n")
 	return 0
 end 'main'

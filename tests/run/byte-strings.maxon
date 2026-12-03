@@ -1,7 +1,7 @@
 function show(label String, bytes ByteArray)
 	var line = label.clone()
 	for i in 0 upto bytes.count() 'each'
-		line = "{line} {bytes[i]}"
+		line = "{line} {bytes.get(i)}"
 	end 'each'
 	print("{line}\n")
 end 'show'

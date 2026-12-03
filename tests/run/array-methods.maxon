@@ -7,7 +7,7 @@ typealias NameArray = Array with String
 function show(a CountArray) returns String
 	var text = ""
 	for i in 0 upto a.count() 'each'
-		text = "{text}{a[i]};"
+		text = "{text}{a.get(i)};"
 	end 'each'
 	return text
 end 'show'
@@ -15,7 +15,7 @@ end 'show'
 function names(a NameArray) returns String
 	var text = ""
 	for i in 0 upto a.count() 'each'
-		text = "{text}{a[i]};"
+		text = "{text}{a.get(i)};"
 	end 'each'
 	return text
 end 'names'

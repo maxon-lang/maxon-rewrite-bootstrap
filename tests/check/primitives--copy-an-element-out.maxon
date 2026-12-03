@@ -89,7 +89,7 @@ end 'total'
 function main() returns ExitCode
 	var a = CellArray.create(0)
 	a.push(Cell.make(1))
-	let c = a[0].clone()
+	let c = a.get(0).clone()
 	print("{c.n}")
 	return 0
 end 'main'

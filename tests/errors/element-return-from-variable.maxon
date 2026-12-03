@@ -1,4 +1,4 @@
-// expect-error: E3901 at 14:10
+// expect-error: E3901 at 14:15
 typealias CellArray = Array with Cell
 
 type Cell
@@ -11,7 +11,7 @@ end 'Cell'
 
 function f() returns Cell
 	var a = CellArray.create(0)
-	return a[0]
+	return try a.get(0) otherwise panic("a: index out of range")
 end 'f'
 
 function main() returns ExitCode

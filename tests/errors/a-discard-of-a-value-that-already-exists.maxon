@@ -35,7 +35,7 @@ function main() returns ExitCode
 	let h = spawn Calc.create()
 	_ = n
 	_ = p.x
-	_ = xs[0]
+	_ = xs
 	_ = 7
 	_ = Level.low
 	_ = n + 1

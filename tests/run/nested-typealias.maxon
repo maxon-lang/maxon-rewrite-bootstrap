@@ -39,7 +39,7 @@ type Holder
 	end 'make'
 
 	function first() returns Name
-		return self.names[0]
+		return try self.names.get(0) otherwise panic("names: index out of range")
 	end 'first'
 end 'Holder'
 

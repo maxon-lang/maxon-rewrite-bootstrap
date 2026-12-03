@@ -9,7 +9,7 @@ typealias NameArray = Array with String
 function show(a CountArray) returns String
 	var text = ""
 	for i in 0 upto a.count() 'each'
-		text = "{text}{a[i]};"
+		text = "{text}{a.get(i)};"
 	end 'each'
 	return text
 end 'show'
@@ -27,8 +27,8 @@ function main() returns ExitCode
 	var more = NameArray.create(0)
 	more.push("cy")
 	names.append(more.clone())
-	more[0] = "changed"
-	print("{show(zeros)} {flags[1]} {names.count()} {names[2]} {more[0]}\n")
+	more.set(0, value: "changed")
+	print("{show(zeros)} {try flags.get(1) otherwise panic("flags: index out of range")} {names.count()} {try names.get(2) otherwise panic("names: index out of range")} {more.get(0)}\n")
 	zeros.push(7)
 	zeros.append(zeros.clone())
 	zeros.insert(1, value: 5)

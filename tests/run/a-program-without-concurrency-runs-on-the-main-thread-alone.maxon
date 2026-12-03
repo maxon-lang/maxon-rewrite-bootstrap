@@ -13,9 +13,9 @@ function main() returns ExitCode
 	for i in 0 upto 5 'squares'
 		squares.push("{i * i}")
 	end 'squares'
-	var line = squares[0].clone()
+	var line = (try squares.get(0) otherwise panic("squares: index out of range")).clone()
 	for i in 1 upto squares.count() 'join'
-		line = "{line} {squares[i]}"
+		line = "{line} {squares.get(i)}"
 	end 'join'
 	print("{line}\n")
 	print("five squares\n")

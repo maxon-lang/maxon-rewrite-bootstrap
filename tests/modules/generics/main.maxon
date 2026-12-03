@@ -22,7 +22,7 @@ function main() returns ExitCode
 	print("{x} {y}\n")
 	var boxes = ScoreBoxes.create(0)
 	boxes.push(containers.ScoreBox.make(7))
-	print("{boxes[0].peek()}\n")
+	print("{boxes.get(0).peek()}\n")
 	return 0
 end 'main'
 

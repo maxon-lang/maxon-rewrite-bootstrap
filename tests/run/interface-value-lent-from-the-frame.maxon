@@ -59,7 +59,7 @@ function main() returns ExitCode
 	keep(sq, into: kept)
 	keep(Dot.small, into: kept)
 	keep(Square.create(2), into: kept)
-	print("kept {kept[0].area()} {kept[2].area()}\n")
+	print("kept {(try kept.get(0) otherwise panic("kept: index out of range")).area()} {(try kept.get(2) otherwise panic("kept: index out of range")).area()}\n")
 	return 0
 end 'main'
 

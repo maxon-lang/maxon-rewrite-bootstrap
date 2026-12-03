@@ -17,7 +17,7 @@ end 'Size'
 export function total() returns Count
 	var t = 0 as Count
 	for i in 0 upto STOCK.count() 'each'
-		t = try t + STOCK[i].price otherwise 0
+		t = try t + (try STOCK.get(i) otherwise panic("STOCK: index out of range")).price otherwise 0
 	end 'each'
 	return t
 end 'total'

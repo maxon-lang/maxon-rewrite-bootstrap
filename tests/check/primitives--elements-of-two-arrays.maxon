@@ -91,6 +91,6 @@ function main() returns ExitCode
 	var b = CellArray.create(0)
 	a.push(Cell.make(1))
 	b.push(Cell.make(2))
-	pair(a[0], b: b[0])
+	pair(a.get(0), b: b.get(0))
 	return 0
 end 'main'

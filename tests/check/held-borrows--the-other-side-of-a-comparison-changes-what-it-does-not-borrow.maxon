@@ -104,6 +104,6 @@ function main() returns ExitCode
 	var b = Names.create(0)
 	a.push(label(1))
 	b.push(label(2))
-	if a[0] == wipe(b) then print("eq\n")
+	if a.get(0) == wipe(b) then print("eq\n")
 	return 0
 end 'main'

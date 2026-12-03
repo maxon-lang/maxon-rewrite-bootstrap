@@ -22,7 +22,7 @@ type Crate
 	function total() returns Count throws ArithmeticError
 		var sum = 0 as Count
 		for i in 0 upto parts.count() 'each'
-			sum = try sum + parts[i].weight
+			sum = try sum + parts.get(i).weight
 		end 'each'
 		return sum
 	end 'total'
@@ -99,8 +99,8 @@ function main() returns ExitCode
 		_ = try crate.parts.remove(0) otherwise panic("index out of range")
 		print("{removed.name} {crate.parts.count()}\n")
 		var filled = StringArray.filled(3, value: "f{7}")
-		filled[1] = "g{8}"
-		print("{filled[0]} {filled[1]} {filled[2]}\n")
+		try filled.set(1, value: "g{8}") otherwise panic("filled: index out of range")
+		print("{try filled.get(0) otherwise panic("filled: index out of range")} {try filled.get(1) otherwise panic("filled: index out of range")} {try filled.get(2) otherwise panic("filled: index out of range")}\n")
 		print("{crate.take()}\n")
 	end 'run' otherwise 'failed'
 		return 1

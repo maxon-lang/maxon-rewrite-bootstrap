@@ -1,4 +1,4 @@
-// expect-error: E3186 at 10:14
+// expect-error: E3186 at 10:13
 typealias Names = Array with String
 
 function grow(mutates xs Array with String, n String)
@@ -7,6 +7,6 @@ end 'grow'
 
 function main() returns ExitCode
 	var a = Names.create(0)
-	grow(a, n: a[0])
+	grow(a, n: try a.get(0) otherwise panic("a: index out of range"))
 	return 0
 end 'main'

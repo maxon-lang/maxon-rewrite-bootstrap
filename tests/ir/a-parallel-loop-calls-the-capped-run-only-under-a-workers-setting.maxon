@@ -23,7 +23,7 @@ function main() returns ExitCode
 	var xs = Counts from [1, 2, 3]
 	plain(xs)
 	capped(xs)
-	print("{xs[0]} {xs[2]}\n")
+	print("{try xs.get(0) otherwise panic("xs: index out of range")} {try xs.get(2) otherwise panic("xs: index out of range")}\n")
 	return 0
 end 'main'
 

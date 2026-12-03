@@ -87,7 +87,7 @@ function main() returns ExitCode
 	serving.stop(2000)
 	var ended = 0 as Count
 	for i in 0 upto streams.count() 'reads'
-		let read = try streams[i].readSome(16) otherwise ByteArray.create(1)
+		let read = try streams.get(i).readSome(16) otherwise ByteArray.create(1)
 		if read.isEmpty() then ended = ended + 1
 	end 'reads'
 	print("stopped: {ended} clients read the end of their stream\n")

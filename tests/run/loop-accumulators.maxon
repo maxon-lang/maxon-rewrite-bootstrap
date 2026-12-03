@@ -15,7 +15,7 @@ function sum(items SmallArray) returns Count
 	if n > 1000000 then return 0
 	var total = 0 as Count
 	for i in 0 upto n 'each'
-		total = total + (items[i] as Count)
+		total = total + (items.get(i) as Count)
 	end 'each'
 	return total
 end 'sum'
@@ -25,10 +25,10 @@ function gridSum(grid Grid) returns Count
 	if rows > 1000 then return 0
 	var total = 0 as Count
 	for r in 0 upto rows 'rows'
-		let row = grid[r].count()
+		let row = grid.get(r).count()
 		if row > 1000 then return 0
 		for c in 0 upto row 'columns'
-			total = total + (grid[r][c] as Count)
+			total = total + ((try grid.get(r).get(c) otherwise panic("grid: index out of range")) as Count)
 		end 'columns'
 	end 'rows'
 	return total
@@ -48,7 +48,7 @@ function net(items SmallArray) returns Score
 	if n > 1000 then return 0
 	var balance = 0 as Score
 	for i in 0 upto n 'each'
-		balance = balance + (items[i] as Score)
+		balance = balance + (items.get(i) as Score)
 		balance = balance - 3
 	end 'each'
 	return balance
@@ -58,7 +58,7 @@ end 'net'
 function percent(items SmallArray) returns Percent
 	var total = 0 as Percent
 	for i in 0 to 9 'ten'
-		total = total + (items[i] as Percent)
+		total = total + ((try items.get(i) otherwise panic("items: index out of range")) as Percent)
 	end 'ten'
 	return total
 end 'percent'

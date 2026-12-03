@@ -1,4 +1,4 @@
-// expect-error: E3186 at 18:17
+// expect-error: E3186 at 18:65
 typealias CellArray = Array with Cell
 
 type Cell
@@ -15,6 +15,6 @@ end 'pair'
 
 function main() returns ExitCode
 	var a = CellArray.create(0)
-	pair(a[0], b: a[1])
+	pair(try a.get(0) otherwise panic("a: index out of range"), b: try a.get(1) otherwise panic("a: index out of range"))
 	return 0
 end 'main'

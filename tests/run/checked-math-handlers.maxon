@@ -9,7 +9,7 @@ end 'quotient'
 function firstFailure(values Array with Score) returns Count
 	var i = 0 as Count
 	while i < values.count() 'scan'
-		let v = try values[i] * values[i] otherwise return i
+		let v = try values.get(i) * values.get(i) otherwise return i
 		print("square {v}\n")
 		i = i + 1
 	end 'scan'
@@ -19,7 +19,7 @@ end 'firstFailure'
 function skipFailures(values Array with Score) returns Score
 	var total = 0 as Score
 	for i in 0 upto values.count() 'each'
-		let v = try 100 / values[i] otherwise continue
+		let v = try 100 / values.get(i) otherwise continue
 		total = try total + v otherwise break
 	end 'each'
 	return total
@@ -47,9 +47,9 @@ end 'describe'
 function main() returns ExitCode
 	print("{quotient(7, b: 2)} {quotient(7, b: 0)}\n")
 	var values = Array.filled(3 as Count, value: 5 as Score)
-	values[1] = 9223372036854775807
+	try values.set(1, value: 9223372036854775807) otherwise panic("values: index out of range")
 	print("first failure {firstFailure(values)}\n")
-	values[1] = 0
+	try values.set(1, value: 0) otherwise panic("values: index out of range")
 	print("skipped {skipFailures(values)}\n")
 	print("mean {try meanOfTwo(3, b: 5, n: 2) otherwise 0}\n")
 	print("mean {try meanOfTwo(3, b: 5, n: 0) otherwise -7}\n")

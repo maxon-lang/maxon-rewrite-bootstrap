@@ -99,10 +99,9 @@ function bump(mutates s String)
 	s = "b"
 end 'bump'
 
-// expect-error: E3186 at 106:28
+// expect-error: E3186 at 105:24
 function main() returns ExitCode
-	var rows = Rows.create(0)
-	rows.push(Row.make())
-	bump(rows[0].cells[shrink(rows)])
+	var a = Names.create(0)
+	print(try a.get(reset(a)) otherwise panic("a: index out of range"))
 	return 0
 end 'main'

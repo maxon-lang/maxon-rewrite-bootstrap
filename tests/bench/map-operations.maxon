@@ -65,7 +65,7 @@ function stringKeys() returns Word
 	// not keep, which move in with no copy, as Go's do.
 	var m = TextMap.create()
 	for i in 0 upto size 'insert'
-		m.upsert(keys[i].clone(), value: i as Word)
+		m.upsert((try keys.get(i) otherwise panic("keys: index out of range")).clone(), value: i as Word)
 	end 'insert'
 	started = lap("string insert", since: started)
 	var built = TextMap.create()
@@ -75,12 +75,12 @@ function stringKeys() returns Word
 	started = lap("string insert built", since: started)
 	var sum = 0 as Word
 	for i in 0 upto size 'hits'
-		sum = try sum + (try m.get(keys[i]) otherwise panic("a key went missing")) otherwise panic("sum overflowed")
+		sum = try sum + (try m.get(try keys.get(i) otherwise panic("keys: index out of range")) otherwise panic("a key went missing")) otherwise panic("sum overflowed")
 	end 'hits'
 	started = lap("string hit", since: started)
 	var misses = 0 as Word
 	for i in 0 upto size 'misses'
-		if not m.contains(absent[i]) then misses = try misses + 1 otherwise panic("count overflowed")
+		if not m.contains(try absent.get(i) otherwise panic("absent: index out of range")) then misses = try misses + 1 otherwise panic("count overflowed")
 	end 'misses'
 	started = lap("string miss", since: started)
 	for (k, v) in m 'walk'
@@ -89,7 +89,7 @@ function stringKeys() returns Word
 	started = lap("string iterate", since: started)
 	var removed = 0 as Word
 	for i in 0 upto size 'remove'
-		if m.remove(keys[i]) then removed = try removed + 1 otherwise panic("count overflowed")
+		if m.remove(try keys.get(i) otherwise panic("keys: index out of range")) then removed = try removed + 1 otherwise panic("count overflowed")
 	end 'remove'
 	started = lap("string remove", since: started)
 	return try sum + misses + removed + (m.count() as Word) + (built.count() as Word) otherwise panic("sum overflowed")

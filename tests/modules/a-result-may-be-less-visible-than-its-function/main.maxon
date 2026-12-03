@@ -8,7 +8,7 @@ function main() returns ExitCode
 	print("{a.code} {n}\n")
 	let all = vault.many()
 	for i in 0 upto all.count() 'each'
-		print("{all[i].code}\n")
+		print("{all.get(i).code}\n")
 	end 'each'
 	let shelf = vault.Shelf.stock(9)
 	print("{shelf.look().code}\n")

@@ -10,7 +10,7 @@ function main() returns ExitCode
 	__Builtins.appendBigEndian(words, 0x0102 as OrderedWord, 2)
 	__Builtins.appendLittleEndian(words, 0x03040506 as OrderedWord, 4)
 	__Builtins.appendBigEndian(words, 0x0708090a0b0c0d0e as OrderedWord, 8)
-	print("{words.count()} {words[0]} {words[1]} {words[2]} {words[5]} {words[6]} {words[13]}\n")
+	print("{words.count()} {try words.get(0) otherwise panic("words: index out of range")} {try words.get(1) otherwise panic("words: index out of range")} {try words.get(2) otherwise panic("words: index out of range")} {try words.get(5) otherwise panic("words: index out of range")} {try words.get(6) otherwise panic("words: index out of range")} {try words.get(13) otherwise panic("words: index out of range")}\n")
 	let big = try __Builtins.readBigEndian(words, 0, 2) otherwise panic("a word inside the array")
 	let little = try __Builtins.readLittleEndian(words, 2, 4) otherwise panic("a word inside the array")
 	let long = try __Builtins.readBigEndian(words, 6, 8) otherwise panic("a word inside the array")

@@ -69,7 +69,7 @@ function main() returns ExitCode
 		for u in 0 upto usesPerResource 'uses'
 			try r.use() otherwise panic("a resource runs until it is shut down")
 		end 'uses'
-		try holders[i].release(r.handle) otherwise panic("a holder runs until it is shut down")
+		try (try holders.get(i) otherwise panic("holders: index out of range")).release(r.handle) otherwise panic("a holder runs until it is shut down")
 		resources.push(r)
 	end 'resources'
 	for r in resources.drain() 'wait'

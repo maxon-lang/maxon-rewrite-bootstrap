@@ -10,7 +10,7 @@ function main() returns ExitCode
 	bytes.push(7)
 	var room = Bytes.create(4, zeroed: false)
 	room.push(9)
-	print("{names.count()} {bytes.count()} {bytes[0]} {bytes[4]} {room.count()} {room[0]}\n")
+	print("{names.count()} {bytes.count()} {bytes.get(0)} {try bytes.get(4) otherwise panic("bytes: index out of range")} {room.count()} {room.get(0)}\n")
 	return 0
 end 'main'
 

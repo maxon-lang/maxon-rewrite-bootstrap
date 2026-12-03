@@ -93,6 +93,6 @@ function main() returns ExitCode
 	var r = Rack.make(p.insert(Cell.make(1)))
 	r.left.push(Cell.make(1))
 	r.right.push(Cell.make(2))
-	pair(r.left[0], b: r.right[0])
+	pair(r.left.get(0), b: r.right.get(0))
 	return 0
 end 'main'

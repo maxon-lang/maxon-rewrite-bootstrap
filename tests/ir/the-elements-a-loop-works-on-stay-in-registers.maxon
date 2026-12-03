@@ -23,6 +23,6 @@ end 'mix'
 function main() returns ExitCode
 	var w = Words from [1, 2]
 	mix(w, rounds: 20)
-	print("{w[0]} {w[1]}\n")
+	print("{try w.get(0) otherwise panic("w: index out of range")} {try w.get(1) otherwise panic("w: index out of range")}\n")
 	return 0
 end 'main'

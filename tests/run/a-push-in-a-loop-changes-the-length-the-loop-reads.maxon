@@ -7,7 +7,7 @@ function main() returns ExitCode
 	var i = 0 as Count
 	var sum = 0 as Count
 	while i < a.count() 'grow'
-		sum = try sum + a[i] otherwise panic("sum overflowed")
+		sum = try sum + a.get(i) otherwise panic("sum overflowed")
 		if a.count() < 40 then a.push(i)
 		i = i + 1
 	end 'grow'
@@ -16,7 +16,7 @@ function main() returns ExitCode
 	var b = 0 as Count
 	var high = 0 as Count
 	while b < bytes.count() 'bytes'
-		high = try high + bytes[b] as Count otherwise panic("sum overflowed")
+		high = try high + bytes.get(b) as Count otherwise panic("sum overflowed")
 		if bytes.count() < 20 then bytes.push((b mod 7) as Byte)
 		b = b + 1
 	end 'bytes'

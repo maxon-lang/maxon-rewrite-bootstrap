@@ -38,8 +38,8 @@ end 'join'
 function pick(items Array with Count, bonus Count) returns Count
 	var chosen = 0 as Count
 	for i in 0 upto items.count() 'each'
-		if items[i] > bonus and items[i] != 4 'big'
-			chosen = items[i]
+		if items.get(i) > bonus and items.get(i) != 4 'big'
+			chosen = items.get(i)
 		end 'big' else 'small'
 			chosen = bonus
 		end 'small'
@@ -49,7 +49,7 @@ end 'pick'
 
 function grow(mutates items Array with Count, by Count)
 	items.push(by)
-	items[0] = by
+	items.set(0, value: by)
 end 'grow'
 
 function main() returns ExitCode

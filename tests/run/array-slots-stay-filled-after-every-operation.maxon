@@ -26,7 +26,7 @@ function names(xs Names) returns String
 		out = "{out}{x},"
 	end 'each'
 	for i in 0 upto xs.count() 'again'
-		out = "{out}{xs[i].byteLength()}"
+		out = "{out}{xs.get(i).byteLength()}"
 	end 'again'
 	return out
 end 'names'
@@ -71,7 +71,7 @@ function main() returns ExitCode
 	let removed = try xs.remove(0) otherwise "none"
 	print("{popped} {removed} {names(xs)}\n")
 	try xs.set(1, value: "set") otherwise panic("a slot inside the array")
-	let old = exchange(xs[0], value: "swapped")
+	let old = exchange(try xs.get(0) otherwise panic("xs: index out of range"), value: "swapped")
 	xs.swap(0, j: 3)
 	print("{old} {names(xs)}\n")
 	xs.truncate(2)

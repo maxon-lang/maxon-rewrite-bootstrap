@@ -105,7 +105,7 @@ function main() returns ExitCode
 	for i in 0 upto 5 'push'
 		ps.push(Pair.make(i as Small, b: (i * i) as Small))
 	end 'push'
-	ps[1] = Pair.make(100, b: 1)
+	try ps.set(1, value: Pair.make(100, b: 1)) otherwise panic("ps: index out of range")
 	printLine("largest {show(largest(ps))} count {ps.count()}")
 	let popped = try ps.pop() otherwise Pair.make(0, b: 0)
 	printLine("popped {show(popped)} left {ps.count()}")
@@ -114,9 +114,9 @@ function main() returns ExitCode
 	h.pairs.push(h.pair.clone())
 	h.pair = Pair.make(5, b: 6)
 	let old = exchange(h.pair, value: Pair.make(11, b: 12))
-	printLine("{h.name} {show(h.pair)} {show(old)} {show(h.pairs[0])}")
+	printLine("{h.name} {show(h.pair)} {show(old)} {show(h.pairs.get(0))}")
 	let kept = keep(Pair.make(2, b: 3))
-	printLine("kept {show(kept[0])} into {Pair.make(4, b: 5).into()}")
+	printLine("kept {show(try kept.get(0) otherwise panic("kept: index out of range"))} into {Pair.make(4, b: 5).into()}")
 	printLine("some {first(Maybe.some(Pair.make(6, b: 7)))} {first(Maybe.none)}")
 	let add = function(x Small) gives Pair.make(try q.a + x otherwise 0, b: q.b)
 	printLine("closure {show(add(5))}")

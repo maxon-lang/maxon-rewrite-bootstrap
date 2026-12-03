@@ -97,7 +97,7 @@ function fixdate(second Count) returns String
 	let date = CivilDate.fromDays(days as UnixDays)
 	let weekday = (days + 4) mod 7
 	let month = (date.month as Count) - 1
-	return "{DayNames[weekday]}, {date.day:02} {MonthNames[month]} {date.year:04} {inDay / 3600:02}:{inDay mod 3600 / 60:02}:{inDay mod 60:02} GMT"
+	return "{try DayNames.get(weekday) otherwise panic("DayNames: index out of range")}, {date.day:02} {try MonthNames.get(month) otherwise panic("MonthNames: index out of range")} {date.year:04} {inDay / 3600:02}:{inDay mod 3600 / 60:02}:{inDay mod 60:02} GMT"
 end 'fixdate'
 
 // datesIn says whether each Date field of an answer is one of the seconds from `before` to `after`, and how many there are.

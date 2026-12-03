@@ -71,7 +71,7 @@ end 'sum'
 
 function firstBad(parts Strings) returns Count
 	for i in 0 upto parts.count() 'each'
-		_ = try strict(parts[i]) otherwise return i
+		_ = try strict(parts.get(i)) otherwise return i
 	end 'each'
 	return parts.count()
 end 'firstBad'
@@ -79,7 +79,7 @@ end 'firstBad'
 function goodOnes(parts Strings) returns Amount
 	var total = 0 as Amount
 	for i in 0 upto parts.count() 'each'
-		let d = try strict(parts[i]) otherwise continue
+		let d = try strict(parts.get(i)) otherwise continue
 		total = try total + d otherwise 0
 	end 'each'
 	return total

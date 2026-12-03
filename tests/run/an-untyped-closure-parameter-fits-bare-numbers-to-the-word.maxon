@@ -11,6 +11,6 @@ function main() returns ExitCode
 	let doubled = [1, 2, 3].map(function(x) gives try x + x otherwise panic("overflow"))
 	let xs = [1, 2]
 	let flags = xs.map(function(n) gives differs(n, b: 1))
-	print("{doubled[0]} {doubled[1]} {doubled[2]} {flags[0]} {flags[1]}\n")
+	print("{try doubled.get(0) otherwise panic("doubled: index out of range")} {try doubled.get(1) otherwise panic("doubled: index out of range")} {try doubled.get(2) otherwise panic("doubled: index out of range")} {try flags.get(0) otherwise panic("flags: index out of range")} {try flags.get(1) otherwise panic("flags: index out of range")}\n")
 	return 0
 end 'main'

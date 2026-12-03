@@ -23,7 +23,7 @@ end 'sealRecord'
 function at(xs Counts, i Count) returns Count
 	requires i < xs.count()
 
-	return xs[i]
+	return try xs.get(i) otherwise panic("xs: index out of range")
 end 'at'
 
 function weaker(xs Counts, i Count) returns Count
@@ -39,7 +39,7 @@ type Window
 	function first() returns Count
 		requires start < data.count()
 
-		return data[start]
+		return try data.get(start) otherwise panic("data: index out of range")
 	end 'first'
 end 'Window'
 

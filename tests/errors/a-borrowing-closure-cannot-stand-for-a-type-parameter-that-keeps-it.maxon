@@ -20,7 +20,7 @@ function main() returns ExitCode
 	var a = Thunks.create(0)
 	fill(a)
 	let junk = "another heap string that may reuse the freed block {a.count()}"
-	print("{junk.byteLength()} {a[0]()}\n")
+	print("{junk.byteLength()} {(try a.get(0) otherwise panic("a: index out of range"))()}\n")
 	return 0
 end 'main'
 

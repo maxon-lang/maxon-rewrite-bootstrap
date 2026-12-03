@@ -36,12 +36,12 @@ function make(sets n Score, flag bool)
 	end 'late'
 end 'make'
 
-// expect-error: E3901 at 44:15
+// expect-error: E3901 at 44:66
 typealias PairArray = Array with Pair
 
 function main() returns ExitCode
 	var a = PairArray.create(0)
-	let l = a[0].label
+	let l = (try a.get(0) otherwise panic("a: index out of range")).label
 	print("{l}")
 	return 0
 end 'main'

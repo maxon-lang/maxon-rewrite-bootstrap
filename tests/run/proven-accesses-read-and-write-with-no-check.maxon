@@ -83,7 +83,7 @@ function main() returns ExitCode
 	let h = Holder.make(Counts.filled(3, value: 2))
 	doubled(ys)
 	let names = Names.create(value: "ab")
-	print("{sum(xs)} {pairs(xs)} {held(h)} {ys[0]} {ys[1]} {firstOr(xs, fallback: 9)} {firstOr(Counts.create(0), fallback: 9)}\n")
+	print("{sum(xs)} {pairs(xs)} {held(h)} {try ys.get(0) otherwise panic("ys: index out of range")} {try ys.get(1) otherwise panic("ys: index out of range")} {firstOr(xs, fallback: 9)} {firstOr(Counts.create(0), fallback: 9)}\n")
 	print("{lastOf(xs, at: 3)} {lastOf(xs, at: 4)} {zipped(xs, ys: ys)} {joined(names)}\n")
 	return 0
 end 'main'

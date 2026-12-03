@@ -86,11 +86,11 @@ function total(x T) uses T returns Count where T implements Shape
 	return x.area()
 end 'total'
 
-// expect-error: E3186 at 94:22
+// expect-error: E3186 at 94:21
 typealias Names = Array with String
 
 function main() returns ExitCode
 	var a = Names.create(0)
-	a.insert(0, value: a[0])
+	a.insert(0, value: try a.get(0) otherwise panic("a: index out of range"))
 	return 0
 end 'main'

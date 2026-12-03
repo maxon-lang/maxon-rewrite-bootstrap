@@ -19,7 +19,7 @@ let tagBytes = 16 as Count
 function at(xs Counts, i Count) returns Count
 	requires i < xs.count()
 
-	return xs[i]
+	return xs.get(i)
 end 'at'
 
 // Several lines, the shape of an AEAD's seal of a range in place, which leaves room for its tag after the range.
@@ -29,11 +29,11 @@ function sealInPlace(mutates buffer ByteArray, from Count, until Count) returns 
 
 	var i = from
 	while i < until requires until <= buffer.count() - tagBytes 'xor'
-		buffer[i] = 7
+		buffer.set(i, value: 7)
 		i = i + 1
 	end 'xor'
-	buffer[until] = 1
-	buffer[until + 15] = 16
+	buffer.set(until, value: 1)
+	buffer.set(until + 15, value: 16)
 	return until - from
 end 'sealInPlace'
 
@@ -48,7 +48,7 @@ end 'sealRecord'
 function atTwice(xs Counts, i Count) returns Count
 	requires i < xs.count()
 
-	return try xs[i] + at(xs, i: i) otherwise panic("overflow")
+	return try xs.get(i) + at(xs, i: i) otherwise panic("overflow")
 end 'atTwice'
 
 // A line that names a constant, proven at a call by the argument's span.
@@ -74,7 +74,7 @@ function sumFrom(xs Counts, i Count) returns Count
 	requires i <= xs.count()
 
 	if i >= xs.count() then return 0
-	return try xs[i] + sumFrom(xs, i: i + 1) otherwise panic("overflow")
+	return try xs.get(i) + sumFrom(xs, i: i + 1) otherwise panic("overflow")
 end 'sumFrom'
 
 // Mutual recursion: each proves the other's line.
@@ -82,7 +82,7 @@ function evens(xs Counts, i Count) returns Count
 	requires i <= xs.count()
 
 	if i >= xs.count() then return 0
-	return try xs[i] + odds(xs, i: i + 1) otherwise panic("overflow")
+	return try xs.get(i) + odds(xs, i: i + 1) otherwise panic("overflow")
 end 'evens'
 
 function odds(xs Counts, i Count) returns Count
@@ -111,13 +111,13 @@ type Window
 	function first() returns Count
 		requires start < data.count()
 
-		return data[start]
+		return data.get(start)
 	end 'first'
 
 	function shifted(by Count) returns Count
 		requires by <= start and start < self.data.count()
 
-		return data[start - by]
+		return try data.get(start - by) otherwise panic("data: index out of range")
 	end 'shifted'
 end 'Window'
 
@@ -172,7 +172,7 @@ function main() returns ExitCode
 	let h = 7 as Count
 	var shown = 0 as Count
 	if 2 < xs.count() then shown = at(xs, i: 2)
-	print("{bucket(h)} {bucket(3)} {shown} {sealed} {buffer[n as Count]}\n")
+	print("{bucket(h)} {bucket(3)} {shown} {sealed} {try buffer.get(n as Count) otherwise panic("buffer: index out of range")}\n")
 	var twice = 0 as Count
 	if 2 < xs.count() then twice = atTwice(xs, i: 2)
 	print("{twice} {sumDown(xs)} {rest(xs, i: 0)} {sumFrom(xs, i: 0)} {evens(xs, i: 0)} {odds(xs, i: 0)}\n")

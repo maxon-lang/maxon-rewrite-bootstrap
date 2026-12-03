@@ -8,7 +8,7 @@ function search(xs Array with Count, wanted Count) returns Count
 	var hi = xs.count()
 	while lo < hi requires hi <= xs.count() 'halve'
 		let mid = lo + (hi - lo) / 2
-		if xs[mid] < wanted 'below'
+		if xs.get(mid) < wanted 'below'
 			lo = mid + 1
 		end 'below' else 'atOrAbove'
 			hi = mid

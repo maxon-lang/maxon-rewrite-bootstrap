@@ -45,13 +45,13 @@ function work() returns ExitCode
 	started = lap("spawn", since: started)
 	for r in 0 upto rounds 'rounds'
 		for s in 0 upto services 'each'
-			try counters[s].add(r as Word) otherwise panic("the mailbox has room for every round")
+			try (try counters.get(s) otherwise panic("counters: index out of range")).add(r as Word) otherwise panic("the mailbox has room for every round")
 		end 'each'
 	end 'rounds'
 	started = lap("send", since: started)
 	var total = 0 as Word
 	for s in 0 upto services 'totals'
-		total = try total + (try await counters[s].total() otherwise panic("the service runs until it is shut down")) otherwise panic("the total overflowed")
+		total = try total + (try await (try counters.get(s) otherwise panic("counters: index out of range")).total() otherwise panic("the service runs until it is shut down")) otherwise panic("the total overflowed")
 	end 'totals'
 	started = lap("await", since: started)
 	print("{total}\n")

@@ -70,8 +70,8 @@ function main() returns ExitCode
 	end 'spawn'
 	var runs = Runs.create(0)
 	for w in 0 upto k 'arm'
-		let me = (ws[w as Count]).handle
-		let to = (ws[((w + 1) mod k) as Count]).handle
+		let me = (try ws.get(w as Count) otherwise panic("ws: index out of range")).handle
+		let to = (try ws.get(((w + 1) mod k) as Count) otherwise panic("ws: index out of range")).handle
 		runs.push(try me.arm(perWorker, to: to) otherwise panic("a send to a service that runs"))
 	end 'arm'
 	var armed = 0 as Amount
@@ -81,7 +81,7 @@ function main() returns ExitCode
 	end 'runs'
 	var counts = Runs.create(0)
 	for w in 0 upto k 'count'
-		let me = (ws[w as Count]).handle
+		let me = (try ws.get(w as Count) otherwise panic("ws: index out of range")).handle
 		counts.push(try me.count() otherwise panic("a send to a service that runs"))
 	end 'count'
 	var cancelled = 0 as Amount

@@ -15,6 +15,6 @@ function main() returns ExitCode
 	let full = s.sliceBytes(0, endPos: s.byteLength())
 	print("{full}\n")
 	let bytes = s.toByteArray()
-	print("{bytes.count()} {bytes[0]} {bytes[4]} {String.from(bytes)}\n")
+	print("{bytes.count()} {try bytes.get(0) otherwise panic("bytes: index out of range")} {try bytes.get(4) otherwise panic("bytes: index out of range")} {String.from(bytes)}\n")
 	return 0
 end 'main'

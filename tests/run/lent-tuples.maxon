@@ -50,7 +50,7 @@ type People
 	end 'make'
 
 	function current() returns borrowed (String, Count)
-		return (names[at], ages[at])
+		return (try names.get(at) otherwise panic("names: index out of range"), try ages.get(at) otherwise panic("ages: index out of range"))
 	end 'current'
 
 	function advance(mutates self) throws IterationError
@@ -90,9 +90,9 @@ function main() returns ExitCode
 	for (who, age) in people 'people'
 		print("{who} {age}\n")
 	end 'people'
-	let (first, _) = xs[1]
+	let (first, _) = xs.get(1).clone()
 	let (_, last) = h.both()
-	print("{first} {people.names[0]}\n")
+	print("{first} {try people.names.get(0) otherwise panic("names: index out of range")}\n")
 	print("{last.count()} {joined(h.both()).sliceBytes(0, endPos: 1)}\n")
 	return 0
 end 'main'

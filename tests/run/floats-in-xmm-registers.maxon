@@ -80,7 +80,7 @@ function main() returns ExitCode
 	end 'calls'
 	var sum = 0.0 as Real
 	for i in 0 upto kept.count() 'sum'
-		sum = sum + kept[i]
+		sum = sum + kept.get(i)
 	end 'sum'
 	let nan = sqrt(-1.0)
 	var taken = 0 as Count

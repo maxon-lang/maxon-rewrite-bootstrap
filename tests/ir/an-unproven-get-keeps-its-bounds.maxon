@@ -3,7 +3,7 @@
 // expect-ir: at has some bounds
 
 function at(xs Array with Count, i Count) returns Count
-	return xs[i]
+	return try xs.get(i) otherwise panic("xs: index out of range")
 end 'at'
 
 function main() returns ExitCode

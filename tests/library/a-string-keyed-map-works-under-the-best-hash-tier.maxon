@@ -31,15 +31,15 @@ function child() returns ExitCode
 	end 'fill'
 	var found = 0 as Count
 	for i in 0 upto keyCount 'find'
-		if (try map.get(keys[i]) otherwise keyCount) == i then found = try found + 1 otherwise found
+		if (try map.get(try keys.get(i) otherwise panic("keys: index out of range")) otherwise keyCount) == i then found = try found + 1 otherwise found
 	end 'find'
 	for i in 0 upto keyCount 'remove'
-		if i mod 2 == 0 then _ = map.remove(keys[i])
+		if i mod 2 == 0 then _ = map.remove(try keys.get(i) otherwise panic("keys: index out of range"))
 	end 'remove'
 	var left = 0 as Count
 	var strays = 0 as Count
 	for i in 0 upto keyCount 'again'
-		let has = map.contains(keys[i])
+		let has = map.contains(try keys.get(i) otherwise panic("keys: index out of range"))
 		if has and i mod 2 == 1 'kept'
 			left = try left + 1 otherwise left
 		end 'kept' else if has 'stray'

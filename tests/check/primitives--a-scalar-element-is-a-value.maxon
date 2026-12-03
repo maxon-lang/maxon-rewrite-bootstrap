@@ -91,9 +91,9 @@ typealias CountArray = Array with Count
 function main() returns ExitCode
 	var a = CountArray.create(0)
 	a.push(1)
-	let n = a[0]
-	a[0] = n
-	bump(a[0])
-	print("{a[0]}")
+	let n = a.get(0)
+	a.set(0, value: n)
+	bump(a.get(0))
+	print("{a.get(0)}")
 	return 0
 end 'main'

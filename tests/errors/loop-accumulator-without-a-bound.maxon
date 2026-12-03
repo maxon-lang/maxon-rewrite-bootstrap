@@ -6,7 +6,7 @@ function sum(items SmallArray) returns Count
 	let n = items.count()
 	var total = 0 as Count
 	for i in 0 upto n 'each'
-		total = total + (items[i] as Count)
+		total = total + ((try items.get(i) otherwise panic("items: index out of range")) as Count)
 	end 'each'
 	return total
 end 'sum'

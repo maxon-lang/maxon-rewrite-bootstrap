@@ -13,7 +13,7 @@ function main() returns ExitCode
 	points.push(geo.Point.parse(geo))
 	points.push(parsed("seven!!"))
 	points.push(geo.Point.origin())
-	print("{points[0].x} {points[1].x} {points[2].x} {geo.byteLength()}\n")
+	print("{points.get(0).x} {points.get(1).x} {points.get(2).x} {geo.byteLength()}\n")
 	return 0
 end 'main'
 

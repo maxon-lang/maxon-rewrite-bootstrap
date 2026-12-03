@@ -86,8 +86,8 @@ function total(x T) uses T returns Count where T implements Shape
 	return x.area()
 end 'total'
 
-// expect-error: E2013 at 91:14
+// expect-error: E2013 at 91:8
 function main() returns ExitCode
-	touch(make()[0])
+	touch(try make().get(0) otherwise panic("make: index out of range"))
 	return 0
 end 'main'

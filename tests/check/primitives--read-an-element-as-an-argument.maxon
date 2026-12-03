@@ -89,6 +89,6 @@ end 'total'
 function main() returns ExitCode
 	var a = CellArray.create(0)
 	a.push(Cell.make(1))
-	print("{look(a[0], n: a[0].n)}")
+	print("{look(a.get(0), n: a.get(0).n)}")
 	return 0
 end 'main'

@@ -27,7 +27,7 @@ type IntCursor
 	end 'create'
 
 	function current() returns Integer
-		return self.items[self.pos]
+		return try self.items.get(self.pos) otherwise panic("items: index out of range")
 	end 'current'
 
 	function advance(mutates self) throws IterationError
@@ -88,7 +88,7 @@ type BoxCursor uses T where T implements Copyable
 	end 'make'
 
 	function current() returns T
-		return self.items[self.at].clone()
+		return (try self.items.get(self.at) otherwise panic("items: index out of range")).clone()
 	end 'current'
 
 	function advance(mutates self) throws IterationError

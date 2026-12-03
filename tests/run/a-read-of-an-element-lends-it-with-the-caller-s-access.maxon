@@ -48,6 +48,6 @@ function main() returns ExitCode
 	bytes.push(2)
 	inc(bytes.get(1))
 	inc(bytes.last())
-	print("{boxes[0].n} {boxes[1].n} {boxes[0].items.count()} {a.n} {bytes[0]} {bytes[1]}\n")
+	print("{boxes.get(0).n} {boxes.get(1).n} {boxes.get(0).items.count()} {a.n} {bytes.get(0)} {bytes.get(1)}\n")
 	return 0
 end 'main'

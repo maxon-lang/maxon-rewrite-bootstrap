@@ -40,7 +40,7 @@ function main() returns ExitCode
 	end 'cells'
 	for i in 0 upto setters 'setters'
 		try codes.setCode((i * 7) mod 100) otherwise ignore
-		try cells[i mod others].bump() otherwise ignore
+		try (try cells.get(i mod others) otherwise panic("cells: index out of range")).bump() otherwise ignore
 	end 'setters'
 	try codes.last() otherwise ignore
 	codes.handle.shutdown()

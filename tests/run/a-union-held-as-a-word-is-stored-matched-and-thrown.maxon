@@ -81,7 +81,7 @@ function main() returns ExitCode
 		end 'odd'
 	end 'fill'
 	for i in 0 upto xs.count() 'each'
-		printLine(show(xs[i].clone()))
+		printLine(show(xs.get(i).clone()))
 	end 'each'
 	var h = Holder.make()
 	printLine(show(h.a.clone()))

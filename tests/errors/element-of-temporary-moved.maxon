@@ -1,4 +1,4 @@
-// expect-error: E3901 at 17:16
+// expect-error: E3927 at 17:14
 typealias CellArray = Array with Cell
 
 type Cell
@@ -14,7 +14,7 @@ function make() returns Array with Cell
 end 'make'
 
 function main() returns ExitCode
-	let c = make()[0]
+	let c = try make().get(0) otherwise panic("make: index out of range")
 	print("{c.n}")
 	return 0
 end 'main'

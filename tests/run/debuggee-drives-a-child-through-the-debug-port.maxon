@@ -67,7 +67,7 @@ function word(bytes Array with Byte, at Count, width Count) returns Count
 	var i = width
 	while i > 0 'bytes'
 		i = i - 1
-		value = try (value shl 8) or (bytes[try at + i otherwise 0] as Count) otherwise 0
+		value = try (value shl 8) or ((try bytes.get(try at + i otherwise 0) otherwise panic("bytes: index out of range")) as Count) otherwise 0
 	end 'bytes'
 	return value
 end 'word'
@@ -90,7 +90,7 @@ type Session
 
 	function threadOf(id Count) returns Count
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] == id then return threads[i]
+			if threadIds.get(i) == id then return try threads.get(i) otherwise panic("threads: index out of range")
 		end 'threads'
 		panic("an event of a thread the driver was not told of")
 	end 'threadOf'
@@ -124,7 +124,7 @@ function created(mutates s Session, event Array with Byte)
 	let pe = word(try Debuggee.readMemory(s.process, address: try s.imageBase + peHeaderAt otherwise 0, count: 4) otherwise panic("the PE offset is unreadable"), at: 0, width: 4)
 	let entryRva = word(try Debuggee.readMemory(s.process, address: try s.imageBase + pe + peEntryAt otherwise 0, count: 4) otherwise panic("the entry is unreadable"), at: 0, width: 4)
 	s.entry = try s.imageBase + entryRva otherwise 0
-	let context = try Debuggee.readContext(s.threads[0]) otherwise panic("the main thread's context is unreadable")
+	let context = try Debuggee.readContext(s.threads.get(0)) otherwise panic("the main thread's context is unreadable")
 	print("context {context.count()}\n")
 end 'created'
 
@@ -135,7 +135,7 @@ function excepted(mutates s Session, event Array with Byte) returns DebugDisposi
 		s.loaderSeen = true
 		print("loader breakpoint\n")
 		let original = try Debuggee.readMemory(s.process, address: s.entry, count: 1) otherwise panic("the entry is unreadable")
-		s.entryByte = original[0]
+		s.entryByte = try original.get(0) otherwise panic("original: index out of range")
 		var trap = ByteArray.create(0)
 		trap.push(int3)
 		try Debuggee.writeCode(s.process, address: s.entry, content: trap) otherwise panic("the breakpoint cannot be written")
@@ -149,7 +149,7 @@ function excepted(mutates s Session, event Array with Byte) returns DebugDisposi
 	let thread = s.threadOf(word(event, at: eventThreadIdAt, width: 4))
 	var context = try Debuggee.readContext(thread) otherwise panic("the stopped thread's context is unreadable")
 	for i in 0 upto 8 'rip'
-		context[contextRipAt + i] = ((s.entry shr (i * 8)) and 0xFF) as Byte
+		try context.set(contextRipAt + i, value: ((s.entry shr (i * 8)) and 0xFF) as Byte) otherwise panic("context: index out of range")
 	end 'rip'
 	try Debuggee.writeContext(thread, context: context) otherwise panic("the stopped thread's context cannot be written")
 	return DebugDisposition.handled
@@ -195,6 +195,6 @@ end 'drive'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 and args[1] == "child" then return childExitCode
+	if args.count() > 1 and args.get(1) == "child" then return childExitCode
 	return drive()
 end 'main'

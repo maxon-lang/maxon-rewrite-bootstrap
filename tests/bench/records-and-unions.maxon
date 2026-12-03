@@ -58,7 +58,7 @@ function work() returns ExitCode
 	var checksum = 0 as Word
 	for round in 0 upto rounds 'rounds'
 		for i in 0 upto count 'shapes'
-			checksum = try (checksum + weight(shapes[i]) + (round as Word)) mod modulus otherwise panic("checksum overflowed")
+			checksum = try (checksum + weight(try shapes.get(i) otherwise panic("shapes: index out of range")) + (round as Word)) mod modulus otherwise panic("checksum overflowed")
 		end 'shapes'
 	end 'rounds'
 	started = lap("match", since: started)

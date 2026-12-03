@@ -1,4 +1,4 @@
-// expect-error: E3197 at 32:2
+// expect-error: E3197 at 32:8
 typealias CountArray = Array with Count
 
 type Doc
@@ -29,6 +29,6 @@ end 'take'
 
 function main() returns ExitCode
 	let d = freeze(Doc.make("a"))
-	d.words[0] = 1
+	try d.words.set(0, value: 1) otherwise panic("words: index out of range")
 	return 0
 end 'main'

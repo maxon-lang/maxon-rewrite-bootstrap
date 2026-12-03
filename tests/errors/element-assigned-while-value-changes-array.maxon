@@ -1,4 +1,4 @@
-// expect-error: E3186 at 18:16
+// expect-error: E3186 at 18:67
 typealias CellArray = Array with Cell
 
 type Cell
@@ -15,6 +15,6 @@ end 'drop'
 
 function main() returns ExitCode
 	var a = CellArray.create(0)
-	a[0].n = drop(a)
+	(try a.get(0) otherwise panic("a: index out of range")).n = drop(a)
 	return 0
 end 'main'

@@ -27,7 +27,7 @@ function main() returns ExitCode
 	var sealed = 0 as Count
 	if until + 16 <= buffer.count() then sealed = aead.sealInPlace(buffer, from: 2, until: until)
 	let four = Four.make()
-	print("{sealed} {buffer[2]} {buffer[35]} {four.valueAt(3)} {viaInterface(four, i: 1)}\n")
+	print("{sealed} {try buffer.get(2) otherwise panic("buffer: index out of range")} {try buffer.get(35) otherwise panic("buffer: index out of range")} {four.valueAt(3)} {viaInterface(four, i: 1)}\n")
 	return 0
 end 'main'
 

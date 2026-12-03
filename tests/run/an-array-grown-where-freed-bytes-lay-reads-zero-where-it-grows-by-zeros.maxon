@@ -60,6 +60,6 @@ function main() returns ExitCode
 	_ = try bytes.pop() otherwise 0
 	let more = Bytes.create(3)
 	bytes.append(more)
-	print("grown after a shrink: {bytes[0]} {bytes[1]} {bytes[2]}\n")
+	print("grown after a shrink: {try bytes.get(0) otherwise panic("bytes: index out of range")} {try bytes.get(1) otherwise panic("bytes: index out of range")} {try bytes.get(2) otherwise panic("bytes: index out of range")}\n")
 	return 0
 end 'main'

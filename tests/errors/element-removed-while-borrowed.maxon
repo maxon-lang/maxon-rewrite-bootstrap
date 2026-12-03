@@ -1,4 +1,4 @@
-// expect-error: E3186 at 22:29
+// expect-error: E3186 at 22:78
 typealias CellArray = Array with Cell
 
 type Cell
@@ -19,6 +19,6 @@ end 'look'
 
 function main() returns ExitCode
 	var a = CellArray.create(0)
-	print("{look(a[0], n: drop(a))}")
+	print("{look(try a.get(0) otherwise panic("a: index out of range"), n: drop(a))}")
 	return 0
 end 'main'

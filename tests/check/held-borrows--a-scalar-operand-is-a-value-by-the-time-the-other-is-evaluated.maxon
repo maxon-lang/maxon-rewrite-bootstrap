@@ -102,7 +102,7 @@ end 'bump'
 function main() returns ExitCode
 	var cs = Cells.create(0)
 	cs.push(Cell.make(1))
-	let same = cs[0].n == trim(cs)
+	let same = cs.get(0).n == trim(cs)
 	print("{same}")
 	return 0
 end 'main'

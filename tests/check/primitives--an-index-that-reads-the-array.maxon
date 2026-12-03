@@ -91,7 +91,7 @@ typealias CountArray = Array with Count
 function main() returns ExitCode
 	var a = CountArray.create(0)
 	a.push(1)
-	a.push(a[a.count() / 2] / 2)
-	a[a.count() / 2] = 2
+	a.push((try a.get(a.count() / 2) otherwise panic("a: index out of range")) / 2)
+	try a.set(a.count() / 2, value: 2) otherwise panic("a: index out of range")
 	return 0
 end 'main'
