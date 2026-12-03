@@ -506,6 +506,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 8e1ad297 | Port internal/irgen to Maxon as gen/ir, its table a TSV | 205009 | 1734 | 1671 | 1644 | 8206212 | 779.1 | — | joyces-macbook-pro.local arm64-macos |  | 1101 |
 | 2026-12-02 | 365ee2d7 | Delete the Go internal/irgen now that gen/ir writes its files | 205009 | 1766 | 1745 | 1666 | 8206212 | 777.2 | — | joyces-macbook-pro.local arm64-macos |  | 1110 |
 | 2026-12-02 | 46d99e97 | --fast-preemption: a build whose monitor stops green threads after 100 us, and gate preempt, its self-build stress | 205065 | 2561 | 2491 | 2463 | 8422133 | 787.0 | 819.2 | desky x64-windows |  | 1746 |
+| 2026-12-02 | 02aed5c6 | Port internal/x64gen to Maxon as gen/x64, its table a TSV | 205065 | 1716 | 1724 | 1674 | 8208260 | 788.4 | — | joyces-macbook-pro.local arm64-macos |  | 1106 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
