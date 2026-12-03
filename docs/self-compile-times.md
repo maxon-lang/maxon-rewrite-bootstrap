@@ -576,6 +576,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | e231b455 | The library lists the processes: Process.list, Process.entry, ProcessEntry and ProcessError, over the listing row | 209858 | 3660 | 3560 | 3527 | 8884725 | 816.1 | 844.6 | eric-pc x64-windows |  | 2457 |
 | 2026-12-03 | 38556f13 | The end of main's drain is decided once, under the scheduler's lock, and is final | 209858 | 3602 | 3587 | 3549 | 8885237 | 814.1 | 845.2 | eric-pc x64-windows |  | 2448 |
 | 2026-12-03 | caa3e64f | A layout rule that a refused source breaks is a consequence of the refusal | 210012 | 2890 | 2904 | 2829 | 8898421 | 825.8 | 858.6 | desky x64-windows | C2 +9.6%, ms per 1000 lines +9.4%, Cached +6.1% | 1902 |
+| 2026-12-03 | 960ae63b | A listing of the processes is one enumeration of the host: the runtime remembers the room each call needed, and answers a capacity of 0 with it | 210012 | 3700 | 3549 | 3539 | 8898421 | 815.8 | — | eric-pc x64-windows |  | 2465 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
