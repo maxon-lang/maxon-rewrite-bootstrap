@@ -15,7 +15,7 @@ var singleLineIfRoots = []string{"self", "runtime", "stdlib"}
 
 // singleLineIfsAreWritten fails when the rewrite would write a block if of singleLineIfRoots as a single-line if, naming each one
 // and the command that writes them. The files of stdlib/ that the converter (convert/) writes are held to it too, with no exception: the
-// conversion writes its ifs by the same rule (internal/lineif), so a hit there is the converter diverging from the compiler's
+// conversion writes its ifs by the same rule (the library's writeLineIfs), so a hit there is the converter diverging from the compiler's
 // rule, to fix in the converter, since the next regeneration undoes a rewrite of the file.
 func singleLineIfsAreWritten(h host, compiler string) error {
 	rewrite := slices.Concat([]string{"rewrite", "--single-line-if"}, singleLineIfRoots)

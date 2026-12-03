@@ -454,7 +454,7 @@ let libraryTier = "stdlib"
 
 // libraryTierPrefix starts the tier of a directory of maxon's library, `stdlib/helpers/tls`, which a case marked with it is
 // compiled in as a file of that directory: here, of the library module that stdlib/files.txt maps the directory to
-// (libraryModuleOfDirectory, which internal/librarygen writes from the listing).
+// (libraryModuleOfDirectory, which gen/library writes from the listing).
 let libraryTierPrefix = "stdlib/"
 
 // stagedInLibrary is whether a case is compiled in the library tier: in its root, or in a module of it.

@@ -50,9 +50,14 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - The range analysis proves many `get(i)` and `last()` in range, and refuses a `try` there (`E3944`); write the `try` only
   where it asks for one.
 
-## Open items
+## Decisions
 
-- **lineif's one home.** The rule that writes block ifs in the single-line form is now the library's `writeLineIfs`
-  (`stdlib/text/lineif`), which `convert/` and `gen/output` share; the Go generators still use `internal/lineif`, and
-  `self/syntax/lineif.maxon` holds the compiler's own rule over the tree. The diag outputs hold no `if`, so this port does not
-  exercise it on real output: the first port that emits an `if` (grammargen, builtingen, ...) confirms that home or moves it.
+- **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
+  `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step
+  `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
+  directory, all of them in the single-line form, and its first commit proved the file identical to the Go's.
+  `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, arm64gen, builtingen, cachegen,
+  grammargen, irgen, rulegen, textgen and x64gen still put their output through it.
+- **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
+  and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
+  stay apart until a module can be shared by the repository's programs, proposed as such.
