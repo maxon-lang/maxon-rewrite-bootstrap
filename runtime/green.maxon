@@ -207,7 +207,7 @@ end 'wakeWaiter'
 
 // releaseSelector lets a selector go, and frees it when nothing else holds it.
 function releaseSelector(selector Count)
-	if __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: stepDown) == 1 then free(selector)
+	if __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: stepDown) == 1 then freeUncounted(selector)
 end 'releaseSelector'
 
 // asyncAwaitAny is maxon's awaitAny of an array of promises: it gives the index of the first that has finished, a slot
@@ -218,7 +218,7 @@ function asyncAwaitAny(array Count) returns Count
 	let found = completedIn(array)
 	if found != noneFinished then return found
 	let context = __Raw.threadContext()
-	let selector = alloc(selectorBytes)
+	let selector = allocUncounted(selectorBytes)
 	__Raw.storeWord(selector, offset: selectorGreenOffset, value: greenCurrent())
 	__Raw.storeWord(selector, offset: selectorDoneOffset, value: unset)
 	__Raw.storeWord(selector, offset: selectorRefsOffset, value: 1)

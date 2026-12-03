@@ -266,7 +266,7 @@ function servicePendingHeld(given Count, slot Count) returns bool
 end 'servicePendingHeld'
 
 function serviceCreatePending(state Count, words Count) returns Count
-	return handleOf(newServiceRecord(state, pending: alloc(pendingOffset(words))))
+	return handleOf(newServiceRecord(state, pending: allocUncounted(pendingOffset(words))))
 end 'serviceCreatePending'
 
 // pendingOffset is where a pending word is in the box of a service's pending words (servicePendingOffset).
@@ -739,7 +739,7 @@ function serviceStopped(given Count) returns Count
 		return cell
 	end 'stale'
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	let watch = alloc(watchBytes)
+	let watch = allocUncounted(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
 	__Raw.storeWord(watch, offset: watchCellOffset, value: cell)
 	registerWatch(scheduler, watch: watch)
@@ -902,7 +902,7 @@ function serviceNotifyStopped(given Count, record Count)
 		postedQueue(record)
 		return
 	end 'stale'
-	let watch = alloc(watchBytes)
+	let watch = allocUncounted(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
 	__Raw.storeWord(watch, offset: watchCellOffset, value: __Raw.wrappingAdd(record, right: postedTag))
 	registerWatch(scheduler, watch: watch)
@@ -1126,7 +1126,7 @@ function giveWatches(first Count)
 		end 'posted' else 'cell'
 			replyGive(cell, value: 0, error: 0)
 		end 'cell'
-		free(watch)
+		freeUncounted(watch)
 		watch = next
 	end 'given'
 end 'giveWatches'

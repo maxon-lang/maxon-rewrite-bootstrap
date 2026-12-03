@@ -164,9 +164,14 @@ function allocFirst(bytes Count) returns Count
 end 'allocFirst'
 
 // The uncounted doors: allocUncounted and freeUncounted are alloc and free of a record that is the runtime's own scaffolding,
-// a behaviour's record (the record of a message), which the counters that HeapStats reads leave out, as maxon's slab of kind
-// cownBehaviour is outside its process totals (SlabRuntime.slabCountingOf: scaffolding). A message's record is freed by the
-// thread that ran it, after its reply has woken the sender, so a count of it would land in the totals by chance. A slot
+// which the counters that HeapStats reads leave out, as maxon's slab of kind cownBehaviour is outside its process totals
+// (SlabRuntime.slabCountingOf: scaffolding). The counted doors are for the program's boxes, those it allocates and those the
+// runtime gives it to own; every record of the runtime's that the program never owns goes through these: a behaviour's record
+// (the record of a message) and a posted one, a timer's, a socket's, a watch of a service's end, awaitAny's selector, a
+// service's pending words, and the scratch of a system call or a thread's start that runs on the scheduler's paths or across
+// a switch of threads. Such a record is freed by whichever thread lets it go last, often after a reply or a wake has let
+// another thread go on (a message's record after its reply, a thread's start records after the new thread stole the green
+// thread just readied), so a count of it would land in that thread's window of the process totals by chance. A slot
 // they give or take is still carved and freed, so heapOutOffset and the leak check of --count-allocations (liveBoxes) hold it
 // as any box. The heap's own frees of the boxes other threads freed of it (takeRemote), which those threads counted, and the
 // alloc that follows them (allocFresh) take these doors too, so no box is counted twice.

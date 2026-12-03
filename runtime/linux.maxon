@@ -293,12 +293,12 @@
 	// takes its processor instead once it has held it for a slice (retake). The runtime's own reads, which may hold the
 	// running thread or a bracket of their own, are monotonicNanos, clockNanosOf and clockNanosInto.
 	function programClockNanos(clock Count) returns Count
-		let time = alloc(linuxTimespecBytes)
+		let time = allocUncounted(linuxTimespecBytes)
 		enterBlocking()
 		_ = __Raw.syscall2(linuxSysClockGettime, arg1: clock, arg2: time)
 		exitBlocking()
 		let nanos = timespecNanos(time)
-		free(time)
+		freeUncounted(time)
 		return nanos
 	end 'programClockNanos'
 
@@ -317,9 +317,9 @@
 
 	// clockNanosOf is the clock that the system numbers clock, in nanoseconds.
 	function clockNanosOf(clock Count) returns Count
-		let time = alloc(linuxTimespecBytes)
+		let time = allocUncounted(linuxTimespecBytes)
 		let nanos = clockNanosFrom(clock, time: time)
-		free(time)
+		freeUncounted(time)
 		return nanos
 	end 'clockNanosOf'
 

@@ -519,7 +519,7 @@ function timersFree(first Count)
 	var timer = first
 	while timer != noRecord 'free'
 		let next = __Raw.loadWord(timer, offset: timerIndexOffset)
-		free(timer)
+		freeUncounted(timer)
 		timer = next
 	end 'free'
 end 'timersFree'
@@ -767,7 +767,7 @@ end 'unlockTimer'
 // timerNew is a timer, armed with a posted record to fire in a number of milliseconds (services.Timer.notifyAfter), or with a
 // period in milliseconds, its first tick a period from now (services.Ticker.notifyEvery).
 function timerNew(ms Count, period Count, record Count) returns Count
-	let timer = alloc(timerBytes)
+	let timer = allocUncounted(timerBytes)
 	__Raw.storeWord(timer, offset: timerHoldsOffset, value: 1)
 	timerRearm(timer, ms: ms, period: period, record: record)
 	return timer
@@ -901,7 +901,7 @@ function timerCancel(timer Count)
 		stepLive(context, change: stepDown)
 		postedQueue(armed)
 	end 'dropped'
-	if last then free(timer)
+	if last then freeUncounted(timer)
 end 'timerCancel'
 
 // timerDropInFlight marks the record of a timer's fire that is queued and has not started cancelled, under the timer's lock.
@@ -930,7 +930,7 @@ function timerRecordStarts(record Count)
 	end 'inFlight'
 	let last = timerLetGo(timer)
 	unlockTimer(timer)
-	if last then free(timer)
+	if last then freeUncounted(timer)
 end 'timerRecordStarts'
 
 // timerDisarm is what the end of a service does to a timer one of its listed records names, under the service's armedLock:

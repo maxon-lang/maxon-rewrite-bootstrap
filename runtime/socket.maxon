@@ -500,7 +500,7 @@ function socketClose(socket Count, errorAddress Count)
 	socketDisarm(socket, mode: eventWrite, closing: true)
 	eventRelease(__Raw.loadWord(socket, offset: socketEntryOffset))
 	let osError = closeSocketHandle(__Raw.loadWord(socket, offset: socketFdOffset))
-	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then free(socket)
+	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then freeUncounted(socket)
 	if osError != 0 'refused'
 		failWith(errorAddress, errorCase: socketSendFailed)
 		return
@@ -529,7 +529,7 @@ function socketOf(fd Count) returns Count
 		closeFd(fd)
 		return 0
 	end 'refused'
-	let socket = alloc(socketBytes)
+	let socket = allocUncounted(socketBytes)
 	__Raw.storeWord(socket, offset: socketFdOffset, value: fd)
 	__Raw.storeWord(socket, offset: socketEntryOffset, value: entry)
 	__Raw.storeWord(socket, offset: socketReadDeadlineOffset, value: eventNoDeadline)
@@ -837,7 +837,7 @@ function postedSocketStarts(record Count) returns bool
 		// The socket was armed again since: the word is another record's.
 		return false
 	end 'rearmed'
-	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then free(socket)
+	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then freeUncounted(socket)
 	return true
 end 'postedSocketStarts'
 
