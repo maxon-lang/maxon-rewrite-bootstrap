@@ -1,0 +1,476 @@
+// gate seed renews the three seeds from self/, all from one commit of it and all built here: the Windows seed builds C1, C1
+// builds C2 and C2 builds C3, which must be C2's bytes, a check of seconds that keeps a compiler that does not reproduce itself
+// out of seed/. C2 becomes the Windows seed, and C2 cross-builds the Linux and macOS seeds. CI holds each platform's seed to
+// reproducing itself on that platform (the gate's step "compiler reproduces itself", gate chain), so the renewal runs no suites
+// and proves nothing elsewhere. seed/README.md says when a renewal is needed.
+//
+// A staged renewal is the one for a change of a layout that the seed bakes into the code it makes and that the runtime shares
+// with that code, such as a String's two words: the seed can compile neither the new runtime nor code that agrees with it. The
+// seed then first builds C0, the new self/ against the runtime it was renewed with, which is HEAD's while the change is not
+// committed, and C0, which makes code of the new layout, builds C1 in the seed's place.
+//
+// A renewal from a revision is the one for a change that makes the compiler prove more than the seed: today's self/ then holds
+// no check that the new compiler finds needless, so the seed, which needs them, cannot build it. The seed first builds C0 of the
+// self/ and runtime/ of the revision, which it compiles, and C0, which proves what the change proves, builds C1 of today's
+// sources in the seed's place.
+//
+// A renewal leaves the new seed able to build the gate itself: C2 checks gate/ before it is copied into seed/, since every
+// command of the gate is built by the seed, and a seed that cannot build it stops every gate.
+
+let usage = "usage: gate seed [--staged | --from=<rev>] | gate chain"
+
+// stagedFlag is `gate seed --staged`, the renewal for a change of a layout that the seed bakes in.
+let stagedFlag = "--staged"
+
+// fromFlag is `gate seed --from=<rev>`, the renewal for a change that makes the compiler prove more than the seed.
+let fromFlag = "--from="
+
+// stagedRuntimeRevision is the commit whose runtime the seed compiles in a staged renewal: the change of the layout is renewed
+// for before it is committed, so HEAD's runtime is the one the seed was renewed with.
+let stagedRuntimeRevision = "HEAD"
+
+let compilerTree = "self"
+
+let runtimeTree = "runtime"
+
+let libraryTree = "stdlib"
+
+// gateTree is the gate's own program, which the seed builds in every run of a command of it.
+let gateTree = "gate"
+
+let renewalTarget = "x64-windows"
+
+let linuxTarget = "x64-linux"
+
+let macOSTarget = "arm64-macos"
+
+let linuxSeedOutput = "seed-x64-linux"
+
+let macOSSeedDirectory = "seed-arm64-macos"
+
+// seedStageName is the directory of bin/ where a renewal puts together the seed, the runtime and the sources it builds C0 from.
+let seedStageName = "seed-stage"
+
+// archiveName is the file of bin/ a tree of a revision is written to before it is staged.
+let archiveName = "seed-stage.tar"
+
+// Options are the options of `gate seed`. At most one of them is set.
+export type Options
+	export var staged as bool
+	export var from as String
+
+	export static function none() returns Options
+		return Options{staged: false, from: ""}
+	end 'none'
+
+	export static function ofRevision(revision String) returns Options
+		return Options{staged: false, from: revision.clone()}
+	end 'ofRevision'
+end 'Options'
+
+// Parsed is the options of a command line, or what refuses it.
+export union Parsed
+	options(o Options)
+	refused(message String)
+end 'Parsed'
+
+// parse reads the options of `gate seed`.
+export function parse(args StringArray) returns Parsed
+	var o = Options.none()
+	for a in args 'args'
+		if a == stagedFlag and not o.staged 'staged'
+			o.staged = true
+			continue 'args'
+		end 'staged'
+		if a.startsWith(fromFlag) and o.from == "" 'from'
+			o.from = a.sliceBytes(fromFlag.byteLength(), endPos: a.byteLength()).clone()
+			if o.from == "" then return Parsed.refused("seed: --from names the revision whose self/ and runtime/ the seed builds C0 of: --from=<rev>")
+			continue 'args'
+		end 'from'
+		return Parsed.refused("seed: {a} is no option; the options are {stagedFlag}, for a change of a layout that the seed bakes in, and {fromFlag}<rev>, for a change that makes the compiler prove more than the seed (seed/README.md)")
+	end 'args'
+	if o.staged and o.from != "" then return Parsed.refused("seed: {stagedFlag} and {fromFlag} are two renewals, each with a C0 of its own: name one")
+	return Parsed.options(o)
+end 'parse'
+
+// Source is what the seed builds C0 of: the trees extracted from a revision, and with them, when workingSelf is set, the
+// working tree's self/; what names C0 in the step, and hint is said when the seed cannot build it.
+export type Source
+	export var revision as String
+	export var trees as StringArray
+	export var workingSelf as bool
+	export var what as String
+	export var hint as String
+
+	static function make(revision String, consumes trees StringArray, workingSelf bool, what String, hint String) returns Source
+		return Source{revision: revision.clone(), trees: trees, workingSelf: workingSelf, what: what.clone(), hint: hint.clone()}
+	end 'make'
+end 'Source'
+
+// C0 is what a renewal builds C0 of, or that a plain renewal has the seed build C1 itself.
+export union C0
+	built(source Source)
+	none
+end 'C0'
+
+// c0Of is what the renewal of the options builds C0 of.
+//
+// Building self/ reads self/, runtime/ and the modules of stdlib/ that self/ names: a compiler compiles its own source, the self/
+// nearest its executable, with the standard library beside it, so the stdlib/ of the revision is staged with its runtime/, and a
+// C0 is the compiler of exactly the trees staged.
+export function c0Of(o Options) returns C0
+	if o.staged 'staged'
+		var trees = StringArray.create(0)
+		trees.append([runtimeTree, libraryTree])
+		return C0.built(Source.make(stagedRuntimeRevision, trees: trees, workingSelf: true, what: "the new self/ against the runtime and library of {stagedRuntimeRevision}", hint: "a staged renewal is run before the change of the layout is committed, so that the seed compiles the runtime of {stagedRuntimeRevision}"))
+	end 'staged'
+	if o.from != "" 'from'
+		var trees = StringArray.create(0)
+		trees.append([compilerTree, runtimeTree, libraryTree])
+		return C0.built(Source.make(o.from, trees: trees, workingSelf: false, what: "the self/, runtime/ and stdlib/ of {o.from}", hint: "the revision of --from is the last one whose self/, runtime/ and stdlib/ the seed compiles, before the change that makes the compiler prove more"))
+	end 'from'
+	return C0.none
+end 'c0Of'
+
+// run is `gate seed`.
+export function run(args StringArray) returns ExitCode
+	return match consumes parse(args) 'parsed'
+		options(o) gives renewed(o)
+		refused(message) gives refusedWith(message)
+	end 'parsed'
+end 'run'
+
+function refusedWith(message String) returns ExitCode
+	print("{message}\n")
+	return 2
+end 'refusedWith'
+
+function renewed(o Options) returns ExitCode
+	try renew(o) otherwise (error) 'failed'
+		print("{error.text()}\n")
+		return 1
+	end 'failed'
+	return 0
+end 'renewed'
+
+// runChain is `gate chain`, the gate's step that proves the host's seed reproduces itself: the seed builds C1 of the tree, C1
+// builds C2 and C2 builds C3, the same bytes as C2. It is a few seconds, so it runs on every gate rather than only after a
+// renewal. Its compilers are removed when it passes, and stay to be looked at when it fails, until the next command removes them.
+export function runChain(args StringArray) returns ExitCode
+	if args.count() != 0 'usage'
+		print("{usage}\n")
+		return 2
+	end 'usage'
+	try provedHostSeed() otherwise (error) 'failed'
+		print("{error.text()}\n")
+		return 1
+	end 'failed'
+	return 0
+end 'runChain'
+
+function provedHostSeed() throws sys.Failure
+	let builder = compilers.Builder.make()
+	let c1 = compilers.named("c1")
+	let c2 = compilers.named("c2")
+	let c3 = compilers.named("c3")
+	try chain(builder, seed: try sys.absolute(try compilers.seed()), c1: c1, c2: c2, c3: c3)
+	removeOutputs([c1, c2, c3])
+end 'provedHostSeed'
+
+function renew(o Options) throws sys.Failure
+	if hosts.target() != renewalTarget then throw sys.fail("seed: the seeds are renewed on x64 Windows, whose seed starts the renewal and whose C2 cross-builds the other two")
+	let builder = compilers.Builder.make()
+	var source = c0Of(o)
+	if o.from != "" 'from'
+		let revision = try fromRevision(o.from)
+		print("seed: C0 is built of the self/ and runtime/ of {o.from} (commit {revision.commit}, tree {revision.tree})\n")
+		source = c0Of(Options.ofRevision(revision.commit))
+	end 'from'
+	try sys.makeDirectories(compilers.binDirectory)
+	let seedPath = try compilers.seed()
+	var first = try sys.absolute(seedPath)
+	let c0 = compilers.named("c0")
+	match source 'source'
+		built(s) then first = try stageSeed(s, seedPath: seedPath, c0: c0)
+		none then first = first
+	end 'source'
+	let c1 = compilers.named("c1")
+	let c2 = compilers.named("c2")
+	let c3 = compilers.named("c3")
+	try chain(builder, seed: first, c1: c1, c2: c2, c3: c3)
+	let c2Path = try sys.absolute(c2)
+	let linuxSeed = sys.joined(compilers.binDirectory, rel: linuxSeedOutput)
+	try stage("the Linux compiler", compiler: c2Path, args: try builder.selfBuildArgs(c2Path, path: linuxSeed, extra: targetArgs(linuxTarget)))
+	// Under the seed's own name, which a Mach-O executable is signed under.
+	let macDir = sys.joined(compilers.binDirectory, rel: macOSSeedDirectory)
+	let macSeed = sys.joined(macDir, rel: hosts.macOSSeedName)
+	try sys.makeDirectories(macDir)
+	try stage("the macOS compiler", compiler: c2Path, args: try builder.selfBuildArgs(c2Path, path: macSeed, extra: targetArgs(macOSTarget)))
+	try buildsTheGate(c2Path)
+	try sys.copyFile(c2, to: seedPath)
+	try sys.copyFile(linuxSeed, to: hosts.seedPath(linuxTarget))
+	try sys.copyFile(macSeed, to: hosts.seedPath(macOSTarget))
+	// Windows keeps no executable bit for git to commit, so the Linux and macOS seeds are marked executable in the index, without
+	// which a clone of the commit cannot start them.
+	for t in [linuxTarget, macOSTarget] 'executable'
+		let path = hosts.seedPath(t)
+		var args = StringArray.create(0)
+		args.append(["update-index", "--chmod=+x", path.clone()])
+		let out = try sys.ran("", env: sys.noEnvironment(), name: "git", args: args)
+		if not out.succeeded then throw sys.fail("{out.output}{sys.commandText("git", args: args)}: {out.ending}\nseeds copied, but {path} is not marked executable in the index: run git update-index --chmod=+x {path}")
+	end 'executable'
+	print("seeds renewed: {seedPath} from {c2}, {hosts.seedPath(linuxTarget)} from {linuxSeed}, {hosts.seedPath(macOSTarget)} from {macSeed}\n")
+	// The seeds are in seed/ now, and what built them is read by nothing after this. A renewal that stops leaves them to be looked
+	// at, and the next command removes them.
+	removeOutputs([c0, c1, c2, c3, linuxSeed, macDir, sys.joined(compilers.binDirectory, rel: seedStageName), sys.joined(compilers.binDirectory, rel: archiveName)])
+end 'renew'
+
+function targetArgs(target String) returns StringArray
+	var args = StringArray.create(0)
+	args.push("--target={target}")
+	return args
+end 'targetArgs'
+
+// buildsTheGate refuses a renewal whose new seed cannot check gate/, which the seed builds in every run of a command of the gate.
+function buildsTheGate(compiler String) throws sys.Failure
+	var args = StringArray.create(0)
+	args.append(["check", gateTree])
+	let out = try sys.ran("", env: cacheOffEnvironment(), name: compiler, args: args)
+	if not out.succeeded then throw sys.fail("{out.output}\nseed not renewed: the new seed cannot check {gateTree}/ ({sys.commandText(compiler, args: args)}: {out.ending}), and every command of the gate is built by the seed: make {gateTree}/ compile with it first")
+end 'buildsTheGate'
+
+// removeOutputs removes what a renewal or the chain made in bin/, which nothing reads after it.
+function removeOutputs(paths StringArray)
+	for p in paths 'paths'
+		sys.removeTree(p)
+		sys.remove(p)
+	end 'paths'
+end 'removeOutputs'
+
+// cacheOffEnvironment has every build of a renewal uncached, since the cache does not know which runtime or which compiler a
+// module was compiled with.
+function cacheOffEnvironment() returns EnvMap
+	var env = EnvMap.create()
+	env.upsert(selftouch.cacheVariable.clone(), value: "off")
+	return env
+end 'cacheOffEnvironment'
+
+// stage runs one build of a renewal or the chain, uncached.
+function stage(name String, compiler String, args StringArray) throws sys.Failure
+	let out = try sys.ran("", env: cacheOffEnvironment(), name: compiler, args: args)
+	if not out.succeeded then throw sys.fail("{out.output}\nseed not renewed: {name} failed: {sys.commandText(compiler, args: args)}: {out.ending}")
+end 'stage'
+
+// Revision is the commit and the tree of the revision of --from.
+type Revision
+	var commit as String
+	var tree as String
+
+	static function make(commit String, tree String) returns Revision
+		return Revision{commit: commit.clone(), tree: tree.clone()}
+	end 'make'
+end 'Revision'
+
+function gitOutput(args StringArray) returns sys.Ran throws sys.Failure
+	return try sys.ran("", env: sys.noEnvironment(), name: "git", args: args)
+end 'gitOutput'
+
+// fromRevision is the commit and the tree of the revision of --from, which must be an ancestor of HEAD: a renewal goes from the
+// sources the seed compiles to those that follow them, never from another line of work.
+function fromRevision(rev String) returns Revision throws sys.Failure
+	var verify = StringArray.create(0)
+	verify.append(["rev-parse", "--verify", "--end-of-options", "{rev}^\{commit\}"])
+	let named = try gitOutput(verify)
+	if not named.succeeded then throw sys.fail("{named.output}seed: --from={rev} names no commit: {named.ending}")
+	let commit = named.output.trim().clone()
+	var ancestor = StringArray.create(0)
+	ancestor.append(["merge-base", "--is-ancestor", commit.clone(), "HEAD"])
+	let isAncestor = try gitOutput(ancestor)
+	if not isAncestor.succeeded 'notAncestor'
+		let code = match isAncestor.status 'status'
+			exited(c) gives c as FullRangeInt
+			signalled(signal) gives -1 as FullRangeInt
+		end 'status'
+		if code == 1 then throw sys.fail("seed: --from={rev} ({commit}) is not an ancestor of HEAD; name the last commit of this branch whose self/ and runtime/ the seed compiles")
+		throw sys.fail("{isAncestor.output}{isAncestor.ending}")
+	end 'notAncestor'
+	var treeArgs = StringArray.create(0)
+	treeArgs.append(["rev-parse", "--verify", "{commit}^\{tree\}"])
+	let tree = try gitOutput(treeArgs)
+	if not tree.succeeded then throw sys.fail("{tree.output}{tree.ending}")
+	return Revision.make(commit, tree: tree.output.trim())
+end 'fromRevision'
+
+// stageSeed has the seed build C0 of the source, and gives C0 as an absolute path. A compiler finds the runtime and its own
+// source by its executable's directory (README, "The runtime"), so the seed runs from bin/seed-stage, which holds a copy of it
+// and the trees of the source; each build is uncached, since the cache does not know which runtime a module was compiled against.
+function stageSeed(s Source, seedPath String, c0 String) returns String throws sys.Failure
+	let dir = sys.joined(compilers.binDirectory, rel: seedStageName)
+	sys.removeTree(dir)
+	try sys.makeDirectories(dir)
+	for tree in s.trees 'trees'
+		try extractTree(s.revision, path: tree, dir: dir) otherwise (error) 'extract'
+			throw sys.fail("seed not renewed: cannot stage the {tree}/ of {s.revision}: {error.text()}")
+		end 'extract'
+	end 'trees'
+	if s.workingSelf then try sys.copyTree(compilerTree, to: sys.joined(dir, rel: compilerTree))
+	let stagedSeed = try sys.absolute(sys.joined(dir, rel: try sys.baseName(seedPath)))
+	try sys.copyFile(seedPath, to: stagedSeed)
+	var sourceArgs = StringArray.create(0)
+	sourceArgs.push(try sys.absolute(sys.joined(dir, rel: compilerTree)))
+	let args = try compilers.buildArgs(stagedSeed, path: c0, args: sourceArgs)
+	try stage("{try sys.baseName(c0)}, {s.what}", compiler: stagedSeed, args: args) otherwise (error) 'built'
+		throw sys.fail("{error.text()}\n{s.hint}")
+	end 'built'
+	return try sys.absolute(c0)
+end 'stageSeed'
+
+// extractTree writes the files under path at a revision of the repository below dir, at their paths in the repository, from
+// the tar archive git writes of them.
+function extractTree(revision String, path String, dir String) throws sys.Failure
+	let archive = sys.joined(compilers.binDirectory, rel: archiveName)
+	var args = StringArray.create(0)
+	args.append(["archive", "--format=tar", "-o", archive.clone(), revision.clone(), path.clone()])
+	let out = try gitOutput(args)
+	if not out.succeeded then throw sys.fail("{out.output}{out.ending}")
+	let data = try sys.readBytes(archive)
+	sys.remove(archive)
+	try untar(data, dir: dir)
+end 'extractTree'
+
+// The layout of a tar header (POSIX ustar), which is a block of its own.
+let blockSize = 512 as Count
+
+let nameEnd = 100 as Count
+
+let sizeStart = 124 as Count
+
+let sizeEnd = 136 as Count
+
+let typeAt = 156 as Count
+
+let prefixStart = 345 as Count
+
+let prefixEnd = 500 as Count
+
+let typeRegular = 48 as Byte
+
+let typeRegularOld = 0 as Byte
+
+let typeDirectory = 53 as Byte
+
+let typeGlobalHeader = 103 as Byte
+
+let typeExtendedHeader = 120 as Byte
+
+let zeroDigit = 48 as Byte
+
+let pathRecord = "path="
+
+// untar writes the directories and files of a tar archive below dir. A pax extended header gives the path of the entry after
+// it; the global one, git's commit, says nothing about the files.
+export function untar(data ByteArray, dir String) throws sys.Failure
+	var at = 0 as Count
+	var longName = ""
+	while at < data.count() 'entries'
+		let left = data.count() - at
+		if left < blockSize then return
+		let bodyStart = at + blockSize
+		let header = (try data.slice(at, endIndex: bodyStart) otherwise throw sys.fail("a tar header past the end of the archive")).toArray()
+		if (try byteOf(header, at: 0)) == 0 then return
+		let size = try octal(try field(header, start: sizeStart, stop: sizeEnd))
+		let kind = try byteOf(header, at: typeAt)
+		let room = try data.count() - bodyStart otherwise throw sys.fail("a tar header past the end of the archive")
+		if size > room then throw sys.fail("a tar entry runs past the end of the archive")
+		let bodyEnd = bodyStart + size
+		var name = try field(header, start: 0, stop: nameEnd)
+		let prefix = try field(header, start: prefixStart, stop: prefixEnd)
+		if prefix != "" then name = "{prefix}/{name}"
+		if longName != "" 'long'
+			name = longName.clone()
+			longName = ""
+		end 'long'
+		let body = (try data.slice(bodyStart, endIndex: bodyEnd) otherwise throw sys.fail("a tar entry past the end of the archive")).toArray()
+		if kind == typeExtendedHeader 'extended'
+			longName = paxPath(String.from(body))
+		end 'extended' else if kind == typeDirectory 'directory'
+			try sys.makeDirectories(sys.joined(dir, rel: localPath(name)))
+		end 'directory' else if kind == typeRegular or kind == typeRegularOld 'file'
+			let target = sys.joined(dir, rel: localPath(name))
+			try sys.makeDirectories(try sys.directoryOf(target))
+			try sys.writeBytes(target, data: body)
+		end 'file' else if kind != typeGlobalHeader 'other'
+			throw sys.fail("{name}: an entry of type {kind}, which a tree of sources does not hold")
+		end 'other'
+		at = bodyEnd + (blockSize - size mod blockSize) mod blockSize
+	end 'entries'
+end 'untar'
+
+// byteOf is the byte of a header at that place.
+function byteOf(header ByteArray, at Count) returns Byte throws sys.Failure
+	return try header.get(at) otherwise throw sys.fail("a tar header shorter than its block")
+end 'byteOf'
+
+// field is the text of a field of a header, up to its first NUL.
+function field(header ByteArray, start Count, stop Count) returns String throws sys.Failure
+	var out = ByteArray.create(0)
+	var i = start
+	while i < stop 'bytes'
+		let b = try byteOf(header, at: i)
+		if b == 0 then break 'bytes'
+		out.push(b)
+		i = i + 1
+	end 'bytes'
+	return String.from(out)
+end 'field'
+
+// octal is the number a header writes in octal digits, with spaces or NULs around them.
+function octal(text String) returns Count throws sys.Failure
+	var value = 0 as Count
+	for b in text.trim().toByteArray() 'digits'
+		if b < zeroDigit or b > zeroDigit + 7 then throw sys.fail("a tar header with the size {text:q}")
+		value = try value * 8 + (b - zeroDigit) as Count otherwise throw sys.fail("a tar header with the size {text:q}")
+	end 'digits'
+	return value
+end 'octal'
+
+// paxPath is the path of a pax extended header's records, each `<length> <key>=<value>\n`, or "" where it gives none.
+function paxPath(records String) returns String
+	for line in records.split("\n") 'records'
+		let words = line.split(" ")
+		if words.count() < 2 then continue 'records'
+		let record = line.sliceBytes(words.get(0).byteLength() + 1, endPos: line.byteLength()).clone()
+		if record.startsWith(pathRecord) then return record.sliceBytes(pathRecord.byteLength(), endPos: record.byteLength()).clone()
+	end 'records'
+	return ""
+end 'paxPath'
+
+// localPath is a path of the archive, with slashes, in the system's separators.
+function localPath(name String) returns String
+	var path = name.clone()
+	while path.endsWith("/") 'slash'
+		path = path.sliceBytes(0, endPos: path.byteLength() - 1).clone()
+	end 'slash'
+	return path.replace("/", with: FilePath.separator())
+end 'localPath'
+
+// chain has the seed build c1, c1 build c2 and c2 build C3, each uncached and C3 with its IR verified, and refuses unless C2 and
+// C3 are the same bytes. C3 is built in the directory c3 under C2's own file name, as an executable may hold its name: a Mach-O
+// one is signed with it as its identifier, so two compilers of the same bytes but for that name could not be told apart from
+// two that differ.
+function chain(builder compilers.Builder, seed String, c1 String, c2 String, c3 String) throws sys.Failure
+	sys.removeTree(c3)
+	sys.remove(c3)
+	try sys.makeDirectories(c3)
+	let c3File = sys.joined(c3, rel: try sys.baseName(c2))
+	try stage(try sys.baseName(c1), compiler: seed, args: try builder.selfBuildArgs(seed, path: c1, extra: StringArray.create(0)))
+	let c1Path = try sys.absolute(c1)
+	try stage(try sys.baseName(c2), compiler: c1Path, args: try builder.selfBuildArgs(c1Path, path: c2, extra: StringArray.create(0)))
+	let c2Path = try sys.absolute(c2)
+	var verify = StringArray.create(0)
+	verify.push("--verify-ir")
+	try stage(try sys.baseName(c3File), compiler: c2Path, args: try builder.selfBuildArgs(c2Path, path: c3File, extra: verify))
+	let two = try sys.readBytes(c2)
+	let three = try sys.readBytes(c3File)
+	if not two.equals(three) then throw sys.fail("seed not renewed: {c2} and {c3File} differ, so the compiler does not reproduce itself")
+end 'chain'

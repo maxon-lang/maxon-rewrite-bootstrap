@@ -176,13 +176,6 @@ func gate() {
 		}
 	case selfTimeCommand:
 		err = selfTimeMain(h, args)
-	case "seed":
-		opts, perr := parseSeedArgs(args)
-		if perr != nil {
-			fail(perr)
-		}
-		err = renewSeeds(h, opts)
-		printStepTable()
 	case "stdlib":
 		checkOnly := len(args) > 0 && args[0] == "--check"
 		if checkOnly {
@@ -196,7 +189,7 @@ func gate() {
 		} else {
 			err = stdlib(h, false, args[0])
 		}
-	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand:
+	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, seedCommand:
 		err = maxonGate(os.Args[1], args...)
 	default:
 		fmt.Fprint(os.Stderr, usage)
@@ -484,16 +477,4 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
-}
-
-func sameBytes(a, b string) (bool, error) {
-	x, err := os.ReadFile(a)
-	if err != nil {
-		return false, err
-	}
-	y, err := os.ReadFile(b)
-	if err != nil {
-		return false, err
-	}
-	return bytes.Equal(x, y), nil
 }

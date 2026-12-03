@@ -53,6 +53,10 @@ const (
 	specStepCommand = "specstep"
 	// passedRowsCommand merges two sides of specs/passed.txt in conflict (`gate passedrows union <base> <ours> <theirs> <out>`).
 	passedRowsCommand = "passedrows"
+	// seedCommand renews the three seeds (`gate seed [--staged | --from=<rev>]`, gate/seed).
+	seedCommand = "seed"
+	// chainCommand is the step that proves the host's seed reproduces itself (`gate chain`, gate/seed).
+	chainCommand = "chain"
 	// summaryFlag has gate specs say in a line what its run counted, as the focused gate's step does.
 	summaryFlag = "--summary"
 	// convertSpecsCompilerFlag names the compiler that gate convertspecs formats and fixes with.

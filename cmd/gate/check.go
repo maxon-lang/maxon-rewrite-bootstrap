@@ -99,19 +99,10 @@ func vet(systems []string) error {
 	return nil
 }
 
-// chainStep proves that the host's seed reproduces itself: the seed builds C1 of the tree, C1 builds C2 and C2 builds C3, the
-// same bytes as C2. It is a few seconds, so it runs on every gate rather than only after a renewal. Its compilers are removed
-// when it passes.
+// chainStep proves that the host's seed reproduces itself (gate chain, gate/seed): the seed builds C1 of the tree, C1 builds C2
+// and C2 builds C3, the same bytes as C2.
 func chainStep(h host) step {
-	return step{"compiler reproduces itself", func() error {
-		c1, c2, c3 := h.compiler("c1"), h.compiler("c2"), h.compiler("c3")
-		if err := chain(abs(h.seed), c1, c2, c3); err != nil {
-			// The compilers stay to be looked at, and the next command removes them.
-			return err
-		}
-		removeStepOutputs(binDirName, c1, c2, c3)
-		return nil
-	}}
+	return step{"compiler reproduces itself", func() error { return maxonGate(chainCommand) }}
 }
 
 // generatedRoots are where the generated files are, each named *_gen.*.

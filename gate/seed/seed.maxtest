@@ -1,0 +1,58 @@
+// The options of a renewal and what each builds C0 of.
+
+function parsed(args StringArray) returns Options
+	return match consumes parse(args) 'outcome'
+		options(o) gives o
+		refused(message) gives panic("refused {args.joined(separator: " ")}: {message}")
+	end 'outcome'
+end 'parsed'
+
+function refused(args StringArray) returns bool
+	return match consumes parse(args) 'outcome'
+		options(o) gives false
+		refused(message) gives true
+	end 'outcome'
+end 'refused'
+
+function line(words StringArray) returns StringArray
+	return words.clone()
+end 'line'
+
+test 'a renewal is plain, staged or from a revision'
+	let plain = parsed(StringArray.create(0))
+	if plain.staged or plain.from != "" then panic("no option is a plain renewal")
+	if not parsed(line(["--staged"])).staged then panic("--staged is not staged")
+	if parsed(line(["--from=abc123"])).from != "abc123" then panic("--from=abc123 is not from abc123")
+	if parsed(line(["--from=HEAD~2"])).from != "HEAD~2" then panic("--from=HEAD~2 is not from HEAD~2")
+end 'a renewal is plain, staged or from a revision'
+
+test 'a renewal names one C0 and no other word'
+	for args in [["--staged", "--from=abc"], ["--from=abc", "--staged"], ["--from="], ["--from=a", "--from=b"], ["--staged", "--staged"], ["--from"], ["abc"]] 'lines'
+		if not refused(line(args)) then panic("{args.joined(separator: " ")} is not refused")
+	end 'lines'
+end 'a renewal names one C0 and no other word'
+
+test 'a plain renewal builds no C0'
+	match c0Of(Options.none()) 'plain'
+		built(s) then panic("a plain renewal builds a C0")
+		none then return
+	end 'plain'
+end 'a plain renewal builds no C0'
+
+test 'a staged C0 is of the working self against the runtime and library of HEAD'
+	match c0Of(parsed(line(["--staged"]))) 'staged'
+		built(s) then checkSource(s, revision: "HEAD", trees: line(["runtime", "stdlib"]), workingSelf: true)
+		none then panic("a staged renewal builds no C0")
+	end 'staged'
+end 'a staged C0 is of the working self against the runtime and library of HEAD'
+
+test 'a C0 from a revision is of its self, runtime and library alone'
+	match c0Of(parsed(line(["--from=abc123"]))) 'from'
+		built(s) then checkSource(s, revision: "abc123", trees: line(["self", "runtime", "stdlib"]), workingSelf: false)
+		none then panic("a renewal from a revision builds no C0")
+	end 'from'
+end 'a C0 from a revision is of its self, runtime and library alone'
+
+function checkSource(s Source, revision String, trees StringArray, workingSelf bool)
+	if s.revision != revision or not s.trees.equals(trees) or s.workingSelf != workingSelf then panic("C0 of {s.revision} {s.trees.joined(separator: ",")} {s.workingSelf}")
+end 'checkSource'

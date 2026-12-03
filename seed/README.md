@@ -22,12 +22,13 @@ using it, then run, on x64 Windows,
 .\seed.ps1
 ```
 
-which is `go run ./cmd/gate seed`. It has the Windows seed build `bin\c1.exe`, C1 build `bin\c2.exe` and C2 build
+which is `go run ./cmd/gate seed`, the command `gate seed` of the gate written in Maxon (`gate/seed`). It has the Windows seed build `bin\c1.exe`, C1 build `bin\c2.exe` and C2 build
 `bin\c3.exe` (each uncached, C3 with its IR verified), and refuses unless C2 and C3 are identical, a check of seconds that
 keeps a compiler that does not reproduce itself out of `seed/`. C2 then cross-builds the Linux compiler
 (`--target=x64-linux`) and the macOS one (`--target=arm64-macos`, under the seed's own file name, since a Mach-O
 executable is signed under its name), and C2 replaces `minimaxon.exe` and the cross-built compilers `minimaxon-x64-linux`
-and `minimaxon-arm64-macos`. The renewal runs no suites and proves nothing on another machine: CI does that. Every gate whose
+and `minimaxon-arm64-macos`; before it does, it has C2 `check gate`, and refuses when C2 cannot, since the seed builds
+`gate/` in every run of a command of the gate. The renewal runs no suites and proves nothing on another machine: CI does that. Every gate whose
 parts include `main` ends with the step `compiler reproduces itself`, in which the host's seed builds C1 of the tree, C1
 builds C2 and C2 a C3 identical to it, so the push of the new seeds has `windows-x64` prove the Windows seed, `linux-x64`
 the Linux seed and `macos-arm64` the macOS seed, each on its own platform (README, "Continuous integration"). arm64 Linux
