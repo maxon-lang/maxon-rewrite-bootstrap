@@ -35,7 +35,7 @@ function byInterpolation(rounds Count, size Count, piece String) returns Word
 	return total
 end 'byInterpolation'
 
-// run times one way at one size with one piece, and prints the time as a phase that cmd/bench reads.
+// run times one way at one size with one piece, and prints the time as a phase that benchrun/ reads.
 function run(way String, size String, text String) returns Word
 	var piece = asciiPiece
 	if text == "other" then piece = otherPiece

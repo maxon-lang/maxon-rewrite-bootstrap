@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs the benchmarks of a batch that `bench build` made and writes what they measured to one results file, for
-# `bench report`. It needs a POSIX sh with the usual utilities (awk, date, cp, chmod, mktemp, tr, uname, wc, getconf) and the
+# Runs the benchmarks of a batch that `benchrun build` made and writes what they measured to one results file, for
+# `benchrun report`. It needs a POSIX sh with the usual utilities (awk, date, cp, chmod, mktemp, tr, uname, wc, getconf) and the
 # batch's executables, which are static: it runs on any Linux of the batch's architecture, in a VM or container that mounts this
 # directory. /usr/bin/time (GNU time, `apt install time`) is optional: without it the peak memory is not recorded. Nothing is
 # installed or fetched.

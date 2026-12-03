@@ -52,7 +52,7 @@ created suspended and not yet resumed, or one that is running, is not left behin
 Ctrl-C. A detached child still leaves it. Linux and macOS have no such job, and a test program there runs to its own end or the
 run's deadline, which only a live runner enforces.
 
-The runners, `corpus`, `spec-test`, `test`, `selftest` and `fuzz`, and `cmd/bench`, build and interpret every program as
+The runners, `corpus`, `spec-test`, `test`, `selftest` and `fuzz`, and `benchrun/`, build and interpret every program as
 `--hash-env` does, so that `MAXON_HASH_SEED` and `MAXON_HASH_TIER` in their environment pin the programs' hash (see "Where it
 differs from Maxon"). A program of the corpus that fails is listed with the two variables when either is set, and the
 command that runs it again under them: `(MAXON_HASH_SEED=… MAXON_HASH_TIER=…; rerun: MAXON_HASH_SEED=… MAXON_HASH_TIER=…
@@ -727,7 +727,7 @@ runs, and reports a program whose output is not its checksum; it is how a change
 process is started with `CreateProcessW`, its output going to a file, and for `x64-linux` from a copy in WSL's `/tmp` by a
 shell there, so neither PowerShell nor the start of WSL is in the time. `go run ./cmd/gate selftime` (`.\selftime.ps1`) records the `.text` bytes of the compiler it built in `docs/self-compile-times.md`.
 
-Each program also prints the time of its phases as `<phase> ns <nanoseconds>` lines before its `work ns` line, and has a Go counterpart in `tests/bench/go/<name>/main.go` that does the same work and prints the same lines. `cmd/bench` (`go run ./cmd/bench`) builds both for any target into a batch that a script runs, on arm64 hardware too, and reports minimaxon against Go as Markdown tables (`bench report --cpu=<name>` names the CPU of a results file that has none, as a Linux VM on a Mac writes it); `docs/benchmarks.md` has how to run it and the latest tables.
+Each program also prints the time of its phases as `<phase> ns <nanoseconds>` lines before its `work ns` line, and has a Go counterpart in `tests/bench/go/<name>/main.go` that does the same work and prints the same lines. `benchrun/`, a Maxon program (`bin\benchrun.exe`, which the gate builds), builds both for any target into a batch that a script runs, on arm64 hardware too, the Go counterparts with the `go` command where Go is installed, and reports minimaxon against Go as Markdown tables (`benchrun report --cpu=<name>` names the CPU of a results file that has none, as a Linux VM on a Mac writes it); `docs/benchmarks.md` has how to run it and the latest tables.
 
 Directives in comments say what the program must do:
 
@@ -1217,7 +1217,7 @@ without the library. Such a module must compile with the seed, which builds C1 f
 "Use"); so is `envrun/`, which the runners start every executable through (`--env-runner`) to set its environment for it
 alone, feed its standard input after a line and end it at a deadline, and which the gate builds with the compiler of the run
 into `bin/envrun` (step `envrun`); and so is `fuzzshards/`, which the nightly fuzz workflow runs (see "Continuous integration") and
-the gate builds in the same way (step `nightly fuzz runner`); nothing in `self/` depends on them. A module exports only what another module uses.
+the gate builds in the same way (step `nightly fuzz runner`); and so is `benchrun/`, the comparison with Go (`docs/benchmarks.md`), which the gate builds in the same way (step `bench runner`); nothing in `self/` depends on them. A module exports only what another module uses.
 
 ### Generated code
 
@@ -8177,7 +8177,7 @@ their rule).
 - **`MAXON_HASH_SEED` and `MAXON_HASH_TIER` are a testing switch.** maxon's runtime reads both in every program; here a
   program reads them only when it was built with `--hash-env`, a flag of `build`, `execute` and `interp` that usage does not
   list, and which the runners imply for every program they build or interpret (`corpus`, `spec-test`, `test`, `selftest`,
-  `fuzz` and `cmd/bench`). A program built without it reads neither: it draws its secret from the system's entropy (under
+  `fuzz` and `benchrun/`). A program built without it reads neither: it draws its secret from the system's entropy (under
   `interp`, from the run's own random numbers) and takes the best tier its processor runs. The runtime's
   `hashEnvironmentHonoured` (`runtime/hash.maxon`) guards both reads; its body is `return true`, and the link puts
   `hashEnvironmentIgnored`, `return false`, in its place where the build was not given the flag (`ir.hashEnvironmentSwaps`,

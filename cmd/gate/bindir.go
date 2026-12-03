@@ -41,6 +41,7 @@ const specTestOutputs = "maxon-spec-*"
 var binOwners = []binOwner{
 	{[]string{"minimaxon", "minimaxon.exe", "minimaxon.stamp"}, "gate/compilers: the compiler of every command, and the stamp of what it was built from", keptByOwner},
 	{[]string{"minimaxon-arm64-linux"}, "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", keptByOwner},
+	{[]string{benchRunnerSource, benchRunnerSource + ".exe", benchRunnerSource + ".stamp"}, "gate/programs: benchrun/, the comparison with Go, built to hold it to the language and the library when what it is built from changed, and the stamp of what that was", keptByOwner},
 	{[]string{fuzzShardsSource, fuzzShardsSource + ".exe", fuzzShardsSource + ".stamp"}, "gate/programs: fuzzshards/, built to hold it to the language and the library when what it is built from changed, and the stamp of what that was", keptByOwner},
 	{[]string{envRunnerSource, envRunnerSource + ".exe", envRunnerSource + ".stamp"}, "gate/programs: envrun/, built for the runs of the spec tests and the behaviours when what it is built from changed, and the stamp of what that was", keptByOwner},
 	{[]string{converterSource, converterSource + ".exe", converterSource + ".stamp"}, "gate/programs: convert/, built when what it is built from changed, and the stamp of what that was", keptByOwner},

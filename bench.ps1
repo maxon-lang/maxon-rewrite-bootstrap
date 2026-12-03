@@ -2,7 +2,7 @@
 # bytes), the time of its work and the time of its process, each the best of a number of runs with the spread of the runs
 # (the slowest less the best), in milliseconds, so a change to the code generator or the optimizer shows in the numbers it
 # is for. A program times its own work with Clock.nowNanos and prints it last, as a `work ns` line, after the `<phase> ns` lines
-# of the phases it times for cmd/bench; the rest of its output must be the lines of its `//>` directives: a result that
+# of the phases it times for benchrun/; the rest of its output must be the lines of its `//>` directives: a result that
 # differs is reported as wrong and the program has no time.
 #
 # The process is timed by a launcher that adds next to nothing to it: on Windows CreateProcess, with the output going to a

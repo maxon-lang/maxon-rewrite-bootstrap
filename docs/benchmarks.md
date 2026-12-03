@@ -3,25 +3,27 @@
 `tests/bench/` holds eleven Maxon programs; `tests/bench/go/<name>/main.go` holds the Go counterpart of each, which does the
 same work (the same sizes, keys and scrambling) and prints the same checksum. Both print the time of each phase of the work
 as a `<phase> ns <nanoseconds>` line, and the time of the whole program last as `work ns <nanoseconds>`; the Go programs
-share `tests/bench/go/phase` for that. `cmd/bench` builds both for a target, runs them, and writes the comparison as the
+share `tests/bench/go/phase` for that. `benchrun/`, a Maxon program, builds both for a target, runs them, and writes the comparison as the
 Markdown tables below. `bench.ps1` is the other use of the same programs: the size and time of minimaxon's own code
 generator, over the runs of one compiler.
 
 ## Running it
 
-From the repository's root, with `bin\minimaxon.exe` built (`.\build.ps1` or `.\check.ps1`) and Go on the `PATH`:
+From the repository's root, with `bin\minimaxon.exe` and `bin\benchrun.exe` built (`.\check.ps1` builds both; by hand,
+`.\build.ps1` and then `.\bin\minimaxon.exe build benchrun --output=bin\benchrun.exe`) and Go on the `PATH`, which builds the
+Go counterparts (without it `benchrun` says so and stops):
 
 ```powershell
-go run ./cmd/bench run --target=x64-windows                 # builds, runs 7 rounds here, reports; leaves bench-x64-windows.txt
-go run ./cmd/bench run --target=x64-linux --rounds=11       # the same through WSL's default distribution
-go run ./cmd/bench report bench-x64-windows.txt bench-x64-linux.txt bench-arm64-linux.txt > report.md
+.\bin\benchrun.exe run --target=x64-windows                 # builds, runs 7 rounds here, reports; leaves bench-x64-windows.txt
+.\bin\benchrun.exe run --target=x64-linux --rounds=11       # the same through WSL's default distribution
+.\bin\benchrun.exe report bench-x64-windows.txt bench-x64-linux.txt bench-arm64-linux.txt > report.md
 ```
 
-`bench run` refuses an arm64 target on a machine that is not arm64: an emulator's timings are the emulator's. For
+`benchrun run` refuses an arm64 target on a machine that is not arm64: an emulator's timings are the emulator's. For
 those, and for any machine the repository is not on, build a batch and run it there:
 
 ```powershell
-go run ./cmd/bench build --target=arm64-linux --out=M:\agents\minimaxon\in\bench-arm64-linux
+.\bin\benchrun.exe build --target=arm64-linux --out=M:\agents\minimaxon\in\bench-arm64-linux
 ```
 
 The batch directory holds `minimaxon/` and `go/` (an executable of each program, static, so nothing is installed on the
@@ -37,11 +39,11 @@ sh run.sh            # BENCH_ROUNDS=11 sh run.sh for more rounds; BENCH_RESULTS=
 
 `run.sh` copies the executables to a temporary directory (a share may not allow them to execute), runs every program once
 with each implementation in a round, the one that goes first alternating from round to round, seven rounds by default, and
-writes `../../out/bench-<target>.txt`, relative to the batch directory, which `bench report` reads. `run.ps1` does the same
+writes `../../out/bench-<target>.txt`, relative to the batch directory, which `benchrun report` reads. `run.ps1` does the same
 on Windows. Each run's phase times, exit code, wall time (where `date` has nanoseconds) and peak resident set are in the
-file, with `uname -a`, the CPU model, the core count and the toolchains. Copy the file back and run `bench report` on it
+file, with `uname -a`, the CPU model, the core count and the toolchains. Copy the file back and run `benchrun report` on it
 with the other targets' to put the targets side by side.
-A Linux VM on a Mac gives no CPU model, and its file has none: `bench report --cpu=<name>` names it for the files that lack one.
+A Linux VM on a Mac gives no CPU model, and its file has none: `benchrun report --cpu=<name>` names it for the files that lack one.
 
 ## What the numbers are
 
@@ -75,7 +77,7 @@ A Linux VM on a Mac gives no CPU model, and its file has none: `bench report --c
 The x64 tables are of the commit `1d962f4` with the service changes (turns of messages, per-processor live counts,
 batched remote frees) not yet committed, which is why the compiler's row names `1d962f4`, on an AMD Ryzen 7 5800X (8
 cores, 16 threads), Windows 11 and WSL2 on the same machine, seven rounds each. A WSL run is on the same hardware under a
-Linux kernel, so the difference from the Windows run is the operating system's. Regenerate the tables with `bench run` and `bench report`.
+Linux kernel, so the difference from the Windows run is the operating system's. Regenerate the tables with `benchrun run` and `benchrun report`.
 
 ### x64-windows and x64-linux
 

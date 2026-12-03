@@ -209,6 +209,8 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"converter", func() error { return mm("check", "convert", "--tests") }}, "checks"},
 		// fuzzshards/ is run only by the nightly fuzz workflow, which builds it: this holds it to the language and the library.
 		{step{nightlyFuzzStep, func() error { return buildFuzzShards(r.compiler) }}, "checks"},
+		// benchrun/ is run by hand to compare minimaxon with Go (docs/benchmarks.md): this holds it to the language and the library.
+		{step{benchRunnerStep, func() error { return buildBenchRunner(r.compiler) }}, "checks"},
 		// The generators written in Maxon (gen/) run in the step "generators"; their tests run here.
 		{step{generatorsTestStep, func() error { return mm("test", generatorsSource) }}, "checks"},
 		// The gate written in Maxon (gate/) is built when a command of it runs; its tests run here.
@@ -216,7 +218,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"TMPDIR unset", func() error { return compilesWithoutTmpdir(r.h, r.compiler) }}, "checks"},
 		{step{"unwritable output", func() error { return refusesUnwritableOutput(r.compiler) }}, "checks"},
 		{step{"layout", func() error {
-			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource, envRunnerSource, fuzzShardsSource, sampleSource)
+			return mm("fmt", "--check", "self", "runtime", "tests", "stdlib", "convert", generatorsSource, gateSource, envRunnerSource, fuzzShardsSource, sampleSource, benchRunnerSource)
 		}}, "checks"},
 		{step{singleLineIfStep, func() error { return singleLineIfsAreWritten(r.h, r.compiler) }}, "checks"},
 		// Every program the generator writes that the checker accepts must run clean under the interpreter: a violation is a
@@ -404,6 +406,18 @@ const envRunnerSource = "envrun"
 // fuzzShardsSource is the program that runs fuzz over a range of seeds in shards, which the nightly fuzz workflow runs
 // (.github/workflows/nightly-fuzz.yml).
 const fuzzShardsSource = "fuzzshards"
+
+// benchRunnerSource is the program that compares minimaxon with Go on the benchmarks of tests/bench (docs/benchmarks.md).
+const benchRunnerSource = "benchrun"
+
+// benchRunnerStep is the step that builds benchrun/.
+const benchRunnerStep = "bench runner"
+
+// buildBenchRunner builds benchrun/ with the compiler, as buildFuzzShards builds fuzzshards/.
+func buildBenchRunner(compiler string) error {
+	_, err := maxonGateOutput(programCommand, benchRunnerSource, abs(compiler))
+	return err
+}
 
 // sampleSource is the profiler (sample/), which a profile builds by hand (README, "Tools").
 const sampleSource = "sample"

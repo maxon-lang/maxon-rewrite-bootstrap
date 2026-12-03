@@ -1,5 +1,5 @@
-# Runs the benchmarks of a batch that `bench build` made for Windows and writes what they measured to one results file, for
-# `bench report`; run.sh is the same for Linux and macOS. The peak memory is the process's peak working set.
+# Runs the benchmarks of a batch that `benchrun build` made for Windows and writes what they measured to one results file, for
+# `benchrun report`; run.sh is the same for Linux and macOS. The peak memory is the process's peak working set.
 #
 #   .\run.ps1
 #   .\run.ps1 -Rounds 3 -Results C:\temp\results.txt

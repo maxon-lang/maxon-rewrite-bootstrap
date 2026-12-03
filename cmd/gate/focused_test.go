@@ -40,7 +40,7 @@ func TestEveryFocusedRuleNamesAStep(t *testing.T) {
 // The steps that a landing always runs are there whatever changed, and in the order of the lists.
 func TestFocusedAlwaysRunsTheCoreSteps(t *testing.T) {
 	got := chosenNames(t, "README.md")
-	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "converter", nightlyFuzzStep, gateTestStep, "layout", singleLineIfStep, "specs", specsUnsharedStep, "corpus", "compiler reproduces itself"}
+	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "converter", nightlyFuzzStep, benchRunnerStep, gateTestStep, "layout", singleLineIfStep, "specs", specsUnsharedStep, "corpus", "compiler reproduces itself"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("a change of README.md chose %v, want %v", got, want)
 	}
