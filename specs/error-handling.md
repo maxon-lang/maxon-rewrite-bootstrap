@@ -779,7 +779,7 @@ error E3055: specs/error-handling/error.try-on-non-throwing-instance-method.maxo
 ```
 
 <!-- test: error.otherwise-without-try -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'otherwise' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -801,7 +801,7 @@ error E3058: specs/error-handling/error.otherwise-without-try.maxon:13:22: other
 ```
 
 <!-- test: error.otherwise-without-try-after-a-return -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'otherwise' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 A stray `otherwise` after a `return`'s value is still E3058: it ends the `return`, it is not a statement after one.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -827,7 +827,7 @@ error E3058: specs/error-handling/error.otherwise-without-try-after-a-return.max
 ```
 
 <!-- test: error.otherwise-without-try-after-an-assignment -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'otherwise' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 The same stray `otherwise` after a reassignment is still E3058, not a complaint about the line.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

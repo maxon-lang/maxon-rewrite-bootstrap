@@ -674,21 +674,19 @@ error E2015: <fragment>:7:3: Unsupported: a field access through `self` in a met
 ```
 
 <!-- test: a-directive-selecting-between-two-methods -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'end' but got 'function' -->
 ```maxon
 enum Plat
 	alpha
-#if testing(true)
 
-	function tag() returns Integer
-		return 3
-	end 'tag'
-#else
-
-	function tag() returns Integer
-		return 7
-	end 'tag'
-#endif
+	#if testing(true)
+		function tag() returns Integer
+			return 3
+		end 'tag'
+	#else
+		function tag() returns Integer
+			return 7
+		end 'tag'
+	#endif
 	omega
 end 'Plat'
 
@@ -696,7 +694,7 @@ function main() returns ExitCode
 	let p = Plat.omega
 	match p 'k'
 		alpha then return 1
-		omega then return p.tag() as ExitCode
+		omega then return try p.tag() as ExitCode otherwise panic("out of range")
 	end 'k'
 end 'main'
 
@@ -707,17 +705,16 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: a-directive-inside-a-method-body -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'end' but got 'the end of the indented lines' -->
 ```maxon
 enum Plat
 	alpha
 
 	function tag() returns Integer
-#if testing(true)
-	return 3
-#else
-	return 7
-#endif
+		#if testing(true)
+			return 3
+		#else
+			return 7
+		#endif
 	end 'tag'
 	omega
 end 'Plat'
@@ -726,7 +723,7 @@ function main() returns ExitCode
 	let p = Plat.omega
 	match p 'k'
 		alpha then return 1
-		omega then return p.tag() as ExitCode
+		omega then return try p.tag() as ExitCode otherwise panic("out of range")
 	end 'k'
 end 'main'
 

@@ -184,7 +184,7 @@ end 'main'
 ### The block-structure keywords, beside their real role
 
 <!-- test: block-keywords-as-function-names-beside-real-blocks -->
-<!-- skip: minimaxon does not parse the converted source: Expected ':' but got '(' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so it names no function, case or type, where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 `while`, `for`, `end`, `match` and `if` are declared as function NAMES in a program that also runs a
 real `while` loop, a real `for` loop, a real `if`/`else` chain and a real `match` — so a token scan
 that read any of those names as block structure would mis-predict a construct's `end` and take the
@@ -770,7 +770,7 @@ error E2015: specs/keyword-as-a-declared-name/error.a-bare-read-of-end-in-a-firs
 
 
 <!-- test: a-keyword-named-function-call-split-over-lines -->
-<!-- skip: minimaxon does not parse the converted source: Expected expression but got 'if' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so it names no function, case or type, where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 A call to a function named by a block keyword takes a split argument list like any other call, at the top level of an expression and nested inside another call.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

@@ -2710,7 +2710,7 @@ end 'main'
 ```
 
 <!-- test: rc-release-on-error-propagation -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so it names no function, case or type, where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 Propagating an error out of a frame exits that frame's scope, so allocations made before the
 throwing call are freed on the way out.
 ```maxon
@@ -2750,7 +2750,7 @@ end 'main'
 ```
 
 <!-- test: rc-release-on-error-propagation-in-block -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so it names no function, case or type, where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 The throwing call sits inside a nested block, so the error edge must unwind every intermediate
 scope as well as the function's own.
 ```maxon

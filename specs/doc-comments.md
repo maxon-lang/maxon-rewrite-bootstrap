@@ -93,9 +93,9 @@ counter that treated it as content would report a non-empty literal for a progra
 reads as empty.
 ```maxon
 function main() returns ExitCode
-/// a doc comment is not an element
-// TODO: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array
-let xs = []
+	/// a doc comment is not an element
+	// TODO: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array
+	let xs = []
 	return 0
 end 'main'
 ```

@@ -25,7 +25,8 @@ What the conversion changes:
 
 - Only the ```` ```maxon ```` block of a test is rewritten, section by section for a multi-file test (`// --- file:`
   markers stay), and of those only the sections of Maxon source (`.maxon`, `.maxtest`): a data file of the test (a
-  `.maxonignore`) is copied as it is. Prose, documentation blocks and expectation blocks are copied as they are, with line endings made LF.
+  `.maxonignore`) is copied as it is. A program whose directives all stand at the first column, as maxon lays them out,
+  gets them at the indent of the code they stand among, as minimaxon's layout has them, unless its test expects an error. Prose, documentation blocks and expectation blocks are copied as they are, with line endings made LF.
 - A test whose source warned, or that minimaxon cannot parse though its expectation is neither a syntax error nor the
   very refusal minimaxon's parser gives (an error line that ends with its message, as maxon's `E3082` of an empty block), gets one
   `<!-- skip: kind -->` line per kind of warning right after its test marker. The runner skips and counts these tests and

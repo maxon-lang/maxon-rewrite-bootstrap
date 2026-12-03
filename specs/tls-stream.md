@@ -5405,7 +5405,7 @@ server: recv: protocolError(certificateRequired)
 ```
 
 <!-- test: tls-stream.a-silent-client-does-not-delay-another-clients-echo -->
-<!-- skip: language limit: an async call's consumes argument must be Droppable, since a cancel before the coroutine starts drops it, and a TlsStream is a linear value (E2015) -->
+<!-- skip: language difference: an async call's consumes argument must be Droppable, since a cancel before the coroutine starts drops it, and a TlsStream is a linear value (E2015) (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 `accept` returns once the TCP connection is accepted and the handshake runs on the stream's first use, so a server that accepts in a loop and serves each stream on its own green thread is not held up by a client that connects and says nothing: with no handshake deadline, so that nothing but the silent client's own `close()` can end its connection, the second client's echo still completes while the first connection is waiting for its ClientHello, and that connection's handshake then fails on its own when the client goes away.
 ```maxon
 function digit(symbol Byte) returns Byte

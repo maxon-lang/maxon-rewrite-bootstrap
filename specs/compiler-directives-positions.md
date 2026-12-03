@@ -486,7 +486,8 @@ function main() returns ExitCode
 	return 5
 end 'main'
 
-#if os(Windows #endif
+#if os(Windows
+#endif
 ```
 ```maxoncstderr
 error E2065: specs/compiler-directives-positions/error.malformed-condition.maxon:5:15: Malformed '#if' condition. Expected a predicate call -- 'os', 'arch', 'testing', 'rcSanitize', 'leakReport', or 'debugstream' -- optionally combined with 'and', 'or', 'not' and parentheses
@@ -500,7 +501,8 @@ the filter. That is the boundary that makes the rest of this file's behaviour co
 never TOKENIZATION.
 ```maxon
 #if testing(true)
-	let x = "unterminated
+
+let x = "unterminated
 
 #endif
 

@@ -72,7 +72,7 @@ error E3207: <fragment>:35:10: 'keep' writes 'p' (line 29: a result read from it
 ```
 
 <!-- test: a-returns-mutable-clause-refuses-a-call-result-sourced-from-a-parameter -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'Self', 'export', 'int', '(' or a name but got 'mutable' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 `relay` declares a mutable result but returns what `pick` may hand back from its parameter, so the return is refused.
 

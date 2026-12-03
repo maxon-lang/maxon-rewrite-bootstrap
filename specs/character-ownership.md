@@ -702,7 +702,7 @@ end 'main'
 ```
 
 <!-- test: panic-takes-a-string-not-a-character -->
-<!-- skip: minimaxon does not parse the converted source: Expected a string but got 'c' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ### `panic` takes a string literal, and a Character is not one
 
 The near-twin of `print-takes-a-string-not-a-character`. ⚠ **The two doors ask DIFFERENT questions and

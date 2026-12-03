@@ -127,13 +127,15 @@ end 'normalizeText'
 
 // indentByDepth gives each code line one tab per enclosing indentation level, however many tabs maxon's author used for a
 // level or for the whole block: maxon accepts any consistent indentation, minimaxon's formatter exactly one tab per level.
-// Comment-only lines are left alone; they are aligned to the code that follows them later.
+// Comment-only lines and directives are left alone; they are aligned to the code around them later.
 function indentByDepth(mutates lines StringArray)
+	let firstColumn = directivesAtFirstColumn(lines)
 	var open = Counts.create(0)
 	for i in 0 upto lines.count() 'lines'
 		let line = lines.get(i).clone()
 		let count = leadingTabs(line)
-		if count == line.byteLength() or bytesFrom(line, start: count).startsWith("//") then continue 'lines'
+		// In maxon's layout of directives, every one at the first column, a directive stands outside the levels.
+		if count == line.byteLength() or bytesFrom(line, start: count).startsWith("//") or (firstColumn and isDirectiveText(line)) then continue 'lines'
 		while open.count() > 0 and (open.last()) > count 'close'
 			_ = open.pop()
 		end 'close'
@@ -143,6 +145,25 @@ function indentByDepth(mutates lines StringArray)
 end 'indentByDepth'
 
 typealias Counts = Array with Count
+
+// isDirectiveText is whether a line is a directive, `#` and a word at the line's first column.
+function isDirectiveText(line String) returns bool
+	return line.byteLength() > 1 and line.byteAt(0) == hashByte and isIdentStart(line.byteAt(1))
+end 'isDirectiveText'
+
+// directivesAtFirstColumn is whether a text has directives and every one stands at the first column, as maxon lays them out
+// whatever the depth of the code they stand among; minimaxon's layout indents them with that code.
+function directivesAtFirstColumn(lines StringArray) returns bool
+	var any = false
+	for line in lines 'lines'
+		let trimmed = trimLeftTabs(line)
+		if trimmed.byteLength() > 1 and trimmed.byteAt(0) == hashByte and isIdentStart(trimmed.byteAt(1)) 'directive'
+			if trimmed.byteLength() != line.byteLength() then return false
+			any = true
+		end 'directive'
+	end 'lines'
+	return any
+end 'directivesAtFirstColumn'
 
 // alignOrChains puts the alternatives of a match arm's `or` chain at the indentation of the first one: maxon reads any
 // indentation after the `or` that ends a line, minimaxon's layout is the alternatives one under another.
@@ -315,7 +336,8 @@ function opensWithEnd(toks Tokens, from Count) returns bool
 	while at < toks.count() and (kindAt(toks, at: at) == TokKind.space or kindAt(toks, at: at) == TokKind.newline) 'skip'
 		at = at + 1
 	end 'skip'
-	return isWordAt(toks, at: at, word: "end")
+	// A directive ends the branch the bracket was opened in, as an `end` ends a block.
+	return isWordAt(toks, at: at, word: "end") or kindAt(toks, at: at) == TokKind.hashDirective
 end 'opensWithEnd'
 
 // joinBracketLines collapses line breaks inside (), [] and {} onto one line, preserving nested match/otherwise blocks.
@@ -395,13 +417,19 @@ function joinBracketLines(src String) returns String
 end 'joinBracketLines'
 
 // flushHoisted puts the comments that a joined statement held above it, at its indent.
+// The tabs that the lexer gave the line break before the statement are its indent too, so the comments go before them.
 function flushHoisted(out String, at Count, indent String, comments StringArray) returns String
 	if comments.count() == 0 then return out.clone()
-	var text = bytesBefore(out, stop: at)
+	var start = at
+	while start > 0 and out.byteAt(start - 1) == tabByte 'tabs'
+		start = start - 1
+	end 'tabs'
+	let lineIndent = "{out.sliceBytes(start, endPos: at)}{indent}"
+	var text = bytesBefore(out, stop: start)
 	for c in comments 'each'
-		text = "{text}{indent}{c}\n"
+		text = "{text}{lineIndent}{c}\n"
 	end 'each'
-	return "{text}{bytesFrom(out, start: at)}"
+	return "{text}{bytesFrom(out, start: start)}"
 end 'flushHoisted'
 
 function lineEndsWithLabel(toks Tokens, from Count) returns bool

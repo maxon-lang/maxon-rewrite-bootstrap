@@ -44,6 +44,8 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	warnIdentityOperators(lines, w: w)
 	if kind == InputKind.specProgram then lines = writeOwners(lines)
 	writeSpawnedTypesAsServices(lines, spawned: names.spawned)
+	// A spec test that expects an error keeps maxon's layout of its directives, which may be what it is about.
+	if not (kind == InputKind.specProgram and names.expectsError) then indentDirectives(lines)
 	let candidate = renderFallbackLayout(lines)
 	var laid = run.layout.format(candidate)
 	if laid.formatted and kind == InputKind.sourceFile then laid.text = writeLineIfs(laid.text)

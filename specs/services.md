@@ -640,7 +640,7 @@ error E3134: <fragment>:19:10: `spawn Calc.version(…)` does not start a servic
 ```
 
 <!-- test: error.spawn-self-dot-refused -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 The whole-program walk that decides which types are services reads tokens with no type scope, so `Self`
 resolves to nothing there. It is refused in its own words rather than dying as an unexpected token.

@@ -9017,7 +9017,7 @@ their rule).
   to a parameter of `int(0 to u64.max)` fits, and `[s + 1, s + 2]` of a `Small` `s` is an array of the results' range, where
   maxon folds the first in a signed word and gives the second `Small`, and range-checks both to a panic; the spec tests that
   expect those panics are skipped with that reason.
-- The reserved words are exactly the keywords the grammar uses, so a word Maxon reserves for a feature minimaxon
+- **The reserved words are exactly the keywords the grammar uses**, so a word Maxon reserves for a feature minimaxon
   lacks is an ordinary name, and a word that could be read by context, such as `mutates`, `consumes` or `sets`, is
   reserved where Maxon reserves it, except `from` and `to`, which Maxon's programs use as names and are names wherever a
   name is.
@@ -9060,16 +9060,41 @@ their rule).
   minimaxon's own words where it names a keyword or a form that maxon spells otherwise (`mutates` for `mutable`, so a
   `let` passed to a `mutates` parameter and an assignment to a parameter say `mutates`; `default panic(...)` of an enum
   match, which has no `throws` form; `create(n)` of an element with no zero, which has no `zeroed:`; an overlapping
-  argument as one name reached through two, `E3186`). A syntax error is the parser's generic message, not maxon's
-  expectation of the token, with the parser's generic code where the parser stops: parentheses that a line leaves open end
-  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line, and the layout
-  ends a block at its dedent, so a block whose `end` is missing is refused at the line that dedents, where maxon reads the
-  lines after it into the block and refuses what it finds there (`E3071` for a statement after a `return`). That code is
-  `E2010`, not the one that maxon names for the mistake (`E2004` for an expression that is missing, `E2007` for the input that
-  ends inside a construct, `E2008` for an end label that does not match its block), and the spec tests that expect such a code
-  are skipped with this reason. A type is named structurally, so a generic instance written through a typealias is named
+  argument as one name reached through two, `E3186`). A syntax error is the grammar's (see "A syntax error is the
+  grammar's"). A type is named structurally, so a generic instance written through a typealias is named
   `Array with Byte` where maxon names it `Bytes` (but for two brands of one instance, which a message names by their
   typealiases), and an index is a `Count` where maxon's is an `ElementIndex`.
+- **A syntax error is the grammar's: `Expected X but got Y`, under minimaxon's own code.** maxon's parser is written by
+  hand: it picks among `E2001`, `E2004`, `E2007`, `E2008`, `E2010`, `E2015`, `E2042` and `E2043` for a source it cannot read,
+  and it reads some forms that a later pass then refuses with a code of its own (an `otherwise` with no `try`, `E3058`; a
+  statement after a `return` on its line, `E3071`; an enum's case range in a `match`, `E3146`; an inline range on a
+  parameter or a result, `E3005`; a `returns mutable` clause, `E3209`; a body laid out at the indent of its header, a lexical
+  refusal such as a brace escape in a byte string). Here the parser is generated from the grammar (`self/syntax/Maxon.g4`)
+  and the layout is part of it ("Layout"), so a source it cannot read is refused where the grammar stops, with the generic
+  message `Expected X but got Y` and the generic code (`E2010`, or the lexer's `E2001` for a character it cannot take),
+  and none of those forms reaches a later pass: parentheses that a line leaves open end there, where maxon reads on across
+  the line break and refuses what it finds on the next line, and the layout ends a block at its dedent, so a block whose
+  `end` is missing is refused at the line that dedents, where maxon reads the lines after it into the block and refuses
+  what it finds there. The spec tests that expect maxon's code for such a source, or that expect a later pass's code for
+  a form the grammar refuses, are skipped with this reason.
+- **Not yet: an enum whose cases are written as string or character literals.** maxon's `enum E` whose cases are
+  `"North"` or `'N'` lines, a case named after its raw value, is not in the grammar, which wants a name per case, until after
+  the cutover; an enum names its cases and gives a raw value with `= value`. Its spec tests are skipped with this reason.
+- **Not yet: a float pattern in a `match`.** A float range or value as an arm's pattern (`0.0 to 5.0 then ...`) is not in
+  the grammar until after the cutover; a float is matched by an `if` chain. Its spec tests are skipped with this reason.
+- **Not yet: `if let _ = try f()`.** An `if let` binds a name; the discard `_` there, which runs the call for its
+  success alone, is not in the grammar until after the cutover. Its spec tests are skipped with this reason.
+- **Not yet: a swap as a match's subject.** `match swap x with y 'm'`, which matches the value a swap took out, is not
+  read until after the cutover; the program swaps first and matches the value it took. Its spec test is skipped with this reason.
+- **A directive stands at the indent of the code around it, and every branch parses.** maxon writes `#if`, `#else` and
+  `#endif` at the first column whatever the depth of the code they stand among, and reads nothing of a branch the target
+  leaves out; here the layout of a directive is part of the language ("Conditional compilation, tests and annotations"), so
+  `fmt` lays out every branch and a branch that does not parse (a call it leaves open) is refused by `fmt`, and by the
+  conversion, which lays a program out through it. The conversion writes maxon's directives at the indent of the code they
+  stand among; the spec test whose left-out branch does not parse is skipped with this reason.
+- **A single-quoted string ends at its line.** maxon reads a `'...'` literal across a line break and keeps the newline in
+  its text; here a string of either quote that its line ends is `E1002` (see "Source text"), and a newline in a string is
+  written `\n`. Its spec tests are skipped with this reason.
 - **The use of an interface that a syntax error abandoned is a consequence of that error.** An interface whose declaration
   its parse abandoned is a declaration an error refused, so a use of it, a `where` clause's among them, is not reported
   again (see "Pipeline"), where maxon adds an `E2015` at the use for a constraint interface that does not resolve.

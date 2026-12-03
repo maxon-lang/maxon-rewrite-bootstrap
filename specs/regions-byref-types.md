@@ -156,7 +156,7 @@ error E3005: <fragment>:14:25: argument type mismatch for 'n': expected 'Wide', 
 ```
 
 <!-- test: an-inline-range-at-a-mutable-parameter-is-refused-at-its-declaration -->
-<!-- skip: minimaxon does not parse the converted source: Expected ')' but got '(' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 A `mutable` parameter has a named alias for its type, so no formal is an unnamed range the variable could be compared to.
 

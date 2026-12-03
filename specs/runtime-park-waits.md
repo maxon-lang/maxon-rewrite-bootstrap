@@ -204,7 +204,7 @@ violations=0
 ```
 
 <!-- test: runtime-park-waits.error.a-message-returning-an-inline-ranged-int-is-refused-at-its-return-type -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got '(' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 An `int(…)` spelled inline in a message's return type is the same E3005 a plain function gets, not a compiler fault: the message is refused where it is declared, so no request union is built for it.
 
@@ -233,7 +233,7 @@ error E3005: <fragment>:11:40: Cannot use bare 'int' as a type. Define a typeali
 ```
 
 <!-- test: runtime-park-waits.error.a-message-taking-an-inline-ranged-int-is-refused-at-its-parameter -->
-<!-- skip: minimaxon does not parse the converted source: Expected ')' but got '(' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 typealias Money = int(i64.min to i64.max)
@@ -260,7 +260,7 @@ error E3005: <fragment>:11:29: Cannot use bare 'int' as a type. Define a typeali
 ```
 
 <!-- test: runtime-park-waits.error.a-message-returning-a-tuple-with-an-inline-ranged-element-is-refused -->
-<!-- skip: minimaxon does not parse the converted source: Expected ')' but got '(' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 typealias Money = int(i64.min to i64.max)

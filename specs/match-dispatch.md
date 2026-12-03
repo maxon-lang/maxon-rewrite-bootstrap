@@ -608,7 +608,7 @@ end 'main'
 ```
 
 <!-- test: dispatch.float-scrutinee-chain -->
-<!-- skip: minimaxon does not parse the converted source: Expected an integer, a label, '-', a name, a string or a test name but got '0.0' -->
+<!-- skip: language difference: minimaxon does not yet read a float pattern in a match, until after the cutover (README, Where it differs from Maxon: Not yet: a float pattern in a `match`) -->
 ```maxon
 function main() returns ExitCode
 	let x = 2.5

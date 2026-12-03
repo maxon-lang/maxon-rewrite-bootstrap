@@ -16,7 +16,7 @@ Tests for lexer behavior at source boundaries: empty source, tokens at EOF, unte
 ### Empty and minimal source
 
 <!-- test: single-char-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -55,7 +55,7 @@ error E1002: specs/lexer-edge-cases/unterminated-dquote-eof.maxon:2:9: Untermina
 ```
 
 <!-- test: string-with-newline -->
-<!-- skip: minimaxon does not parse the converted source: Unterminated string literal -->
+<!-- skip: language difference: a single-quoted string ends at its line, where maxon's holds the line break (README, Where it differs from Maxon: A single-quoted string ends at its line) -->
 <!-- positions: moved -->
 ```maxon
 let x = 'hel
@@ -67,7 +67,7 @@ error E3001: No 'main' function found
 ```
 
 <!-- test: string-with-newline-in-a-body -->
-<!-- skip: minimaxon does not parse the converted source: Unterminated string literal -->
+<!-- skip: language difference: a single-quoted string ends at its line, where maxon's holds the line break (README, Where it differs from Maxon: A single-quoted string ends at its line) -->
 ```maxon
 function main() returns ExitCode
 	let x = 'hel
@@ -115,7 +115,7 @@ error E3001: No 'main' function found
 ### Numbers at EOF
 
 <!-- test: integer-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -128,7 +128,7 @@ error E2001: specs/lexer-edge-cases/integer-eof.maxon:6:1: Expected function dec
 ```
 
 <!-- test: hex-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -141,7 +141,7 @@ error E2001: specs/lexer-edge-cases/hex-eof.maxon:6:1: Expected function declara
 ```
 
 <!-- test: binary-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -154,7 +154,7 @@ error E2001: specs/lexer-edge-cases/binary-eof.maxon:6:1: Expected function decl
 ```
 
 <!-- test: octal-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -167,7 +167,7 @@ error E2001: specs/lexer-edge-cases/octal-eof.maxon:6:1: Expected function decla
 ```
 
 <!-- test: float-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -180,7 +180,7 @@ error E2001: specs/lexer-edge-cases/float-eof.maxon:6:1: Expected function decla
 ```
 
 <!-- test: float-exponent-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
@@ -194,7 +194,7 @@ error E2001: specs/lexer-edge-cases/float-exponent-eof.maxon:6:1: Expected funct
 ```
 
 <!-- test: number-underscore-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -260,7 +260,7 @@ error E3001: No 'main' function found
 ### Operators at EOF
 
 <!-- test: two-char-operator-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -273,7 +273,7 @@ error E2001: specs/lexer-edge-cases/two-char-operator-eof.maxon:6:1: Expected fu
 ```
 
 <!-- test: single-equals-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -298,7 +298,7 @@ error E2001: specs/lexer-edge-cases/single-bang-eof.maxon:6:1: Expected function
 ```
 
 <!-- test: single-slash-eof -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0

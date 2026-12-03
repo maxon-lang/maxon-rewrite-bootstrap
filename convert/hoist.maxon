@@ -158,3 +158,39 @@ function hoistTopLevelTypealiases(lines SourceLines) returns SourceLines
 	end 'lines'
 	return out
 end 'hoistTopLevelTypealiases'
+
+// indentDirectives gives a directive that maxon writes at the first column inside a body the indent of the code it stands
+// among, which is where minimaxon's layout has it ("Conditional compilation, tests and annotations"), so that fmt lays out the
+// branches: an `#if` or an `#else` the indent of the code line after it, an `#endif` that of the code line before it.
+function indentDirectives(mutates lines SourceLines)
+	for l in lines 'laidOut'
+		if not l.removed and kindAt(l.code, at: 0) == TokKind.hashDirective and l.indent != "" then return
+	end 'laidOut'
+	for i in 0 upto lines.count() 'lines'
+		let l = lineAt(lines, at: i)
+		if l.removed or l.indent != "" or kindAt(l.code, at: 0) != TokKind.hashDirective then continue 'lines'
+		var indent = ""
+		if l.first() == "#endif" 'before'
+			var k = i
+			while k > 0 'back'
+				k = k - 1
+				let other = lineAt(lines, at: k)
+				if other.isCode() and kindAt(other.code, at: 0) != TokKind.hashDirective 'code'
+					indent = other.indent.clone()
+					break 'back'
+				end 'code'
+			end 'back'
+		end 'before' else 'after'
+			for k in i + 1 upto lines.count() 'forth'
+				let other = lineAt(lines, at: k)
+				if other.isCode() and kindAt(other.code, at: 0) != TokKind.hashDirective 'code'
+					indent = other.indent.clone()
+					break 'forth'
+				end 'code'
+			end 'forth'
+		end 'after'
+		var moved = l.clone()
+		moved.indent = indent
+		lines.set(i, value: moved)
+	end 'lines'
+end 'indentDirectives'

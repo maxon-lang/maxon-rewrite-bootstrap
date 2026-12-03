@@ -1208,6 +1208,18 @@ function fixSpecTestPass(shared SharedRuntimes, libraries FixLibraries, home ast
 	if nativeOnly.isSome() and not test.native then marks = "{marks}{nativeOnly.unwrap()}"
 	let slowTool = testLine(skips, kind: CodeSkipKind.deadlineTest, file: display, test: test.name)
 	if slowTool.isSome() and not test.longDeadline then marks = "{marks}{slowTool.unwrap()}"
+	let rerouted = reroutedParseSkip(skips, display: display, test: test, text: text)
+	if rerouted.isSome() 'rerouted'
+		// The conversion's mark goes, and the line that names the difference stands where it stood.
+		var placed = rerouted.unwrap()
+		if placed.begin == test.markerEnd 'first'
+			placed.replacement = "{marks}{placed.replacement}"
+		end 'first' else if marks != "" 'later'
+			result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: marks))
+		end 'later'
+		result.edits.push(placed)
+		return result
+	end 'rerouted'
 	if marks != "" then result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: marks))
 	let expectSkip = expectedRuleSkip(skips, file: display, test: test, text: text)
 	if expectSkip.isSome() 'ruleSkipped'
@@ -1278,6 +1290,38 @@ function mendAroundExpected(shared SharedRuntimes, libraries FixLibraries, home 
 	result.edits.push(syntax.Edit.make(test.sourceStart, until: test.sourceFinish, replacement: fixed))
 	return true
 end 'mendAroundExpected'
+
+// unparsedSkipPrefix starts the skip line that the conversion gives a test whose converted source minimaxon does not parse,
+// with the parser's message after it (convert/spec.maxon, rejectedKindPrefix).
+let unparsedSkipPrefix = "<!-- skip: minimaxon does not parse the converted source: "
+
+// grammarRefusalSkipLine is the skip line of a test that expects a compile error and whose source minimaxon's parser refuses:
+// maxon's parser picks another code, or reads the form and a later pass refuses it with a code of its own.
+let grammarRefusalSkipLine = "<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->\n"
+
+// reroutedParseSkip is the edit that gives a test that the conversion marked as one minimaxon does not parse the skip line of
+// the difference it meets: the line of a test row that names it, and for any other test that expects a compile error, the
+// grammar's refusal. Nothing for any other test, whose mark stays.
+function reroutedParseSkip(skips CodeSkips, display String, test SpecTest, text String) returns Option with syntax.Edit
+	var at = test.markerEnd
+	while at < text.byteLength() 'lines'
+		var stop = at
+		while stop < text.byteLength() and text.byteAt(stop) != newlineByte 'line'
+			stop = increment(stop)
+		end 'line'
+		if stop < text.byteLength() then stop = increment(stop)
+		let line = text.sliceBytes(at, endPos: stop)
+		if not line.startsWith("<!-- ") then return Option.none
+		if line.startsWith(unparsedSkipPrefix) 'unparsed'
+			let named = namedSkipLine(skips, file: display, test: test.name)
+			if named.isSome() then return Option.some(syntax.Edit.make(at, until: stop, replacement: named.unwrap()))
+			if fenceText(test, text: text, base: compilerErrorFence, target: hostTarget()).isSome() then return Option.some(syntax.Edit.make(at, until: stop, replacement: grammarRefusalSkipLine))
+			return Option.none
+		end 'unparsed'
+		at = stop
+	end 'lines'
+	return Option.none
+end 'reroutedParseSkip'
 
 // skipSpecTest skips a test for a code or a cause that the skip table names, with the table's line after its marker.
 function skipSpecTest(mutates result FixResult, test SpecTest, line String)

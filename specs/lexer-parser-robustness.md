@@ -47,7 +47,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-function-name.maxon:2
 ```
 
 <!-- test: truncated-mid-param-list -->
-<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main(
 ```
@@ -56,7 +56,7 @@ error E2010: specs/lexer-parser-robustness/truncated-mid-param-list.maxon:3:1: E
 ```
 
 <!-- test: truncated-after-param-name -->
-<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main(x
 ```
@@ -148,7 +148,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-dot.maxon:3:14: Expec
 ```
 
 <!-- test: truncated-after-open-paren -->
-<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = (
@@ -158,7 +158,7 @@ error E2004: specs/lexer-parser-robustness/truncated-after-open-paren.maxon:4:1:
 ```
 
 <!-- test: truncated-after-arg-comma -->
-<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = f(1,
@@ -168,7 +168,7 @@ error E2053: specs/lexer-parser-robustness/truncated-after-arg-comma.maxon:4:1: 
 ```
 
 <!-- test: truncated-after-open-bracket -->
-<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = [
@@ -196,7 +196,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-if-cond.maxon:3:9: Ex
 ```
 
 <!-- test: truncated-after-if-label -->
-<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2007 for the input that ends inside a construct is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2007 for the input that ends inside a construct is the parser's E2010 here (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	if true 'p'
@@ -215,7 +215,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-while.maxon:3:12: Exp
 ```
 
 <!-- test: truncated-after-match -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	match 1
@@ -225,7 +225,7 @@ error E2042: specs/lexer-parser-robustness/truncated-after-match.maxon:3:9: miss
 ```
 
 <!-- test: truncated-after-match-label -->
-<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	match 1 'm'
@@ -235,7 +235,7 @@ error E2004: specs/lexer-parser-robustness/truncated-after-match-label.maxon:4:1
 ```
 
 <!-- test: truncated-after-return-keyword -->
-<!-- skip: minimaxon does not parse the converted source: Unexpected end of input -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return
@@ -247,7 +247,7 @@ error E3013: specs/lexer-parser-robustness/truncated-after-return-keyword.maxon:
 ### Mid-keyword: keyword classifier corners
 
 <!-- test: mid-keyword-functio -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -260,7 +260,7 @@ error E2001: specs/lexer-parser-robustness/mid-keyword-functio.maxon:6:1: Expect
 ```
 
 <!-- test: mid-keyword-retur -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	retur 0
@@ -271,7 +271,7 @@ error E2001: specs/lexer-parser-robustness/mid-keyword-retur.maxon:3:2: unexpect
 ```
 
 <!-- test: mid-keyword-els -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	var x = 0 as ExitCode
@@ -288,7 +288,7 @@ error E2001: specs/lexer-parser-robustness/mid-keyword-els.maxon:6:2: unexpected
 ```
 
 <!-- test: mid-keyword-whil -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	whil true 'l'
@@ -302,7 +302,7 @@ error E2001: specs/lexer-parser-robustness/mid-keyword-whil.maxon:3:2: unexpecte
 ```
 
 <!-- test: mid-keyword-matc -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	matc 1 'm'
@@ -315,7 +315,7 @@ error E2001: specs/lexer-parser-robustness/mid-keyword-matc.maxon:3:2: unexpecte
 ```
 
 <!-- test: mid-keyword-functin-typo -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -361,7 +361,7 @@ end 'main'
 ```
 
 <!-- test: near-keyword-uppercase -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -436,7 +436,7 @@ error E1010: specs/lexer-parser-robustness/random-operator-soup-3.maxon:2:10: Un
 ```
 
 <!-- test: random-mixed-delim-1 -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
@@ -450,7 +450,7 @@ error E2001: specs/lexer-parser-robustness/random-mixed-delim-1.maxon:6:1: Expec
 ```
 
 <!-- test: random-mixed-delim-2 -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -463,7 +463,7 @@ error E2001: specs/lexer-parser-robustness/random-mixed-delim-2.maxon:6:1: Expec
 ```
 
 <!-- test: random-mixed-delim-3 -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
@@ -559,7 +559,7 @@ error E2001: specs/lexer-parser-robustness/random-backslash-in-source-null.maxon
 ### Pathological structure: deep / repeated input
 
 <!-- test: deep-parens-open-only -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -572,7 +572,7 @@ error E2001: specs/lexer-parser-robustness/deep-parens-open-only.maxon:6:1: Expe
 ```
 
 <!-- test: deep-parens-balanced-empty -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -585,7 +585,7 @@ error E2001: specs/lexer-parser-robustness/deep-parens-balanced-empty.maxon:6:1:
 ```
 
 <!-- test: deep-braces-open-only -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -598,7 +598,7 @@ error E2001: specs/lexer-parser-robustness/deep-braces-open-only.maxon:6:1: Expe
 ```
 
 <!-- test: deep-brackets-open-only -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -611,7 +611,7 @@ error E2001: specs/lexer-parser-robustness/deep-brackets-open-only.maxon:6:1: Ex
 ```
 
 <!-- test: deep-mixed-delimiters -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -652,7 +652,7 @@ end 'main'
 ```
 
 <!-- test: long-method-chain-truncated -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = (5).a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z.
@@ -681,7 +681,7 @@ inner
 ```
 
 <!-- test: unmatched-close-paren-many -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -694,7 +694,7 @@ error E2001: specs/lexer-parser-robustness/unmatched-close-paren-many.maxon:6:1:
 ```
 
 <!-- test: unmatched-close-brace-many -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	return 0
@@ -761,7 +761,7 @@ error E1002: specs/lexer-parser-robustness/unterminated-interp.maxon:3:11: Unter
 ```
 
 <!-- test: unterminated-interp-mid-expr -->
-<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	print("{1+}")

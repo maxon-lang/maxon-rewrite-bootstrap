@@ -1132,7 +1132,7 @@ end 'main'
 ```
 
 <!-- test: error.staging-a-managed-element-into-unpublished-capacity -->
-<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: __ManagedMemory's set is bounded by the length) -->
+<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 <!-- tier: stdlib -->
 
 ⚖ **USER RULING (the SECOND one on this member): staging a MANAGED element is REFUSED — E3109.**
@@ -1165,7 +1165,7 @@ error E3109: <fragment>:8:17: 'managed.set' cannot store an element of 'String':
 ```
 
 <!-- test: error.staging-a-managed-struct-element-is-refused-the-same-way -->
-<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: __ManagedMemory's set is bounded by the length) -->
+<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 <!-- tier: stdlib -->
 
 ⭐ **THE RULE IS "MANAGED", NOT "`String`" — and this is the case that says so.** A struct element is boxed on
@@ -1199,7 +1199,7 @@ error E3109: <fragment>:18:17: 'managed.set' cannot store an element of 'Slot': 
 ```
 
 <!-- test: error.reserve-then-stage-without-publishing-is-refused -->
-<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: __ManagedMemory's set is bounded by the length) -->
+<!-- skip: language difference: an array's .managed set is bounded by the length, where maxon's is bounded by the capacity, so no element is staged where nothing owns it and the refusal has nothing to refuse (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 <!-- tier: stdlib -->
 
 ⭐⭐ **FIVE LINES.** Nothing here looks like a contract violation — `reserve` then `set(0, …)` then return —

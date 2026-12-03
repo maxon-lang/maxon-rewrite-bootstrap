@@ -220,7 +220,7 @@ end 'main'
 
 
 <!-- test: keyword-named-directory-segment-resolves-in-both-positions -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'Self', 'int' or a name but got 'from' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so a directory named by one cannot be written as a qualifier (E3182), where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 A namespace segment whose name is a KEYWORD (`lib/from/`). A directory name is a FILESYSTEM name and owes
 the grammar nothing, so the two positions that walk a dotted chain — the call door and the type door —
 must admit the same segments. A type door that refused `5 as lib.from.Score` with
@@ -2488,7 +2488,7 @@ end 'main'
 
 
 <!-- test: error.contested-free-function-throws-is-not-inherited -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
+<!-- skip: language difference: a word the grammar uses is reserved, so it names no function, case or type, where maxon reads it as a name there (README, Where it differs from Maxon: The reserved words are exactly the keywords the grammar uses) -->
 **THE SAME BORROWED FACT ON THE `throws` REGISTRY.** The six
 facts the SELF refile moves travel together, so the `throws` clause could be inherited exactly as the
 parameter default could — and it IS read: `Parser.requireThrowingNamedTryTarget` asks

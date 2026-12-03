@@ -1048,7 +1048,7 @@ error E3102: <fragment>:28:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: destruct-self-outside-a-consuming-method-is-refused -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=', 'and' or the end of the line but got 'self' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 
 ```maxon

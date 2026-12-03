@@ -211,7 +211,7 @@ error E3006: <fragment>:3:11: Duplicate method 'hash' in type 'int'
 ```
 
 <!-- test: an-extension-on-a-primitive-may-not-declare-storage -->
-<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2015 for a var or let declared in an extension body is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2015 for a var or let declared in an extension body is the parser's E2010 here (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 An extension adds behaviour, never storage — there is no layout for a field to join. The primitive
 target does not relax that, and the refusal is the same one every other extension body gets.
 ```maxon

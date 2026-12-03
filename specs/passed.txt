@@ -2676,6 +2676,8 @@ enum-struct-field-match.md: enum-struct-field-match-direct
 enum-struct-field-match.md: enum-struct-field-match-extract
 enum-struct-field-match.md: enum-struct-field-match-let
 enum-union-method-receiver.md: a-case-declared-after-a-method
+enum-union-method-receiver.md: a-directive-inside-a-method-body @arm64-macos
+enum-union-method-receiver.md: a-directive-selecting-between-two-methods @arm64-macos
 enum-union-method-receiver.md: a-free-call-beside-a-case-named-while
 enum-union-method-receiver.md: a-method-that-binds-its-payload-and-recurses
 enum-union-method-receiver.md: error.field-read-through-an-enum-receiver
@@ -6952,8 +6954,10 @@ parameter-labels.md: multi-line-call-builtin-method-with-argument
 parameter-labels.md: multi-line-call-comma-leads-the-next-line
 parameter-labels.md: multi-line-call-empty-list-blank-lines
 parameter-labels.md: multi-line-call-empty-list-builtin-method
+parameter-labels.md: multi-line-call-empty-list-comment-line @arm64-macos
 parameter-labels.md: multi-line-call-empty-list-container-create
 parameter-labels.md: multi-line-call-empty-list-create
+parameter-labels.md: multi-line-call-empty-list-doc-comment-line @arm64-macos
 parameter-labels.md: multi-line-call-empty-list-free-call
 parameter-labels.md: multi-line-call-empty-list-generic-static-call
 parameter-labels.md: multi-line-call-empty-list-method-call

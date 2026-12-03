@@ -684,7 +684,7 @@ end 'main'
 ```
 
 <!-- test: error.match-expression-fallthrough -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1
@@ -765,7 +765,7 @@ error E2028: specs/match-statements/error.match-type-mismatch.maxon:5:3: pattern
 ```
 
 <!-- test: error.match-missing-block-id -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1
@@ -780,7 +780,7 @@ error E2042: specs/match-statements/error.match-missing-block-id.maxon:4:9: miss
 ```
 
 <!-- test: error.match-mismatched-block-id -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1
@@ -1557,7 +1557,7 @@ end 'main'
 ```
 
 <!-- test: match-range.float -->
-<!-- skip: minimaxon does not parse the converted source: Expected an integer, a label, '-', a name, a string or a test name but got '0.0' -->
+<!-- skip: language difference: minimaxon does not yet read a float pattern in a match, until after the cutover (README, Where it differs from Maxon: Not yet: a float pattern in a `match`) -->
 ```maxon
 function main() returns ExitCode
 	let x = 2.5
@@ -2107,7 +2107,7 @@ usable
 ```
 
 <!-- test: error.match-expression-arms-on-one-line -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 One arm per line: a second `gives` arm after an arm's value on the same line is refused, not read as a second arm.
 ```maxon
@@ -2135,7 +2135,7 @@ error E2001: specs/match-statements/error.match-expression-arms-on-one-line.maxo
 ```
 
 <!-- test: error.match-statement-arms-on-one-line -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 The same rule for a match statement: a `then` arm's statement ends its line.
 ```maxon
@@ -2158,7 +2158,7 @@ error E2001: specs/match-statements/error.match-statement-arms-on-one-line.maxon
 ```
 
 <!-- test: error.match-diverging-arm-shares-its-line -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 A diverging arm of a match expression ends its line too.
 ```maxon
@@ -2186,7 +2186,7 @@ error E2001: specs/match-statements/error.match-diverging-arm-shares-its-line.ma
 ```
 
 <!-- test: error.stray-otherwise-after-a-statement-arm -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'otherwise' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 An `otherwise` with no `try` after a statement arm's statement is E3058, exactly as after a statement on its own line.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2213,7 +2213,7 @@ error E3058: specs/match-statements/error.stray-otherwise-after-a-statement-arm.
 ```
 
 <!-- test: error.stray-otherwise-after-an-expression-arm -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'otherwise' -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 The same after a `gives` arm's value.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2240,7 +2240,7 @@ error E3058: specs/match-statements/error.stray-otherwise-after-an-expression-ar
 ```
 
 <!-- test: error.match-arm-and-end-on-one-line -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 The `end` that closes a match stands on its own line, never after the last arm.
 ```maxon

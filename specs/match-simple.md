@@ -498,7 +498,7 @@ end 'main'
 ```
 
 <!-- test: error.match-expression-fallthrough -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1
@@ -565,7 +565,7 @@ error E2027: specs/match-simple/error.match-duplicate-pattern.maxon:6:3: duplica
 ```
 
 <!-- test: error.match-missing-block-id -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1
@@ -580,7 +580,7 @@ error E2042: specs/match-simple/error.match-missing-block-id.maxon:4:9: missing 
 ```
 
 <!-- test: error.match-mismatched-block-id -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1

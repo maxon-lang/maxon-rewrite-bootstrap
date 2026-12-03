@@ -330,7 +330,6 @@ ping
 ```
 
 <!-- test: multi-line-call-empty-list-comment-line -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'end' but got 'let' -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -340,9 +339,9 @@ function ping() returns Integer
 end 'ping'
 
 function main() returns ExitCode
-// nothing to pass
-let r = ping()
-	return r as ExitCode
+	// nothing to pass
+	let r = ping()
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -353,7 +352,6 @@ ping
 ```
 
 <!-- test: multi-line-call-empty-list-doc-comment-line -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'end' but got 'let' -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -363,9 +361,9 @@ function ping() returns Integer
 end 'ping'
 
 function main() returns ExitCode
-/// nothing to pass
-let r = ping()
-	return r as ExitCode
+	/// nothing to pass
+	let r = ping()
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -847,7 +845,7 @@ many
 ```
 
 <!-- test: multi-line-call-after-an-inactive-branch-with-an-unclosed-call -->
-<!-- skip: minimaxon does not parse the converted source: Expected a directive at the start of a line but got '#endif' -->
+<!-- skip: language difference: a directive's branches are laid out by fmt, so a branch the target leaves out has to parse too, where maxon reads nothing of it (README, Where it differs from Maxon: A directive stands at the indent of the code around it, and every branch parses) -->
 An unclosed call in an inactive `#if` branch does not leak into the live code after it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -859,7 +857,11 @@ end 'pair'
 #if testing(true)
 
 function dead() returns Integer
-	return pair(1, #endif function main() returns ExitCode let r = pair(1, b: 3) return r as ExitCode
+	return pair(1,
+	#endif
+function main() returns ExitCode
+	let r = pair(1, b: 3)
+	return r as ExitCode
 end 'main'
 ```
 ```exitcode

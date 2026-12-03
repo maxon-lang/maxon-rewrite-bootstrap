@@ -362,12 +362,11 @@ assertion fails the case in a traced build rather than letting it pin the wrong 
 typealias Byte = int(0 to u8.max)
 
 typealias ByteArray = Array with Byte
-
-#if debugstream(true)
+	#if debugstream(true)
 	let UntracedBuild = false
-#else
+	#else
 	let UntracedBuild = true
-#endif
+	#endif
 
 function churn(rounds Count) returns Count
 	var seen = 0 as Count
@@ -436,12 +435,11 @@ are an UNTRACED build's, and the last assertion fails the case in a traced one.
 typealias Byte = int(0 to u8.max)
 
 typealias ByteArray = Array with Byte
-
-#if debugstream(true)
+	#if debugstream(true)
 	let UntracedBuild = false
-#else
+	#else
 	let UntracedBuild = true
-#endif
+	#endif
 
 function reserveAndDrop(bytes Count) returns Count
 	let big = ByteArray.create(0)
