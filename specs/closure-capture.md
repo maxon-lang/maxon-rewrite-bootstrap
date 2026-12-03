@@ -5016,7 +5016,7 @@ type Box
 end 'Box'
 
 type Holder
-	let held as Box
+	let held as frozen with Box
 
 	static function create(held Box) returns Self
 		return Self{held: held}
@@ -5059,7 +5059,7 @@ type Box
 end 'Box'
 
 type Holder
-	let held as Box
+	let held as frozen with Box
 
 	static function create(held Box) returns Self
 		return Self{held: held}
@@ -5105,7 +5105,7 @@ type Box
 end 'Box'
 
 type Holder
-	let held as Box
+	let held as frozen with Box
 
 	static function create(held Box) returns Self
 		return Self{held: held}

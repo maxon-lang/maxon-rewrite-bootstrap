@@ -231,10 +231,10 @@ error E3196: <fragment>:27:14: cannot store a mutable 'ByteArray' into 'an eleme
 let Banner = b"banner"
 
 type Label
-	export let text as ByteArray
+	export let text as frozen with ByteArray
 
 	static function create(text frozen with ByteArray) returns Self
-		return Self{text: thaw(text)}
+		return Self{text: text.clone()}
 	end 'create'
 end 'Label'
 

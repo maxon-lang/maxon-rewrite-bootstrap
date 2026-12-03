@@ -1075,14 +1075,14 @@ end 'main'
 ```
 
 <!-- test: closure-captures-borrow -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'end' but got 'typealias' -->
 A closure captures a struct variable by address; the original var owns the struct.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
+typealias FnTypeAlias1 = function(Integer) returns Integer
+
 type Config
 	export var level as Integer
-typealias FnTypeAlias1 = function(Integer) returns Integer
 
 	static function create(level Integer) returns Self
 		return Self{level: level}

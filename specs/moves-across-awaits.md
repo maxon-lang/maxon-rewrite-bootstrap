@@ -233,7 +233,6 @@ end 'main'
 ```
 
 <!-- test: a-set-element-and-a-map-key-are-immutable-slots -->
-<!-- skip: minimaxon does not parse the converted source: Expected ')' but got '"..."' -->
 A frozen name is stored as a `Set` element and as a `Map` key with no `immutable` spelled on the alias.
 
 ```maxon
@@ -242,26 +241,26 @@ typealias Names = Set with ByteArray
 typealias Index = Map with (ByteArray, ByteArray)
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value frozen with ByteArray) returns Self
-		return Self{value: value}
+		return Self{value: value.clone()}
 	end 'create'
 end 'Tok'
 
-function record(names Names, tok Tok)
-	names.insert(tok.value)
+function record(mutates names Names, tok Tok)
+	names.insert(thaw(tok.value))
 end 'record'
 
-function index(into Index, tok Tok)
-	into.upsert(tok.value, value: tok.value.clone())
+function index(mutates into Index, tok Tok)
+	into.upsert(thaw(tok.value), value: thaw(tok.value.clone()))
 end 'index'
 
 function main() returns ExitCode
-	let names = Names.create()
-	let tok = Tok.create(freeze "abc".toByteArray())
+	var names = Names.create()
+	let tok = Tok.create(freeze("abc".toByteArray()))
 	record(names, tok: tok)
-	let into = Index.create()
+	var into = Index.create()
 	index(into, tok: tok)
 	print("{names.count()} {into.count()}\n")
 	return 0
@@ -315,17 +314,16 @@ end 'main'
 ```
 
 <!-- test: a-field-frozen-by-its-own-slot-reaches-a-frozen-parameter-while-its-holder-is-written -->
-<!-- skip: minimaxon does not parse the converted source: Expected ')' but got '"..."' -->
 `name` is an `immutable` field, so handing `h.corpus.name` to `takes` needs nothing of `h`, which `bump` writes.
 
 ```maxon
 typealias Count64 = int(0 to u64.max)
 
 type RecordName
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function of(name frozen with ByteArray) returns RecordName
-		return Self{name: name}
+		return Self{name: name.clone()}
 	end 'of'
 end 'RecordName'
 
@@ -338,11 +336,11 @@ type Holder
 	var hits as Count64
 
 	static function create() returns Self
-		return Self{corpus: RecordName.of(freeze "Array".toByteArray()), hits: 0}
+		return Self{corpus: RecordName.of(freeze("Array".toByteArray())), hits: 0}
 	end 'create'
 
-	function bump()
-		self.hits = self.hits + 1
+	function bump(mutates self)
+		self.hits = try self.hits + 1 otherwise panic("out of range")
 	end 'bump'
 
 	function direct() returns Count64
@@ -350,24 +348,24 @@ type Holder
 	end 'direct'
 end 'Holder'
 
-function viaParam(r RecordName, h Holder) returns Count64
+function viaParam(r RecordName, mutates h Holder) returns Count64
 	h.bump()
 	return takes(r.name)
 end 'viaParam'
 
-function viaHolder(h Holder) returns Count64
+function viaHolder(mutates h Holder) returns Count64
 	h.bump()
 	return h.direct()
 end 'viaHolder'
 
-function viaHolderField(h Holder) returns Count64
+function viaHolderField(mutates h Holder) returns Count64
 	h.bump()
 	return takes(h.corpus.name)
 end 'viaHolderField'
 
 function main() returns ExitCode
-	let h = Holder.create()
-	print("{viaParam(h.corpus, h: h)} {viaHolder(h)} {viaHolderField(h)}\n")
+	var h = Holder.create()
+	print("{viaParam(h.corpus.clone(), h: h)} {viaHolder(h)} {viaHolderField(h)}\n")
 	return 0
 end 'main'
 ```

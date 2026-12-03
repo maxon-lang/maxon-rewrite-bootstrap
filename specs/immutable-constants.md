@@ -237,10 +237,10 @@ error E3196: <fragment>:16:13: cannot store a read-only 'Tok' into 'an element o
 let Name = b"abc"
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -260,10 +260,10 @@ end 'main'
 <!-- test: a-constant-local-let-is-stored-into-an-immutable-field -->
 ```maxon
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -387,7 +387,7 @@ error E3207: <fragment>:6:7: 'push' needs a writable receiver; 'copy' is immutab
 let Name = b"abc"
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
 		return Self{value: value}
@@ -438,10 +438,10 @@ end 'main'
 
 ```maxon
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -463,7 +463,7 @@ end 'main'
 <!-- positions: moved -->
 ```maxon
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
 		return Self{value: value}
@@ -481,14 +481,14 @@ error E3207: <fragment>:11:21: 'create' needs 'value' frozen (line 6: `return Se
 ```
 
 <!-- test: a-slice-of-an-immutable-source-is-frozen-into-an-immutable-field -->
-<!-- skip: minimaxon does not parse the converted source: Expected expression but got ')' -->
+<!-- skip: language difference: an array's slice is a view, a plain value that owns nothing, so what freezes a slice freezes its copy (toArray), which fix does not write inside a freeze (README, Where it differs from Maxon: An array's slice is a view) -->
 `src` is `immutable`, so a slice of it is a clean call and `freeze` takes it.
 
 ```maxon
 let Source = b"abcdef"
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
 		return Self{value: value}
@@ -496,7 +496,7 @@ type Tok
 end 'Tok'
 
 function head(src frozen with ByteArray) returns Tok
-	let part = freeze(try) src.slice(0, endIndex: 2) otherwise panic("head: Source holds two bytes")
+	let part = freeze(try src.slice(0, endIndex: 2) otherwise panic("head: Source holds two bytes"))
 	return Tok.create(part)
 end 'head'
 
@@ -514,13 +514,13 @@ end 'main'
 ```
 
 <!-- test: error.a-slice-of-a-mutable-source-cannot-be-frozen -->
-<!-- skip: minimaxon does not parse the converted source: Expected expression but got ')' -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 `src` is ordinary mutable data, so its slice is part of its region.
 
 ```maxon
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
 		return Self{value: value}
@@ -528,7 +528,7 @@ type Tok
 end 'Tok'
 
 function head(src ByteArray) returns Tok
-	let part = freeze(try) src.slice(0, endIndex: 2) otherwise panic("head: the caller passes two bytes")
+	let part = freeze(try src.slice(0, endIndex: 2) otherwise panic("head: the caller passes two bytes"))
 	return Tok.create(part)
 end 'head'
 
@@ -616,10 +616,10 @@ function nameOf() returns frozen with ByteArray
 end 'nameOf'
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -644,10 +644,10 @@ An inline literal is image data like a constant `let`: it is stored into an `imm
 typealias NameArray = Array with ByteArray
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -791,10 +791,10 @@ typealias CountMap = Map with (ByteArray, Count)
 typealias CreditArray = Array with Credit
 
 type Credit
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name ByteArray) returns Self
-		return Self{name: name.clone()}
+		return Self{name: freeze(name.clone())}
 	end 'create'
 end 'Credit'
 
@@ -830,10 +830,10 @@ typealias NameSet = Set with ByteArray
 typealias CreditArray = Array with Credit
 
 type Credit
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name ByteArray) returns Self
-		return Self{name: name.clone()}
+		return Self{name: freeze(name.clone())}
 	end 'create'
 end 'Credit'
 
@@ -1091,10 +1091,10 @@ the name is image data, so the sends walk no counts and both read the same bytes
 let Label = b"alpha"
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
-		return Self{value: value.clone()}
+		return Self{value: freeze(value.clone())}
 	end 'create'
 end 'Tok'
 
@@ -1152,7 +1152,7 @@ error E3207: <fragment>:4:9: 'push' needs a writable receiver; 'frozen' is immut
 
 ```maxon
 type Tok
-	export var data as ByteArray
+	export var data as frozen with ByteArray
 
 	static function create(data frozen with ByteArray) returns Self
 		return Self{data: data}
@@ -1408,10 +1408,10 @@ needs frozen data and still writes `sigs`, and `sigs` stays a mutable parameter.
 ```maxon
 type Sigs
 	export var hits as Count
-	export let label as ByteArray
+	export let label as frozen with ByteArray
 
 	static function create() returns Self
-		return Self{hits: 0, label: b"abc"}
+		return Self{hits: 0, label: freeze(b"abc")}
 	end 'create'
 end 'Sigs'
 
@@ -1421,7 +1421,7 @@ end 'takes'
 
 function measure(mutates sigs Sigs) returns Count
 	sigs.hits = try sigs.hits + 1 otherwise panic("out of range")
-	return takes(freeze(sigs.label.clone()))
+	return takes(sigs.label)
 end 'measure'
 
 function main() returns ExitCode
@@ -1467,10 +1467,10 @@ type Sigs
 end 'Sigs'
 
 type Chain
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Self
-		return Self{name: thaw(name)}
+		return Self{name: name.clone()}
 	end 'create'
 end 'Chain'
 
@@ -1556,23 +1556,23 @@ end 'main'
 ```maxon
 type Sigs
 	export var hits as Count
-	export let label as ByteArray
+	export let label as frozen with ByteArray
 
 	static function create() returns Self
-		return Self{hits: 0, label: b"label"}
+		return Self{hits: 0, label: freeze(b"label")}
 	end 'create'
 
 	export function labelOf(mutates self) returns frozen with ByteArray
 		self.hits = try self.hits + 1 otherwise panic("out of range")
-		return freeze(self.label.clone())
+		return self.label.clone()
 	end 'labelOf'
 end 'Sigs'
 
 type Chain
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Self
-		return Self{name: thaw(name)}
+		return Self{name: name.clone()}
 	end 'create'
 end 'Chain'
 
@@ -1639,11 +1639,11 @@ with nothing copied.
 typealias NameList = Array with ByteArray
 
 type Window
-	export let label as ByteArray
+	export let label as frozen with ByteArray
 	export let depth as Count
 
 	static function create(label frozen with ByteArray, depth Count) returns Self
-		return Self{label: thaw(label), depth: depth}
+		return Self{label: label.clone(), depth: depth}
 	end 'create'
 end 'Window'
 
@@ -1760,23 +1760,23 @@ typealias NameMap = Map with (ByteArray, Count)
 typealias FuncArray = Array with Func
 
 type Func
-	let name as ByteArray
+	let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Func
-		return Self{name: thaw(name)}
+		return Self{name: name.clone()}
 	end 'create'
 
 	static function namesOf(functions FuncArray) returns NameSet
 		var names = NameSet.create()
 		let func = try functions.get(0) otherwise panic("namesOf: the caller passes a function")
-		names.insert(func.name.clone())
+		names.insert(thaw(func.name))
 		return names
 	end 'namesOf'
 
 	static function countsOf(functions FuncArray) returns NameMap
 		var counts = NameMap.create()
 		let func = try functions.get(0) otherwise panic("countsOf: the caller passes a function")
-		counts.upsert(func.name.clone(), value: 1)
+		counts.upsert(thaw(func.name), value: 1)
 		return counts
 	end 'countsOf'
 end 'Func'
@@ -1930,10 +1930,10 @@ a frozen argument is all it needs.
 
 ```maxon
 type Holder
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Holder
-		return Self{name: thaw(name)}
+		return Self{name: name.clone()}
 	end 'create'
 end 'Holder'
 
@@ -1960,7 +1960,7 @@ The refusal is at the caller that passes mutable data, not inside `wrap`.
 
 ```maxon
 type Holder
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Holder
 		return Self{name: name}
@@ -2199,10 +2199,10 @@ typealias LinesMap = Map with (ByteArray, CountArray)
 typealias TokenArray = Array with Token
 
 type Token
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value frozen with ByteArray) returns Token
-		return Self{value: thaw(value)}
+		return Self{value: value.clone()}
 	end 'create'
 end 'Token'
 
@@ -2211,7 +2211,7 @@ function collect(tokens TokenArray) returns LinesMap
 	for tok in tokens 'eachToken'
 		var lines = (try built.get(tok.value) otherwise CountArray.create(0)).clone()
 		lines.push(1)
-		built.upsert(tok.value.clone(), value: lines.clone())
+		built.upsert(thaw(tok.value), value: lines.clone())
 	end 'eachToken'
 	return built
 end 'collect'
@@ -2433,10 +2433,10 @@ typealias Names = Array with ByteArray
 typealias Counts = Map with (ByteArray, ElementIndex)
 
 type Token
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value frozen with ByteArray) returns Token
-		return Self{value: thaw(value)}
+		return Self{value: value.clone()}
 	end 'create'
 end 'Token'
 
@@ -2459,7 +2459,7 @@ function main() returns ExitCode
 	counts.upsert(b"abc", value: 2)
 	var names = Names.create(0)
 	for token in tokens 'eachToken'
-		names.push(token.value.clone())
+		names.push(thaw(token.value))
 	end 'eachToken'
 	for (key, _) in counts 'eachKey'
 		names.push(key.clone())
@@ -2546,7 +2546,7 @@ async worker finds no owner outside the graph it moves.
 let Label = b"alpha"
 
 type Tok
-	export let value as ByteArray
+	export let value as frozen with ByteArray
 
 	static function create(value ByteArray) returns Self
 		return Self{value: value}

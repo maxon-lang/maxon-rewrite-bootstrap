@@ -29,19 +29,19 @@ typealias Integer = int(i64.min to i64.max)
 typealias EntryArray = Array with Entry
 
 type Entry
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 	export var weight as Integer
 
 	static function create(name frozen with ByteArray) returns Self
-		return Self{name: thaw(name), weight: 0}
+		return Self{name: name.clone(), weight: 0}
 	end 'create'
 end 'Entry'
 
 type Source
-	export let title as ByteArray
+	export let title as frozen with ByteArray
 
 	static function create() returns Self
-		return Self{title: b"title"}
+		return Self{title: freeze(b"title")}
 	end 'create'
 end 'Source'
 
@@ -64,7 +64,7 @@ end 'Registry'
 function main() returns ExitCode
 	var registry = Registry.create()
 	let source = Source.create()
-	registry.add(freeze(source.title))
+	registry.add(source.title)
 	return try registry.total() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -92,7 +92,7 @@ type Entry
 end 'Entry'
 
 type Source
-	export let title as ByteArray
+	export let title as frozen with ByteArray
 
 	static function create() returns Self
 		return Self{title: b"title"}

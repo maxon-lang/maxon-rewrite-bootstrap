@@ -1230,7 +1230,7 @@ type Row
 end 'Row'
 
 type Holder
-	var pinned as Row
+	var pinned as frozen with Row
 
 	static function create() returns Self
 		return Self{pinned: freeze(Row.create("a"))}

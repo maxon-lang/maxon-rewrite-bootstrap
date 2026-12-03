@@ -6285,7 +6285,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-fz-finalizer-recursive -->
-<!-- skip: minimaxon does not parse the converted source: empty block: 'e2' -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `fz-finalizer-recursive` of redteamAB.hand_ab8, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -6301,8 +6300,7 @@ type Q
 	function f(destructs self, k Num)
 		if k != 0 'i1'
 			self.f(0)
-		end 'i1' else 'e2'
-		end 'e2'
+		end 'i1'
 	end 'f'
 end 'Q'
 

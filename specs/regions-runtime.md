@@ -203,7 +203,7 @@ type Cell
 end 'Cell'
 
 type Shelf
-	export var cell as Cell
+	export var cell as frozen with Cell
 
 	static function create(label Tally) returns Self
 		return Self{cell: freeze(Cell.create("old {label}"))}

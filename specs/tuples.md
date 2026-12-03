@@ -5431,10 +5431,10 @@ type Box
 end 'Box'
 
 type R
-	export let f as Box
+	export let f as frozen with Box
 
 	static function create(n Wide) returns Self
-		return Self{f: thaw(freeze(Box.create(n)))}
+		return Self{f: freeze(Box.create(n))}
 	end 'create'
 end 'R'
 

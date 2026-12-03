@@ -319,7 +319,7 @@ end 'main'
 ```
 
 <!-- test: sizeof.a-plain-managed-field-is-still-a-pointer -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=' or 'as' but got '\n' -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- tier: stdlib -->
 ### Without the marker, `managed` is an ordinary pointer field
 
@@ -329,7 +329,8 @@ keying on the name alone would silently widen every one of them by 40 bytes.
 
 ```maxon
 type Plain
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 	var flag as bool
 end 'Plain'
 

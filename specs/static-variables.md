@@ -1331,7 +1331,7 @@ let Shared = Guards.make()
 
 type Blocks
 	export var subst as CountArray
-	export var guards as Guards
+	export var guards as frozen with Guards
 
 	static function create(guards frozen with Guards) returns Blocks
 		return Blocks{subst: CountArray.create(0), guards: guards}

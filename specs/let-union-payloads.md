@@ -44,10 +44,10 @@ union Op
 end 'Op'
 
 type Source
-	export let title as ByteArray
+	export let title as frozen with ByteArray
 
 	static function create() returns Self
-		return Self{title: b"title"}
+		return Self{title: freeze(b"title")}
 	end 'create'
 end 'Source'
 
@@ -60,7 +60,7 @@ end 'size'
 
 function main() returns ExitCode
 	let source = Source.create()
-	let op = Op.call(source.title, weight: 1)
+	let op = Op.call(thaw(source.title), weight: 1)
 	return try size(op) as ExitCode otherwise panic("out of range")
 end 'main'
 ```

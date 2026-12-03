@@ -5,7 +5,7 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	if trimSpace(text) == "" then return ConvertResult.make("", warnings: Warnings.create(0), formatted: true, rejected: "")
 	text = convertBlockComments(text)
 	text = joinBracketLines(text)
-	var lines = hoistBlocksInBrackets(splitLines(text))
+	var lines = hoistBlocksInBrackets(hoistTopLevelTypealiases(splitLines(text)))
 	var w = Warner.of(file.clone())
 	if kind == InputKind.sourceFile 'source'
 		let root = libraryRoot(file)
@@ -39,7 +39,8 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 		lines = rewriteSocketEndings(lines, expectsError: names.expectsError)
 		lines = pinMaxonSuites(lines)
 	end 'endings'
-	rewriteFileBuffers(lines)
+	rewriteFileBuffers(lines, bytes: kind == InputKind.specProgram and names.bytesBuffers)
+	if kind == InputKind.specProgram and not names.bytesBuffers then warnBareBufferFields(lines, w: w)
 	warnIdentityOperators(lines, w: w)
 	if kind == InputKind.specProgram then lines = writeOwners(lines)
 	writeSpawnedTypesAsServices(lines, spawned: names.spawned)

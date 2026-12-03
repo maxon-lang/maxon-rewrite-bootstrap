@@ -2188,7 +2188,7 @@ end 'main'
 ```
 
 <!-- test: error.declared-field-has-the-buffer-surface -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 
@@ -2197,9 +2197,9 @@ records — the whole-program layout every read door consults — and is read at
 its value, so `h.buf`, `self.buf` and a bare `buf` inside a method all answer alike.
 ```maxon
 type Holder
-	export var buf
+	export var buf as __ManagedMemory with Byte
 
-	static function create(buf __ManagedMemory) returns Self
+	static function create(buf __ManagedMemory with Byte) returns Self
 		return Self{buf: buf}
 	end 'create'
 end 'Holder'
@@ -2214,7 +2214,7 @@ error E2015: <fragment>:12:15: Unsupported: `__ManagedMemory` member 'count' —
 ```
 
 <!-- test: declared-field-serves-the-roster -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=' or 'as' but got '\n' -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 
 The field spelling's false-reject half, and it reaches the buffer surface through TWO different doors on one
@@ -2222,9 +2222,9 @@ layout: `h.buf` from outside the type, and a bare `self.buf` from inside a metho
 the same place, which is why one column answers for both.
 ```maxon
 type Holder
-	export var buf
+	export var buf as __ManagedMemory with Byte
 
-	static function create(buf __ManagedMemory) returns Self
+	static function create(buf __ManagedMemory with Byte) returns Self
 		return Self{buf: buf}
 	end 'create'
 

@@ -1021,7 +1021,7 @@ error E2015: <fragment>:6:10: Unsupported: a `b"…"` byte-string literal in a p
 ```
 
 <!-- test: a-buffer-field-strides-its-declaring-directorys-byte -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=' or 'as' but got '\n' -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib -->
 ### A `__ManagedMemory` FIELD strides its DECLARING directory's `Byte`, not its reader's
 `ProgramSignatures.declaredSlotType` resolves a slot's compiler-minted alias against the file that
@@ -1032,7 +1032,7 @@ with no diagnostic anywhere; `first()` returning `a` is what says it did not.
 ```maxon
 // --- file: holder.maxon
 type Holder
-	var buf
+	var buf as __ManagedMemory with Byte
 
 	static function ofText(t String) returns Holder
 		return Holder{buf: t.toByteArray()}
@@ -1061,7 +1061,7 @@ end 'main'
 ```
 
 <!-- test: a-buffer-field-refuses-another-directorys-byte-at-the-construction -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=' or 'as' but got '\n' -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### …and the disagreement lands LOUDLY, at the construction
@@ -1079,9 +1079,9 @@ buffer inside `holder.maxon` where the corpus's `Byte` and that directory's `Byt
 ```maxon
 // --- file: holder.maxon
 type Holder
-	var buf
+	var buf as __ManagedMemory with Byte
 
-	static function of(b __ManagedMemory) returns Holder
+	static function of(b __ManagedMemory with Byte) returns Holder
 		return Holder{buf: b}
 	end 'of'
 
@@ -1205,7 +1205,7 @@ The door is asked ONCE — `aggregatesConflict` takes the (tag, nameId) pair bes
 ask the identity question without asking the boundary one.
 
 <!-- test: a-synthesized-buffer-crosses-every-declared-byte-buffer-door -->
-<!-- skip: minimaxon does not parse the converted source: Expected '=' or 'as' but got '\n' -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### One synthesized buffer, through six declared byte-buffer doors
 The cwd differs per machine, so every assertion is on a LENGTH — the failure this case guards is a
@@ -1217,7 +1217,7 @@ typealias Byte = int(0 to u8.max)
 typealias Bytes = Array with Byte
 
 type Holder
-	export var mem
+	export var mem as __ManagedMemory with Byte
 
 	static function create() returns Holder
 		return Holder{mem: try __ManagedDirectory.currentPath() otherwise panic("Holder.create: currentPath")}
@@ -1234,25 +1234,25 @@ end 'Box'
 
 typealias MemBox = Box with Bytes
 
-function cwd() returns __ManagedMemory
+function cwd() returns __ManagedMemory with Byte
 	return try __ManagedDirectory.currentPath() otherwise panic("cwd: currentPath")
 end 'cwd'
 
-function owned() returns __ManagedMemory
-	return try __ManagedMemory.create(4, 1) otherwise panic("owned: create")
+function owned() returns __ManagedMemory with Byte
+	return try ByteMemory.create(4, 1) otherwise panic("owned: create")
 end 'owned'
 
-function alwaysFails() returns __ManagedMemory throws FileReadError
+function alwaysFails() returns __ManagedMemory with Byte throws FileReadError
 	throw FileReadError.notFound
 end 'alwaysFails'
 
-function sizeOf(m __ManagedMemory) returns Integer
+function sizeOf(m __ManagedMemory with Byte) returns Integer
 	return m.length()
 end 'sizeOf'
 
 function main() returns ExitCode
 	let viaReturn = cwd()
-	var viaReassign = try __ManagedMemory.create(4, 1) otherwise return 1
+	var viaReassign = try ByteMemory.create(4, 1) otherwise return 1
 	viaReassign = try __ManagedDirectory.currentPath() otherwise return 1
 	let rawForOtherwise = try __ManagedDirectory.currentPath() otherwise return 1
 	let viaOtherwise = try alwaysFails() otherwise rawForOtherwise

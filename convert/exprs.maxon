@@ -113,7 +113,9 @@ end 'rewriteDiscards'
 function dropRawBufferCasts(toks Tokens) returns Tokens
 	var i = 1 as Count
 	while (i + 1) < toks.count() 'each'
-		if isWordAt(toks, at: i, word: "as") and (textAt(toks, at: i - 1) == ")" or kindAt(toks, at: i - 1) == TokKind.ident) 'cast'
+		// A declaration's `as` (`var buf as __ManagedMemory`) names its type and is no cast.
+		let declares = i >= 2 and (textAt(toks, at: i - 2) == "var" or textAt(toks, at: i - 2) == "let")
+		if isWordAt(toks, at: i, word: "as") and not declares and (textAt(toks, at: i - 1) == ")" or kindAt(toks, at: i - 1) == TokKind.ident) 'cast'
 			var at = i + 1
 			if isCapabilityWord(textAt(toks, at: at)) then at = at + 1
 			if textAt(toks, at: at) == "__ManagedMemory" and ((at + 1) == toks.count() or textAt(toks, at: at + 1) != "with") 'raw'
@@ -358,7 +360,8 @@ function rewriteRegionExprs(toks Tokens, mutates line SourceLine, mutates w Warn
 	while i < toks.count() 'each'
 		let t = toks.get(i).clone()
 		let isMember = i > 0 and textAt(toks, at: i - 1) == "."
-		let operand = i + 1 < toks.count() and isRegionOperandStart(toks.get(i + 1).clone())
+		// A freeze also takes a literal, `freeze "abc".toByteArray()`.
+		let operand = i + 1 < toks.count() and (isRegionOperandStart(toks.get(i + 1).clone()) or (t.text == "freeze" and toks.get(i + 1).kind == TokKind.string))
 		if t.kind == TokKind.ident and not isMember and operand 'region'
 			if t.text == "freeze" 'freeze'
 				let stop = parseUnaryEnd(toks, from: i + 1)
@@ -398,6 +401,9 @@ function parseUnaryEnd(toks Tokens, from Count) returns Count
 	while i < toks.count() and (textAt(toks, at: i) == "-" or textAt(toks, at: i) == "not") 'prefix'
 		i = i + 1
 	end 'prefix'
+	// A `try` takes the rest of the expression, its `otherwise` and handler too: `freeze try f() otherwise g()` freezes the
+	// whole of it.
+	if textAt(toks, at: i) == "try" then return parseExprEnd(toks, from: i)
 	return parsePostfixEnd(toks, from: i)
 end 'parseUnaryEnd'
 

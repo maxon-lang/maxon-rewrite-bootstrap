@@ -8106,7 +8106,7 @@ type Wo
 end 'Wo'
 
 type Hf
-	var f as Bx
+	var f as frozen with Bx
 	var keep as Bx
 
 	static function create(f frozen with Bx, keep Bx) returns Self
@@ -8205,7 +8205,7 @@ type Wo
 end 'Wo'
 
 type Hf
-	var f as Bx
+	var f as frozen with Bx
 	var keep as Bx
 
 	static function create(f frozen with Bx, keep Bx) returns Self
@@ -8329,7 +8329,7 @@ type Wo
 end 'Wo'
 
 type Hf
-	var f as Bx
+	var f as frozen with Bx
 	var keep as Bx
 
 	static function create(f frozen with Bx, keep Bx) returns Self
@@ -8414,7 +8414,7 @@ type Wo
 end 'Wo'
 
 type Hf
-	var f as Bx
+	var f as frozen with Bx
 	var keep as Bx
 
 	static function create(f frozen with Bx, keep Bx) returns Self

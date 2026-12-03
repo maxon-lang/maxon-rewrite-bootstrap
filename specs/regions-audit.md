@@ -203,7 +203,7 @@ type Settings
 end 'Settings'
 
 service Sorter
-	var settings as Settings
+	var settings as frozen with Settings
 
 	static function create(settings frozen with Settings) returns Self
 		return Self{settings: settings}

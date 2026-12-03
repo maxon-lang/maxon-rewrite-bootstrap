@@ -1026,6 +1026,7 @@ borrow-checker.md: borrow-different-source
 borrow-checker.md: borrow-nll-allowed
 borrow-checker.md: borrow-not-live-in-otherwise
 borrow-checker.md: get-then-push-keeps-the-element
+borrow-liveness.md: a-bound-read-only-struct-field-is-shared-with-a-service @arm64-macos
 borrow-liveness.md: a-closure-argument-holds-a-borrowed-field-only-to-the-end-of-its-block
 borrow-liveness.md: a-closure-capturing-a-borrowed-field-is-copied-into-an-outer-binding
 borrow-liveness.md: a-closure-capturing-a-borrowed-field-is-handed-to-a-function-that-keeps-it
@@ -5723,6 +5724,7 @@ model-linear.md: model-hand-ab-f-while-cond-fresh
 model-linear.md: model-hand-ab-f-while-var-refill-nonetwork
 model-linear.md: model-hand-ab-fz-consuming-in-record-other
 model-linear.md: model-hand-ab-fz-destruct-self-not-last
+model-linear.md: model-hand-ab-fz-finalizer-recursive @arm64-macos
 model-linear.md: model-hand-ab-fz-two-finalizers
 model-linear.md: model-hand-ab-fz-two-finalizers-branches
 model-linear.md: model-hand-ab-k-isolated-alias
@@ -6353,8 +6355,10 @@ module-var-removed.md: a-local-var-and-a-var-field-stay-legal
 module-var-removed.md: a-module-let-and-a-static-let-stay-legal
 monomorphization-recursive-type.md: array-of-lists
 monomorphization-recursive-type.md: list-of-lists.basic
+moves-across-awaits.md: a-field-frozen-by-its-own-slot-reaches-a-frozen-parameter-while-its-holder-is-written @arm64-macos
 moves-across-awaits.md: a-literal-construction-is-not-a-call-in-a-module-let
 moves-across-awaits.md: a-number-read-from-a-written-parameter-may-key-a-map
+moves-across-awaits.md: a-set-element-and-a-map-key-are-immutable-slots @arm64-macos
 moves-across-awaits.md: a-unique-payload-handed-to-a-consuming-constructor-ends-its-union
 moves-across-awaits.md: an-awaited-async-result-keeps-the-immutable-return
 moves-across-awaits.md: an-awaited-async-result-of-an-immutable-return-is-read
@@ -6859,6 +6863,7 @@ ownership.md: a-parameter-reassigned-then-consumed-releases-each-value-once
 ownership.md: an-interface-field-is-legal-when-no-conformer-reaches-back
 ownership.md: break-cleanup
 ownership.md: by-reference-container-push-local
+ownership.md: closure-captures-borrow @arm64-macos
 ownership.md: closure-env-freed
 ownership.md: container-freed-decrefs-elements
 ownership.md: container-many-push-remove

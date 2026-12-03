@@ -3016,7 +3016,7 @@ end 'Config'
 typealias ConfigCell = SharedValue with Config
 
 type Wrap
-	export var inner as Inner
+	export var inner as frozen with Inner
 
 	static function around(cell ConfigCell) returns Self
 		return Self{inner: cell.current().inner}
@@ -3060,7 +3060,7 @@ end 'Config'
 default Config = Config.create(1)
 
 type Wrap
-	export var inner as Inner
+	export var inner as frozen with Inner
 
 	static function around() returns Self
 		return Self{inner: Config.current().inner}

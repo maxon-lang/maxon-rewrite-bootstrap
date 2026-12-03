@@ -62,9 +62,12 @@ type ProgramNames
 	// then keeps where it was: a blank line inside a body, which minimaxon's layout drops, is an empty comment instead.
 	export var keepsLines as bool
 	export var lineOffset as Count
+	// bytesBuffers is whether the program fills maxon's bare buffer, __ManagedMemory, with bytes (bytesProducers), so that the
+	// bare buffers it names are buffers of bytes.
+	export var bytesBuffers as bool
 
 	static function withSpawned(consumes spawned StringArray) returns ProgramNames
-		return ProgramNames{own: StringArray.create(0), ownLog: StringArray.create(0), spawned: spawned, interfaceArities: Arities.create(), usesLibrarySubprocess: false, expectsError: false, errorLines: Counts.create(0), parseErrorLines: Counts.create(0), keepsLines: false, lineOffset: 0}
+		return ProgramNames{own: StringArray.create(0), ownLog: StringArray.create(0), spawned: spawned, interfaceArities: Arities.create(), usesLibrarySubprocess: false, expectsError: false, errorLines: Counts.create(0), parseErrorLines: Counts.create(0), keepsLines: false, lineOffset: 0, bytesBuffers: false}
 	end 'withSpawned'
 end 'ProgramNames'
 

@@ -2261,7 +2261,7 @@ type Box
 end 'Box'
 
 type Shelf
-	export var held as Box
+	export var held as frozen with Box
 
 	static function create() returns Self
 		return Self{held: Box.create(1)}
@@ -2295,7 +2295,7 @@ type Box
 end 'Box'
 
 type Shelf
-	export var held as Box
+	export var held as frozen with Box
 
 	static function create() returns Self
 		return Self{held: freeze(Box.create(1))}

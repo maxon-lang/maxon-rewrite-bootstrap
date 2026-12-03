@@ -131,3 +131,30 @@ function linesNameIdent(lines SourceLines, name String) returns bool
 	end 'lines'
 	return false
 end 'linesNameIdent'
+
+// hoistTopLevelTypealiases moves a typealias written at the first column between the lines of a type's body (maxon reads it as
+// a declaration of the file, wherever it stands) out of the body, to just before the type's header.
+function hoistTopLevelTypealiases(lines SourceLines) returns SourceLines
+	var out = SourceLines.create(0)
+	var header = 0 as Count
+	var open = false
+	for l in lines 'lines'
+		if l.removed or l.code.count() == 0 or l.indent != "" 'other'
+			out.push(l.clone())
+			continue 'lines'
+		end 'other'
+		let word = textAt(l.code, at: skipModifiers(l.code))
+		if open and word == "typealias" 'hoisted'
+			out.insert(header, value: l.clone())
+			header = try header + 1 otherwise panic("out of range")
+			continue 'lines'
+		end 'hoisted'
+		if word == "end" then open = false
+		if word == "type" or word == "union" or word == "enum" or word == "interface" or word == "extension" 'opens'
+			open = true
+			header = out.count()
+		end 'opens'
+		out.push(l.clone())
+	end 'lines'
+	return out
+end 'hoistTopLevelTypealiases'

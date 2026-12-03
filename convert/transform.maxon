@@ -86,6 +86,7 @@ function transformLines(mutates lines SourceLines, otherFiles Arities, mutates w
 end 'transformLines'
 
 function transformLine(mutates line SourceLine, mutates stack OpenBlocks, mutates matches OpenMatches, mutates handlerNames Names, arities Arities, generics StringArray, mutates w Warner)
+	if currentBlock(stack) == BlockKind.typeBlock then line.code = frozenField(line.code, typeParams: typeParamsInScope(stack, header: Tokens.create(0)))
 	line.code = stripTypeCapabilities(line.code)
 	// Pop the blocks an `end` at their indentation closes.
 	if line.first() == "end" and not namesACase(line.code, inEnum: currentBlock(stack) == BlockKind.enumBlock) 'end'
@@ -177,6 +178,22 @@ function transformLine(mutates line SourceLine, mutates stack OpenBlocks, mutate
 	if currentBlock(stack) == BlockKind.unionBlock then checkUnionCase(line, w: w)
 	transformStmtAndExpr(line, w: w)
 end 'transformLine'
+
+// frozenField writes a field's `immutable T` as a parameter's is written (capabilityType): `frozen with T`, frozen data that
+// threads share, so that the field holds what a constructor's `immutable T` parameter gives it; `immutable T` of a bare type
+// parameter is a plain T.
+function frozenField(toks Tokens, typeParams StringArray) returns Tokens
+	let declIdx = skipModifiers(toks)
+	let word = textAt(toks, at: declIdx)
+	if (word != "var" and word != "let") or textAt(toks, at: try declIdx + 2 otherwise panic("out of range")) != "as" or textAt(toks, at: try declIdx + 3 otherwise panic("out of range")) != "immutable" then return toks.clone()
+	let typeAt = try declIdx + 4 otherwise panic("out of range")
+	if typeAt >= toks.count() or namesBareTypeParam(tokensFrom(toks, start: typeAt), typeParams: typeParams) then return toks.clone()
+	var out = tokensBetween(toks, start: 0, stop: try declIdx + 3 otherwise panic("out of range"))
+	out.push(ident("frozen"))
+	out.push(ident("with"))
+	out.append(tokensFrom(toks, start: typeAt))
+	return out
+end 'frozenField'
 
 // isArmEnder is whether word follows an arm's patterns.
 function isArmEnder(word String) returns bool

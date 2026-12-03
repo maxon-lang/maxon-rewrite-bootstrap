@@ -2921,10 +2921,10 @@ type Box
 end 'Box'
 
 type Holder
-	export var held as Box
+	export var held as frozen with Box
 
 	static function build(item frozen with Box) returns Self
-		return Self{held: thaw(item)}
+		return Self{held: item.clone()}
 	end 'build'
 end 'Holder'
 
@@ -3146,7 +3146,7 @@ type Box
 end 'Box'
 
 type Shelf
-	export var held as Box
+	export var held as frozen with Box
 
 	static function build(item Box) returns Self
 		return Self{held: item}
@@ -3180,14 +3180,14 @@ type Box
 end 'Box'
 
 type Shelf
-	export var held as Box
+	export var held as frozen with Box
 
 	static function build(item Box) returns Self
-		return Self{held: item.clone()}
+		return Self{held: freeze(item.clone())}
 	end 'build'
 
 	function put(mutates self, item Box)
-		self.held = item.clone()
+		self.held = freeze(item.clone())
 	end 'put'
 end 'Shelf'
 
@@ -3307,7 +3307,7 @@ type Box
 end 'Box'
 
 type Wrong
-	export var held as Box
+	export var held as frozen with Box
 
 	static function build() returns Self
 		var local = Box.create(1)

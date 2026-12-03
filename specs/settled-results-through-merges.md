@@ -40,11 +40,11 @@ typealias InfoArray = Array with Info
 typealias CandidateArray = Array with Candidate
 
 type Info
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 	export var kind as Slot
 
 	static function create(name frozen with ByteArray, kind Slot) returns Info
-		return Self{name: thaw(name), kind: kind}
+		return Self{name: name.clone(), kind: kind}
 	end 'create'
 end 'Info'
 
@@ -110,11 +110,11 @@ typealias InfoArray = Array with Info
 typealias CandidateArray = Array with Candidate
 
 type Info
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 	export var kind as Slot
 
 	static function create(name frozen with ByteArray, kind Slot) returns Info
-		return Self{name: thaw(name), kind: kind}
+		return Self{name: name.clone(), kind: kind}
 	end 'create'
 end 'Info'
 
@@ -180,7 +180,7 @@ typealias BlockArray = Array with Block
 
 type Block
 	export let id as Count
-	export let label as ByteArray
+	export let label as frozen with ByteArray
 	export var hits as Count
 
 	static function create(id Count, label frozen with ByteArray) returns Block
@@ -257,7 +257,7 @@ typealias BlockArray = Array with Block
 
 type Block
 	export let id as Count
-	export let label as ByteArray
+	export let label as frozen with ByteArray
 	export var hits as Count
 
 	static function create(id Count, label frozen with ByteArray) returns Block
@@ -322,7 +322,7 @@ end 'main'
 
 ```maxon
 type Join
-	export let alias as ByteArray
+	export let alias as frozen with ByteArray
 
 	static function create(alias frozen with ByteArray) returns Self
 		return Self{alias: alias}
@@ -485,16 +485,16 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
-		return Self{shared: thaw(freeze(Box.create(7))), own: Box.create(1)}
+		return Self{shared: freeze(Box.create(7)), own: Box.create(1)}
 	end 'create'
 
 	function pick(flag bool) returns Box
 		if flag 'sharedOne'
-			return self.shared.clone()
+			return thaw(self.shared)
 		end 'sharedOne'
 		return self.own.clone()
 	end 'pick'
@@ -533,7 +533,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -578,7 +578,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 
 	static function create() returns Self
 		return Self{shared: freeze(Box.create(7))}
@@ -616,7 +616,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -655,16 +655,16 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
-		return Self{shared: thaw(freeze(Box.create(7))), own: Box.create(1)}
+		return Self{shared: freeze(Box.create(7)), own: Box.create(1)}
 	end 'create'
 
 	function pick(flag bool) returns Box
 		if flag 'sharedOne'
-			return self.shared.clone()
+			return thaw(self.shared)
 		end 'sharedOne'
 		return self.own.clone()
 	end 'pick'
@@ -739,7 +739,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -785,7 +785,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -827,7 +827,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -872,7 +872,7 @@ type Box
 end 'Box'
 
 type Holder
-	let shared as Box
+	let shared as frozen with Box
 	var own as Box
 
 	static function create() returns Self
@@ -1111,7 +1111,7 @@ typealias Digit = int(0 to 9)
 typealias Digits = Array with Digit
 
 type Holder
-	let shared as Digits
+	let shared as frozen with Digits
 	var own as Digits
 
 	static function create() returns Self
@@ -1613,7 +1613,7 @@ typealias Digit = int(0 to 9)
 typealias Digits = Array with Digit
 
 type Holder
-	let shared as Digits
+	let shared as frozen with Digits
 	var own as Digits
 
 	static function create() returns Self
@@ -1654,7 +1654,7 @@ typealias Digit = int(0 to 9)
 typealias Digits = Array with Digit
 
 type Holder
-	let shared as Digits
+	let shared as frozen with Digits
 	var own as Digits
 
 	static function create() returns Self

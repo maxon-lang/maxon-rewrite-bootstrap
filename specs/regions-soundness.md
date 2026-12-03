@@ -144,7 +144,7 @@ function choose(p Box, spare BoxArray, useP bool) returns Box
 end 'choose'
 
 type Pinned
-	var box as Box
+	var box as frozen with Box
 
 	static function build(first frozen with Box) returns Self
 		return Self{box: first}
@@ -191,7 +191,7 @@ type Box
 end 'Box'
 
 type Shelf
-	var held as Box
+	var held as frozen with Box
 
 	static function build(item frozen with Box) returns Self
 		return Self{held: item}
@@ -237,7 +237,7 @@ type Box
 end 'Box'
 
 type Shelf
-	var held as Box
+	var held as frozen with Box
 
 	static function build(item frozen with Box) returns Self
 		return Self{held: item}
@@ -693,7 +693,7 @@ type Part
 end 'Part'
 
 type Pinned
-	var part as Part
+	var part as frozen with Part
 
 	static function create(part frozen with Part) returns Self
 		return Self{part: part}
@@ -1853,7 +1853,7 @@ end 'Deps'
 
 type Tracer
 	export var deps as Deps
-	export var cols as Cols
+	export var cols as frozen with Cols
 
 	static function create(deps Deps) returns Self
 		return Self{deps: deps, cols: Cols.create()}

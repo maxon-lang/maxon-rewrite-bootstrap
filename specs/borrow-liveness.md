@@ -4067,7 +4067,7 @@ type Inner
 end 'Inner'
 
 type Holder
-	export var inner as Inner
+	export var inner as frozen with Inner
 
 	static function create(text String) returns Self
 		return Self{inner: freeze(Inner.create(text))}
@@ -4138,7 +4138,7 @@ type Inner
 end 'Inner'
 
 type Holder
-	export var inner as Inner
+	export var inner as frozen with Inner
 
 	static function create(text String) returns Self
 		return Self{inner: freeze(Inner.create(text))}
@@ -4179,18 +4179,17 @@ end 'main'
 ```
 
 <!-- test: a-bound-read-only-struct-field-is-shared-with-a-service -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 ### … the struct-typed twin
 ```maxon
 type Tag
 	let text as String
 
 	static function create(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 
 	function name() returns String
-		return self.text
+		return self.text.clone()
 	end 'name'
 end 'Tag'
 
@@ -4203,14 +4202,14 @@ type Inner
 end 'Inner'
 
 type Holder
-	export var inner as Inner
+	export var inner as frozen with Inner
 
 	static function create(text String) returns Self
-		return Self{inner: Inner.create(text)}
+		return Self{inner: freeze(Inner.create(text))}
 	end 'create'
 
-	function reset() returns String
-		self.inner = Inner.create("replacement {7} padded out long enough for the heap")
+	function reset(mutates self) returns String
+		self.inner = freeze(Inner.create("replacement {7} padded out long enough for the heap"))
 		return "second {5} padded out long enough for the heap"
 	end 'reset'
 end 'Holder'
@@ -4229,10 +4228,12 @@ end 'Joiner'
 
 function main() returns ExitCode
 	let h = spawn Joiner.create()
-	let x = Holder.create("original {40 + 2} padded out long enough for the heap")
-	let v = x.inner.shape
-	let text = try await h.take(v, second: x.reset()) otherwise "failed"
+	var x = Holder.create("original {40 + 2} padded out long enough for the heap")
+	let v = x.inner.shape.clone()
+	let text = try await h.take(freeze(v), second: x.reset()) otherwise "failed"
 	print("{text} [{x.inner.shape.name()}]\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```

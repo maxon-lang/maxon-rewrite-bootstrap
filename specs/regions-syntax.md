@@ -249,7 +249,7 @@ A field of a value type names no region, so a capability word before its type is
 typealias Tally = int(0 to 9)
 
 type Gauge
-	var reading as Tally
+	var reading as frozen with Tally
 
 	static function create() returns Self
 		return Self{reading: 1}

@@ -608,10 +608,10 @@ typealias Integer = int(i64.min to i64.max)
 typealias Roster = Array with ByteArray
 
 type Source
-	export let title as ByteArray
+	export let title as frozen with ByteArray
 
 	static function create() returns Self
-		return Self{title: b"title"}
+		return Self{title: freeze(b"title")}
 	end 'create'
 end 'Source'
 
@@ -659,7 +659,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Roster = Array with ByteArray
 
 type Source
-	export let title as ByteArray
+	export let title as frozen with ByteArray
 
 	static function create() returns Self
 		return Self{title: b"title"}
@@ -707,10 +707,10 @@ typealias NameSet = Set with ByteArray
 typealias CreditArray = Array with Credit
 
 type Credit
-	export let name as ByteArray
+	export let name as frozen with ByteArray
 
 	static function create(name frozen with ByteArray) returns Self
-		return Self{name: thaw(name)}
+		return Self{name: name.clone()}
 	end 'create'
 end 'Credit'
 

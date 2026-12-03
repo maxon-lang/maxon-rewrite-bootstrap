@@ -1026,8 +1026,10 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
   `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as
   `enumerated()` (`rewriteWithIterator`), a spawned type as a `service` (`spawnedTypeAfter`), a buffer of bytes and the label of a
-  `readAppending` argument where a program names `__ManagedFile` or `__ManagedSocket` (`rewriteFileBuffers`) and the cast of a raw buffer
-  (`dropRawBufferCasts`).
+  `readAppending` argument where a program names `__ManagedFile` or `__ManagedSocket`, or declares a field of the bare buffer
+  and fills one with bytes (`toByteArray()`, `bytes()`, `__ManagedDirectory`, a create of the element size 1) (`rewriteFileBuffers`;
+  a bare field of a program that says nothing of what it holds is skipped, since a raw buffer has an element type here) and the cast
+  of a raw buffer, never a declaration's `as` (`dropRawBufferCasts`).
   `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`

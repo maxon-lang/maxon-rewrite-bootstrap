@@ -5486,7 +5486,7 @@ type Payload
 end 'Payload'
 
 type Holder
-	export let payload as Payload
+	export let payload as frozen with Payload
 
 	static function create(n Integer) returns Self
 		return Self{payload: freeze(Payload.create(n))}

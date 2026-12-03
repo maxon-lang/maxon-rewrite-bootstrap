@@ -6,11 +6,11 @@
 let fileBuffersAlias = "ByteMemory"
 
 // rewriteFileBuffers writes maxon's bare buffer, __ManagedMemory, as a buffer of bytes in a file that names __ManagedFile or
-// __ManagedSocket (a spec program's), whose rows read and write bytes: the type as `__ManagedMemory with Byte`, and the
+// __ManagedSocket (a spec program's), whose rows read and write bytes, or that bytes says fills its bare buffers with bytes: the type as `__ManagedMemory with Byte`, and the
 // create of one of the element size 1 through the library's alias, `ByteMemory.create(n, 1)`. A bare buffer that some other
 // code of the file names is no file's, and the file is left as it is.
-function rewriteFileBuffers(mutates lines SourceLines)
-	var names = false
+function rewriteFileBuffers(mutates lines SourceLines, bytes bool)
+	var names = bytes
 	for l in lines 'find'
 		if l.removed then continue 'find'
 		for t in l.code 'tokens'
@@ -24,6 +24,19 @@ function rewriteFileBuffers(mutates lines SourceLines)
 		setCode(lines, at: i, code: code)
 	end 'lines'
 end 'rewriteFileBuffers'
+
+// bareBufferFieldWarning is the kind of a spec test whose type has a field of maxon's bare buffer and whose program never
+// says what the buffer holds (fillsBuffersWithBytes), so the conversion cannot write its element type.
+let bareBufferFieldWarning = "language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')"
+
+// warnBareBufferFields warns of each field whose type is the bare __ManagedMemory, which rewriteFileBuffers left bare.
+function warnBareBufferFields(mutates lines SourceLines, mutates w Warner)
+	for i in 0 upto lines.count() 'lines'
+		let l = lineAt(lines, at: i)
+		if l.removed then continue 'lines'
+		if isBareBufferField(l.code) then w.warn(lines.get(i), message: bareBufferFieldWarning)
+	end 'lines'
+end 'warnBareBufferFields'
 
 // fileCallLabels are the labels of the parameters after the first of the methods of __ManagedFile and __ManagedSocket that
 // maxon's code gives by their place, which only a built-in's parameter may be given by here: `readAppending(managed, most)` is

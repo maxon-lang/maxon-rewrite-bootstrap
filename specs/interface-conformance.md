@@ -572,7 +572,7 @@ end 'main'
 ```
 
 <!-- test: error.builtin-array-conformer-over-the-wrong-element -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ⭐⭐ **The compiler REFUSES A CONFORMER WHOSE BUFFER IS NOT OVER ITS OWN TYPE PARAMETER.**
@@ -587,7 +587,8 @@ FAULT**: `Cannot return 'ByteArray' from function declared to return …` — a 
 program whose fault is a FIELD.
 ```maxon
 type MyCollection uses Element implements BuiltinArrayLiteral
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 
 	static function init(mutates managed __ManagedMemory) returns Self
 		return Self{managed: managed}
@@ -1500,7 +1501,7 @@ error E3113: <fragment>:13:11: 'throws Bogus' names no declared enum or union. A
 ## A builtin literal marker is not a marker a user type may wear
 
 <!-- test: error.literal-marker-conformer-would-be-dropped-through-the-wrong-cascade -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### The record a marker conformer gets is a BYTE RECORD, and its cascade is a STRUCT's
@@ -1520,7 +1521,8 @@ on `TypeResolution.isCompilerOwnedTypeName`, so no user file can declare either,
 tagged `string`/`character` and dropped through `__str_decref` — never through a struct cascade.
 ```maxon
 type Wrapped implements BuiltinStringLiteral
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 	var flag as bool
 	var label = "tag"
 
@@ -1541,7 +1543,7 @@ error E2015: <fragment>:8:10: Unsupported: `Wrapped` implements `BuiltinStringLi
 ```
 
 <!-- test: error.literal-marker-conformer-would-be-cloned-through-the-wrong-cascade -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### The clone half of the same refusal
@@ -1551,7 +1553,8 @@ field faults for the identical reason — **0xC0000005** unrefused. One door ref
 because there is exactly one producer of a fused wrapper value.
 ```maxon
 type Wrapped implements BuiltinStringLiteral
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 	var flag as bool
 	var label = "tag"
 
@@ -1585,7 +1588,7 @@ error E2015: <fragment>:8:10: Unsupported: `Wrapped` implements `BuiltinStringLi
 ```
 
 <!-- test: error.literal-marker-conformer-cannot-hold-what-its-literal-was-given -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### ⚠ THE SILENT ONE — a field written `false` that reads back TRUE
@@ -1598,7 +1601,8 @@ written, discarded, and read back as the classifier's `true`. Unrefused, it exit
 the `true` branch, for a program whose only literal wrote `false`.
 ```maxon
 type Wrapped implements BuiltinStringLiteral
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 	var flag as bool
 
 	static function init(mutates value __ManagedMemory) returns Self
@@ -1623,7 +1627,7 @@ error E2015: <fragment>:7:10: Unsupported: `Wrapped` implements `BuiltinStringLi
 ```
 
 <!-- test: error.char-literal-marker-conformer-is-refused-too -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers') -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### `BuiltinCharLiteral` is refused by the same door
@@ -1632,7 +1636,8 @@ The marker the refusal quotes is the one the type DECLARES, so the two byte-reco
 refusal rather than one each — the record is the same 48 bytes and the defect is the same defect.
 ```maxon
 type Glyph implements BuiltinCharLiteral
-	var managed
+	// TODO: language difference: a raw buffer has an element type here, and a field of maxon's bare __ManagedMemory in a program that never says what the buffer holds has none to take (README, Modules: The raw surface is the library tiers')
+	var managed as __ManagedMemory
 
 	static function init(mutates value __ManagedMemory) returns Self
 		return Self{managed: value}

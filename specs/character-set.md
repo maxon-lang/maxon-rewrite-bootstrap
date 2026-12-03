@@ -479,10 +479,10 @@ bit reopens it.**
 (The source-side statement of the same fact lives at `MmRuntime.noteDestructorUsage`'s header.)
 ```maxon
 type Trimmer
-	var chars as CharacterSet
+	var chars as frozen with CharacterSet
 
 	static function init(cs frozen with CharacterSet) returns Self
-		return Self{chars: thaw(cs)}
+		return Self{chars: cs.clone()}
 	end 'init'
 end 'Trimmer'
 

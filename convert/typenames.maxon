@@ -92,8 +92,34 @@ function programNamesOf(src String) returns ProgramNames
 	end 'libraryOnly'
 	let reaches = libraryOnly or (buildsLibraryError(src) and not declaresType(lines, name: "SubprocessError"))
 	names.usesLibrarySubprocess = reaches
+	names.bytesBuffers = declaresBareBufferField(lines) and fillsBuffersWithBytes(src)
 	return names
 end 'programNamesOf'
+
+// declaresBareBufferField is whether a line declares a field of maxon's bare buffer, `var buf as __ManagedMemory`.
+function declaresBareBufferField(lines SourceLines) returns bool
+	for l in lines 'lines'
+		if isBareBufferField(l.code) then return true
+	end 'lines'
+	return false
+end 'declaresBareBufferField'
+
+// isBareBufferField is whether code declares a field or a variable of maxon's bare buffer, with no element type.
+function isBareBufferField(code Tokens) returns bool
+	let declIdx = skipModifiers(code)
+	let word = textAt(code, at: declIdx)
+	return (word == "var" or word == "let") and textAt(code, at: try declIdx + 2 otherwise panic("out of range")) == "as" and textAt(code, at: try declIdx + 3 otherwise panic("out of range")) == "__ManagedMemory" and textAt(code, at: try declIdx + 4 otherwise panic("out of range")) != "with"
+end 'isBareBufferField'
+
+// fillsBuffersWithBytes is whether a program's source makes a buffer of bytes for maxon's bare __ManagedMemory: the bytes of
+// a String or a Character (`toByteArray()`, `bytes()`), a path the system gives (`__ManagedDirectory`), a create of the
+// element size 1, or a file's or a socket's rows.
+function fillsBuffersWithBytes(src String) returns bool
+	for producer in [".toByteArray()", ".bytes()", "__ManagedDirectory.", "__ManagedFile", "__ManagedSocket"] 'producers'
+		if src.contains(producer) then return true
+	end 'producers'
+	return src.contains("__ManagedMemory.create(") and src.contains(", 1)")
+end 'fillsBuffersWithBytes'
 
 // typeKeptByCall is the type of libraryBesideBuiltins that the arguments of the call whose parenthesis is at open keep as the
 // compiler's, since the call is of a built-in that takes it: removeTree and removeContents take the built-in WaitDeadline,

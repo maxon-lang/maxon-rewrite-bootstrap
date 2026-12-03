@@ -225,12 +225,34 @@ function rewriteDestructors(mutates lines SourceLines, mutates w Warner)
 			if l.removed or not isDestructSelf(l) then continue 'body'
 			hasDestruct = true
 			markRemoved(lines, at: j)
+			dropEmptiedElse(lines, at: j)
 			early = early or readsSelf(lines, from: j + 1, to: bodyEnd) or lapGoesOn(lines, fn: i, j: j)
 		end 'body'
 		setText((try lines.get(i) otherwise panic("out of range")).code, at: try lp.at + 1 otherwise panic("out of range"), text: "destructs" if hasDestruct else "consumes")
 		if early then w.warn(try lines.get(i) otherwise panic("out of range"), message: "language difference: a destructor ends its receiver when it returns, and no `destruct self` statement ends it sooner")
 	end 'lines'
 end 'rewriteDestructors'
+
+// dropEmptiedElse leaves out the else branch whose one statement, at the line at, was removed: `end 'a' else 'b'` before it
+// is `end 'a'` and the `end 'b'` after it goes, since an empty block is refused.
+function dropEmptiedElse(mutates lines SourceLines, at Count)
+	if at == 0 then return
+	var before = at - 1
+	while before > 0 and not lineAt(lines, at: before).isCode() 'before'
+		before = before - 1
+	end 'before'
+	var after = try at + 1 otherwise panic("out of range")
+	while after < lines.count() and not lineAt(lines, at: after).isCode() 'after'
+		after = after + 1
+	end 'after'
+	if after >= lines.count() then return
+	let open = lineAt(lines, at: before).code.clone()
+	let close = lineAt(lines, at: after).code.clone()
+	if open.count() != 4 or textAt(open, at: 0) != "end" or textAt(open, at: 2) != "else" or kindAt(open, at: 3) != TokKind.label then return
+	if close.count() != 2 or textAt(close, at: 0) != "end" or textAt(close, at: 1) != textAt(open, at: 3) then return
+	setCode(lines, at: before, code: tokensBetween(open, start: 0, stop: 2))
+	markRemoved(lines, at: after)
+end 'dropEmptiedElse'
 
 // isDestructSelf is whether a line is maxon's `destruct self` statement.
 function isDestructSelf(l SourceLine) returns bool
