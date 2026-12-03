@@ -195,6 +195,7 @@ var focusedRules = map[string]focusRule{
 	singleLineIfStep:             always,
 	"self":                       always,
 	"converter":                  always,
+	nightlyFuzzStep:              always,
 	generatorsTestStep:           when(generatorsTestChange),
 	gateTestStep:                 always,
 	"runtime":                    always,

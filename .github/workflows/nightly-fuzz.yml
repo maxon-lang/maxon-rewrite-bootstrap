@@ -1,11 +1,11 @@
 # The nightly fuzz: `fuzz --native` over 20,000 new seeds a night on arm64 macOS and arm64 Linux, sharded over the runner's cores
-# by cmd/fuzzshards/run.sh (README, "Continuous integration"). A night's first seed is the days since 2026-01-01 times 20,000, so
+# by fuzzshards/, built by the job's compiler (README, "Continuous integration"). A night's first seed is the days since 2026-01-01 times 20,000, so
 # each night runs seeds no night ran before; a manual run may name its own range. A job fails when a shard finds a failure, names
 # the lowest failing seed and the command that reproduces it in its summary, and keeps the failing programs as an artifact. It
 # writes nothing to the repository and opens no issue.
 #
 # When the proven-access branch merges into main, each fuzz job also runs `fuzz --proofs` over a rotating range in the same way:
-# a second step of cmd/fuzzshards/run.sh with --proofs, its first seed rotated from the night's like the one below.
+# a second step of fuzzshards with --proofs, its first seed rotated from the night's like the one below.
 name: nightly-fuzz
 
 on:
@@ -95,7 +95,9 @@ jobs:
           START: ${{ needs.prepare.outputs.start }}
           COUNT: ${{ needs.prepare.outputs.count }}
           FUZZ_OUT: ${{ runner.temp }}/fuzz
-        run: bash cmd/fuzzshards/run.sh bin/minimaxon "$START" "$COUNT" --native
+        run: |
+          ./bin/minimaxon build fuzzshards --output=bin/fuzzshards
+          ./bin/fuzzshards bin/minimaxon "$START" "$COUNT" --native
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -125,7 +127,9 @@ jobs:
           START: ${{ needs.prepare.outputs.start }}
           COUNT: ${{ needs.prepare.outputs.count }}
           FUZZ_OUT: ${{ runner.temp }}/fuzz
-        run: bash cmd/fuzzshards/run.sh bin/minimaxon "$START" "$COUNT" --native
+        run: |
+          ./bin/minimaxon build fuzzshards --output=bin/fuzzshards
+          ./bin/fuzzshards bin/minimaxon "$START" "$COUNT" --native
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

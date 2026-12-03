@@ -144,11 +144,11 @@ expected to take about 21 and 14 minutes on the runner's 2 cores, the spec tests
 arm64 macOS and arm64 Linux. By default a night runs 20,000 seeds from the days since 2026-01-01 times 20,000, so no two nights
 run the same seeds. Its `prepare` job (`macos-latest`) decides the range, which it prints in its log and summary, and builds the
 arm64 Linux compiler as `arm64-compiler` does in `ci.yml`. Then `macos-arm64` builds its compiler from the seed and `linux-arm64` takes
-that one, and each runs `bash cmd/fuzzshards/run.sh bin/minimaxon <start> <count> --native`. The script splits the range into one
+that one, and each builds `fuzzshards/` with it and runs `bin/fuzzshards bin/minimaxon <start> <count> --native`. The program splits the range into one
 `fuzz --seed=S --count=M --keep=DIR` process per core (`FUZZ_SHARDS`, `FUZZ_OUT`) and waits for all of them. It fails when one
 does, and names the lowest failing seed and the command that reproduces it in the job's summary. The job keeps the failing
 programs as an artifact. The workflow reads the repository and writes nothing to it, and it runs the same locally, as in
-`FUZZ_SHARDS=2 bash cmd/fuzzshards/run.sh bin/minimaxon 1 100 --native`.
+`minimaxon build fuzzshards --output=bin/fuzzshards` and `FUZZ_SHARDS=2 bin/fuzzshards bin/minimaxon 1 100 --native`.
 
 | Command | What it does |
 |---|---|
@@ -1214,7 +1214,8 @@ without the library. Such a module must compile with the seed, which builds C1 f
 `main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are Go, in `internal/`, `cmd/sample` is a standalone tool and the converter is a Maxon program of its own, `convert/` (see
 "Use"); so is `envrun/`, which the runners start every executable through (`--env-runner`) to set its environment for it
 alone, feed its standard input after a line and end it at a deadline, and which the gate builds with the compiler of the run
-into `bin/envrun` (step `envrun`); nothing in `self/` depends on them. A module exports only what another module uses.
+into `bin/envrun` (step `envrun`); and so is `fuzzshards/`, which the nightly fuzz workflow runs (see "Continuous integration") and
+the gate builds in the same way (step `nightly fuzz runner`); nothing in `self/` depends on them. A module exports only what another module uses.
 
 ### Generated code
 
