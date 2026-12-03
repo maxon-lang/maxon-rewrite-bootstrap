@@ -7,7 +7,11 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gen [diag [--maxon=<maxon repository>]]"
+let usage = "usage: gen [diag [--maxon=<maxon repository>] | library]"
+
+let diagName = "diag"
+
+let libraryName = "library"
 
 function main() returns ExitCode
 	var rest = StringArray.create(0)
@@ -15,13 +19,23 @@ function main() returns ExitCode
 		if i > 1 then rest.push(arg.clone())
 	end 'args'
 	let args = CommandLine.args()
-	if args.count() >= 2 and args.get(1) != "diag" 'unknown'
-		printError("gen: no generator {args.get(1)}\n{usage}\n")
+	var only = ""
+	if args.count() >= 2 then only = args.get(1).clone()
+	if only != "" and only != diagName and only != libraryName 'unknown'
+		printError("gen: no generator {only}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
-	try diag.run(rest) otherwise (error) 'diag'
-		printError("gen diag: {error.text()}\n")
-		return exitFailed
+	if only == "" or only == diagName 'diag'
+		try diag.run(rest) otherwise (error) 'failed'
+			printError("gen {diagName}: {error.text()}\n")
+			return exitFailed
+		end 'failed'
 	end 'diag'
+	if only == "" or only == libraryName 'library'
+		try library.run(rest) otherwise (error) 'failed'
+			printError("gen {libraryName}: {error.text()}\n")
+			return exitFailed
+		end 'failed'
+	end 'library'
 	return exitOK
 end 'main'

@@ -140,7 +140,45 @@ func regenerateGenerated(h host) error {
 	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
 		return err
 	}
-	return quiet(nil, gen)
+	return sameAsGo(gen)
+}
+
+// portedOutputs are the files that both a Go generator of internal/ and its port in gen/ write, while the Go generator is kept
+// to prove the port byte for byte (gen/README.md).
+var portedOutputs = []string{"self/driver/librarydirs_gen.maxon"}
+
+// sameAsGo runs gen after the Go generators have written its files, and fails naming a file it wrote other bytes to.
+func sameAsGo(gen string) error {
+	before, err := fileHashes(portedOutputs)
+	if err != nil {
+		return err
+	}
+	if err := quiet(nil, gen); err != nil {
+		return err
+	}
+	after, err := fileHashes(portedOutputs)
+	if err != nil {
+		return err
+	}
+	for _, path := range portedOutputs {
+		if before[path] != after[path] {
+			return fmt.Errorf("gen wrote %s other than its Go generator of internal/ writes it", path)
+		}
+	}
+	return nil
+}
+
+// fileHashes is the content hash of each file.
+func fileHashes(paths []string) (map[string][32]byte, error) {
+	sums := map[string][32]byte{}
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		sums[path] = sha256.Sum256(data)
+	}
+	return sums, nil
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale
