@@ -574,6 +574,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 0499d5d2 | sample/ profiles a program with the library's Sampler, in place of cmd/sample | 209818 | 2680 | 2771 | 2635 | 8881845 | 831.7 | 863.7 | desky x64-windows |  | 1763 |
 | 2026-12-03 | d54ee9e8 | The processes as a built-in listing: __Builtins.processList over rt.os.processList, with each process's CPU time and memory from the same source | 209858 | 3566 | 3664 | 3537 | 8883701 | 824.4 | 853.6 | eric-pc x64-windows |  | 2467 |
 | 2026-12-03 | e231b455 | The library lists the processes: Process.list, Process.entry, ProcessEntry and ProcessError, over the listing row | 209858 | 3660 | 3560 | 3527 | 8884725 | 816.1 | 844.6 | eric-pc x64-windows |  | 2457 |
+| 2026-12-03 | 38556f13 | The end of main's drain is decided once, under the scheduler's lock, and is final | 209858 | 3602 | 3587 | 3549 | 8885237 | 814.1 | 845.2 | eric-pc x64-windows |  | 2448 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
