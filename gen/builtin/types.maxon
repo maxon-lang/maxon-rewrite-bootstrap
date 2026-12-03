@@ -111,22 +111,9 @@ type Cut
 	end 'of'
 end 'Cut'
 
-// trimmed is text without the white space at its ends.
-function trimmed(text String) returns String
-	var start = 0 as Count
-	var stop = text.byteLength()
-	while start < stop and tsv.isSpace(text.byteAt(start)) 'start'
-		start = start + 1
-	end 'start'
-	while stop > start and tsv.isSpace(text.byteAt(stop - 1)) 'stop'
-		stop = stop - 1
-	end 'stop'
-	return text.sliceBytes(start, endPos: stop).clone()
-end 'trimmed'
-
 // parseType reads a type cell, a typealias of the aliases that has a brand read as its type.
 export function parseType(text String, aliases TypeAliases) returns TypeExpr throws TypeError
-	let parts = Cut.of(trimmed(text), separator: withSeparator)
+	let parts = Cut.of(tsv.trimmed(text), separator: withSeparator)
 	if parts.before == "" or parts.before.contains(wordSeparator) then throw TypeError.notName(text.clone())
 	if not parts.found 'plain'
 		for a in aliases 'aliases'

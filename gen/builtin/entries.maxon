@@ -233,16 +233,16 @@ function parseRuntimeFunction(types Types, entry Entry, signature String) return
 	let openAt = open.before.byteLength()
 	if not open.found or openAt == 0 or close == signature.byteLength() or close < openAt then throw EntriesError.notSignature(signature.clone())
 	var params = Params.create(0)
-	let inner = trimmed(signature.sliceBytes(openAt + 1, endPos: close))
+	let inner = tsv.trimmed(signature.sliceBytes(openAt + 1, endPos: close))
 	if inner != "" 'params'
 		for p in inner.split(argumentSeparator) 'each'
-			let param = try parseParam(trimmed(p), aliases: types.aliases) otherwise (error) 'cell'
+			let param = try parseParam(tsv.trimmed(p), aliases: types.aliases) otherwise (error) 'cell'
 				throw EntriesError.typeCell(error)
 			end 'cell'
 			params.push(param)
 		end 'each'
 	end 'params'
-	let resultText = trimmed(signature.sliceBytes(try close + 1 otherwise panic("builtin: a signature past a Count"), endPos: signature.byteLength()))
+	let resultText = tsv.trimmed(signature.sliceBytes(try close + 1 otherwise panic("builtin: a signature past a Count"), endPos: signature.byteLength()))
 	let result = try parseType(voidType if resultText == "" else resultText, aliases: types.aliases) otherwise (error) 'cell'
 		throw EntriesError.typeCell(error)
 	end 'cell'
