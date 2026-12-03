@@ -222,12 +222,21 @@ func trackedGoHashes() (map[string][32]byte, error) {
 	return sums, nil
 }
 
+// skipsProducts is whether a walk from root leaves out the directory d at path: one whose name starts with a dot, which holds
+// no module (the compiler's listDirectory), as `.maxon/`, where `minimaxon test` stages a copy of the sources it tests.
+func skipsProducts(d fs.DirEntry, path, root string) bool {
+	return d.IsDir() && path != root && strings.HasPrefix(d.Name(), ".")
+}
+
 func generatedHashes() (map[string][32]byte, error) {
 	sums := map[string][32]byte{}
 	for _, root := range generatedRoots {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
+			}
+			if skipsProducts(d, path, root) {
+				return filepath.SkipDir
 			}
 			if d.IsDir() || !isGeneratedFile(d.Name()) {
 				return nil

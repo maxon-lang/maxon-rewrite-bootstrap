@@ -113,6 +113,8 @@ function parseDirTests(dir String) returns Count
 	for i in 0 upto entries.count() 'each'
 		let full = entries.get(i).toString()
 		if Directory.isDirectory(entries.get(i)) 'sub'
+			// A directory whose name starts with a dot is no module (project.listDirectory), as the staged trees of `test` are.
+			if entries.get(i).filename().startsWith(".") then continue 'each'
 			let sub = parseDirTests(full)
 			count = try count + sub otherwise count
 		end 'sub' else if endsWithMaxon(full) 'src'
@@ -166,7 +168,7 @@ test 'positions and diag'
 	var texts = ast.StringList.create(0)
 	texts.push("function one()\n\treturn\nend 'one'\n")
 	texts.push("function two()\n\tlet x = 1\n\treturn\nend 'two'\n")
-	let pr = parseModuleFiles(0 as diag.ModuleID, path: "m", filePaths: paths, fileTexts: texts, target: ast.Target.windowsX64(), libraryTier: false, recovers: false)
+	let pr = parseModuleFiles(0 as diag.ModuleID, path: "m", filePaths: paths, fileTexts: texts, target: ast.Target.windowsX64(), libraryTier: false, recovers: false, minted: ast.StringList.create(0))
 	var m as ast.ParsedModule
 	match consumes pr 'r'
 		ok(modVal) then m = modVal

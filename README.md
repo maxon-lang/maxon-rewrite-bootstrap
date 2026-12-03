@@ -163,8 +163,8 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon corpus [--update-positions] [--behaviours] [--manual] [--slowest=N] [--repeat=N] [--worker-counts=N,N,...] [--env-runner=path] [--executables=N] [--target=<arch>-<os>] [dir\|file.maxon]` | run the corpus (default: the nearest `tests` directory from the executable upward; see "Tests"), or the one program at a path, compiled for the target and run through its runner; `--repeat=N` runs each program N times as the jobs `file#1`..`file#N` that share one compile, side by side in the runner's window |
 | `minimaxon spec-test [dir\|file.md] [--filter=PATTERN]... [--shard=K/N] [--network] [--verbose] [--interpret] [--require-passed\|--skip-passed] [--record-passed] [--no-shared-library] [--only-errors] [--executables=N]` | run maxon's spec tests (see "Tests"), by default those of the nearest `specs` directory from the executable upward; `--filter=PATTERN` (repeatable) runs only the tests whose label `<spec>/<test>` (the spec file's name without `.md`) holds a pattern, and a pattern that selects no test refuses the run; `--shard=K/N` runs the K-th of N parts of the spec files, a file being in part (H mod N) + 1 for H the first 64 bits, big-endian, of the SHA-256 of its name without `.md`, so every host cuts the same parts (the filters are judged before the cut), as maxon's `spec-test` does |
 | `minimaxon run [<task> [args...]] [--output=<path>]` | run a task of the `.maxtasks` file of the working directory, or with no task list them, as maxon's `maxon run` does (see "Project files"); a task that describes a build has it built with the options of `build`, `--output=` among them |
-| `minimaxon test [target] [dir\|file.maxtest] [--compile-only] [--manual] [--target=<arch>-<os>]` | maxon's `test`: run the tests of the modules under the directory (the working directory when none is named; one that holds no test fails, which maxon never reports as success), or under the source root of the target of its `.maxproj` file, or of one file of tests (see "Project files"): the `test` declarations of their files of tests (`.maxtest`), compiled with the modules they name and the runtime into one executable whose entry calls each, which is then run (see "Tests"); `--compile-only` builds that executable for the target, through code generation, and runs nothing, and without it a target other than the host's is refused, as the executable runs only on the host |
-| `minimaxon selftest [--compile-only] [--manual]` | run the compiler's own tests: `test self`, from the root of the repository; the files of tests named `*.manual.maxtest` are left out and named unless `--manual` |
+| `minimaxon test [target] [dir\|file.maxtest] [--filter=P]... [--list [--build]] [--json] [--no-timing] [--isolate] [--bail[=N]] [--timeout=MS] [--color=auto\|always\|never] [--debug-info] [--compile-only] [--manual] [--target=<arch>-<os>]` | maxon's `test`: run the tests of the modules under the directory (the working directory when none is named), or under the source root of the target of its `.maxproj` file, or of one file of tests (see "Project files"): the `test` declarations of their files of tests (`.maxtest`), staged with a dispatcher into one executable, which is run once for each file of tests (once for each test with `--isolate`), the files' processes at once, and reported test by test as PASS, FAIL, CRASHED, TIMED OUT or DID NOT RUN (see "Tests"); exit 0 when every selected test passed, 1 when one did not or nothing was selected, 2 for a command line it refuses. `--filter=P` (repeatable, comma-separated, case-insensitive) selects the tests whose name or file holds a pattern, and a pattern that selects nothing refuses the run; `--list` prints the selected tests and runs nothing (`--build` builds the executable too); `--json` prints the report as one JSON document; `--bail[=N]` claims no new process after N failures; `--timeout=MS` kills a process that runs longer (default 120000); `--compile-only` builds the executable for the target and runs nothing, and without it a target other than the host's is refused, as the executable runs only on the host |
+| `minimaxon selftest [--compile-only] [--manual]` | run the compiler's own tests: `test self`, from the root of the repository; the files of tests named `*.manual.maxtest` are left out, and named under the summary, unless `--manual` |
 | `minimaxon debug --symbolize <exe> <offset\|image=0x<offset>\|rip=0x<address>>...` | name the function, `file:line:column` and the inlined calls of code offsets (decimal or `0x` hex) of an executable that `build --debug-info` made, or of the address of a fault line, from the sidecar beside it, refusing one that describes another build (see "Debug info") |
 | `minimaxon debug --dump-info <exe> [header\|files\|functions\|types\|lines\|inline\|layout]...` | print the sidecar's sections, every one when none is named |
 | `minimaxon debug --batch --commands=<cmd;cmd;...\|@file> [--stop-timeout=<seconds>] <exe> [-- <args>...]` | debug an executable that `build --debug-info` made, on x64 Windows: launch it under the debugger, run the commands and write one JSON event per line, maxon's batch mode (see "Debug info") |
@@ -603,7 +603,8 @@ encoders are proved against real bytes by `self/backend/golden.maxtest`.
 Each `tests/**/*.maxon` is one program, except under `tests/modules/`, where each directory is a project and its files,
 at any depth, carry the directives. A case of `tests/modules/` one of whose files (its `.maxproj` or `.maxtasks` file among them) has a line `// build: [words]`,
 `// run: [words]`, `// test: [words]` or `// execute: [words]` is a run of that command (`self/driver/buildcase.maxon`): the runner copies it to a
-directory of its own, runs its own compiler's `build`, `run`, `test` or `execute` with the words there, for the host only, and holds the
+directory of its own (a directory below one that holds no source, so that the project around it is the case alone, whatever the
+temporary directory holds), runs its own compiler's `build`, `run`, `test` or `execute` with the words there, for the host only, and holds the
 exit code to `// expect-exit:`, standard output to the `//>` lines or, where it has any, to hold the text of each
 `// expect-stdout:` line, standard error to hold the text of each `// expect-stderr:` line, and each `// expect-file: <path>` to name an executable the build wrote (the host's extension added). The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
 must fail included, because some errors come after type checking (lowering refuses what has no native code yet), in
@@ -747,7 +748,7 @@ Directives in comments say what the program must do:
 a manual test, which the default runs and the gate leave out, and which is run by name or with `--manual` where a change touches what it tests.
 One mechanism marks them for every kind of test. A program of the corpus says `// runs: manual` (table above). A file of a module's tests
 (`.maxtest`) is named `<name>.manual.maxtest`, and `selftest` and `test <module dir>` leave it out unless they are given `--manual`; the
-summary says `ok: 176 tests of <dir>, 1 manual files, left out: <file>`. A spec test of maxon's is named by a `manual` row of
+report ends with a line of minimaxon's own under maxon's summary, ` 1 manual files, left out: <file>` (maxon has no manual files of tests). A spec test of maxon's is named by a `manual` row of
 `self/driver/skips.tsv` (`manual`, the spec file, the test's name, the reason, apart by tabs), which the conversion writes into the spec file as a
 `<!-- manual: reason -->` line after the test's marker, never by hand: the test is fixed as any, a run of the spec files leaves it out unless it
 is given `--manual`, and the summary names it (`9436 passed, 0 failed, 5906 skipped, 2 manual, left out: sha2.md: sha2.a-million-letters, ...`).
@@ -7757,21 +7758,43 @@ language only at the start of a declaration and before a quoted name. A test tak
 parser asks for the end of the line after its name), and compiles to a function named `__test_` and its name with every
 character that is no letter, digit or underscore made an underscore: two tests of a module that compile to one name are
 `E3107`. A test is parsed, resolved and checked, and its body is held to Maxon's rule that it handles every error it raises:
-a call that throws needs no `try` in a test body (a closure written in it is an ordinary function), and a bare `try` takes
-an error of any type. A failure that reaches the end of a test body (an operation that can fail, a call that throws) ends the executable of tests with a panic that names the test. No program is made of a test: lowering leaves it out. `build`, `execute` and `check` read the `.maxon` files
+every test implicitly `throws TestFailure`, the library's (`stdlib/testing/Testing.maxon`), as maxon's tests do, so a module that
+declares a test depends on the testing module (`resolve.noteTestingDependency`) and reaches it (a module of the program gets the word
+`TestFailure`, `driver.programWords`; a module of the library names it by its scan, `project.LibraryScan`). A call that throws needs no
+`try` in a test body (a closure written in it is an ordinary function), and a bare `try` takes an error of any type: a `TestFailure`
+leaves the test as it is, and any other error that a call or a `throw` raises writes maxon's report of it to standard error (the
+error's type, its case, the file and the line of the operation, between the protocol's markers) and leaves the test as
+`TestFailure.assertion` (`ir.leaveTest`), so a test throws exactly `TestFailure`. A failure of a built-in operation (`pop()` of an
+empty array, a conversion out of range) still panics, where maxon's throws and reports FAIL with a `threw` line: here the test is
+CRASHED. No spec test and no case of `tests/modules` or of maxon's `tests/test-fixtures` depends on that. No program is made of a
+test: lowering leaves it out. `build`, `execute` and `check` read the `.maxon` files
 of a directory only, so a `.maxtest` file is no part of a build, and `fmt` lays out `.maxtest` files as it does `.maxon` ones;
 a project held in memory, as a spec test's files, names its files itself and its `.maxtest` files are checked with the rest.
-`minimaxon test <dir>`, where the directory is a module (it holds source) and it or a module under it holds a file of tests, is
-a compile of tests (`Options.runsTests`, `self/driver/unittests.maxon`): the project is the one around the directory (its root
-is where the walk up stops finding source, `project.projectRootOf`), the modules under the directory are read with their files
-of tests (`project.addTestFiles`), and only they and the modules they name, directly or not, are compiled past the resolve
-(`Reach`, which the order decides); each of those modules keeps its tests through lowering (`check.endModule`), no `main` is
-looked for, and the link makes an entry that calls every test in module and source order and exits with 0
-(`backend.EntryCalls`). The runner runs the executable and prints `ok: N tests of <dir>`, or what the test that panicked
-printed and a `FAIL` line. A test body handles every error it raises, as maxon's: an operation that can fail needs no `try`
-there, and a bare `try` passes any error type, and a failure that reaches the end of the body ends the executable of tests with a
-panic that names the test, which the runner prints as that test's failure. The library's `TestFailure`
-(`stdlib/testing/Testing.maxon`) is the error an assertion throws, and its `Expect` the assertion library a test body calls: each matcher prints its report to stderr at the call and throws `TestFailure.assertion`, with the caller's file and line from `__file__` and `__line__` (see "Default parameter values, static fields, default throws and fallthrough"). Its generic matchers need their type to be `Stringable` as well as `Equatable` or `Comparable`, since a generic body is checked once against its bounds (as maxon's, which checks each instance, needs it of the types it is called on).
+`minimaxon test <dir>` is maxon's runner (`self/driver/testrun.maxon`, from maxon's `maxon-bin/Testing`: `TestCommand`,
+`TestDispatcher`, `SelectedRun`, `TestExecutor`, `TestProtocolReader`, `TestRunReport` and `TestRender`). It finds the tests
+of the files of tests under the directory (a line that starts with `test '`), copies every source file of the project around the
+directory (its root is where the walk up stops finding source, `project.projectRootOf`) into a staged tree,
+`<dir>/.maxon/test/staged` (`<dir>/.maxon/test/<file>/staged` for one file of tests), emptied first with
+`Directory.removeContents` and its bounded wait for a busy file, under a `.maxonignore` marker that keeps it out of any build;
+appends to the copy of each file of tests a dispatcher, `__maxon_test_file_<n>(selection)`, which runs each selected test
+between a begin and an end marker on standard error; and writes the entry, `__maxon_test_main`, which reads `--select=` and
+calls each file's dispatcher. It compiles the staged tree with that entry (`Options.entry`; the names the compiler wrote are the
+only `__` names a file of the program may declare, `Options.minted`), and the copy of the compiler's own source is compiled as the
+compiler is (`Options.stagedFrom`). maxon puts the entry at the project's root; here it sits beside the copy of the directory's
+own files (the root only for `selftest`), because a compile of tests compiles only the modules it reaches, and the root's `main`
+of a project such as `self/` names every module. The dispatcher writes the protocol's lines itself, where maxon's calls its
+`__MaxonTestRun`, which every module of tests would then name and which names them. The executable is
+`<dir>/.maxon/test/maxon-test`; the runner starts it once for each file of tests with that file's selection and a deadline,
+reads the markers, and attributes a process that died to the test that began and never ended (CRASHED), runs the tests after it
+again in a new process, and reports a test the remaining runs never reached as DID NOT RUN and a process past its deadline as
+TIMED OUT. A panic is uncatchable, so a test that panics is CRASHED, not FAIL: of the 83 files of tests there were when the runner came, 82 use
+`panic` (63 of `self/`, 1 of `convert/`, 14 of `gen/` and 4 of `tests/modules`), as minimaxon wrote them before `Expect`. An executable of tests
+finds no standard library, runtime or compiler source beside it, wherever it is built (`project.nearestDirectory` returns none for
+an executable named `maxon-test`): a test that compiles with a library names the one it means (`project.addLibraryFrom`,
+`addLibraryFiles`), so that what it does never depends on where its executable lives. The report prints each file's tests as
+maxon's does, the failures' details, the counts and the times, and `--no-timing` leaves the times out so that two runs print the
+same. The library's `TestFailure`
+is the error an assertion throws, and its `Expect` the assertion library a test body calls: each matcher prints its report to stderr at the call and throws `TestFailure.assertion`, with the caller's file and line from `__file__` and `__line__` (see "Default parameter values, static fields, default throws and fallthrough"). Its generic matchers need their type to be `Stringable` as well as `Equatable` or `Comparable`, since a generic body is checked once against its bounds (as maxon's, which checks each instance, needs it of the types it is called on).
 
 No attribute stands on a binding: maxon's `@heap` before a `let` or a `var` is not taken (see "Where it differs from
 Maxon"), and the attributes the language has, `@policy` and `@workers`, are minimaxon's own (see "The parallel loop" for
@@ -7779,6 +7802,20 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **`test` runs the processes of its files at once.** maxon runs them one after another (`TestExecutor`: "the run is serial"); here
+  each file's process (each test's, with `--isolate`) runs in a `parallel` loop on the processors the runtime has
+  (`Scheduler.processorCount`), and a service takes their results in and prints each file's report once every file before it has
+  been printed, as maxon's ordered report, so the output is the same at any width. A process that crashed is run again within its
+  file's turn. A file of tests with a line `// runs: alone`, the corpus's spelling, runs after the others, one process at a time, for
+  a test that needs the machine to itself. There is no `--workers`, as maxon has none; `--bail` is judged as each process is about to
+  start, and the timeout stays per process. `selftest` takes 11 s where one process for all the tests took 16.
+- **`test` writes no debug info unless `--debug-info`.** maxon's `test` writes the executable's `.mxdbg` beside it by default; here
+  it follows minimaxon's `build`, which writes none unless asked, so that a compile of tests uses the build cache (a compile with
+  debug info does not) and writes no 14 MB file for `selftest`.
+- **`test` names the files of tests run by hand that it left out.** A `*.manual.maxtest` file is minimaxon's (see "Manual tests"),
+  and the line ` N manual files, left out: ...` under the summary is minimaxon's own.
+- **`test` puts its entry beside the tested directory and writes the protocol inline**, and a built-in operation that fails in a
+  test is CRASHED where maxon's is FAIL (see "Conditional compilation, tests and annotations").
 - **The default processor count is the processors available to the process.** When `MAXON_MAX_PROCS` sets none, the runtime counts
   as Go's default GOMAXPROCS does (`availableProcessors`): the bits of the process's affinity mask (`GetProcessAffinityMask` on
   Windows, where a job object's own affinity is in the mask; `sched_getaffinity` on Linux), and on Linux no more than the CPU quota of

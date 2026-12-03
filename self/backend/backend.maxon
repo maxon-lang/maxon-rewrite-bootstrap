@@ -25,37 +25,28 @@ end 'buildProgram'
 // cache has, and any that are not made from IR), the modules, and the routines. The ready units are frozen and only read, so
 // that many programs, at once, can be linked with the same ones.
 export function linkProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, options RuntimeOptions, mapsSymbols bool) returns Linked
-	var entries = ast.FuncIDList.create(0)
-	entries.push(entry)
-	return linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: true, options: options, stamp: ImageStamp.unnamed(), mapsSymbols: mapsSymbols)
+	return linkStamped(p, modules: modules, ready: ready, entry: entry, options: options, stamp: ImageStamp.unnamed(), mapsSymbols: mapsSymbols)
 end 'linkProgram'
 
-// linkCalling is linkProgram for an entry that calls entries in order: main, whose result is the exit code, or the tests of
-// an executable of tests, after which it exits with 0.
-function linkCalling(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entries ast.FuncIDList, exitsWithResult bool, options RuntimeOptions, stamp ImageStamp, mapsSymbols bool) returns Linked
+// linkStamped is linkProgram of an image stamped with stamp.
+function linkStamped(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, options RuntimeOptions, stamp ImageStamp, mapsSymbols bool) returns Linked
 	var ms = ast.lendProject(p)
-	var symbols = ast.StringList.create(0)
-	for i in 0 upto entries.count() 'entries'
-		symbols.push(ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: entries.get(i)))
-	end 'entries'
+	let symbol = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: entry)
 	var stub = UnitList.create(0)
-	stub.push(emitRuntime(EntryCalls.make(symbols, exitsWithResult: exitsWithResult, reportsBoundsTests: options.countsBoundsTests), options: options, target: p.target))
+	stub.push(emitRuntime(EntryCalls.make(symbol, reportsBoundsTests: options.countsBoundsTests), options: options, target: p.target))
 	var units = LinkUnits.make(share(ready), own: stub)
 	units.add(modules)
 	let routines = emitTypeRoutines(p, ms: ms, units: units)
 	ast.giveBack(p, ms: ms)
 	units.add(routines)
 	return link(units, entry: ir.rtSymbol(ir.Rt.rtEntry), choice: schedulerChoice(options.honoursHashEnvironment, countsBoundsTests: options.countsBoundsTests), target: p.target, stamp: stamp, mapsSymbols: mapsSymbols, describesLines: p.keepsSpans, countsCopies: options.countsInstanceCopies)
-end 'linkCalling'
+end 'linkStamped'
 
 // compileProgram writes the executable that linkProgram makes of the modules' units to out, stamped with version and out's name, the map of its code's symbols to
 // symbolMap when that is not empty, and its debug info beside it when p keeps spans (writeSidecar), and gives what the link
-// found of it: whether it runs the scheduler and whether it drives other processes. An executable of tests has no main: its entry calls tests, in order, and exits with 0 when none panicked.
-export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, version project.CountList, symbolMap String) returns LinkFacts
-	var entries = tests.clone()
-	let runsTests = tests.count() > 0
-	if not runsTests then entries.push(entry)
-	var linked = linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: not runsTests, options: options, stamp: ImageStamp.of(out.toString(), version: version), mapsSymbols: symbolMap != "")
+// found of it: whether it runs the scheduler and whether it drives other processes. An executable of tests starts in the __maxon_test_main of its staged tree (driver/testrun.maxon).
+export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, options RuntimeOptions, out FilePath, version project.CountList, symbolMap String) returns LinkFacts
+	var linked = linkStamped(p, modules: modules, ready: ready, entry: entry, options: options, stamp: ImageStamp.of(out.toString(), version: version), mapsSymbols: symbolMap != "")
 	stampBuildId(linked.image.file)
 	try writeImage(linked.image, path: out) otherwise (e) 'image'
 		ast.unwritableOutput(out.toString(), reason: ast.writeRefusal(e))

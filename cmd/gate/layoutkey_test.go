@@ -41,6 +41,9 @@ func TestFormatterInputsNameNoOtherModule(t *testing.T) {
 			t.Fatalf("no source in %s: %v", dir, err)
 		}
 		for _, file := range files {
+			if strings.HasPrefix(filepath.Base(file), ".") {
+				continue // .maxon/, where `minimaxon test` stages its copy, which a pattern's * matches
+			}
 			data, err := os.ReadFile(file)
 			if err != nil {
 				t.Fatal(err)

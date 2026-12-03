@@ -61,6 +61,11 @@ type Options
 	// includesManual makes a compile of tests read the files of tests that are run by hand (project.isManualTestFile) as well,
 	// which a compile that runs none (compilesTestsOnly) reads anyway.
 	var includesManual as bool
+	// minted are the reserved names that the compiler's own source declares, each as the name of the file that declares it, a
+	// line break and the name: what the staged tree of a run of `test` generates (testrun.mintedNames).
+	var minted as ast.StringList
+	// stagedFrom is the root of the project that a compile of tests compiles a staged copy of (testrun.maxon), or empty.
+	var stagedFrom as String
 	// checksTests makes a check read every module's files of tests with its source, so that they are held to the same rules.
 	var checksTests as bool
 	// cacheDir is the build cache's directory, or nothing for a compile that uses none; compiler is the digest of the compiler
@@ -105,7 +110,7 @@ type Options
 	var defines as projectfile.Defines
 
 	static function new() returns Options
-		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, refusesSubscripts: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
+		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, refusesSubscripts: false, runsTests: false, testsUnder: "", includesManual: false, minted: ast.StringList.create(0), stagedFrom: "", compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.

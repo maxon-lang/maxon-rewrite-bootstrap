@@ -144,9 +144,12 @@ export function runtimeDirectory() returns Option with String
 end 'runtimeDirectory'
 
 // nearestDirectory is the directory called name of the nearest directory, from the compiler's executable's upward, that has
-// one.
+// one. An executable of tests (testExecutableStem) is no compiler and has none, wherever `test` built it: a test that compiles
+// with a library or reads a directory of the checkout names it, so that what it does never depends on where its executable
+// lives.
 export function nearestDirectory(name String) returns Option with String
 	let exe = try Process.executablePath() otherwise return Option.none
+	if isTestExecutable(exe.toString()) then return Option.none
 	var dir = parentDir(exe.toString())
 	while true 'up'
 		let candidate = joinPath(dir, name: name)
@@ -157,6 +160,16 @@ export function nearestDirectory(name String) returns Option with String
 	end 'up'
 	return Option.none
 end 'nearestDirectory'
+
+// testExecutableStem is the name, but for the target's extension, of the executable that `test` builds of a project's tests
+// (driver, testrun.maxon), maxon's.
+export let testExecutableStem = "maxon-test"
+
+// isTestExecutable is whether the executable at path is one that `test` built.
+function isTestExecutable(path String) returns bool
+	let file = lastComponent(path)
+	return file == testExecutableStem or file == "{testExecutableStem}.exe"
+end 'isTestExecutable'
 
 // isRuntimeDirectory is whether a project's directory is the runtime's source, which is then checked as the runtime: it
 // may call the __Raw intrinsics, and it is a library with no main.
@@ -915,7 +928,7 @@ function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory Sou
 	var digest = table.Digest.none()
 	if digests then digest = sourceDigest(mPath, filePaths: fPaths, fileTexts: fTexts)
 	let modID = ms.source.id
-	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, libraryTier: ms.source.inLibraryTier(), recovers: true)
+	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, libraryTier: ms.source.inLibraryTier(), recovers: true, minted: p.minted)
 	match consumes res 'pr'
 		ok(parsedMod) then copyParsedIntoModule(ms, p: p, parsedMod: parsedMod, digest: digest)
 		err(found) then appendErrors(errs, found: found)
@@ -1070,7 +1083,7 @@ function discoverDirectory(mutates p ast.Project, rootPath String, memory Source
 		let rootMid = collectModuleTree(nodes, nodeIdx: 0 as Count, p: p)
 		p.rootModule = rootMid
 		p.moduleAt(ast.modIndex(rootMid)).isRuntime = isRuntimeDirectory(rootPath)
-		if isCompilerDirectory(rootPath) then markCompiler(p)
+		if isCompilerDirectory(rootPath) or (p.stagedFrom != "" and isCompilerDirectory(p.stagedFrom)) then markCompiler(p)
 		addLibrary(p, rootPath: rootPath, errs: errs)
 	end 'collect'
 end 'discoverDirectory'
@@ -1190,6 +1203,41 @@ function testsBelow(dir String) returns bool
 	end 'below'
 	return false
 end 'testsBelow'
+
+// sourceFilesUnder are the paths of the source files of the modules at and under dir, in the order discovery walks them: a
+// directory's own files, then each directory below it that may be a module, by name, none under an ignore marker.
+export function sourceFilesUnder(dir String) returns ast.StringList
+	var found = ast.StringList.create(0)
+	addFilesUnder(dir, tests: false, includesManual: false, found: found)
+	return found
+end 'sourceFilesUnder'
+
+// testFilesUnder are the files of tests of the modules at and under dir, in the order discovery walks them, those that are
+// run by hand only when includesManual.
+export function testFilesUnder(dir String, includesManual bool) returns ast.StringList
+	var found = ast.StringList.create(0)
+	addFilesUnder(dir, tests: true, includesManual: includesManual, found: found)
+	return found
+end 'testFilesUnder'
+
+function addFilesUnder(dir String, tests bool, includesManual bool, mutates found ast.StringList)
+	var files = ast.StringList.create(0)
+	var projectFiles = ast.StringList.create(0)
+	var dirs = ast.StringList.create(0)
+	if listDirectory(dir, memory: SourceFiles.create(0), files: files, projectFiles: projectFiles, dirs: dirs) then return
+	if tests 'tests'
+		for file in testFilesIn(dir, includesManual: includesManual) 'each'
+			found.push(file.clone())
+		end 'each'
+	end 'tests' else 'sources'
+		for file in files 'each'
+			found.push(file.clone())
+		end 'each'
+	end 'sources'
+	for name in dirs 'below'
+		addFilesUnder(joinPath(dir, name: name), tests: tests, includesManual: includesManual, found: found)
+	end 'below'
+end 'addFilesUnder'
 
 // projectRootOf is the root of the project that the module at dir is part of: the directory above which no directory holds
 // source, as the modules of a project are the directories under its root that do.

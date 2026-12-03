@@ -131,7 +131,10 @@ end 'lowerBody'
 function lowerTestBody(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, ref diag.U32)
 	let failed = l.b.newBlock()
 	let done = l.b.newBlock()
-	_ = enterTry(l, target: failed, binding: noSlot)
+	var h = enterTry(l, target: failed, binding: noSlot)
+	h.ofTest = true
+	try l.handlers.pop() otherwise panic("lower: the handler of a test is gone")
+	l.handlers.push(h)
 	lowerBlock(l, p: p, ms: ms, ref: ref)
 	leaveTry(l)
 	goTo(l, target: done)

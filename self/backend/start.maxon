@@ -186,14 +186,11 @@ function emitCopyBytes(mutates u CodeUnit, a ast.TargetArch)
 end 'emitCopyBytes'
 
 // emitMainGreen writes rt.mainGreen, the code main's green thread runs, which greenMain calls by the internal convention
-// with the green thread, and which rt.mainAlone calls: it calls main, whose result is the exit code, or each test of an
-// executable of tests, after which the code is 0.
+// with the green thread, and which rt.mainAlone calls: it calls the program's entry, main or an executable of tests'
+// __maxon_test_main, whose result is the exit code.
 function emitMainGreen(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls)
 	rEnterStub(u, a: a)
-	for i in 0 upto calls.symbols.count() 'calls'
-		rCallSymbol(u, a: a, symbol: calls.symbols.get(i))
-	end 'calls'
-	if not calls.exitsWithResult then rMovImm(u, a: a, dst: rResult, imm: 0)
+	rCallSymbol(u, a: a, symbol: calls.symbol)
 	if calls.reportsBoundsTests 'bounds'
 		rMov(u, a: a, dst: rArg, src: rResult)
 		rLoadSymbol(u, a: a, dst: rArgWord, symbol: ir.rtSymbol(ir.Rt.rtBoundsTests))

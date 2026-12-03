@@ -69,8 +69,12 @@ end 'applyBuildDirective'
 
 // runBuildCase runs the command of the case at dir, test index of the run, and holds what it gives to what the case expects.
 function runBuildCase(dir String, expect Expectation, index Count) returns TestResult
-	let staged = ast.temporaryPath("minimaxon-build-case-{Process.id()}-{index}")
-	removeTree(staged)
+	// The case is copied a directory below one of its own, which holds no source, so that the project around it is the case
+	// alone (project.projectRootOf) whatever source the temporary directory holds: a run of `test` copies the whole project.
+	let holder = ast.temporaryPath("minimaxon-build-case-{Process.id()}-{index}")
+	removeTree(holder)
+	if not Directory.create(try FilePath.from(holder) otherwise panic("test: {holder} is not a path")) then panic("test: cannot make {holder}")
+	let staged = project.joinPath(holder, name: "case")
 	copyTree(dir, into: staged)
 	let compiler = try Process.executablePath() otherwise panic("test: the compiler's own path is unavailable")
 	var arguments = StringArray.create(0)
@@ -83,7 +87,7 @@ function runBuildCase(dir String, expect Expectation, index Count) returns TestR
 		cannotStart(reason) gives TestResult.failed("cannot run {compiler.toString()}: {reason}")
 		timedOut(report) gives TestResult.failed("the {expect.build.command}: {report}")
 	end 'run'
-	removeTree(staged)
+	removeTree(holder)
 	return result
 end 'runBuildCase'
 

@@ -6,7 +6,7 @@ function libraryHeads() returns LibraryHeads
 	var modules = CountList.create(0)
 	modules.push(10)
 	modules.push(11)
-	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count))
+	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count), testing: Option.none)
 end 'libraryHeads'
 
 function wordsText(words ast.StringList) returns String
@@ -108,7 +108,7 @@ function groupedHeads() returns LibraryHeads
 	for place in 10 upto 15 'places'
 		modules.push(place)
 	end 'places'
-	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count))
+	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count), testing: Option.none)
 end 'groupedHeads'
 
 // namedBy is the places of the modules of the grouped library that a text names, each followed by a space.
@@ -134,3 +134,20 @@ test 'a group directory alone names none of its modules, and a module named like
 	table.assertEqStr(namedBy("let a = net.Socket()\n"), expected: "10 13 ", label: "the module that has the group's name")
 	table.assertEqStr(namedBy("let a = net.http.Client()\n"), expected: "10 13 14 ", label: "a module of the group named by its whole path")
 end 'a group directory alone names none of its modules, and a module named like its group is named first'
+
+test 'a library module that declares a test names the testing module, whose TestFailure the test throws'
+	var heads = LibraryHeadList.create(0)
+	heads.push(LibraryHead.make("core"))
+	heads.push(LibraryHead.make("testing"))
+	var modules = CountList.create(0)
+	modules.push(10)
+	modules.push(11)
+	let library = LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count), testing: Option.some(1 as Count))
+	var scan = LibraryScan.of(library)
+	scan.addText("<test>", text: "function helper()\nend 'helper'\n\ntest 'a name'\n\thelper()\nend 'a name'\n", heads: library)
+	let named = scan.namedModules(library)
+	if named.count() != 2 or not named.contains(11 as Count) then panic("a file that declares a test names {named.count()} modules, not the core and testing")
+	var plain = LibraryScan.of(library)
+	plain.addText("<test>", text: "function tested()\nend 'tested'\n\nlet testing = 1\n", heads: library)
+	if plain.namedModules(library).count() != 1 then panic("a file that declares no test names the testing module")
+end 'a library module that declares a test names the testing module, whose TestFailure the test throws'

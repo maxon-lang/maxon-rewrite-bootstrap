@@ -56,7 +56,7 @@ func parseConverter(t *testing.T) converterCode {
 	src := converterCode{funcs: map[string][]converterFunction{}, tableUsers: map[string]bool{}}
 	for _, file := range files {
 		base := filepath.Base(file)
-		if base == generatedFile {
+		if base == generatedFile || strings.HasPrefix(base, ".") {
 			continue
 		}
 		text, err := os.ReadFile(file)

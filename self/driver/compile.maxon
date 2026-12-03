@@ -29,9 +29,9 @@ function buildPath(path String, output String, options Options) returns ExitCode
 	end 'found'
 end 'buildPath'
 
-// startDiscovered compiles the modules of p that buildPath discovered, from first on, as messages of services, and runs the
-// tests it compiled where options say so; a compile of tests first reads the files of tests of the modules it tests, and
-// makes no program, whose main it does not look for. A compile that mispredicted is done again, taking no summary before it
+// startDiscovered compiles the modules of p that buildPath discovered, from first on, as messages of services; a compile of
+// tests first reads the files of tests of the modules it tests, and its program starts in the entry that a run of `test`
+// staged beside them (testrun.maxon). A compile that mispredicted is done again, taking no summary before it
 // is made.
 function startDiscovered(consumes p ast.Project, consumes memory project.SourceFiles, first Count, output String, options Options, consumes ready frozen with backend.UnitList, consumes errs diag.ErrorList, consumes trace Trace) returns ExitCode
 	var held = p
@@ -43,7 +43,7 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 	let root = held.root.clone()
 	var traced = trace
 	traced.prepare()
-	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "" and not options.runsTests, output: output, options: options, ready: ready, errs: errs, trace: traced)
+	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs, trace: traced)
 	if not finished.reachesAlso.isEmpty() 'retry'
 		// The compile failed on names that modules it did not reach hide: it is done again with them, once (hiddenModules).
 		var retried = options.clone()
@@ -55,9 +55,7 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 		again.speculates = false
 		return buildPath(root, output: output, options: again)
 	end 'again'
-	if finished.code != 0 or not options.runsTests then return finished.code
-	if options.compilesTestsOnly then return compiledTestExecutable(output, tests: finished.tests, under: options.testsUnder, target: options.target)
-	return runTestExecutable(output, tests: finished.tests, under: options.testsUnder, includesManual: options.includesManual)
+	return finished.code
 end 'startDiscovered'
 
 // compileProject is compilePath's compile, which leaves the diagnostics in errs for the caller to report.
@@ -246,6 +244,8 @@ function projectFor(options Options) returns ast.Project
 	p.entry = options.entry.clone()
 	p.checksStrings = options.countAllocations
 	p.countsBoundsTests = options.countsBoundsTests
+	p.minted = options.minted.clone()
+	p.stagedFrom = options.stagedFrom.clone()
 	p.preemptsFast = options.preemptsFast
 	p.keepsSpans = options.debugInfo
 	return p

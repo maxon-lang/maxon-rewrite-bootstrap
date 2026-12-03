@@ -256,8 +256,19 @@ function programWords(parsed ast.ParsedModule, library WordSet) returns ast.Stri
 	end 'names'
 	if posts then words.push(postsMark.clone())
 	addLiteralWords(words, tree: parsed.tree)
+	if declaresTest(parsed.decls) and not seen.has(ast.testFailureTypeName) then words.push(ast.testFailureTypeName.clone())
 	return words
 end 'programWords'
+
+// declaresTest is whether a module declares a test, which throws the library's TestFailure though its text need not write
+// the name (check.testFailureType), so that the module reaches the testing module as a word of it would (programWords; a
+// module of the library: project.LibraryScan).
+function declaresTest(decls ast.DeclList) returns bool
+	for d in decls 'decls'
+		if d.testName() != "" then return true
+	end 'decls'
+	return false
+end 'declaresTest'
 
 // postsMark and spawnsMark are the words a module of the program gives where it writes a call of post and where it spawns a
 // service, neither of which a module of the library declares. A handle's post needs a handle, which only a spawn of the

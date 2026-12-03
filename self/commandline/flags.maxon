@@ -139,6 +139,26 @@ export let replayResultsFlag = "--replay-results="
 // patterns, as maxon's `spec-test --filter=` does: repeatable, case-sensitive, and a pattern that selects no test refuses the run.
 export let filterFlag = "--filter="
 
+// The options of `test`, maxon's: --list and --build, --json, --no-timing, --isolate, --bail[=<n>], --timeout=<ms> and
+// --color=<auto|always|never>.
+export let testListFlag = "--list"
+
+export let testBuildFlag = "--build"
+
+export let testJsonFlag = "--json"
+
+export let testNoTimingFlag = "--no-timing"
+
+export let testIsolateFlag = "--isolate"
+
+export let testBailFlag = "--bail"
+
+export let testBailFlagPrefix = "--bail="
+
+export let testTimeoutFlagPrefix = "--timeout="
+
+export let testColorFlagPrefix = "--color="
+
 // shardFlag runs only the K-th of N parts of the spec files (`--shard=K/N`, 1 <= K <= N <= mostShards), as maxon's does: a file is
 // in part (H mod N) + 1, H the first 64 bits, big-endian, of the SHA-256 of its name without its extension, so the parts are the
 // same on every host and partition the files. The filters are judged against every file before the run is cut.

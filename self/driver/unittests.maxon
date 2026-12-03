@@ -1,34 +1,19 @@
 // The tests of a project's modules: `test 'name'` declarations in each module's files of tests (`.maxtest`), which only a
-// compile of tests reads. A compile of tests compiles the modules under a directory with their tests, the modules they name
-// and the runtime, links an executable whose entry calls every test in module and source order, and runs it.
+// compile of tests reads. `test` resolves what its words name here, and testrun.maxon stages, compiles and runs the tests.
 
 // selfDirectory is the compiler's own project, from the root of the repository, which selftest tests.
 let selfDirectory = "self"
 
-// moduleTests compiles and runs the tests of the modules under the directory at path, or of the one file of tests at path, in
-// the project around it, with what the command line gave; compilesOnly makes their executable for the target and runs nothing,
-// so that a target the host does not run is compiled for. Their executable runs only on the host, so a run for another target
-// must only compile.
-function moduleTests(path String, options Options, compilesOnly bool, includesManual bool) returns ExitCode
-	if not compilesOnly and options.target.name() != hostTarget().name() 'foreign'
-		printError("test: the tests of modules run on {hostTarget().name()} only: {commandline.compileOnlyFlag} compiles them for {options.target.name()}\n")
-		return usageExitCode
-	end 'foreign'
+// moduleTests runs the tests of the modules under the directory at path, or of the one file of tests at path, in the project
+// around it, with the flags (testrun.runSubject).
+function moduleTests(path String, options Options, flags TestFlags) returns ExitCode
 	let under = project.absolutePath(path)
-	var dir = under.clone()
-	if project.endsWithMaxtest(under) then dir = project.parentDir(under)
-	var tests = withCache(options)
-	tests.runsTests = true
-	tests.testsUnder = under.clone()
-	tests.compilesTestsOnly = compilesOnly
-	tests.includesManual = includesManual
-	return buildPath(project.projectRootOf(dir), output: testExecutable(under, target: options.target), options: tests)
+	if project.endsWithMaxtest(under) then return runSubject(TestSubject.make("", file: under), options: options, flags: flags)
+	return runSubject(TestSubject.make(under, file: ""), options: options, flags: flags)
 end 'moduleTests'
 
 // testPositionalBudget is how many words `test` takes: a target and a directory or a file of tests.
 let testPositionalBudget = 2 as Count
-
-let testUsageLine = "minimaxon test [target] [<directory> | <file.maxtest>] [--compile-only] [--manual]"
 
 // TestPlace is what the words of `test` name, maxon's TestPlace: a directory with the target of its project file that a word
 // names or "", one file of tests, or nothing, with the reason.
@@ -40,23 +25,18 @@ end 'TestPlace'
 
 // projectTests is `test [target] [dir|file.maxtest]`, as maxon's `maxon test` runs a project's tests: those of the modules
 // under the directory, or under the source root of its project file's target, or of the one file of tests.
-function projectTests(words ast.StringList, options Options, compilesOnly bool, includesManual bool) returns ExitCode
+function projectTests(words ast.StringList, options Options, flags TestFlags) returns ExitCode
 	if words.count() > testPositionalBudget 'tooMany'
 		let extra = words.get(testPositionalBudget)
 		printError("error: unexpected extra argument: {extra}\nUsage: {testUsageLine}\n")
 		return usageExitCode
 	end 'tooMany'
 	return match consumes testPlaceOf(words) 'place'
-		directory(dir, target) gives directoryTests(dir, target: target, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
-		file(path) gives moduleTests(path, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
+		directory(dir, target) gives directoryTests(dir, target: target, options: options, flags: flags)
+		file(path) gives moduleTests(path, options: options, flags: flags)
 		refused(problem) gives refuseTestRun(problem)
 	end 'place'
 end 'projectTests'
-
-function refuseTestRun(problem String) returns ExitCode
-	printError("{commandline.testCommandName}: {problem}\nUsage: {testUsageLine}\n")
-	return usageExitCode
-end 'refuseTestRun'
 
 // testPlaceOf is what the words of `test` name: a lone word is a target of the working directory's project file where it
 // declares one, and otherwise a path.
@@ -92,91 +72,40 @@ end 'testLocation'
 
 // directoryTests runs the tests of the directory, or of the source root of the target of its project file that target names,
 // or of its one target where target is "" (projectfile.testPlan). A project file that gives no sources runs nothing.
-function directoryTests(dir String, target String, options Options, compilesOnly bool, includesManual bool) returns ExitCode
+function directoryTests(dir String, target String, options Options, flags TestFlags) returns ExitCode
 	return match consumes projectfile.testPlan(dir, word: target) 'plan'
-		walk gives walkedTests(dir, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
-		sources(step) gives describedTests(step, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
+		walk gives walkedTests(dir, options: options, flags: flags)
+		sources(step) gives describedTests(step, options: options, flags: flags)
 		ended(_) gives usageExitCode
 	end 'plan'
 end 'directoryTests'
 
-function describedTests(consumes step projectfile.Step, options Options, compilesOnly bool, includesManual bool) returns ExitCode
+function describedTests(consumes step projectfile.Step, options Options, flags TestFlags) returns ExitCode
 	return match consumes describedThroughSteps(step) 'step'
 		run(_) panic("test: the steps of a project file ended at a run")
-		resolved(described) gives walkedTests(projectfile.sourceOf(described), options: options, compilesOnly: compilesOnly, includesManual: includesManual)
+		resolved(described) gives walkedTests(projectfile.sourceOf(described), options: options, flags: flags)
 		ended(_) gives usageExitCode
 	end 'step'
 end 'describedTests'
 
-// walkedTests runs the tests of the modules under the directory at path, and fails when it holds none, which maxon never
-// reports as success.
-function walkedTests(path String, options Options, compilesOnly bool, includesManual bool) returns ExitCode
-	if not project.holdsModuleTests(path) 'none'
-		printError("{commandline.testCommandName}: no tests under {path}: a test is a `test` declaration in a file of tests (.maxtest) of a module\n")
-		return diagnosticsExitCode
-	end 'none'
-	return moduleTests(path, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
+// walkedTests runs the tests of the modules under the directory at path.
+function walkedTests(path String, options Options, flags TestFlags) returns ExitCode
+	return moduleTests(path, options: options, flags: flags)
 end 'walkedTests'
 
 // selftestCommand is `selftest [--compile-only] [--manual]`: the tests of the compiler's own modules (moduleTests of self). A file
-// of tests that is run by hand (project.isManualTestFile) is left out, and named in the summary, unless --manual.
+// of tests that is run by hand (project.isManualTestFile) is left out unless --manual.
 function selftestCommand(rest StringArray, given Options) returns ExitCode
-	var compilesOnly = false
-	var includesManual = false
+	var flags = TestFlags.new()
 	for arg in rest 'arguments'
 		if arg == commandline.compileOnlyFlag 'compileOnly'
-			compilesOnly = true
+			flags.compilesOnly = true
 		end 'compileOnly' else if arg == commandline.manualFlag 'manual'
-			includesManual = true
+			flags.includesManual = true
 		end 'manual' else if arg != commandline.selftestCommandName 'unknown'
 			printError("selftest: unknown argument '{arg}' (it takes {commandline.compileOnlyFlag} and {commandline.manualFlag})\n")
 			return usageExitCode
 		end 'unknown'
 	end 'arguments'
-	return moduleTests(selfDirectory, options: given, compilesOnly: compilesOnly, includesManual: includesManual)
+	return moduleTests(selfDirectory, options: given, flags: flags)
 end 'selftestCommand'
-
-// testExecutable is where a compile of the tests under dir writes its executable: in the temporary directory, named after
-// the process and the directory, so that two compilers running at once never write the same file.
-function testExecutable(dir String, target ast.Target) returns String
-	return ast.temporaryPath("minimaxon-test-{Process.id()}-{project.lastComponent(dir)}{executableExtension(target)}")
-end 'testExecutable'
-
-// compiledTestExecutable deletes the executable of tests at path that a compile-only run of the tests under dir made for
-// target, and says so: the compile reached it, through code generation, which is all such a run holds the tests to.
-function compiledTestExecutable(path String, tests Count, under String, target ast.Target) returns ExitCode
-	let exe = try FilePath.from(path) otherwise panic("driver: the executable of tests has no path")
-	try File.delete(exe) otherwise panic("driver: cannot delete {path}")
-	print("ok: {tests} tests of {under} compiled for {target.name()}\n")
-	return 0
-end 'compiledTestExecutable'
-
-// runTestExecutable runs the executable of tests at path, which a compile of the tests under dir made, passes on what it
-// wrote, and gives its exit code: 0 when every one of its tests ran without a panic. A run that leaves out the files of tests
-// that are run by hand names them.
-function runTestExecutable(path String, tests Count, under String, includesManual bool) returns ExitCode
-	let exe = try FilePath.from(path) otherwise panic("driver: the executable of tests has no path")
-	let out = try Subprocess.run(Executable.path(exe.clone()), arguments: StringArray.create(0)) otherwise panic("driver: cannot run {path}")
-	print(out.stdout)
-	printError(out.stderr)
-	try File.delete(exe) otherwise panic("driver: cannot delete {path}")
-	if out.exitCode() != 0 'failed'
-		printError("FAIL: the tests of {under} (exit code {out.exitCode()})\n")
-		return out.exitCode()
-	end 'failed'
-	print("ok: {tests} tests of {under}{manualLeftOut(under, includesManual: includesManual)}\n")
-	return 0
-end 'runTestExecutable'
-
-// manualLeftOut is what the summary of a run of tests under dir says of the files of tests that are run by hand and that the
-// run left out, or nothing when it left none.
-function manualLeftOut(dir String, includesManual bool) returns String
-	if includesManual then return ""
-	let files = project.manualTestFilesUnder(dir)
-	if files.count() == 0 then return ""
-	var names = ast.StringList.create(0)
-	for file in files 'each'
-		names.push(file.sliceBytes(dir.byteLength() + 1, endPos: file.byteLength()).clone())
-	end 'each'
-	return ", {files.count()} manual files, left out: {joinWith(names, separator: ", ")}"
-end 'manualLeftOut'

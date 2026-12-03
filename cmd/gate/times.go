@@ -110,6 +110,9 @@ func pathsDigestExcept(paths []string, omit func(file string) bool) (string, err
 			if err != nil {
 				return err
 			}
+			if skipsProducts(d, p, full) {
+				return filepath.SkipDir
+			}
 			if !d.IsDir() && !omit(p) {
 				files = append(files, p)
 			}

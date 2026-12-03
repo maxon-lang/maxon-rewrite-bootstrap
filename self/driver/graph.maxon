@@ -672,7 +672,7 @@ function linkTask(mutates run Run, mutates p ast.Project, known Known, ready fro
 		run.made = units
 		return
 	end 'units'
-	let facts = linkUnits(run.compile, p: p, units: units, ready: ready, entry: entryOf(known), tests: testsOf(known))
+	let facts = linkUnits(run.compile, p: p, units: units, ready: ready, entry: entryOf(known))
 	run.scheduled = facts.scheduled
 	run.drivesOtherProcesses = facts.drivesOtherProcesses
 end 'linkTask'

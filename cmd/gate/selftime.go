@@ -303,7 +303,11 @@ func buildSelf(tree, compiler, output string) (buildTime, error) {
 // countSelfLines is the lines of the tree's self/ that are not blank, which is what the rows have counted since the first.
 func countSelfLines(tree string) (int, error) {
 	lines := 0
-	err := filepath.WalkDir(filepath.Join(tree, "self"), func(path string, d fs.DirEntry, err error) error {
+	root := filepath.Join(tree, "self")
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && skipsProducts(d, path, root) {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".maxon" {
 			return err
 		}

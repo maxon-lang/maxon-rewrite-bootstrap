@@ -45,16 +45,15 @@ export type RuntimeOptions
 	end 'make'
 end 'RuntimeOptions'
 
-// EntryCalls are the functions the entry calls, in order, by symbol: a program's main, whose result is the exit code, or the
-// tests of an executable of tests, after which the entry exits with 0. reportsBoundsTests has main's green thread write the
-// count of the bounds tests run after them (RuntimeOptions.countsBoundsTests).
+// EntryCalls is the function the entry calls, by symbol: the program's entry, main or an executable of tests'
+// __maxon_test_main, whose result is the exit code. reportsBoundsTests has main's green thread write the count of the bounds
+// tests run after it (RuntimeOptions.countsBoundsTests).
 type EntryCalls
-	var symbols as ast.StringList
-	var exitsWithResult as bool
+	var symbol as String
 	var reportsBoundsTests as bool
 
-	static function make(consumes symbols ast.StringList, exitsWithResult bool, reportsBoundsTests bool) returns EntryCalls
-		return EntryCalls{symbols: symbols, exitsWithResult: exitsWithResult, reportsBoundsTests: reportsBoundsTests}
+	static function make(consumes symbol String, reportsBoundsTests bool) returns EntryCalls
+		return EntryCalls{symbol: symbol, reportsBoundsTests: reportsBoundsTests}
 	end 'make'
 end 'EntryCalls'
 

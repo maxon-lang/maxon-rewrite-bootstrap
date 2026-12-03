@@ -521,6 +521,7 @@ end 'CorpusOptions'
 // as well, and fails it for an access left unchecked whose check fails: a proven access out of range, which the checker
 // proved in range and is not, or a read of an empty slot of an array, which has none.
 function testCommand(rest StringArray, given Options, mode TestMode) returns ExitCode
+	if mode == TestMode.projectTests then return projectTestCommand(rest, given: given)
 	var options = SpecOptions.new()
 	var corpus = CorpusOptions.new()
 	var corpusFlags = false
@@ -632,7 +633,6 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 			positionals.push(rest.get(i).clone())
 		end 'positional'
 	end 'arguments'
-	if mode == TestMode.projectTests then return projectTests(positionals, options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
 	if mode == TestMode.specs and not hasPath 'nearest'
 		let nearest = project.nearestDirectory(specsDirName)
 		if not nearest.isSome() 'none'

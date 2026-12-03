@@ -169,6 +169,9 @@ type Parser
 	var directiveNext as Count
 	// libraryTier is whether the module is in the library tier, whose declarations may take the names reserved for it.
 	var libraryTier as bool
+	// minted are the reserved names that the compiler wrote into the files it parses, each as the name of the file that
+	// declares it, a line break and the name (maxon's compilerWrittenSources): those it may declare.
+	var minted as ast.StringList
 	// initializer is the name of the module-level or static let whose initializer is being parsed, or empty outside one.
 	var initializer as String
 	// nameWords is where each keyword that the parser took as a name starts, in text order: a rename of the keyword leaves
@@ -190,7 +193,7 @@ type Parser
 		let text = src.text.clone()
 		var prevEnd = 0 as Count
 		if src.files.count() > 0 then prevEnd = src.files.get(0).start as Count
-		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false}
+		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, minted: ast.StringList.create(0), initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false}
 	end 'new'
 
 	function fileNumber() returns Count
@@ -820,7 +823,7 @@ type Parser
 			end 'callerLocation'
 			return
 		end 'library'
-		if name.startsWith(reservedPrefix) 'prefixed'
+		if name.startsWith(reservedPrefix) and not minted.contains("{baseName(src.fileAt(self.fileNumber()).path)}\n{name}") 'prefixed'
 			errors.push(src.errorAt(diag.errReservedIdentifier, message: diag.reservedIdentifier(name), file: self.fileNumber(), offset: t.start as Count))
 			throw SyntaxError.refused
 		end 'prefixed'
@@ -1747,7 +1750,7 @@ let reservedPrefix = "__"
 
 // parseSourceInto parses the module of the handle from its source; a module of the library tier may declare its reserved
 // names. Where it recovers, a syntax error abandons only what it is in (Parser.recovers).
-function parseSourceInto(module diag.ModuleID, consumes path String, consumes src Source, target ast.Target, libraryTier bool, recovers bool) returns ParseResult
+function parseSourceInto(module diag.ModuleID, consumes path String, consumes src Source, target ast.Target, libraryTier bool, recovers bool, minted ast.StringList) returns ParseResult
 	var errs = diag.ErrorList.create(0)
 	var toks = Tokens.create(0)
 	var failed = false
@@ -1767,6 +1770,7 @@ function parseSourceInto(module diag.ModuleID, consumes path String, consumes sr
 	let files = src.files.clone()
 	var p = Parser.new(src, toks: exchange(resolved.toks, value: Tokens.create(0)), module: module)
 	p.libraryTier = libraryTier
+	p.minted = minted.clone()
 	p.recovers = recovers
 	p.unionNames = unionNamesOf(p)
 	let decls = parseProgram(p)
@@ -1785,10 +1789,10 @@ function parseSourceInto(module diag.ModuleID, consumes path String, consumes sr
 end 'parseSourceInto'
 
 export function parseSource(module diag.ModuleID, path String, consumes src String) returns ParseResult
-	return parseSourceInto(module, path: path.clone(), src: sourceOf(src, path: path), target: ast.Target.windowsX64(), libraryTier: false, recovers: false)
+	return parseSourceInto(module, path: path.clone(), src: sourceOf(src, path: path), target: ast.Target.windowsX64(), libraryTier: false, recovers: false, minted: ast.StringList.create(0))
 end 'parseSource'
 
-export function parseModuleFiles(module diag.ModuleID, consumes path String, consumes filePaths ast.StringList, consumes fileTexts ast.StringList, target ast.Target, libraryTier bool, recovers bool) returns ParseResult
+export function parseModuleFiles(module diag.ModuleID, consumes path String, consumes filePaths ast.StringList, consumes fileTexts ast.StringList, target ast.Target, libraryTier bool, recovers bool, minted ast.StringList) returns ParseResult
 	var buf = ByteArray.create(0)
 	var files = ast.FileSpanList.create(0)
 	var spans as Array with Count
@@ -1804,5 +1808,5 @@ export function parseModuleFiles(module diag.ModuleID, consumes path String, con
 		files.push(ast.FileSpan.make(filePaths.get(i).clone(), text: text, start: startOff, endOff: endOff))
 		startOff = endOff
 	end 'spans'
-	return parseSourceInto(module, path: path, src: Source.make(text, files: files), target: target, libraryTier: libraryTier, recovers: recovers)
+	return parseSourceInto(module, path: path, src: Source.make(text, files: files), target: target, libraryTier: libraryTier, recovers: recovers, minted: minted)
 end 'parseModuleFiles'

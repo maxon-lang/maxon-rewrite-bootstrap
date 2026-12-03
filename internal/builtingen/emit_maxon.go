@@ -909,6 +909,9 @@ func throwingEntries() map[string]bool {
 	}
 	throwing := map[string]bool{}
 	for _, file := range files {
+		if strings.HasPrefix(filepath.Base(file), ".") {
+			continue // .maxon/, where `minimaxon test` stages its copy, which a pattern's * matches
+		}
 		src, err := os.ReadFile(file)
 		if err != nil {
 			fail("the interpreter's source: %v", err)

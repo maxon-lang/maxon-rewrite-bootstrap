@@ -174,7 +174,8 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 		return
 	end 'badParams'
 	let ret = returnOf(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
-	let err = ast.noType if failedSince(errs, mark: mark) else errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, requirement: false, errs: errs)
+	var err = ast.noType if failedSince(errs, mark: mark) else errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, requirement: false, errs: errs)
+	if f.testName != "" and f.throwsRef == 0 then err = testFailureType(p, ms: ms)
 	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).params = specs
 	if failedSince(errs, mark: mark) then return
 	let result = ast.parseResultConv(f.resultMode)
@@ -195,6 +196,21 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	if f.isAnnotated then placePolicy(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
 	declared.push(fid)
 end 'declareFunctionSignature'
+
+// testFailureType is the library's TestFailure, which a test implicitly throws, as maxon's tests do (its module depends on the
+// library's testing module, resolve.noteTestingDependency), or none in a compile that has no library.
+function testFailureType(p ast.Project, ms ast.ModuleState) returns ast.TypeID
+	let testing = ast.libraryModuleNamed(p, name: ast.libraryTestingModule)
+	if not testing.isSome() then return ast.noType
+	let module = testing.unwrap()
+	var slot as Count
+	if not p.moduleAt(ast.modIndex(module)).names.find(ast.testFailureTypeName, slot: slot) then return ast.noType
+	let ordinal = p.moduleAt(ast.modIndex(module)).names.valueAt(slot)
+	return match consumes ast.declType(p, ms: ms, ref: ast.DeclRef.make(module, ordinal: ordinal)) 'declared'
+		some(t) gives t
+		none gives ast.noType
+	end 'declared'
+end 'testFailureType'
 
 // refusesUnnamedTypeParam refuses, at its declaration, a type parameter of the function f that its signature does not name
 // at all, since no call can infer it: from an argument of a parameter that names it, or, as the library's functions that

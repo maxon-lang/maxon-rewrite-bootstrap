@@ -118,7 +118,7 @@ function readDecls(mutates w World, module String) throws Problem
 	let listed = try Directory.list(at) otherwise throw Problem.unreadable(dir.clone())
 	for entry in listed 'files'
 		let name = entry.filename()
-		if name.endsWith(maxonExtension) and name != outputName then names.push(name)
+		if name.endsWith(maxonExtension) and name != outputName and not name.startsWith(".") then names.push(name)
 	end 'files'
 	names.sort()
 	for name in names 'read'

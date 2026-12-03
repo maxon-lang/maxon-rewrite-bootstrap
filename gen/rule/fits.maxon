@@ -80,7 +80,7 @@ function readSupport() returns Support
 	let listed = try Directory.list(dir) otherwise return s
 	for entry in listed 'files'
 		let name = entry.filename()
-		if name.endsWith(maxonExtension) and not name.startsWith(generatedPrefix) then names.push(name)
+		if name.endsWith(maxonExtension) and not name.startsWith(generatedPrefix) and not name.startsWith(".") then names.push(name)
 	end 'files'
 	names.sort()
 	var lines = StringArray.create(0)

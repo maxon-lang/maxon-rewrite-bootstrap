@@ -313,7 +313,7 @@ service ProjectStation
 			inline then panic("driver: the inline is a stage of a module")
 			program then _ = holdProgram(ctx.compile, p: p, known: known, errs: found)
 			emit then panic("driver: the emit is a stage of a module")
-			link then _ = linkUnits(ctx.compile, p: p, units: exchange(units, value: backend.UnitList.create(0)), ready: ready, entry: entryOf(known), tests: testsOf(known))
+			link then _ = linkUnits(ctx.compile, p: p, units: exchange(units, value: backend.UnitList.create(0)), ready: ready, entry: entryOf(known))
 		end 's'
 	end 'projectTask'
 

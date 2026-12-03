@@ -836,7 +836,10 @@ function callOn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c 
 		let zero = konst(l, value: 0 as Word)
 		let failed = compare(l, op: CmpOp.cmpNe, a: err, b: zero, unsigned: false)
 		let errDrop = errorDropType(l, p: p, ms: ms, t: errTy)
+		l.thrownTy = errApplied
+		l.thrownAt = c.node
 		let stub = failureBiased(l, p: p, ms: ms, errorCase: 0 as Count, err: err, errDrop: errDrop, bias: errorBias(ms.types, reads: p.types, t: errApplied))
+		l.thrownTy = ast.noType
 		l.b.terminate(l.cur, t: newBranch(failed, ifTrue: stub, ifFalse: ok))
 		l.cur = ok
 	end 'throwing'

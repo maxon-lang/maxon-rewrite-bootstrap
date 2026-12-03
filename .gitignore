@@ -2,3 +2,4 @@
 /bin/
 /.spec-run-*/
 /bench-*.txt
+.maxon/

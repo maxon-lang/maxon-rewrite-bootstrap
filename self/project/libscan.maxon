@@ -34,6 +34,8 @@ let spaceByte = 32 as Byte
 
 let hashByte = 35 as Byte
 
+let quoteByte = 39 as Byte
+
 // exportMark starts the word of a name that a module exports to the library alone (LibraryScan.words): no name holds it.
 export let exportMark = "^"
 
@@ -64,16 +66,18 @@ export type LibraryHeads
 	// modules are the project's modules that the heads name, in order.
 	export var modules as CountList
 	var heads as LibraryHeadList
-	// core is the place of the core among the heads, if the library has one.
+	// core is the place of the core among the heads, if the library has one, and testing that of the testing module, whose
+	// TestFailure a module that declares a test throws (declaresTest).
 	var core as Option with Count
+	var testing as Option with Count
 
-	static function make(consumes modules CountList, consumes heads LibraryHeadList, consumes core Option with Count) returns LibraryHeads
-		return LibraryHeads{modules: modules, heads: heads, core: core}
+	static function make(consumes modules CountList, consumes heads LibraryHeadList, consumes core Option with Count, consumes testing Option with Count) returns LibraryHeads
+		return LibraryHeads{modules: modules, heads: heads, core: core, testing: testing}
 	end 'make'
 
 	// none is the heads of a compile that has no library.
 	export static function none() returns LibraryHeads
-		return LibraryHeads.make(CountList.create(0), heads: LibraryHeadList.create(0), core: Option.none)
+		return LibraryHeads.make(CountList.create(0), heads: LibraryHeadList.create(0), core: Option.none, testing: Option.none)
 	end 'none'
 
 	// of is the heads of the library modules of p from the module at first on.
@@ -82,19 +86,25 @@ export type LibraryHeads
 		var heads = LibraryHeadList.create(0)
 		var core as Option with Count
 		core = Option.none
+		var testing as Option with Count
+		testing = Option.none
 		let coreModule = ast.libraryModuleNamed(p, name: ast.libraryCoreModule)
+		let testingModule = ast.libraryModuleNamed(p, name: ast.libraryTestingModule)
 		var m = 0 as Count
 		for candidate in p.modules 'modules'
 			if m >= first and candidate.isLibrary 'library'
 				if coreModule.isSome() and candidate.id == coreModule.clone().unwrap() 'core'
 					core = Option.some(heads.count())
 				end 'core'
+				if testingModule.isSome() and candidate.id == testingModule.clone().unwrap() 'testing'
+					testing = Option.some(heads.count())
+				end 'testing'
 				modules.push(m)
 				heads.push(LibraryHead.make(ast.libraryPathOf(candidate)))
 			end 'library'
 			m = after(m)
 		end 'modules'
-		return LibraryHeads.make(modules, heads: heads, core: core)
+		return LibraryHeads.make(modules, heads: heads, core: core, testing: testing)
 	end 'of'
 
 	// modulesAt are the places among the project's modules of the library modules whose paths below the library's root are
@@ -239,6 +249,14 @@ export type LibraryScan
 		try named.set(ordinal, value: true) otherwise panic("project: a library module past the library's modules")
 	end 'markNamed'
 
+	// markTesting marks the testing module named, as a module that declares a test names it (declaresTest).
+	function markTesting(mutates self, heads LibraryHeads)
+		match heads.testing.clone() 'testing'
+			some(k) then self.markNamed(k)
+			none then return
+		end 'testing'
+	end 'markTesting'
+
 	// addText adds what the file at path, whose text is given, declares and names, and keeps its text.
 	function addText(mutates self, path String, consumes text String, heads LibraryHeads)
 		self.scanLines(text, heads: heads)
@@ -275,6 +293,7 @@ export type LibraryScan
 			end 'directive'
 			let level = try tabs - branches otherwise continue 'lines'
 			if level == 0 'top'
+				if declaresTest(text, from: from, stop: stop) then self.markTesting(heads)
 				inExtension = self.declarationAt(text, from: from, stop: stop)
 			end 'top' else if level == 1 and inExtension 'member'
 				self.memberAt(text, from: from, stop: stop)
@@ -371,6 +390,13 @@ export type LibraryScan
 end 'LibraryScan'
 
 typealias NameSet = table.StringMap with Count
+
+// declaresTest is whether the top-level line from to stop declares a test, `test 'name'`, which throws the library's
+// TestFailure though the module need not write its name (check.testFailureType), and so names the testing module.
+function declaresTest(text String, from Count, stop Count) returns bool
+	let quoteAt = try from + ast.testKeywordLength otherwise return false
+	return quoteAt < stop and startsWithWord(text, at: from, stop: stop, word: "test") and text.byteAt(quoteAt) == quoteByte
+end 'declaresTest'
 
 // writesPath is whether the text at the place at spells the library path path, with a dot and a name after it: `crypto.chacha.Key`.
 function writesPath(text String, at Count, path String) returns bool

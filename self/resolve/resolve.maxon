@@ -2353,6 +2353,21 @@ function noteCoreDependency(mutates r Resolver, p ast.Project)
 	r.res.addDep(core.unwrap(), offset: 0 as diag.U32)
 end 'noteCoreDependency'
 
+// noteTestingDependency makes a module that declares a test depend on the library's testing module, whose TestFailure every
+// test implicitly throws, as maxon's tests do, whether or not its body names the module.
+function noteTestingDependency(mutates r Resolver, p ast.Project)
+	let found = ast.libraryModuleNamed(p, name: ast.libraryTestingModule)
+	if not found.isSome() then return
+	let testing = found.unwrap()
+	if testing == r.modID then return
+	for d in p.moduleAt(ast.modIndex(r.modID)).decls 'decls'
+		if d.testName() != "" 'test'
+			r.res.addDep(testing, offset: 0 as diag.U32)
+			return
+		end 'test'
+	end 'decls'
+end 'noteTestingDependency'
+
 // noteReadByOthers records what a module that names this one by its typealiases of instances alone reads of it through the
 // declaration d at ordinal (ast.stageReads): what the target of such a typealias names, and whether an extension extends a
 // type or an interface this module declares.
@@ -2438,6 +2453,7 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 	walkAliases(r, p: p, errs: errs)
 	if p.moduleAt(modIdx).isLibrary then refuseLibraryCollisions(r, p: p, errs: errs)
 	noteCoreDependency(r, p: p)
+	noteTestingDependency(r, p: p)
 	ms.ownTree = exchange(r.tree, value: ast.Tree.new(modID, text: ""))
 	ms.resolution = exchange(r.res, value: ast.Resolution.new(modID))
 end 'resolveModule'

@@ -147,7 +147,7 @@ func walkSelf(t *testing.T, visit func(rel, src string)) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && path == filepath.Join(root, "ast") {
+		if d.IsDir() && (path == filepath.Join(root, "ast") || (path != root && strings.HasPrefix(d.Name(), "."))) {
 			return filepath.SkipDir
 		}
 		if d.IsDir() || !(strings.HasSuffix(path, ".maxon") || strings.HasSuffix(path, ".maxtest")) {
