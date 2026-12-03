@@ -5203,7 +5203,9 @@ changes nothing.
 
 The collection methods that take a closure (`map`, `filter`, `sortBy`) take it at a parameter of a function type, which
 lends it, so a closure that borrows may be passed to them. A closure's purity and capabilities are not checked beyond its
-writes (see "Where it differs from Maxon"). Not yet: `returns immutable` on a function type.
+writes (see "Where it differs from Maxon"). maxon's `returns immutable` on a function type is a capability of its
+regions, which are replaced here (see "Where it differs from Maxon"): a function type returns `frozen with T` where its
+result is shared.
 
 ### Generics
 
@@ -7385,8 +7387,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   is the send through the type's own handle (`sendMessage`), so a send through an interface handle costs one indirect call
   more, and a send through a `T.handle` compiles as it did. Every module that makes a handle an `I.handle` makes the stubs it
   names, and the link keeps one of each, as of an instance. The interpreter runs the same code; `fuzz --services` sends
-  every walk with an odd number of hops left through an interface handle. Not yet: an `I.handle` that becomes the
-  handle of an interface `I` extends.
+  every walk with an odd number of hops left through an interface handle.
 - **What crosses** is one predicate, `ast.unsendable` (`self/ast/crossing.maxon`), for every parameter of a message and of
   the factory, every reply and every error a message throws, at the message of a `service` and at the spawn of a `type`, and for what a behaviour takes: a scalar, a
   float, a `String`, an enum, a value that owns its parts and holds only what crosses, a `frozen with T` of such a value, a
@@ -7749,7 +7750,8 @@ so a process the program starts, which inherits the variable, stays dark, and so
 `nameId` calls travel in the executable, as maxon's do: the stub's data holds maxon's `MXDS_STRS` table
 (`ir.debugStreamNameBlob`), the empty name of id 0 first, which a monitor finds by its magic. Under the interpreter the
 producer is dark. Only the log family is written: the memory manager's and the scheduler's events are not, so the spec tests
-that read their traces (`MmTrace`, `AsyncTrace`) stay skipped.
+that read their traces (`MmTrace`, `AsyncTrace`) stay skipped (see "Where it differs from Maxon": there is no
+per-allocation trace).
 `minimaxon monitor [--filter=log|mm|sched|all] <exe> [args...]` is maxon's `maxon monitor` (`self/driver/monitor.maxon`): it
 publishes the segment (`mds.<pid>.<serial>`) and seeds its header, the magic last, before it starts the program with
 `MAXON_DEBUGSTREAM` naming it and its standard streams the monitor's own; while the program runs it drains the ring's committed
@@ -8082,6 +8084,13 @@ their rule).
   `E3192` (a message parameter named `sendTimeout`) do not exist; the converter drops a spawn's capacity, a send's
   `sendTimeout:` and a `mailboxFull` arm, and a spec test that is about a full mailbox or a timed send is skipped with
   that reason.
+- **There is no per-allocation trace.** maxon's `--debugstream` build writes an event for each allocation, free and count
+  step of a box (the memory manager's family, which `maxon monitor --filter=mm` prints and a spec test's `MmTrace` block
+  pins) and for each spawn, await, yield and resume of a green thread (the scheduler's family, `AsyncTrace`). minimaxon
+  writes only the log family of the debug stream (see "The debug stream"); what a box's life shows here is
+  `--count-allocations`, whose leak check fails a program that ends with a box still live (see "Counting allocations"), and
+  the process's and the thread's totals of allocations and frees (`__Builtins.processAllocTotal()` and the like). The spec
+  tests that pin an `MmTrace` or an `AsyncTrace` are skipped with this reason.
 - **A message kind may name an overload policy**, `@policy T` on the line above its `export function`, which maxon has no form
   for: what becomes of its work while the service is behind (see "Overload policies"). A send of a kind with a reply and
   a policy other than `Keep` fails with `SendBusyError` (`serviceStopped`, `busy`), where maxon's send of any kind fails
@@ -8850,8 +8859,9 @@ their rule).
   handle, every requirement a message whose send and await fail with no more than the requirement declares, where maxon looks,
   at each send through the interface handle, for the program's services behind it and refuses one that declares the
   requirement another way ("Interface handles"; the spec tests that pin maxon's place for it are skipped with that reason).
-  Not yet: a message with type parameters,
-  and services in the interpreter. Not yet either: `@abandon`, the form that
+  A method of a service with type parameters of its own is no message, as maxon's is not (`ServiceCompanions.maxon`): it
+  is a plain method that the service's own code calls, and a send of it through a handle is refused as a send of what the
+  service does not declare as a message. Not yet: `@abandon`, the form that
   a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
   type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and
   never throws, and which waits on no other party (the rule of a holder's code, E3221), since it runs on whatever thread drops the
@@ -9115,14 +9125,14 @@ their rule).
   `end` is missing is refused at the line that dedents, where maxon reads the lines after it into the block and refuses
   what it finds there. The spec tests that expect maxon's code for such a source, or that expect a later pass's code for
   a form the grammar refuses, are skipped with this reason.
-- **Not yet: an enum whose cases are written as string or character literals.** maxon's `enum E` whose cases are
+- **After the cutover: an enum whose cases are written as string or character literals.** maxon's `enum E` whose cases are
   `"North"` or `'N'` lines, a case named after its raw value, is not in the grammar, which wants a name per case, until after
   the cutover; an enum names its cases and gives a raw value with `= value`. Its spec tests are skipped with this reason.
-- **Not yet: a float pattern in a `match`.** A float range or value as an arm's pattern (`0.0 to 5.0 then ...`) is not in
+- **After the cutover: a float pattern in a `match`.** A float range or value as an arm's pattern (`0.0 to 5.0 then ...`) is not in
   the grammar until after the cutover; a float is matched by an `if` chain. Its spec tests are skipped with this reason.
-- **Not yet: `if let _ = try f()`.** An `if let` binds a name; the discard `_` there, which runs the call for its
+- **After the cutover: `if let _ = try f()`.** An `if let` binds a name; the discard `_` there, which runs the call for its
   success alone, is not in the grammar until after the cutover. Its spec tests are skipped with this reason.
-- **Not yet: a swap as a match's subject.** `match swap x with y 'm'`, which matches the value a swap took out, is not
+- **After the cutover: a swap as a match's subject.** `match swap x with y 'm'`, which matches the value a swap took out, is not
   read until after the cutover; the program swaps first and matches the value it took. Its spec test is skipped with this reason.
 - **A directive stands at the indent of the code around it, and every branch parses.** maxon writes `#if`, `#else` and
   `#endif` at the first column whatever the depth of the code they stand among, and reads nothing of a branch the target

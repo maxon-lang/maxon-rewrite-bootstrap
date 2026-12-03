@@ -123,7 +123,7 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	let method = methodOf(c, p: p, ms: ms, t: state, name: name, node: call, errs: errs)
 	if failedSince(errs, mark: mark) then return ast.noType
 	if not isMessage(p, ms: ms, method: method) 'notMessage'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{name}' is not a message of '{nameOfType(p, ms: ms, t: handle)}': a handle reaches the export instance methods of '{nameOfType(p, ms: ms, t: state)}', each a message; export it, or call it inside a message", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{name}' is not a message of '{nameOfType(p, ms: ms, t: handle)}': a handle reaches the export instance methods of '{nameOfType(p, ms: ms, t: state)}' that declare no type parameters of their own, each a message; export it, or call it inside a message", errs: errs)
 		return ast.noType
 	end 'notMessage'
 	// A message of a generic service runs at the instance the handle is of.
@@ -830,11 +830,6 @@ end 'endsFix'
 function requireMessage(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, method ast.FuncID, mutates errs diag.ErrorList)
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).name.clone()
 	let what = "the message '{name}'"
-	let ownerParams = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).ownerTy)).typeParams.count()
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics.count() > ownerParams 'generic'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "{what} has type parameters of its own, and a message is not generic yet", errs: errs)
-		return
-	end 'generic'
 	let selfConv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).selfConv
 	if selfConv != ast.Convention.convLet and selfConv != ast.Convention.convMutates 'consumesSelf'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: "{what} takes its receiver as {selfConv.keyword()}, and a message is given the service's state, which it may read or change but never take: declare it 'mutates self', or leave the receiver as it is", errs: errs)

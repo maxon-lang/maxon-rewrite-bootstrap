@@ -411,10 +411,14 @@ export function logWriterText(name String) returns String
 	return "'{name}' is the writer of a custom log sink (__LogSink with {name}), whose write calls the writer's own 'function write(mutates self, bytes ByteArray)' under the sink's lock: make '{name}' a record that declares exactly that method, throwing nothing"
 end 'logWriterText'
 
-// isServiceMessage is whether the function f is a message: an export or public instance method of a service.
+// isServiceMessage is whether the function f is a message: an export or public instance method of a service that declares no
+// type parameters of its own, which maxon's is neither a message nor a factory (ServiceCompanions.maxon), only a method that
+// the service's own code calls.
 export function isServiceMessage(tt TypeSlot, reads TypeTable, f FuncEntry) returns bool
 	if f.isStatic or f.ownerTy == noType then return false
-	if not typeEntry(tt, reads: reads, t: typeEntry(tt, reads: reads, t: f.ownerTy).effectiveOrigin()).isService then return false
+	let owner = typeEntry(tt, reads: reads, t: f.ownerTy).effectiveOrigin()
+	if not typeEntry(tt, reads: reads, t: owner).isService then return false
+	if f.generics.count() > typeEntry(tt, reads: reads, t: owner).typeParams.count() then return false
 	return visibilityOf(f.visibility) != Visibility.unexported
 end 'isServiceMessage'
 

@@ -14433,7 +14433,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa23-p2-swap-field -->
-<!-- skip: language difference: minimaxon does not yet read a swap as a match's subject, until after the cutover (README, Where it differs from Maxon: Not yet: a swap as a match's subject) -->
+<!-- skip: language difference: minimaxon does not yet read a swap as a match's subject, until after the cutover (README, Where it differs from Maxon: After the cutover: a swap as a match's subject) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `p2-swap-field` of redteamFA23.hand_fa23, in capmodel `reggio/REPORTFA23.txt`.
 
 ```maxon

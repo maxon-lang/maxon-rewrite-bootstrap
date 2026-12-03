@@ -91,7 +91,7 @@ function refuseConstantCall(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		errs.push((try scratch.get(0) otherwise panic("scratch: index out of range")).clone())
 		return
 	end 'callee'
-	let written = writtenCallee(c, p: p, ms: ms, callee: callee, errs: errs)
+	let written = refusedCallee(c, p: p, ms: ms, call: call, callee: callee, errs: errs)
 	checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: call), code: diag.errModuleLetCallsFunction, msg: "the initializer of '{c.constName}' calls '{written}': a raw value calls nothing but a static `create`-style function whose body is one `return Self\{...\}` of its parameters and constants, and a module-level or static `let` initializer calls nothing but such a function, `create` of an Array or a FixedArray and a case of a union, so write a literal, or build the value where it is used", errs: errs)
 end 'refuseConstantCall'
 
@@ -302,6 +302,23 @@ function refuseInstanceMethodWithoutReceiver(c Checker, p ast.Project, ms ast.Mo
 	failAt(c, p: p, ms: ms, node: node, code: diag.errInstanceMethodWithoutReceiver, msg: diag.instanceMethodWithoutReceiver(name, owner: nameOfType(p, ms: ms, t: owner)), errs: errs)
 	return ast.noType
 end 'refuseInstanceMethodWithoutReceiver'
+
+// refusedCallee is the name of what a constant's initializer calls, as maxon's E3220 names it: a static of a type by the type it
+// is declared on (`Map.create` for `StrMap.create` of `typealias StrMap = Map with (String, Count)`), and anything else as
+// written.
+function refusedCallee(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee ast.NodeID, mutates errs diag.ErrorList) returns String
+	if c.typing.calls.has(call as Count) 'typed'
+		let info = (try c.typing.calls.get(call as Count) otherwise panic("table: no value was recorded for the key"))
+		if info.kind == ast.CallKind.callStatic and info.fn != ast.noFunc 'static'
+			let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy
+			if owner != ast.noType 'owned'
+				let origin = ast.originOf(ms.types, reads: p.types, t: owner)
+				return "{ast.typeName(ms.types, reads: p.types, t: origin)}.{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name}"
+			end 'owned'
+		end 'static'
+	end 'typed'
+	return writtenCallee(c, p: p, ms: ms, callee: callee, errs: errs)
+end 'refusedCallee'
 
 // writtenCallee is a callee as a message names it: a function by its name, a method by the name of its type and its own.
 function writtenCallee(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, callee ast.NodeID, mutates errs diag.ErrorList) returns String

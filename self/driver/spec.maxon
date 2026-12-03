@@ -593,7 +593,7 @@ function directiveSkip(directive String, setsEnvironment bool, includesNetwork b
 		if setsEnvironment then return Option.none
 		return Option.some("needs cmd/envrun to name the debug stream's segment to the program ({commandline.envRunnerFlag}) ({key})")
 	end 'logTrace'
-	if key == "MmTrace" or key == "AsyncTrace" then return Option.some("needs maxon's memory trace ({key})")
+	if key == "MmTrace" or key == "AsyncTrace" then return Option.some(perAllocationTraceReason(key))
 	return Option.some("unknown directive {key}")
 end 'directiveSkip'
 
@@ -705,10 +705,16 @@ function isKnownFence(base String) returns bool
 	return base == exitFence or base == stdoutFence or base == stderrFence or base == compilerErrorFence or base == logTraceFence
 end 'isKnownFence'
 
+// perAllocationTraceReason is why a test that pins a trace of maxon's memory manager or scheduler is skipped: the debug stream
+// writes the log family alone here.
+function perAllocationTraceReason(what String) returns String
+	return "language difference: maxon's debug stream traces each allocation, free and count step, and each green thread's spawn, await, yield and resume, which minimaxon's does not; --count-allocations and its leak check, and the allocation totals, are what show a box's life (README, Where it differs from Maxon: There is no per-allocation trace) ({what})"
+end 'perAllocationTraceReason'
+
 // fenceSkip is why a block of the test keeps this runner from running it, or nothing.
 function fenceSkip(fence SpecFence) returns Option with String
 	let base = fenceBase(fence.name)
-	if base != logTraceFence and endsWith(base, suffix: traceFences) then return Option.some("needs maxon's memory trace ({base})")
+	if base != logTraceFence and endsWith(base, suffix: traceFences) then return Option.some(perAllocationTraceReason(base))
 	if not isKnownFence(base) then return Option.some("unknown result block {fence.name}")
 	return Option.none
 end 'fenceSkip'
