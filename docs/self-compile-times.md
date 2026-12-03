@@ -572,6 +572,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | f454da23 | A child's resource use as built-ins: the reap measures it, __Builtins.subprocessResultUsage and subprocessChildUsage read it | 209818 | 3602 | 3699 | 3569 | 8881845 | 826.0 | 854.8 | eric-pc x64-windows |  | 2444 |
 | 2026-12-03 | a8d6610e | gate specs, gate specstep and gate passedrows are gate/'s, in place of scopedrows.go, specslinux.go and the Go spec runs | 209818 | 2900 | 3166 | 2721 | 8881845 | 826.3 | 856.4 | desky x64-windows | C2 +5.9%, ms per 1000 lines +5.9% | 1803 |
 | 2026-12-03 | 0499d5d2 | sample/ profiles a program with the library's Sampler, in place of cmd/sample | 209818 | 2680 | 2771 | 2635 | 8881845 | 831.7 | 863.7 | desky x64-windows |  | 1763 |
+| 2026-12-03 | d54ee9e8 | The processes as a built-in listing: __Builtins.processList over rt.os.processList, with each process's CPU time and memory from the same source | 209858 | 3566 | 3664 | 3537 | 8883701 | 824.4 | 853.6 | eric-pc x64-windows |  | 2467 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
