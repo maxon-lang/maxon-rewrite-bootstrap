@@ -2132,12 +2132,82 @@ end 'checkSpecOutput'
 // which is `<fragment>` here, and with the backtrace that maxon's panic prints and minimaxon's does not.
 function checkStderr(test SpecTest, text String, target ast.Target, actual String) returns TestResult
 	let block = fenceText(test, text: text, base: stderrFence, target: target)
+	let own = programFileNames(test, text: text)
 	var wanted = ""
 	if block.isSome() 'pinned'
-		wanted = trimSpace(withoutBacktrace(replaceText(block.unwrap(), needle: "{test.name}{fragmentExtension}:", replacement: "{fragmentToken}:"))).clone()
+		wanted = withoutLibraryPanicLines(trimSpace(withoutBacktrace(replaceText(block.unwrap(), needle: "{test.name}{fragmentExtension}:", replacement: "{fragmentToken}:"))), own: own)
 	end 'pinned'
-	return compareStream(stderrFence, wanted: wanted, actual: withoutFaultAddress(actual))
+	return compareStream(stderrFence, wanted: wanted, actual: withoutLibraryPanicLines(withoutFaultAddress(actual), own: own))
 end 'checkStderr'
+
+// panicAtPrefix starts the line of a panic that names its place, `panic at File.maxon:12: message`.
+let panicAtPrefix = "panic at "
+
+// programFileNames is the names of the files of the test's own program: its fragment's, and each file section's.
+function programFileNames(test SpecTest, text String) returns ast.StringList
+	var names = ast.StringList.create(0)
+	names.push("{test.name}{fragmentExtension}")
+	if not test.hasSource then return names
+	let sections = markedSections(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish))
+	for i in 0 upto sections.count() 'sections'
+		if sections.get(i).kind == SectionKind.file then names.push(sections.get(i).name.sliceBytes(directoryEnd(sections.get(i).name), endPos: sections.get(i).name.byteLength()).clone())
+	end 'sections'
+	return names
+end 'programFileNames'
+
+// withoutLibraryPanicLines is text with the line number left out of each panic raised in a file that is not one of the
+// program's own (own), `panic at Sha2.maxon:454: ...` read as `panic at Sha2.maxon: ...`: a panic inside the library names
+// this library's file, whose lines are not maxon's (README, Where it differs from Maxon: A panic inside the library reports
+// this library's file and line).
+function withoutLibraryPanicLines(text String, own ast.StringList) returns String
+	var out = ByteArray.create(0)
+	var at = 0 as Count
+	let n = text.byteLength()
+	while at < n 'lines'
+		var lineEnd = at
+		while lineEnd < n and text.byteAt(lineEnd) != newlineByte 'scan'
+			lineEnd = offsetBy(lineEnd, by: 1)
+		end 'scan'
+		let next = minCount(offsetBy(lineEnd, by: 1), b: n)
+		let digits = libraryPanicLineDigits(text, start: at, lineEnd: lineEnd, own: own)
+		out.append(text.sliceBytes(at, endPos: digits.start).toByteArray())
+		out.append(text.sliceBytes(digits.finish, endPos: next).toByteArray())
+		at = next
+	end 'lines'
+	return String.from(out)
+end 'withoutLibraryPanicLines'
+
+// DigitSpan is where the digits of a line number and the colon after them stand in a line, empty where it has none to leave out.
+type DigitSpan
+	var start as Count
+	var finish as Count
+
+	static function make(start Count, finish Count) returns DigitSpan
+		return DigitSpan{start: start, finish: finish}
+	end 'make'
+end 'DigitSpan'
+
+// libraryPanicLineDigits is the span of the line number and its colon in the line from start to lineEnd when it is the panic
+// line of a file that is not one of own, and an empty span at start otherwise.
+function libraryPanicLineDigits(text String, start Count, lineEnd Count, own ast.StringList) returns DigitSpan
+	let none = DigitSpan.make(start, finish: start)
+	if not matchesAt(text, at: start, needle: panicAtPrefix) then return none
+	let fileStart = offsetBy(start, by: panicAtPrefix.byteLength())
+	var colon = fileStart
+	while colon < lineEnd and text.byteAt(colon) != colonByte 'file'
+		colon = offsetBy(colon, by: 1)
+	end 'file'
+	if colon == lineEnd then return none
+	let file = text.sliceBytes(fileStart, endPos: colon)
+	if not file.endsWith(sourceExtension) or own.contains(file) then return none
+	let first = offsetBy(colon, by: 1)
+	var digitEnd = first
+	while digitEnd < lineEnd and text.byteAt(digitEnd) >= zeroByte and text.byteAt(digitEnd) <= nineByte 'digits'
+		digitEnd = offsetBy(digitEnd, by: 1)
+	end 'digits'
+	if digitEnd == first or digitEnd == lineEnd or text.byteAt(digitEnd) != colonByte then return none
+	return DigitSpan.make(first, finish: offsetBy(digitEnd, by: 1))
+end 'libraryPanicLineDigits'
 
 // faultAddressMarker starts the tail of the panic line of a fault, ` at rip=0x...`, which names the faulting instruction and
 // so differs from run to run.
