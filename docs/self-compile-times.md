@@ -486,6 +486,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | d20de3bf | The scheduler's deadlock check is off until the quiet state is fixed: the executable waits where it would have exited 92 | 203235 | 3378 | 3293 | 3344 | 8338165 | 781.6 | 808.8 | eric-pc x64-windows | C2 +8.6%, ms per 1000 lines +4.9%, Cached +8.2% | 2371 |
 | 2026-12-02 | f7d32355 | The reach of a library's qualifiers costs a rebuild nothing | 203255 | 1679 | 1654 | 1653 | 8127876 | 797.7 | — | joyces-macbook-pro.local arm64-macos |  | 1095 |
 | 2026-12-02 | e94ba521 | The sampler's Mach calls are libSystem imports, not dlsym lookups | 203255 | 1656 | 1709 | 1648 | 8127876 | 803.9 | — | joyces-macbook-pro.local arm64-macos |  | 1097 |
+| 2026-12-02 | 61157dfc | macOS spec runs re-sign a program that drives another process with get-task-allow | 203541 | 1658 | 1662 | 1641 | 8138500 | 804.1 | — | joyces-macbook-pro.local arm64-macos |  | 1109 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
