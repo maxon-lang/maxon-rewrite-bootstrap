@@ -943,7 +943,7 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   `helpers/string/grapheme.maxon` (in `text/unicode`), each with every name of maxon's file (`unicodeGeneralCategory`, its
   `GeneralCategory` and `GC_MASK_*`; `graphemeBreakProperty`, `isExtendedPictographic`, `findGraphemeEnd`, `findGraphemeStart`,
   `countGraphemes`, `byteIndexToGraphemeIndex`, `graphemeOffsetToBytePos` and the state of the break rules); the generated
-  `unicodeCategory_gen.maxon` that `unicodeCategory.maxon` replaced is gone, and its tables are the ones `internal/textgen`
+  `unicodeCategory_gen.maxon` that `unicodeCategory.maxon` replaced is gone, and its tables are the ones `gen/unicode`
   writes to `runtime/ucdtables_gen.maxon` for `__Builtins.ucdByteAt` and `ucdI64At` (see "Text"). What the group holds besides (`character`, `parsable`) was never converted.
   `String.maxon` is a pair, since its conversion was split: `text/string/String.maxon`
   and the conformance half `core/String.maxon` graduate together, and what only survived the regeneration as files of its
@@ -1229,7 +1229,7 @@ tests`, and a Go generator's own tests in `Go tests`.
 | `gen/machine` (ported from `internal/machinegen`) | the instruction tables, `self/backend/x64.tsv` and `arm64.tsv` (their forms and their `named` rows, the forms the target-neutral passes write), and the register files of the target table | `self/backend/machine_gen.maxon` (`MCond`, the constraints of every form by FormID, each architecture's register file and the forms the target-neutral passes write: `jumpForm`, `exclusiveOrForm`, `classMoveForm`) |
 | `gen/rule` | `self/opt/generic.rules`, `self/opt/pressure.rules` and the selection rules of each instruction set (`self/backend/x64.rules`, `arm64.rules`), checked against the IR table, the commutative cases of `self/ir/commutative.tsv` and a selection rule against its instruction set (`gen/x64`, `gen/arm64`) | `self/opt/rewrite_gen.maxon`, `self/backend/lower_x64_gen.maxon`, `self/backend/lower_arm64_gen.maxon` |
 | `gen/abi` | `self/backend/abi.tsv`, the ABI table, whose header says what each kind of row holds: the named numbers (a `const` row: its value, in words or plain, the files that get it, and for a Linux row the arm64 kernel's value or its lack of the call: the runtime's file has those under `#if arch(arm64)`, and the backend's by their names after `arm64`), the arm64 kernel's calls x64's lacks (`arm64`), the event entry's words on Windows and elsewhere (`entry`), and the libSystem functions a macOS executable may call, with the words each variadic one fixes (`import`; a test of `gen/abi` checks that every libSystem name the runtime and the entry stub call by a literal is listed. A PE needs no list: its import table holds the DLL functions its live code calls, which the link collects from the calls' names) | `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon`, `self/backend/imports_gen.maxon` (`rtDll`, `macosImports` and the variadic ones) |
-| `internal/textgen` | `internal/textgen/ucd/*.txt` (Unicode 16.0.0) | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not) |
+| `gen/unicode` | `runtime/ucd/*.txt` (Unicode 16.0.0) and `runtime/unicode.tsv`, the grapheme cluster classes and maxon's numbers of the General_Category values | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not) |
 | `gen/cache` | the `type`, `union`, `enum` and `typealias` declarations of `table`, `ast`, `ir`, `opt` and `check` themselves, from the types the build cache stores of a module's checked state (`ast.TypeSlot`, `FuncSlot`, `ModuleTables`, `Tree`, `Typing`, `ir.IrFunction`, `opt.Leaves`, `check.ModuleChecked`) through every type their fields reach; a field of a type it cannot store fails generation, naming it | `self/<module>/cache_gen.maxon` of each of those modules (the stored types and the fields they leave out are `self/driver/cache.tsv`): `store<T>` and, for a record, a `cacheLoad` that an extension adds (only a record's own methods make one), for a union or an array `load<T>` |
 
 **The grammar.** `Maxon.g4` is a subset of ANTLR 4 notation that its header explains. It says how each construct is written
@@ -6422,8 +6422,7 @@ intrinsics' readers are `runtime/ucd.maxon`, which `builtingen` copies to `self/
 parser's copy of the text operations reads neither table.
 
 Clusters follow the rules of UAX #29 (GB1 to GB9b, GB11, GB12 and GB13) from the Grapheme_Cluster_Break and
-Extended_Pictographic values of Unicode 16.0.0, which `internal/textgen` writes from the data files in its `ucd/`
-directory to `runtime/unicode_gen.maxon` and `self/interp/unicode_gen.maxon`: a string of the first code point of each run
+Extended_Pictographic values of Unicode 16.0.0, which `gen/unicode` writes from the data files in `runtime/ucd/` to `runtime/unicode_gen.maxon` and `self/interp/unicode_gen.maxon`: a string of the first code point of each run
 of one class and its class, searched by halves, with the Hangul syllables computed from their place in the block. Maxon
 joins only the marks in a few ranges; here every Extend, SpacingMark and Prepend code point joins. The Indic conjunct rule
 GB9c is not implemented. `StringIndex` is `Equatable` and `Comparable` by its grapheme index alone
@@ -6497,7 +6496,7 @@ instances the literal calls, since finding a module's instances follows a read o
 its value, in its module (`ir.visitConstant`). What it reads is `unicodeGeneralCategory`, maxon's helper
 `helpers/string/unicodeCategory.maxon`, converted to `stdlib/text/characterset/unicodeCategory.maxon`, which reads the
 General_Category of a code point through `__Builtins.ucdByteAt("__ucd_bmp", offset: cp)` and `__Builtins.ucdI64At("__ucd_supp", index: i)`
-(see `__Builtins`), whose tables `internal/textgen` writes from `DerivedGeneralCategory.txt` with the same bytes as maxon's
+(see `__Builtins`), whose tables `gen/unicode` writes from `DerivedGeneralCategory.txt` with the same bytes as maxon's
 `ucd_bmp.bin` and `ucd_supp.bin`. maxon's `helpers/string/grapheme.maxon` (UAX #29: `graphemeBreakProperty`,
 `isExtendedPictographic`, `findGraphemeEnd`, `countGraphemes` and the rest) is converted to `stdlib/text/unicode/grapheme.maxon`;
 the String built-ins count clusters with the runtime's own segmenter (`runtime/textops.maxon`), which gives the same answers. A Character is two words, laid out as a String is: one of 1 to 15

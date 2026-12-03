@@ -164,7 +164,8 @@ const libraryOnlyWhy = "the specs' conversion never reads its tables, only the l
 var generatorInputs = []string{
 	"self/diag/codes.tsv", "self/diag/messages.tsv", "self/driver/skips.tsv", "self/syntax/Maxon.g4",
 	"runtime/hashfold.maxon", "runtime/textops.maxon", "stdlib/files.txt", "self/backend/targets.tsv",
-	"self/backend/x64.tsv", "self/backend/arm64.tsv", "self/ir/ops.tsv", "self/ir/commutative.tsv", "self/driver/cache.tsv", "runtime/unicode.tsv", "self/backend/abi.tsv",
+	"self/backend/x64.tsv", "self/backend/arm64.tsv", "self/ir/ops.tsv", "self/ir/commutative.tsv", "self/driver/cache.tsv", "runtime/unicode.tsv", "runtime/ucd/GraphemeBreakProperty.txt", "runtime/ucd/emoji-data.txt",
+	"runtime/ucd/DerivedGeneralCategory.txt", "self/backend/abi.tsv",
 	"self/opt/generic.rules", "self/opt/pressure.rules", "self/backend/x64.rules", "self/backend/arm64.rules",
 }
 

@@ -1,5 +1,5 @@
 # The Unicode values that the runtime's tables are made of, which gen/unicode reads with Unicode's data files
-# (internal/textgen reads it too). Columns are apart by tabs, and - is an empty cell. A row's first column says what it is:
+# (ucd/). Columns are apart by tabs, and - is an empty cell. A row's first column says what it is:
 #
 # class	name	property
 #   a grapheme cluster class of UAX #29, in the order of its number in the grapheme table (runtime/unicode_gen.maxon): its
