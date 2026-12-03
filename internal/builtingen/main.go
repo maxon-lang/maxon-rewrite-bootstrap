@@ -256,19 +256,7 @@ func load() table {
 		}
 		t.intrinsics = append(t.intrinsics, intrinsic{name: name, requires: requiresNone, count: countKeep, measure: measureNone, width: defaultWidth})
 	}
-	for _, e := range entries {
-		if unitOf(e.Unit) == nil {
-			fail("entry %s is in unit %s, which the table does not have", e.Name, e.Unit)
-		}
-		if e.Role != roleCall && e.Role != roleInternal && e.Role != roleGlobal {
-			fail("entry %s has the role %q", e.Name, e.Role)
-		}
-		if !slices.Contains(arrayEffects, e.Arrays) {
-			fail("entry %s says %q of the arrays it is given, which is none of %v", e.Name, e.Arrays, arrayEffects)
-		}
-	}
 	t.rtFuncs = loadRuntimeFunctions()
-	checkNativeDrops()
 	return t
 }
 
@@ -703,15 +691,6 @@ func enumOf(key string) *enumType {
 	return nil
 }
 
-func unitOf(key string) *unit {
-	for i := range units {
-		if units[i].Key == key {
-			return &units[i]
-		}
-	}
-	return nil
-}
-
 // isOwner is whether name is a type the table declares and a method may belong to.
 func isOwner(name string) bool {
 	for _, b := range builtinTypes {
@@ -818,32 +797,16 @@ type rtFunc struct {
 
 func (r rtFunc) symbol() string { return runtimeLinkPath + "::" + r.name }
 
-// loadRuntimeFunctions parses the runtimeFunctions rows, in the order of the entries. An entry the runtime's source
-// defines is called by the compiler's own code (internal) or by the IR (call); a global is the entry stub's or the
-// linker's.
+// loadRuntimeFunctions parses the runtimeFunctions rows, in the order of the entries, which gen/builtin has checked: an entry has
+// at most one, a global none, and each takes and gives only words of primTypes.
 func loadRuntimeFunctions() []rtFunc {
-	byEntry := map[string]runtimeFunction{}
-	for _, r := range runtimeFunctions {
-		if _, twice := byEntry[r.Entry]; twice {
-			fail("entry %s has two runtime functions", r.Entry)
-		}
-		byEntry[r.Entry] = r
-	}
 	var out []rtFunc
 	for _, e := range entries {
-		r, ok := byEntry[e.Name]
-		if !ok {
-			continue
-		}
-		delete(byEntry, e.Name)
-		if e.Role == roleGlobal {
-			fail("entry %s is a global, which no function defines", e.Name)
-		}
-		out = append(out, parseRuntimeFunction(e, r.Sig))
-	}
-	for _, r := range runtimeFunctions {
-		if _, left := byEntry[r.Entry]; left {
-			fail("runtime function %q names the entry %s, which the table does not have", r.Sig, r.Entry)
+		for _, r := range runtimeFunctions {
+			if r.Entry == e.Name {
+				out = append(out, parseRuntimeFunction(e, r.Sig))
+				break
+			}
 		}
 	}
 	return out
@@ -851,9 +814,6 @@ func loadRuntimeFunctions() []rtFunc {
 
 func parseRuntimeFunction(e entry, sig string) rtFunc {
 	open, close := strings.Index(sig, "("), strings.LastIndex(sig, ")")
-	if open <= 0 || close < open {
-		fail("runtime function %q is not 'name(param Type, ...) Result'", sig)
-	}
 	r := rtFunc{entry: e, name: sig[:open], result: parseType("Void")}
 	if inner := strings.TrimSpace(sig[open+1 : close]); inner != "" {
 		for p := range strings.SplitSeq(inner, ",") {
@@ -862,16 +822,6 @@ func parseRuntimeFunction(e entry, sig string) rtFunc {
 	}
 	if result := strings.TrimSpace(sig[close+1:]); result != "" {
 		r.result = parseType(result)
-	}
-	for _, p := range r.params {
-		if p.conv == "mutates" {
-			fail("runtime function %q takes %s mutates: the compiler passes an entry values, never places", sig, p.name)
-		}
-	}
-	for _, p := range append(r.params, param{ty: r.result}) {
-		if primOf(p.ty.name) == nil || len(p.ty.args) > 0 {
-			fail("runtime function %q names %s: a runtime function takes and gives only words, of a type of primTypes", sig, p.ty.name)
-		}
 	}
 	return r
 }
@@ -885,14 +835,4 @@ func (t table) symbolOf(e entry) string {
 		}
 	}
 	return e.Symbol
-}
-
-// checkNativeDrops holds each of libraryNativeDrops to an internal entry of the runtime, which only the drop routine calls;
-// gen/builtin holds it to a library type.
-func checkNativeDrops() {
-	for _, d := range libraryNativeDrops {
-		if !slices.ContainsFunc(entries, func(e entry) bool { return e.Name == d.Entry && e.Role == roleInternal }) {
-			fail("the native drop of %s names %s, which is no internal entry", d.Name, d.Entry)
-		}
-	}
 }

@@ -81,26 +81,22 @@ type entry struct {
 	Unit   string // a unit's Key
 	Role   string
 	Doc    string
-	// Arrays is what a call of the entry does to an array or a byte array it is given, one of arrayEffects: only reads it,
+	// Arrays is what a call of the entry does to an array or a byte array it is given, read, write or change: only reads it,
 	// writes its elements where they lie, or may grow, free, keep or replace it. The frame areas take an array that only
 	// entries of the first two kinds are given (ir.onlyReads, ir.writesInPlace, opt.leavesAlone).
 	Arrays string
 }
 
-// The values of an entry's Arrays column.
-const (
-	arraysRead   = "read"
-	arraysWrite  = "write"
-	arraysChange = "change"
-)
-
-var arrayEffects = []string{arraysRead, arraysWrite, arraysChange}
-
 // runtimeFunction is the function of the runtime's source (runtime/) that defines an entry, so that self links a call of
 // the entry to it: Sig is its signature as the runtime declares it, "name(param Type, ...) Result", with a parameter's
-// convention before its name when it is not let. Code calls it as it calls any function of the program, so the entry is
-// called the same way whichever compiler emits the call; `minimaxon check runtime` holds the runtime to these signatures.
+// convention before its name when it is not let.
 type runtimeFunction struct {
 	Entry string // an entry's Name
 	Sig   string
 }
+
+// The values of an entry's Arrays column that the generator writes a query of.
+const (
+	arraysRead  = "read"
+	arraysWrite = "write"
+)

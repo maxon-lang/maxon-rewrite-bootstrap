@@ -137,12 +137,11 @@ func regenerateGenerated(h host) error {
 	if err != nil {
 		return err
 	}
-	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
+	// gen first: it checks the tables of the built-ins that internal/builtingen reads and no longer checks.
+	if err := quiet(nil, gen); err != nil {
 		return err
 	}
-	// While internal/builtingen reads the runtime's entries, both generators must refuse a table with the same message
-	// (portsSameAsGo).
-	return portsSameAsGo(gen)
+	return quiet(nil, "go", "generate", "./internal/...")
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale
