@@ -536,6 +536,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 67ba2c96 | A SharedSegment has no close: its drop unmaps the view, closes the handle and withdraws a published name | 206969 | 1700 | 1695 | 1717 | 8448900 | 811.9 | — | joyces-macbook-pro.local arm64-macos |  | 1132 |
 | 2026-12-03 | e987d45b | A guard on the count of an element read through get proves a later read of that element, with the seeds renewed for it | 206935 | 2548 | 2512 | 2469 | 8697333 | 799.2 | 832.3 | desky x64-windows |  | 1764 |
 | 2026-12-03 | 9c11e6bf | maxon's test runner: staged dispatcher, __maxon_test_main entry, one process per file run at once | 208256 | 1745 | 1779 | 1740 | 8539780 | 813.3 | — | joyces-macbook-pro.local arm64-macos |  | 1141 |
+| 2026-12-03 | 2a519325 | The test runner names paths below a root by either separator, so `minimaxon test` stages a tree on Windows | 208258 | 2515 | 2535 | 2491 | 8807861 | 812.2 | 845.1 | desky x64-windows |  | 1758 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
