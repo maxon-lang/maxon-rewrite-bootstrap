@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -104,37 +103,10 @@ func commitFile(t *testing.T, repo landGit, name, text, message string) {
 
 // The tests that run git: they hold the real commands of landGit to what the fake of the landing's logic assumes of them.
 // The union of specs/passed.txt is gate/'s (gate passedrows union): the build that the gate which runs these tests made
-// (gateProgramVariable), or one that the host's seed makes once for them when they run alone.
+// (testGate).
 func init() {
-	built := sync.OnceValues(func() (string, error) {
-		if _, exe, ok := strings.Cut(os.Getenv(gateProgramVariable), " "); ok && isFile(exe) {
-			return exe, nil
-		}
-		h, err := currentHost()
-		if err != nil {
-			return "", err
-		}
-		if h.seed == "" {
-			return "", errors.New("the host has no seed to build gate/ with")
-		}
-		root, err := filepath.Abs(filepath.Join("..", ".."))
-		if err != nil {
-			return "", err
-		}
-		dir, err := os.MkdirTemp("", "minimaxon-realgit-")
-		if err != nil {
-			return "", err
-		}
-		exe := filepath.Join(dir, gateSource+h.exe)
-		cmd := exec.Command(filepath.Join(root, h.seed), "build", gateSource, "--output="+exe)
-		cmd.Dir = root
-		if out, err := cmd.CombinedOutput(); err != nil {
-			return "", fmt.Errorf("%s%w", out, err)
-		}
-		return exe, nil
-	})
 	passedRowsUnion = func(base, ours, theirs string) (string, error) {
-		gate, err := built()
+		gate, err := testGate()
 		if err != nil {
 			return "", err
 		}

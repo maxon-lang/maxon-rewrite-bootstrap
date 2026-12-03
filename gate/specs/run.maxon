@@ -224,7 +224,7 @@ function envRunner(compiler String) returns String throws sys.Failure
 end 'envRunner'
 
 // removeTestOutputs removes what the spec tests wrote beside the compiler that ran them, in bin/.
-function removeTestOutputs()
+export function removeTestOutputs()
 	let listed = try Directory.list(try sys.pathOf(compilers.binDirectory) otherwise return) otherwise return
 	for entry in listed 'entries'
 		let name = entry.filename()
@@ -407,7 +407,7 @@ export function lostLines(text String) returns StringArray
 end 'lostLines'
 
 // noCount is the failure of a spec runner that printed no count, with what it printed and how it ended.
-function noCount(out sys.Ran) returns sys.Failure
+export function noCount(out sys.Ran) returns sys.Failure
 	return sys.fail("{out.output}\nthe spec runner printed no count: {out.endText()}")
 end 'noCount'
 
@@ -421,7 +421,7 @@ end 'scopedCount'
 // not listed are counted (the line "NEW file.md: test"), so that the list can be extended. A run that records also writes the
 // list again in the same run, as `gate specs` does: the new passes are added, a listed test that the conversion now skips is
 // dropped (the line "DROPPED"), and a listed test that fails stays, so the gate fails on it until it is fixed.
-function required(compiler String, recording bool, interpret bool, namesScoped bool) throws sys.Failure
+export function required(compiler String, recording bool, interpret bool, namesScoped bool) throws sys.Failure
 	var flags = StringArray.create(0)
 	flags.push(requireFlag.clone())
 	if recording then flags.push(recordPassedFlag.clone())

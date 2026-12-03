@@ -76,7 +76,7 @@ end 'Stamp'
 // the compiler that formats and fixes with the runtime and the library it finds beside itself and the skip table, and the specs
 // they wrote, which anything may have edited since. Whatever differs, or if the last conversion did not end, they run, and the
 // stamp is written last.
-function convertIfStale(compiler String, maxonSpecs String, advance bool) throws sys.Failure
+export function convertIfStale(compiler String, maxonSpecs String, advance bool) throws sys.Failure
 	let stampPath = binPath(conversionStampName)
 	var inputs = StringArray.create(0)
 	inputs.push(maxonSpecs.clone())

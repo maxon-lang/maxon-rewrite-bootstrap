@@ -11,7 +11,11 @@ import (
 
 func testCandidates(interpret bool) []candidate {
 	h := host{target: "x64-windows", exe: ".exe", seed: filepath.Join("seed", "minimaxon-x64-windows.exe")}.ownTargetOnly()
-	return focusedCandidates(h, focusedOptions{interpret: interpret})
+	all, err := focusedCandidates(h, focusedOptions{interpret: interpret})
+	if err != nil {
+		panic(err)
+	}
+	return all
 }
 
 func chosenNames(t *testing.T, changed ...string) []string {
@@ -71,7 +75,7 @@ func TestFocusedChoosesTheGoTestsForTheSourcesTheyRead(t *testing.T) {
 // An optimization that moves a value changes the locals that the debug info names (c375ef8a went red so), so the focused
 // gate runs the debug info step for the optimizer, the IR and the back end, and not for the checker.
 func TestFocusedChoosesTheDebugInfoForTheOptimizerAndTheBackEnd(t *testing.T) {
-	for _, path := range []string{"self/opt/scalar.maxon", "self/ir/ir.maxon", "self/backend/x64.maxon", "cmd/gate/debuginfo.go"} {
+	for _, path := range []string{"self/opt/scalar.maxon", "self/ir/ir.maxon", "self/backend/x64.maxon", "gate/suites/debuginfo.maxon"} {
 		if got := chosenNames(t, path); !slices.Contains(got, "debug info") {
 			t.Errorf("%s chose %v, want debug info", path, got)
 		}
@@ -304,15 +308,6 @@ func TestFocusedHoldsSpecsToTheReachOfAUsersProgram(t *testing.T) {
 		}
 		if why == "" || strings.Contains(why, "over every test") != want {
 			t.Errorf("%s: the unshared spec step says %q, want it over every test: %v", path, why, want)
-		}
-	}
-	every, errorsOnly := specsUnsharedArgs(true), specsUnsharedArgs(false)
-	if slices.Contains(every, specOnlyErrorsFlag) || !slices.Contains(errorsOnly, specOnlyErrorsFlag) {
-		t.Errorf("the step's arguments are %v over every test and %v over the tests that expect an error", every, errorsOnly)
-	}
-	for _, args := range [][]string{every, errorsOnly} {
-		if !slices.Contains(args, specNoSharedFlag) || !slices.Contains(args, specRequireFlag) {
-			t.Errorf("the step's arguments %v do not hold the listed tests to pass on a library of their own", args)
 		}
 	}
 }

@@ -2213,7 +2213,7 @@ where each local is, `debug --symbolize` and `--dump-info`, which read it, and t
   slot, a String's second word and a record's fields on each target, on x64 Windows holds a batch session of that program
   to its events (a breakpoint on a line and on a function, the backtrace, a local in a register and one in a slot, a step
   over a line, a String local, a record's fields, a step out and the run to the exit) and a conversation, fed from a file, to maxon's text of a breakpoint, a stop, its locals, a field, the frames, an unknown command and the program's end, and symbolizes the `rip=` of a stack overflow on x64
-  Windows, x64 Linux and arm64 Linux to its line. A second program (the holdings program, `cmd/gate/debuginfo_holdings.go`)
+  Windows, x64 Linux and arm64 Linux to its line. A second program (the holdings program, `tests/check/debug-info-holdings.maxon`, which `gate/suites/debuginfo.maxon` builds)
   has one value of each way `ir.holding` keeps a value in each holder: its dump on each target holds the in-place marks, the
   offsets and the strides the table gives, and on x64 Windows the debugger reads back what a local, a field (two levels
   deep), an array's element (a record held in place, a word, a String, a box, a packed enum), a union's payload, and a
@@ -4294,7 +4294,7 @@ edit to `runtime/` rebuilds everything.
   (`singleLineIfEditsOfFile` is the one place that decides, for the rewrite and for the check) and writes nothing: it prints
   `block if  <file>:<line>` for each if the rewrite would write and exits 1 when there is one. It is not a part of `fmt
   --check`, since `fmt` keeps either form as written and the corpus under `tests/` is laid out in both. The gate's step
-  `single-line ifs` (`cmd/gate/singlelineif.go`, in the focused gate too) runs it over `self runtime stdlib` and fails with
+  `single-line ifs` (`gate/suites`, in the focused gate too) runs it over `self runtime stdlib` and fails with
   the command that fixes it, `bin\minimaxon.exe rewrite --single-line-if self runtime stdlib`; the converted files of
   `stdlib/` are checked like the rest, since the converter writes their ifs by the same rule.
   The converter writes a converted source file's ifs by the same rule (the library's `writeLineIfs`, `stdlib/text/lineif`, over

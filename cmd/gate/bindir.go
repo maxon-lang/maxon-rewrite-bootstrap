@@ -56,7 +56,7 @@ var binOwners = []binOwner{
 
 	{[]string{"c[0-3]", "c[0-3].exe"}, "gate/seed (gate chain, gate seed): the compilers that build one another to prove a compiler reproduces itself", perStep},
 	{[]string{"seed-x64-linux", "seed-arm64-macos", "seed-stage", "seed-stage.tar"}, "gate/seed: the seeds, the staged sources of a renewal and the archive they are staged from", perStep},
-	{[]string{"selftest-*"}, "suites.go (otherSelftest): the compiler built for another target to run its tests", perStep},
+	{[]string{"selftest-*"}, "gate/suites (selftest on <target>): the compiler built for another target to run its tests", perStep},
 	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "convert/: the snippets written for fmt, and the cache while it is being written", perStep},
 	{[]string{"specs-fix-stage"}, "gate/specs: the spec files that go through fix together", perStep},
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},

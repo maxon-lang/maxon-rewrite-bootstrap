@@ -251,7 +251,11 @@ func runLandTier(h host, check landCheck, o focusedOptions) error {
 			return err
 		}
 	}
-	steps, err := tierSteps(focusedCandidates(h, o), check)
+	candidates, err := focusedCandidates(h, o)
+	if err != nil {
+		return err
+	}
+	steps, err := tierSteps(candidates, check)
 	if err != nil {
 		return err
 	}

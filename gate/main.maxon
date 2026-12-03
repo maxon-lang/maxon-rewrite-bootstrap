@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args]"
 
 let selfabCommand = "selfab"
 
@@ -43,6 +43,8 @@ let seedCommand = "seed"
 
 let chainCommand = "chain"
 
+let suitesCommand = "suites"
+
 // fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
@@ -53,7 +55,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand])
+	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand])
 	return all
 end 'commands'
 
@@ -74,6 +76,8 @@ function main() returns ExitCode
 	end 'unknown'
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
 	if command == passedRowsCommand then return ended(ran(command, args: rest))
+	// The list of the suites' steps runs nothing, and the focused gate's tests ask for it.
+	if command == suitesCommand and rest.contains("--list") then return suites.run(rest)
 	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
 		printError("{error.text()}\n")
 		return exitFailed
@@ -94,6 +98,7 @@ function dispatched(command String, rest StringArray) returns ExitCode
 	if command == cachedRebuildCommand then return cachedRebuild(rest)
 	if command == seedCommand then return seed.run(rest)
 	if command == chainCommand then return seed.runChain(rest)
+	if command == suitesCommand then return suites.run(rest)
 	return ended(ran(command, args: rest))
 end 'dispatched'
 

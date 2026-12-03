@@ -27,7 +27,7 @@ const (
 	maxonSpecsEnv    = "MAXON_SPECS"
 	specsRegenerates = "specs regeneration"
 	// hostSkippedStep is the focused gate's own step after "benchmarks compile": the full gate runs those programs on the
-	// targets that run them, or compiles them for the targets it does not run (hostskipped.go).
+	// targets that run them, or compiles them for the targets it does not run (gate/suites/hostskipped.maxon).
 	hostSkippedStep = "programs the host skips compile"
 )
 
@@ -88,6 +88,15 @@ var schedulerTest = trigger{about: "a program of tests/ that uses the scheduler"
 	return err == nil && slices.ContainsFunc(schedulerWords, func(w string) bool { return strings.Contains(string(text), w) })
 }}
 
+// The corpus's directory, its benchmarks' directory, the extension of a source file and the comment line of a program that lists
+// the targets it does not run on (self/driver/test.maxon, gate/suites/hostskipped.maxon).
+const (
+	corpusDir                   = "tests"
+	corpusBenchDir              = "bench"
+	programExtension            = ".maxon"
+	unsupportedTargetsDirective = "// unsupported-targets:"
+)
+
 // hostSkippedTest is a program or a project file of the corpus (tests/) that lists targets it does not run on, one of which may
 // be the host's: such a program is run by no step of a focused gate, so a change of one is compiled for the other targets.
 var hostSkippedTest = trigger{about: "a program of tests/ that lists targets it does not run on", matches: func(path string) bool {
@@ -137,7 +146,7 @@ var (
 	// debugInfoChange is what the debug info step proves: the code and the frames the back end gives the locals of a program,
 	// which an optimization that moves a value (a box made slots, a value made a register) changes, and the reader of the
 	// sidecar and the step itself.
-	debugInfoChange = under("self/opt/", "self/ir/", "self/backend/", "self/mxdbg/", "self/debugger/", "cmd/gate/debuginfo.go")
+	debugInfoChange = under("self/opt/", "self/ir/", "self/backend/", "self/mxdbg/", "self/debugger/", "gate/suites/debuginfo.maxon", "tests/check/debug-info-")
 	// libraryChange is what the library's conversion reads: stdlib/ and the converter, builtins_gen.maxon's table among it,
 	// which the library's conversion alone reads (libraryOnlyWhy), and the compiler's front end, whose diagnostics the
 	// conversion's fix applies to the converted library (a change of the checker's typing changes the casts the fix adds). A
@@ -250,20 +259,18 @@ type candidate struct {
 // focusedCandidates are every step of the gate's lists, in the order the focused gate runs them: the steps of check, then
 // the suites' steps (with the regeneration of the specs in front of the spec step), then the proof that the compiler
 // reproduces itself.
-func focusedCandidates(h host, o focusedOptions) []candidate {
-	compiler := abs(h.compiler("minimaxon"))
-	run := suiteRun{h: h, compiler: compiler, onlyHostTarget: true, plainSpecs: !o.interpret, everySpecUnshared: o.reach}
+func focusedCandidates(h host, o focusedOptions) ([]candidate, error) {
+	suite, err := suiteSteps(h, h.compiler("minimaxon"), o)
+	if err != nil {
+		return nil, err
+	}
 	var steps []step
 	steps = append(steps, checkSteps(h, vetSystems)...)
-	suiteSteps, _ := run.steps()
-	for _, s := range suiteSteps {
+	for _, s := range suite {
 		if s.name == "specs" {
 			steps = append(steps, step{specsRegenerates, func() error { return maxonGate(specsCommand, summaryFlag, o.maxonSpecs) }})
 		}
-		steps = append(steps, s.step)
-		if s.name == "benchmarks compile" {
-			steps = append(steps, step{hostSkippedStep, func() error { return hostSkippedProgramsCompile(h, compiler, run.testArgs) }})
-		}
+		steps = append(steps, s)
 	}
 	steps = append(steps, chainStep(h))
 	var all []candidate
@@ -271,7 +278,7 @@ func focusedCandidates(h host, o focusedOptions) []candidate {
 		rule, ok := focusedRules[s.name]
 		all = append(all, candidate{s, rule, ok})
 	}
-	return all
+	return all, nil
 }
 
 // plannedStep is a step that a focused gate runs, and why.
@@ -485,7 +492,11 @@ func focusedGate(h host, args []string) error {
 		return err
 	}
 	o = o.withChanged(changed)
-	chosen, notNeeded, leftOut := plan(focusedCandidates(h, o), changed, o)
+	candidates, err := focusedCandidates(h, o)
+	if err != nil {
+		return err
+	}
+	chosen, notNeeded, leftOut := plan(candidates, changed, o)
 	fmt.Printf("focused gate on %s since %s: %d changed paths\n", head(), shortRev(since), len(changed))
 	for _, p := range chosen {
 		fmt.Printf("  run  %-28s %s\n", p.name, p.why)
