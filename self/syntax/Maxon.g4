@@ -644,7 +644,6 @@ expr
     | {atTuple}? tupleExpr
     | '(' expr ')'
     | obj=expr '.' name=(Name | Integer | Keyword)                   # MemberExpr
-    | obj=expr ^'[' args+=expr (',' args+=expr)* ']'                 # IndexExpr
     | callee=expr ^'(' (args+=arg (',' args+=arg)*)? ')'               # CallExpr
     | head=expr 'from' value=expr                                    # FromExpr
     | {notNegated}? op=('-'^ | 'not') e=expr                         # UnaryExpr

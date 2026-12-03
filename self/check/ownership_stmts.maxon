@@ -253,7 +253,6 @@ function outlivesStatement(o Ownership, p ast.Project, ms ast.ModuleState, e ast
 	if k == ast.NodeKind.memberExpr 'member'
 		return isPlaceMember(ownMember(o, node: n).kind) and outlivesStatement(o, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
 	end 'member'
-	if k == ast.NodeKind.indexExpr then return outlivesStatement(o, p: p, ms: ms, e: ast.indexExprObj(ms.tree(), id: n))
 	return isStaticString(ms, e: n)
 end 'outlivesStatement'
 
@@ -345,22 +344,6 @@ function assignTo(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 		requireOverwriteDroppable(o, p: p, ms: ms, st: st, target: target, s: out)
 		return eval(o, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: target), s: out)
 	end 'member'
-	if k == ast.NodeKind.indexExpr 'index'
-		let collection = placeText(ms.tree(), e: ast.indexExprObj(ms.tree(), id: target))
-		let out = consumeInto(o, p: p, ms: ms, target: target, value: value, dest: OwnDest.make(OwnDestKind.destElement, name: collection), s: s)
-		if changesProjection(o, p: p, ms: ms, e: target, site: site, what: "assigned") 'projection'
-			return changedThroughProjection(o, p: p, ms: ms, st: st, target: target, of: target, s: out)
-		end 'projection'
-		let path = pathOf(o, p: p, ms: ms, e: target)
-		if not path.isPlace() 'temporary'
-			fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "the element belongs to a temporary collection, so assigning it changes nothing; assign it on a variable")
-			return out
-		end 'temporary'
-		requireWritable(o, p: p, ms: ms, site: site, path: path)
-		requireUnlent(o, p: p, ms: ms, root: path.root, site: site, s: out)
-		requireOverwriteDroppable(o, p: p, ms: ms, st: st, target: target, s: out)
-		return subscript(o, p: p, ms: ms, e: target, s: out)
-	end 'index'
 	panic("ownership: unhandled assignment target")
 end 'assignTo'
 
@@ -371,7 +354,6 @@ function changedThroughProjection(mutates o Ownership, p ast.Project, mutates ms
 	let call = projectionOf(o, ms: ms, e: target)
 	if not lendsWritably(o, p: p, ms: ms, call: call) then return s
 	requireOverwriteDroppable(o, p: p, ms: ms, st: st, target: target, s: s)
-	if of == target then return subscript(o, p: p, ms: ms, e: target, s: s)
 	return eval(o, p: p, ms: ms, e: of, s: s)
 end 'changedThroughProjection'
 
@@ -658,9 +640,6 @@ function requireLentToChange(mutates o Ownership, p ast.Project, ms ast.ModuleSt
 		fail(o, p: p, site: site, code: diag.errBorrowedReturn, msg: "'{fnName}' lends a place to be changed, and '{text}' is part of a frozen value, which nothing changes; return a place outside it, or take 'self' as a let to lend it to be read")
 		return
 	end 'frozen'
-	if projectsElement(o, p: p, ms: ms, e: e) 'element'
-		fail(o, p: p, site: site, code: diag.errUnsupported, msg: "'{fnName}' lends a place to be changed, and '{text}' is an element of a collection, which is not lent to be changed yet; lend a field of 'self'")
-	end 'element'
 end 'requireLentToChange'
 
 // lentTupleOwn checks the tuple that a function returning a borrowed place returns, which is lent element by element: each

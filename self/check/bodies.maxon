@@ -342,12 +342,7 @@ function placeInSelf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 			end 'notField'
 			at = ast.through(ms.tree(), e: ast.memberExprObj(ms.tree(), id: at))
 			steps = try steps + 1 otherwise steps
-		end 'member' else if k == ast.NodeKind.indexExpr 'element'
-			// An element of an array that is such a place is lent at its address in the buffer, with the caller's access, as
-			// an array's get lends it.
-			at = ast.through(ms.tree(), e: ast.indexExprObj(ms.tree(), id: at))
-			steps = try steps + 1 otherwise steps
-		end 'element' else if k == ast.NodeKind.selfExpr 'self'
+		end 'member' else if k == ast.NodeKind.selfExpr 'self'
 			return steps > 0
 		end 'self' else if k == ast.NodeKind.callExpr and c.typing.calls.has(at as Count) 'call'
 			let info = (try c.typing.calls.get(at as Count) otherwise panic("table: no value was recorded for the key"))

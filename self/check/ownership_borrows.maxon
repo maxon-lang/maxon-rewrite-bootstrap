@@ -58,10 +58,6 @@ function addValueBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		addValueBorrows(o, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), out: out)
 		return
 	end 'member'
-	if k == ast.NodeKind.indexExpr 'element'
-		addValueBorrows(o, p: p, ms: ms, e: ast.indexExprObj(ms.tree(), id: e), out: out)
-		return
-	end 'element'
 	if k == ast.NodeKind.callExpr 'call'
 		addCallBorrows(o, p: p, ms: ms, e: e, out: out)
 		return
@@ -292,7 +288,6 @@ function requireBorrowsStay(mutates o Ownership, p ast.Project, mutates ms ast.M
 		destMatch then fail(o, p: p, site: site, code: diag.errBorrowEscapes, msg: "this value holds a borrow, which 'match consumes' would give to the bindings of its arms; match on it without 'consumes'")
 		destVariable then break
 		destField then break
-		destElement then break
 		destParameter then break
 		destResult then break
 		destLiteral then break

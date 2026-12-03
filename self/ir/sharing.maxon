@@ -1,5 +1,5 @@
 // lowerRead lowers an expression that is only read, and sees through a frozen value to what it holds: the receiver of a
-// method, the object of a field, the collection of a subscript, a subject and a part of an interpolated string. A value
+// method, the object of a field, a subject and a part of an interpolated string. A value
 // that is not frozen is read as it is.
 function lowerRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let v = lowerExpr(l, p: p, ms: ms, e: e)

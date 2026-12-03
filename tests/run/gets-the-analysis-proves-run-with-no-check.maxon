@@ -1,7 +1,6 @@
-// A subscript of an Array or a FixedArray asks what a get at its index asks, and where the analysis proves the index
-// inside the array, the element is read or written with no check: in a counted for, under a guard, in a while loop that
-// requires an invariant, at a midpoint, through a record held in place, a byte, a String, a fixed array and an element
-// passed to be changed.
+// Where the analysis proves the index of a get or a set of an Array or a FixedArray inside the array, the element is read
+// or written with no check: in a counted for, under a guard, in a while loop that requires an invariant, at a midpoint,
+// through a record held in place, a byte, a String, a fixed array and an element passed to be changed.
 typealias Counts = Array with Count
 
 typealias Four = FixedArray with 4 Count

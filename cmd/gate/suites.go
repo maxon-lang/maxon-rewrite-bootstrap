@@ -193,19 +193,19 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		// Nothing compiles the runtime's source until a program is built, so this is what holds it to the language and to the
 		// signatures the compiler calls, for each target, whose branches of the source differ.
 		{step{"runtime", func() error {
-			return r.eachCheckedTarget(func(t string) error { return mm("check", "runtime", "--target="+t, refuseSubscripts) })
+			return r.eachCheckedTarget(func(t string) error { return mm("check", "runtime", "--target="+t) })
 		}}, "checks"},
 		// A program compiles only the library modules it names, so this is what holds the whole standard library to the
 		// language, for each target.
 		{step{"stdlib", func() error {
-			return r.eachCheckedTarget(func(t string) error { return mm("check", "stdlib", "--target="+t, refuseSubscripts) })
+			return r.eachCheckedTarget(func(t string) error { return mm("check", "stdlib", "--target="+t) })
 		}}, "checks"},
 		// The compiler's own source is a program too: a rule that it breaks would otherwise show only when the seed is renewed.
-		{step{"self", func() error { return mm("check", "self", "--tests", "--verify-reads", refuseSubscripts) }}, "checks"},
+		{step{"self", func() error { return mm("check", "self", "--tests", "--verify-reads") }}, "checks"},
 		// The converter (convert/) is a program of its own that nothing else builds: this holds it to the language and the library.
-		{step{"converter", func() error { return mm("check", "convert", "--tests", refuseSubscripts) }}, "checks"},
+		{step{"converter", func() error { return mm("check", "convert", "--tests") }}, "checks"},
 		// The generators written in Maxon (gen/) run in the step "generators"; their tests run here.
-		{step{generatorsTestStep, func() error { return mm("test", generatorsSource, refuseSubscripts) }}, "checks"},
+		{step{generatorsTestStep, func() error { return mm("test", generatorsSource) }}, "checks"},
 		{step{"TMPDIR unset", func() error { return compilesWithoutTmpdir(r.h, r.compiler) }}, "checks"},
 		{step{"unwritable output", func() error { return refusesUnwritableOutput(r.compiler) }}, "checks"},
 		{step{"layout", func() error {
@@ -965,7 +965,3 @@ func keepSpecResults(compiler string, runFlags []string, stamp string, runErr er
 	os.Remove(specResults)
 	return runErr
 }
-
-// refuseSubscripts has a check or a test refuse a subscript: the sources it holds are free of the form, which leaves the
-// language (README, "Where it differs from Maxon"), and stay so until the grammar drops it.
-const refuseSubscripts = "--refuse-subscripts"

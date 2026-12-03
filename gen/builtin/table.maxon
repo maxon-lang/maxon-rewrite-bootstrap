@@ -52,8 +52,6 @@ let rawCallsWord = "rawCalls"
 
 let managedWord = "managed"
 
-let subscriptableWord = "subscriptable"
-
 let sharedWord = "shared"
 
 // Surface is how a door of maxon's raw surface is refused outside the library tiers (E3185), in maxon's words: what it is or
@@ -191,7 +189,6 @@ export type BuiltinType
 	export var params as StringArray
 	export var kind as String
 	export var managed as bool
-	export var subscriptable as bool
 	export var shared as bool
 	export var keyed as String
 	export var raw as bool
@@ -200,20 +197,17 @@ export type BuiltinType
 
 	static function fromRow(row tsv.Row) returns BuiltinType throws TableError
 		var managed = false
-		var subscriptable = false
 		var shared = false
 		for word in words(row, at: 5) 'flags'
 			if word == managedWord 'managed'
 				managed = true
-			end 'managed' else if word == subscriptableWord 'subscriptable'
-				subscriptable = true
-			end 'subscriptable' else if word == sharedWord 'shared'
+			end 'managed' else if word == sharedWord 'shared'
 				shared = true
 			end 'shared' else 'unknown'
-				throw TableError.word(row.line, word: word.clone(), want: "{managedWord}, {subscriptableWord} nor {sharedWord}")
+				throw TableError.word(row.line, word: word.clone(), want: "{managedWord} nor {sharedWord}")
 			end 'unknown'
 		end 'flags'
-		return BuiltinType{key: row.column(1), name: row.column(2), params: words(row, at: 3), kind: cell(row, at: 4), managed: managed, subscriptable: subscriptable, shared: shared, keyed: cell(row, at: 6), raw: row.column(7) != noneCell, named: Surface.fromRow(row, at: 7), methods: Surface.fromRow(row, at: 9)}
+		return BuiltinType{key: row.column(1), name: row.column(2), params: words(row, at: 3), kind: cell(row, at: 4), managed: managed, shared: shared, keyed: cell(row, at: 6), raw: row.column(7) != noneCell, named: Surface.fromRow(row, at: 7), methods: Surface.fromRow(row, at: 9)}
 	end 'fromRow'
 end 'BuiltinType'
 

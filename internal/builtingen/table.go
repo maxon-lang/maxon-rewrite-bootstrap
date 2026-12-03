@@ -590,7 +590,7 @@ var tableFunctions = []function{
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
 	// slots are empty where the array's are zero elements, so it is legal for every element; isFilled(at), which traps past
-	// the end, as a subscript does; clearSlot, maxon's tombstone of a slot table, which drops the element at an index and
+	// the end; clearSlot, maxon's tombstone of a slot table, which drops the element at an index and
 	// leaves its slot empty; fillSlot and takeSlot, its other halves for an element that has no Droppable, which move a
 	// value into an empty slot (trapping past the end or where the slot holds an element) and out of a filled one (failing
 	// with indexOutOfBounds past the end and emptySlot at an empty slot), dropping nothing; lendSlot, which lends the element
@@ -711,8 +711,7 @@ var tableFunctions = []function{
 
 	// A buffer of groups is made of empty pairs, each group's control word the one given, and keeps its count of groups. A
 	// pair is named by its index over every group, eight to a group. Each half of a pair is lent, written and taken on its
-	// own; a write drops what the half held, a take leaves it empty, and an index past the groups traps, as a subscript of an
-	// array does.
+	// own; a write drops what the half held, a take leaves it empty, and an index past the groups traps.
 	{Owner: "GroupMemory", Name: "create", Static: true, Params: []string{"groups ElementIndex", "control Count"}, Result: "Self", Intrinsic: "GroupsCreate"},
 	{Owner: "GroupMemory", Name: "groups", Result: "Count", Intrinsic: "GroupsCount"},
 	{Owner: "GroupMemory", Name: "control", Params: []string{"group ElementIndex"}, Result: "Count", Intrinsic: "GroupsControl"},

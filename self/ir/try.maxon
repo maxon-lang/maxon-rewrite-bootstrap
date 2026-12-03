@@ -466,7 +466,7 @@ function constantPanic(l Lowerer, p ast.Project, t ast.NodeID) returns ast.NodeI
 end 'constantPanic'
 
 // failingAccess is whether the access being lowered goes to the innermost try where its index is outside, and that try's
-// 'otherwise' is a panic with a constant message: then the access is the checked element entry, as a subscript's is, which
+// 'otherwise' is a panic with a constant message: then the access is the checked element entry, which
 // carries the panic (IrFunction.failStarts) and makes it itself where the index is outside, so its check is the entry's
 // own, expanded late, and the try's handler is not reached from it. The next checked entry lowered takes the failure
 // (takeFailure).

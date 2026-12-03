@@ -1,4 +1,4 @@
-// A subscript whose index nothing compares with the count is not proven, so its read keeps the test against the length:
+// A get whose index nothing compares with the count is not proven, so its read keeps the test against the length:
 // some `bounds`.
 // expect-ir: at has some bounds
 

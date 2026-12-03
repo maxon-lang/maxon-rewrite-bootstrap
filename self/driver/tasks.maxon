@@ -460,14 +460,6 @@ function noteEarlySites(mutates work ModuleWork, errs diag.ErrorList)
 	end 'errors'
 end 'noteEarlySites'
 
-// refuseSubscripts refuses each subscript of a parsed tree, the form that leaves the language (README, "Where it differs from
-// Maxon").
-function refuseSubscripts(tree ast.Tree, mutates errs diag.ErrorList)
-	for (i, record) in tree.records.enumerated() 'nodes'
-		if i > 0 and record.kind == ast.NodeKind.indexExpr then diag.pushSiteError(errs, code: diag.errUnsupportedFeature, message: "a subscript is leaving the language: read the element with get and write it with set", module: tree.module, offset: record.start)
-	end 'nodes'
-end 'refuseSubscripts'
-
 // parseTask parses the module into the module the task is lent, which it gives the module's home when it ends.
 function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.Inputs, memory project.SourceFiles, mutates errs diag.ErrorList) returns frozen with Product
 	var view as ast.Project
@@ -486,7 +478,6 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), errs: errs)
 	end 'files'
 	noteEarlySites(work, errs: errs)
-	if c.options.refusesSubscripts then refuseSubscripts(ms.parsed.tree, errs: errs)
 	let ofProgram = not view.moduleAt(m).isLibrary and not view.moduleAt(m).isRuntime
 	if ofProgram and not c.options.defines.isEmpty() then work.claims = bindDefines(c.options.defines, parsed: ms.parsed, path: ms.source.path)
 	if not ofLibrary and c.hasLibrary() 'program'

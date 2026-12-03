@@ -493,13 +493,6 @@ function wordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if k == ast.NodeKind.callExpr and lendsByAddressAt(l, p: p, ms: ms, node: e) 'lent'
 		return lowerCall(l, p: p, ms: ms, c: callSite(l, p: p, node: e))
 	end 'lent'
-	if k == ast.NodeKind.indexExpr 'element'
-		let obj = ast.indexExprObj(p.moduleAt(l.mi).tree, id: e)
-		let coll = lowerRead(l, p: p, ms: ms, e: obj)
-		let index = indexValue(l, p: p, ms: ms, e: e)
-		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: exprType(p, module: l.module, node: obj))
-		return arrayLend(l, p: p, ms: ms, box: box, arr: coll, index: index, checked: subscriptChecked(p, module: l.module, node: e))
-	end 'element'
 	let copies = l.writeBacks.count()
 	let place = address(l, p: p, ms: ms, e: e)
 	if l.writeBacks.count() != copies then panic("ir: a lent place of a byte that is a copy in the frame of the function that lends it")
@@ -697,10 +690,6 @@ function assignTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 			return
 		end 'field'
 	end 'member'
-	if k == ast.NodeKind.indexExpr 'index'
-		assignElement(l, p: p, ms: ms, target: target, value: value)
-		return
-	end 'index'
 	panic("lower: unhandled assignment target")
 end 'assignTo'
 
@@ -834,7 +823,7 @@ function rangeNext(mutates l Lowerer, cur Reg, characters bool, unsigned bool) r
 end 'rangeNext'
 
 // visitForEach lowers a for over an array to a loop over its indexes. The array is read once, and the ownership pass keeps
-// the body from changing it. Each element is lent to the variable, as a subscript lends it, and a loop over `enumerated()`
+// the body from changing it. Each element is lent to the variable, as a get lends it, and a loop over `enumerated()`
 // also gives the index to its variable. A walk of `xs.drain()` moves each element out to the variable, which owns it for
 // the pass, and its scope empties the array however the walk ends (pushDrainScope), so the walk allocates nothing.
 function visitForEach(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)

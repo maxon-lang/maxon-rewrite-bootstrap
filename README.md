@@ -1677,8 +1677,8 @@ those stages left (`ast.typeListsSeen`, `ast.viewTypes`, `ast.viewFuncs`). What 
 family that takes the slot the task holds and the project's table, and finds the entry in one or the other:
 `ast.typeEntry(ms.types, reads: p.types, t: t)` and `ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f)`, functions that return
 a borrowed place (see "Ownership"), and `ast.typeKind`; a write indexes the task's own slot,
-`ms.types.lists[ast.typeList(ms.types, t: t)][ast.typeIndex(ms.types, t: t)]` or
-`ms.funcs.lists[ast.funcList(ms.funcs, f: f)][ast.funcIndex(ms.funcs, f: f)]`, whose accessors stop the compile with an internal
+`ms.types.listAt(ast.typeList(ms.types, t: t)).get(ast.typeIndex(ms.types, t: t))` or
+`ms.funcs.listAt(ast.funcList(ms.funcs, f: f)).get(ast.funcIndex(ms.funcs, f: f))`, whose accessors stop the compile with an internal
 error for an entry of another slot or of a segment that is complete (below). Every function of `ast` and of the stages that
 reads entries takes the pair (`tt`, `reads`; `ft`, `funcReads`), and one that makes entries takes the slot `mutates`. The task
 also holds the module's `ModuleTables` (the type, function and constant of each declaration, the locals its bodies bind, the
@@ -2433,8 +2433,8 @@ what a later pass such as reference counting or an optimization changes.
     read of a byte array the read of the array's buffer (`buffer`) and the access at the index of it (`elemat`,
     `elemaddrat`, `byteat`, each with a displacement in elements, which a rule of `generic.rules` (`displaces`: as far as x64's 32-bit field holds it, and never of a sum that is itself a sum of a constant, so that a rule rewrites an access once) makes of the
     constant that the index is the sum or difference of, applied to the accesses the split made once the flow says where each index is
-    defined, so that `a[i - 3]` is `elemat %buf, %i shl 3 disp -3` and the sum that was is left to nothing), so the buffer is a value that the passes below merge and move as any read: in
-    `a[i] = a[i] + x` the buffer is read once for the read and the store, and a loop that writes no memory reads it in its
+    defined, so that `a.get(i - 3)` is `elemat %buf, %i shl 3 disp -3` and the sum that was is left to nothing), so the buffer is a value that the passes below merge and move as any read: in
+    `a.set(i, value: a.get(i) + x)` the buffer is read once for the read and the store, and a loop that writes no memory reads it in its
     preheader. A byte read of a string needs no split: a String's first word is the address of its bytes, which the
     access indexes as it is. A store of an element changes no array's box, length or buffer (`opt.storesElement`), so
     the passes below keep those reads across the stores of elements: in nbody's inner loop, which writes only elements,
@@ -2832,8 +2832,8 @@ runtime each implement the entries. The element is always visible in the call:
 
 - An entry that takes an element **moves it in** (`rt.array.insert`), one
   that returns an element **moves it out** (`rt.array.remove`), and `rt.<primitive>.elem`
-  returns the **address** of an element: a borrow, valid until the next call that changes the primitive. A subscript is that
-  call and a `loadat` or a `storeat`, and a `mutates` argument `a[i]` is the address itself. A value that changes the primitive
+  returns the **address** of an element: a borrow, valid until the next call that changes the primitive. A `get` or a `set`
+  is that call and a `loadat` or a `storeat`, and an element lent to a `mutates` argument is the address itself. A value that changes the primitive
   is computed before the address is taken, which is what the ownership pass's exclusivity rules guarantee at the source.
 - **The expansion of the primitives** (`self/opt/expand.maxon`, maxon's `inlineManagedPrimitives`) writes the common case of
   the entries that read a length or an element of an array, a byte array or a string as operations of the IR, so that the
@@ -2856,11 +2856,11 @@ runtime each implement the entries. The element is always visible in the call:
   `bounds`: lowering writes calls only, so the source form holds every call the expansion takes out. A `get`, `set`, `first`
   or `last` of an array (of words, Strings, records held in place or bytes, not of a slot array) whose `try` has a panic with a
   constant message as its `otherwise`, the accessor of a table's `return try foos.get(at) otherwise panic("Owner.foos: ...")`,
-  is the checked entry that a subscript makes, carrying the panic: `runtime rt.recs.elem(%a, %i, %n) fails "Owner.foos: ..."
+  is the checked element entry, carrying the panic: `runtime rt.recs.elem(%a, %i, %n) fails "Owner.foos: ..."
   at file.maxon:12`. The failure is no field of the instruction but the function's failure pool (`IrFunction.failStarts`,
   `failTexts`), which holds the strings of the site and the message by where the call's arguments start, as the float pool
   holds a call's float signature, and moves with the arguments when inlining copies the call. The access is then the
-  subscript's operations, which the expansion and the range analysis treat as a subscript's, and no length, compare, branch
+  entry's operations, which the expansion and the range analysis treat as an access's, and no length, compare, branch
   and cold block of its own; where the index is outside, the expansion's trap block (`str`, `str`, `rt.panicAt`, reading
   nothing of the function's, so the check of a loop's constant index still leaves the loop), the backend's slow path and
   the interpreter's entry make `rt.panicAt` with the site and the message, as the `try` would have, instead of the entry's
@@ -2877,7 +2877,7 @@ runtime each implement the entries. The element is always visible in the call:
   calls the `rt.bytes.*` entries instead of `rt.array.*`: `rt.bytes.get` and `rt.bytes.set` in place of the address of an
   element, and its own `insert`, `remove`, `append` (the bytes of the array it consumes), `appendStr` and `toString`. `ast.packsBytes` decides
   it and `arrayPacked` (`self/ir/arrays.maxon`) is the one place lowering asks, so every array operation goes through it. A byte
-  has no word address: a `mutates` argument `a[i]` is a slot that holds the byte, which is stored back into the element after the
+  has no word address: an element lent to a `mutates` argument is a slot that holds the byte, which is stored back into the element after the
   call returns, on its failure path too.
 - A function that returns a borrowed place (`returns borrowed T`) returns the word its `let` borrow would be passed as:
   the box of a managed value (for the contents of a frozen value, the box `rt.frozen.get` reads out of it), which
@@ -3332,7 +3332,7 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   also checked again with a shape planted at the start of main (`self/fuzz/planted.maxon`): a read of a place followed,
   in the same expression or statement, by a call that moves or replaces it while the read still holds it (an interpolated
   part behind text, after another part, nested, of a field, an element or a `FilePath`, or appended to; a compared
-  operand; an argument; a receiver; a subscripted collection; an exchanged place; a match binding; a loop's collection).
+  operand; an argument; a receiver; an exchanged place; a match binding; a loop's collection).
   The checker must refuse it with an ownership error on the shape's lines, and a planted program it accepts is a hole. A program of `fuzz --proofs` has none planted, since its library has none of the calls a shape makes. A program is a pure function of
   its seed; the generator draws from `self/fuzz/rand.maxon` and the generic library every program starts with is
   `self/fuzz/library.txt`. The generator writes a `try` on every piece of arithmetic, and one that the analysis proves
@@ -3356,12 +3356,12 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   its own handler (`try xs.get(i) otherwise 7`) so that a program the analysis does not prove still runs, and the compiler's own
   `fix` pass then removes the handler wherever the analysis proves the access (E3944), and an invariant wherever it cannot
   prove it (E3945), so the generator needs no model of what
-  the analysis proves. A read or a store at the index of a fact on its array is sometimes a subscript instead, which has no
-  handler: a proven one runs with no check, and one the analysis does not prove traps outside. It stands under a guard
+  the analysis proves. A read or a store at the index of a fact on its array is sometimes bare instead, with no handler: a
+  proven one runs with no check, and the fix gives one the analysis does not prove a `try` that panics outside. It stands under a guard
   `within(i, count: xs.count())`, a call the analysis does not look into, so it runs only inside and is proven by the facts
   around it alone, and the other arm makes the same access with its handler, so a wrong proof is still caught there. About
-  3% of programs end, after their checksums, in an unproven subscript outside its array (a trap that the executable must end
-  with too). Each program prints a checksum; an access the analysis proved that the interpreter finds outside its array
+  3% of programs end, after their checksums, in an unproven bare read outside its array (a panic that the executable must
+  end with too). Each program prints a checksum; an access the analysis proved that the interpreter finds outside its array
   (`proven access out of range`), or an executable whose output is not the interpreter's, is a failure, which names the seed and
   keeps the program under `--keep=DIR` (the compiler's temporary directory, in `minimaxon-fuzz-proofs`, without it). The checker
   may refuse a program for what it knows of the code (a statically known index outside a `FixedArray`, a divisor that is 0), up to
@@ -4228,7 +4228,7 @@ edit to `runtime/` rebuilds everything.
   (`typealias Step = function(Count, mutates Box) returns Count`, also in the body of a type, an interface or an extension, and `... mutates captures` for
   one whose closures change what they capture), a function named without a call, a closure `function(n Count) gives n +
   offset` (its parameters' types and its result may be left to the function type it is written for), a call through a
-  value (`f(x)`, `self.op(x)`, `ops[i](x)`, a module-level `let`), and a cast to another function type (`h as Callback`).
+  value (`f(x)`, `self.op(x)`, a module-level `let`), and a cast to another function type (`h as Callback`).
 - A cast to a type that is not a number is the value itself, moved or borrowed as the operand is: to the type the value
   has (a literal is written as the target, `[1, 2] as Ages`), or between two instances of one generic whose type
   arguments are one type or integer aliases of one name, range and domain (the library's `Byte` and the author's), as
@@ -4288,7 +4288,8 @@ edit to `runtime/` rebuilds everything.
   and `a upto b` (see "Iteration"), `as` casts, error enums, `throw`, `throws E`, `try e`,
   `try e otherwise ...` and `try` blocks (see "Errors of the program"), calls with Maxon's
   positional-then-labelled arguments (a label may be a keyword: `File.rename(from, to: dest)`), parameter conventions (`mutates`, `consumes`, `sets`), `x.clone()`,
-  `.name`/`.ordinal`/`.rawValue`, subscripts `a[i]`, `match consumes x`.
+  `.name`/`.ordinal`/`.rawValue`, `match consumes x`. There is no subscript: an element is read with `get` and written with
+  `set`, as in Maxon, and `a[i]` is a syntax error.
 - A keyword may be a name where Maxon takes one as a declared name and nothing else can stand: the name of a function, a
   method or an interface's requirement, a parameter's name, an argument's label and a member after `.`, so `function with(...)`,
   `static function int(...)`, `x.with(n)` and `Log.int(key, value: v)` are code. An operand may be one too, which reads
@@ -4605,10 +4606,7 @@ end 'forms'
   `try` covers it is `E3057`, which says what it needs (`'xs.get(i)' needs i < xs.count()`) and names the guard and the
   `try` that would give it (`'xs.pop()' needs xs.count() > 0`); a slice names the facts of its run that are not known
   (`a <= b`, `b <= xs.count()`). A `try` that covers nothing that can fail, as one that covers only proven accesses, is `E3944` (see
-  "Checked arithmetic"). A subscript `a[i]` of an `Array` or a `FixedArray` asks what a `get` at its index asks, where
-  its element is read or its address taken (for an assignment `a[i] = v`, after `v` is computed); where it is proven, the
-  element is read or written with no check, and elsewhere it traps outside the array as before, so nothing a program may
-  write changes. The typing records each verdict by the subscript's node (`Typing.subscripts`), which lowering reads.
+  "Checked arithmetic").
   A `for x in xs` (and a `parallel` one) over an array, a fixed array or a view reads each element by its proven form, as
   `for i in 0 upto xs.count()` with `xs.get(i)` does: its index is below the count it tests at each trip, of a collection
   the ownership pass keeps the body from changing (`arrayLoadProven`); so do the loops a built-in runs over an array's
@@ -4881,7 +4879,7 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   scalar, and anything reached through one is borrowed: moving it anywhere (a binding, a field, a `consumes` argument,
   the return value) is `E3900`. An element of a collection, which the collection owns, and a part of a frozen value or
   of a temporary, which is dropped when its statement ends, are not moved out either (`E3901`); `clone()` is the fix for
-  all of them. A read of an element, a subscript or `get`, `first`, `last` and a cursor's `peek`, lends it where it is,
+  all of them. A read of an element, `get`, `first`, `last` and a cursor's `peek`, lends it where it is,
   since the collection still owns it: a copy is explicit, `.clone()`, and a value that owns nothing is read as a value
   (`total + try a.get(i)`), so the element needs no `Copyable`. A match binding also cannot
   be assigned, and the subject cannot be assigned, moved or passed `mutates` while the arm runs (`E3186`). There are no
@@ -4891,7 +4889,7 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   TypeEntry` gives a place of type `TypeEntry` that it borrows from its arguments, where `returns TypeEntry` gives a
   value the caller owns. `borrowed` is a word only between `returns` and a type, so it stays a name everywhere else.
   Every `return` of such a function names a place in what the caller lent it: a `let` or `mutates` parameter or a `self`
-  that is not `consumes`, a field or a subscript of one at any depth, or a call of another such function whose lenders
+  that is not `consumes`, a field or an element of one at any depth, or a call of another such function whose lenders
   are such places (a scalar argument lends nothing to a place that is not a scalar). The place may be a frozen value
   that holds a `T` (`frozen with T`, at any depth): the function returns its contents, a read-only place rooted where
   the frozen value lies, as a `let` parameter and a `let` receiver read the contents of a frozen value they are given
@@ -4912,16 +4910,16 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   projection as a direct call is (`check.requirementCall` gives every such call the requirement's result), so it borrows
   the receiver and the lent arguments for as long as the caller uses the place. A requirement that lends may throw, as a
   function may.
-- **Its call is a projection**, under the rules of a subscript (see "Primitives"), through one notion of a place in
+- **Its call is a projection**, under the rules of an element (see "Primitives"), through one notion of a place in
   the checker (`projectionOf` and `lentPaths`, `self/check/paths.maxon`) and in lowering (`ast.isStorage`): read, the
-  result is a `let` borrow, a base of a field, a subscript, a method with a `let` receiver, and an argument to a `let`
+  result is a `let` borrow, a base of a field, a method with a `let` receiver, and an argument to a `let`
   parameter; binding it, returning it from an ordinary function or passing it to `consumes` is `E3901`, or `E3900` where
   what it borrows from is borrowed itself, and `clone()` is the fix; a scalar result is copied like any scalar.
   Assigning through it, passing it to `mutates`, calling a `mutates self` method on it and moving it on as a for's cursor
   are `E2013` in this form, which lends a place only to be read. Which argument the place lies in is the callee's to
   decide, so, as a `let` projection in Hylo borrows its `let` arguments, the result borrows every argument the call
   passes to a `let` or `mutates` parameter, the receiver among them, for as long as the caller uses it: everywhere a
-  subscript holds its collection (an argument while later ones are evaluated, an operand, a for over it, a match binding
+  place is held (an argument while later ones are evaluated, an operand, a for over it, a match binding
   of it) it holds each of those, and an argument passed `mutates`, `consumes` or `sets` beside it that overlaps one is
   `E3186`. A scalar argument lends nothing to a result that is not a scalar.
 - **A lending method lends with the access its caller has to the receiver**, as Hylo's subscript has a `let` and an
@@ -4994,9 +4992,9 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   value. The rule is local to the function, as a re-borrow of the same place in Rust is; a projection in Hylo is never
   rebound (assigning a `let` projection is an error and assigning an `inout` one writes through it), so a `var` view
   follows Hylo in everything but that it may be rebound.
-- **Exclusivity.** A place is a local or parameter followed by field selections and element selections (`a[i]`, see
-  "Primitives"), and two places overlap when one is a prefix of the other (`a` and `a.f`; `a.f` and `a.g` do not;
-  `a[i]` and `a[j]` do, for every index). An argument passed `mutates`, `consumes` or `sets`
+- **Exclusivity.** A place is a local or parameter followed by field selections and element selections (what `a.get(i)`
+  lends, see "Primitives"), and two places overlap when one is a prefix of the other (`a` and `a.f`; `a.f` and `a.g` do
+  not; two elements of `a` do, for every index). An argument passed `mutates`, `consumes` or `sets`
   must not overlap any other argument of the call, receiver included (`E3186`). The rule applies to every
   argument that names a place, scalars too, except that a value a `consumes` parameter copies (a scalar or a frozen
   value) is read there as a `let` argument is, so `m.upsert(i, value: i)` is fine, and a value that owns nothing (a
@@ -5115,7 +5113,7 @@ both tuples, `'(Xs, Item)'`). A typealias of such a tuple (`typealias XPair = (X
 brand yet, it takes the brand that `var` settles on, settled at the end of the function in the order of the first stores (a
 `var` whose source is the one being settled takes the brand of its own first branded store). `return` re-brands as it
 converts. The elements of a typealias written through another, `typealias Rows = Array with Row`, are `Row`s: a `for`'s
-variable over a `Rows`, an element read out of one (`get`, `first`, `pop`, a subscript) and what `push` and `set` store into one carry that brand, which the typealias records in declare
+variable over a `Rows`, an element read out of one (`get`, `first`, `pop`) and what `push` and `set` store into one carry that brand, which the typealias records in declare
 (`ast.ModuleTables.elemBrands`), since brands share the instance. A view of a value (`xs.managed`) carries the view of its
 brand, which only a view through the same typealias meets. A slice of an array (`bytes.slice(a, endIndex: b)`, and a slice of
 that view) carries the array's own brand, as maxon's slice, which copies, returns `Self`, so a slice of a program's `Bytes`
@@ -5338,7 +5336,7 @@ end 'wrap'
   the extension's declaration. An extension of an `enum` or a `union` declares none (`E2010`), and a ranged typealias of an
   extension of a generic type is `E2015`, as in the body of one. `Type.Level` does not name a typealias of a generic type
   (`E2015`: write it inside the type or an extension of it).
-- **Calls infer.** An expression writes no type arguments, so brackets are always a subscript. A call takes them from
+- **Calls infer.** An expression writes no type arguments. A call takes them from
   its arguments' types (`swap(a, b: c)`, `Option.some(x)`, `Box.make(x)`), and the ones the arguments leave open from
   the type the call's result must have where it is used: a return value, an argument of a function that is not
   generic, the value of an assignment or a field of a literal, and the branches of a conditional or a match that is
@@ -5565,8 +5563,8 @@ end 'main'
   one is moved out of an owned tuple, and no pass has a rule of its own for tuples. A tuple that is lent rather than owned (an
   element, the variable of a loop that lends it, a part of a borrowed parameter or receiver, the result of a call that
   returns borrowed) gives each name a borrow of its element instead, a `let` that owns nothing and holds what the element
-  lies in until its last use (`check.lentLetOwn`): moving one is `E3900` (`.clone()` is the fix), and a `var` takes a copy, as
-  `var x = a[i]` does. The names count against the elements: `E2015` for a declaration and `E3005` for an assignment.
+  lies in until its last use (`check.lentLetOwn`): moving one is `E3900` (`.clone()` is the fix), and a `var` takes a
+  copy. The names count against the elements: `E2015` for a declaration and `E3005` for an assignment.
 - **A tuple of lent places is lent.** A function that `returns borrowed (K, V)` may return a tuple written of places it may
   lend (`return (keys.current(), values.current())`, `return (a, b)` of the receiver's fields) and scalars, which a borrow of
   one is: each element is held to the law of a borrowed return (`E3926` for one made in the function, a nested tuple among
@@ -5961,7 +5959,7 @@ one anywhere.
 | `ArrayView with T` | a view of a run of an array's elements: a lent value that owns nothing, which holds a borrow of the array (see "Borrowing values"), so nothing drops or copies the elements through it, the array cannot change while it lives, and it is never stored, captured or returned past the array. An array's `slice(start, endIndex: e)` makes one of the elements from `start` up to `e`, copying nothing, so it needs no `Copyable`, and throws `ArrayError.indexOutOfBounds` where `start` is past `e` or `e` past the count (maxon's slice copies: see "Where it differs from Maxon"); an `Array with T` or a `FixedArray` of `T` given to a `let` parameter of `ArrayView with T` is lent as a view of the whole array, with no copy, and never the reverse: a view is no array, and a `mutates`, `sets` or `consumes` parameter takes a view only. `count()`, `isEmpty()`; `get(i)`, `first()` and `last()`, which lend the element where it stands in the array, read-only, and throw `ArrayError.indexOutOfBounds` outside the run, except where the range analysis proves the index inside the view's count (see "Proven accesses"); `toArray()`, where `T` is `Copyable`, copies the run out into an array of its own; `slice(start, endIndex: e)` is a view of a run of the view, which sees the same array and throws as an array's does; `for x in v` lends each element where it stands, read-only, and `for (i, x) in v.enumerated()` gives its index too, as an array's loop does, and a loop over a view that is no variable holds the array while the body runs (`E3186`); `equals(other)` and `contains(x)` compare the elements in place, of the types an array's built-in methods compare in place (an integer, a `bool`, a `String`, an enum; `E3004` for any other); `findFirst(x)`, of an `Equatable` element, is the index of the first equal element and throws `ArraySearchError.notFound` where none is, the library's one search for an array and a view (`stdlib/collections/array`); `readWord64(at)`, `readWord32(at)` and `readWord16(at)` of an `ArrayView with Byte` are a `ByteArray`'s over the run, with the same proofs of their room. A generic function's `ArrayView with T` parameter takes an `Array with T` too, whose element fixes `T`. A record or a tuple keeps a view among its own words; a union case may not hold one (`E3927`), since it would keep it in a box of its own |
 | `SlotKey with T` | no operations; `==` and `!=`. The library tiers alone (`E3185`) make one of a word, `SlotKey.fromWord(w)` through a typealias of the instance, and read its word, `key.word()`, a `Count`: each is the word itself, which a slot map of the library packs its slot and the slot's generation into |
 | `__ManagedMemory with T` | maxon's raw buffer, which only the library tiers name (`E3185`): the box of an array, seen through maxon's buffer operations, each the array operation that does the same, so there is one implementation of each on either target. `length()`, `capacity()`; `get(i)`, which lends the element as an array's does, throwing `__ManagedMemoryError.indexOutOfBounds` past the end (a buffer is only ever an array's, which has no empty slot below its count); `set(i, value:)`, `swap(i, j: j)` (an exchange in place, no copy), `append(other)`, `remove(at)`, `swapRemove(at)`, `clear()`, `slice(start, endIndex:)` (a copy), `grow(n)` (`reserve`), `setLength(n)` (`resize`), which are the array operations of the same name, and `__ManagedMemory.create(capacity, elementSize:)`, an empty buffer with room for `capacity`, typed by the call as "The raw surface is the library tiers'" says (see "Where it differs from Maxon" for what is not provided). `xs.managed` is the buffer of an array: the array itself seen as one, so it is borrowed, moved and dropped as `xs` is (`let m = xs.managed` moves `xs`) |
-| `__SlotArray with T` | the slot array of the library's slot tables, which only the library tiers name (`E3185`): an array whose slots below its count may be empty. It is `Array with T` under another name, the same box and drop and copy, and each operation is the array operation of the same name at the same intrinsic: `count()`, `push(value)`, `get(i)` (a lend, throwing `ArrayError.emptySlot` at an empty slot) and `clear()`, as an array's. Its own are the operations that leave or meet an empty slot: `create(n)`, `n` empty slots, legal for every element; `adopt(array)`, the slot array of an array, every slot filled, which consumes the array and takes its box as it is, with no copy, for a library collection that takes an array literal as its slots; `clear()`, which drops the element of each filled slot, skipping the empty ones, and keeps the buffer; `dropEmpty()`, which ends a slot array whose every slot is empty and, unlike an array's, tests nothing, as the slot table that calls it tests its own count of elements; and `isFilled(at)`, whether a slot holds an element, which traps past the end as a subscript does (over a scalar an empty slot is the element 0); `clearSlot(at)`, which drops the element at an index and leaves the slot empty, a hash table's tombstone, and its two other halves, which drop nothing, so a slot table holds an element without `Droppable`: `fillSlot(at, value: v)` moves a value into an empty slot and traps past the end or at a slot that holds an element, and `takeSlot(at)` moves the element out, leaves the slot empty and throws `indexOutOfBounds` past the end and `emptySlot` at an empty slot; `lendSlot(at)`, provisional until the subscript goes, lends the element at an index with the access its caller has to the slot array (a place in it, see "Ownership"), trapping past the end and at an empty slot as a subscript does, the one unchecked access that a SlotMap's and a List's `get` lend through (of byte-sized elements, which it packs, the element's byte, see "Ownership", the bytes lent by address); and `createCursor()`, a `__SlotArrayCursor with T` at its first slot, which a SlotMap's and a List's iterators walk. A slot array has no `.managed`: a buffer is only ever an array's. An empty slot of a managed element is 0, maxon's, the empty place a drop does nothing with, so dropping a slot array drops only the full slots, and a copy keeps an empty slot empty; `get` and a cursor's `peek` of an empty slot throw `emptySlot`, and a read that lends it (`lendSlot`, a cursor's `current()`) panics with maxon's `empty slot: element N of the array was never filled`, so no element that is not there is ever lent. A plain `Array` has none of these operations, so it never has an empty slot below its count |
+| `__SlotArray with T` | the slot array of the library's slot tables, which only the library tiers name (`E3185`): an array whose slots below its count may be empty. It is `Array with T` under another name, the same box and drop and copy, and each operation is the array operation of the same name at the same intrinsic: `count()`, `push(value)`, `get(i)` (a lend, throwing `ArrayError.emptySlot` at an empty slot) and `clear()`, as an array's. Its own are the operations that leave or meet an empty slot: `create(n)`, `n` empty slots, legal for every element; `adopt(array)`, the slot array of an array, every slot filled, which consumes the array and takes its box as it is, with no copy, for a library collection that takes an array literal as its slots; `clear()`, which drops the element of each filled slot, skipping the empty ones, and keeps the buffer; `dropEmpty()`, which ends a slot array whose every slot is empty and, unlike an array's, tests nothing, as the slot table that calls it tests its own count of elements; and `isFilled(at)`, whether a slot holds an element, which traps past the end (over a scalar an empty slot is the element 0); `clearSlot(at)`, which drops the element at an index and leaves the slot empty, a hash table's tombstone, and its two other halves, which drop nothing, so a slot table holds an element without `Droppable`: `fillSlot(at, value: v)` moves a value into an empty slot and traps past the end or at a slot that holds an element, and `takeSlot(at)` moves the element out, leaves the slot empty and throws `indexOutOfBounds` past the end and `emptySlot` at an empty slot; `lendSlot(at)` lends the element at an index with the access its caller has to the slot array (a place in it, see "Ownership"), trapping past the end and at an empty slot, the one unchecked access that a SlotMap's and a List's `get` lend through (of byte-sized elements, which it packs, the element's byte, see "Ownership", the bytes lent by address); and `createCursor()`, a `__SlotArrayCursor with T` at its first slot, which a SlotMap's and a List's iterators walk. A slot array has no `.managed`: a buffer is only ever an array's. An empty slot of a managed element is 0, maxon's, the empty place a drop does nothing with, so dropping a slot array drops only the full slots, and a copy keeps an empty slot empty; `get` and a cursor's `peek` of an empty slot throw `emptySlot`, and a read that lends it (`lendSlot`, a cursor's `current()`) panics with maxon's `empty slot: element N of the array was never filled`, so no element that is not there is ever lent. A plain `Array` has none of these operations, so it never has an empty slot below its count |
 | `__GroupMemory with (A, B)` | minimaxon's raw buffer of the groups of a swiss table, which only the library tiers name (`E3185`), laid out as Go's map lays out its groups: each group is a control word and then eight pairs, the first half of a pair beside its second. `create(groups, control: w)` makes the groups, each control word `w` and each pair empty; `groups()`; `control(g)` and `setControl(g, value: w)` read and write a group's word as it is; a pair is named by its index over every group, eight to a group: `first(at)` and `second(at)` lend a half (a lent managed half that is empty panics, as an array's empty slot does), `put(at, first: a, second: b)` and `setSecond(at, value: b)` move halves in and drop what they held, `takeFirst(at)` and `takeSecond(at)` move one out and leave it empty, and `clear(at)` drops both. A group or a pair past the end traps. It is an array box of the words (`ir/groups.maxon`), so a read is a load; its drop and its copy go through each half by its type, an empty managed half being 0 |
 | `__Builtins` | maxon's raw intrinsics, which only the library tiers call (`E3185`), each the built-in that does the same: `currentProcessId()` is `Process.id()`, `currentTimeNanos()` `Clock.nowNanos()`, `currentTimeMs()` `Clock.nowMs()`, `tickCountMs()` `Clock.osTickMs()`, `threadCpuTicks()` `Clock.threadCpuTicks()` (the calling green thread's CPU time, on whichever threads it ran, as maxon's: cycles on Windows, nanoseconds elsewhere), `currentUnixTimeSeconds()` and `currentUnixTimeNanos()` `WallClock.nowUnixSeconds()` and `WallClock.nowUnixNanos()` (the calendar, signed, from `GetSystemTimePreciseAsFileTime` and `CLOCK_REALTIME`; the interpreter's starts at a fixed second and moves by its clock's steps); `floatToBits(x)` is the 64 bits of a double as a `FullRangeInt`, a reinterpretation that the library's float hash folds, and `bitsToFloat(bits)` the double of 64 bits, the only way to make an infinity or a NaN, which `Math` uses; `fillRandom(buffer)` overwrites every byte of a buffer of bytes with the system's entropy (`rt.random.fill`, drawn as the hash seed is, from the system's entropy in one request, or several where a call is capped) and gives 0, which `Random` uses, a refusal of the system a panic where maxon's answers non-zero; `ucdByteAt("__ucd_bmp", offset: cp)` is the General_Category byte of a BMP code point, maxon's numbering (Cn 0, Lu 1, ...), and `ucdI64At("__ucd_supp", index: i)` the `FullRangeInt` entry `i` of the 806 sorted ranges of one assigned category above the BMP, its first code point in bits 0 to 20, its last in bits 21 to 41 and its category in bits 42 to 46, the raw reads maxon's `stdlib/helpers/string/unicodeCategory.maxon` is written on (`specs/builtins-ucd.md`): each has a declaration, so the second argument is labelled by its declared name (`E2053`, `E3037`) and the first, the table's label, is not (`E2052`); the label is a string literal (`E2010`, at the token) that names the table the intrinsic reads (`E2070`), and a call that stops after it is `E2010` at the `)`, as maxon's parser, which reads the two calls' arguments itself, refuses them. The tables are `internal/textgen`'s, strings in `runtime/unicode_gen.maxon` with the bytes of maxon's `ucd_bmp.bin` and `ucd_supp.bin`: the BMP table one digit character a code point, read by one `byteAt`, and a supplementary entry eight digits of six bits; the runtime's `ucdBmpCategory` and `ucdSuppEntry` (`runtime/textops.maxon`, which the interpreter runs too) read them, and an offset or an index past its table panics where maxon's reads past the blob; `trailingZeros(word)` is the count of 0 bits below a `Count`'s lowest 1 bit, 64 for 0, the IR's `ctz`, by which `Map` reads the first match of a control word; `mulHigh(left, right)` is the high word of the 128-bit product of two `Count`s, the IR's `mulhi` (one `mul` on x64, `umulh` on arm64), which maxon lacks and minimaxon's `Poly1305` is made of; `hashWord(word, seed)` and `hashBytes(bytes, at, count, seed)` are maxon's seeded hash, its fold of a word or of a span of a `ByteArray` under a `HashDigest` seed, a span past the end a panic: a span by the process's tier, maxon's software fold (`runtime/hashfold.maxon`, which the interpreter runs too, as `hashfold_gen.maxon`) or its AES rounds (`runtime/hashaes.maxon`, maxon's `aesHash` routine), which the first hash of a span or of the seed chooses as maxon's `__hash_init` does: the AES tier where the processor has AES (`__Builtins.cpuHasAes`), or the one `MAXON_HASH_TIER` names (`aes` or `software`; an empty one is none), a name that is no tier and a tier the processor cannot run refused with maxon's line on stderr and exit 1, and the tier kept in the word of the processor's features so a hash reads one word for it; the interpreter has the software tier alone, and `hashSeed` is the tier's fold of no bytes under the secret; `elementsHashAsStorage()` and `hashArrayStorage(array)` are
 maxon's floor of an array's `hash()`: the first is whether the one type parameter of the enclosing type or extension that a
@@ -6100,33 +6098,31 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
 - **Collections own their elements.** Adding takes the element `consumes`, so it moves in. Taking one out is `remove`,
   `pop`, `removeFirst` or `removeLast`, which move it out to the caller, owned; the only other way to hold an
   element is `.clone()`. `clone()` of a collection is deep.
--  **A subscript is a projection.** `a[i]`, `m[k]` and `l[h]` borrow the element: the array is indexed by a
-  `Count`, a list by the `SlotKey` of the element. Read, it is a `let` borrow; assigned
-  through (`a[i] = v`, `a[i].count = 3`) or passed to a `mutates` parameter, it is `mutates`. It is never an owned
-  value: binding it, returning it or passing it to a `consumes` parameter is `E3901`, or `E3900` where the collection
-  itself is borrowed, and `clone()` is the fix. A scalar element is copied like any scalar, so `let n = a[i]` is fine.
-  The element of a temporary (`make()[0]`) cannot be moved or assigned either.
-- **A miss traps**, as an out-of-range index, a missing key or a stale slot key: a range-check guard, safe, and it
-  never touches freed memory. The operations that cannot miss let a program test first: `count`, `isEmpty` and `contains`.
+-  **A lent element is a projection.** `a.get(i)`, `m.get(k)` and `l.get(h)` lend the element: the array is indexed by a
+  `Count`, a list by the `SlotKey` of the element. It is a `let` borrow, never an owned value: returning it or passing it
+  to a `consumes` parameter is `E3901`, or `E3900` where the collection itself is borrowed, and `clone()` is the fix. A
+  scalar element is copied like any scalar. An element is written with `set`.
+- **A miss throws**, as an out-of-range index, a missing key or a stale slot key, and a `try` whose handler panics traps
+  there: a range-check guard, safe, and it never touches freed memory. The operations that cannot miss let a program test
+  first: `count`, `isEmpty` and `contains`.
 - **Exclusivity.** A path gains a second kind of step, an element, and every element of a collection overlaps every
-  other one, whatever the indexes say: `a[i]` and `a[j]` overlap, so `pair(a[i], b: a[j])` and `f(a, n: a[0])` are
-  refused (`E3186`) where the element owns something, while `pair(a[i], b: b[j])` and `pair(r.left[0], b: r.right[0])`
-  are fine; a scalar element passed `let` or `consumes` is read into the call and names no place (see "Ownership"). A
+  other one, whatever the indexes say: `a.get(i)` and `a.get(j)` overlap, so `f(a, n: a.get(0))` is refused (`E3186`)
+  where the element owns something, while elements of `a` and of `b`, or of `r.left` and `r.right`, do not overlap; a scalar element passed `let` or `consumes` is read into the call and names no place (see "Ownership"). A
   method with an `mutates self` receiver, such as `push`, `insert` and `remove`, overlaps every projection of its
-  collection in the same call: `names.push(names[0])` is refused, and `names.push(names[0].clone())` is the fix, while
-  `a.push(a[0])` of an array of integers reads the element first. An index, a key
-  or a slot key is an ordinary value, read before the call, so `a[a.count() - 1]` and `a.insert(a.count(), value: x)`
+  collection in the same call: `names.push(names.get(0))` is refused, and `names.push(names.get(0).clone())` is the fix,
+  while `a.push(a.get(0))` of an array of integers reads the element first. An index, a key
+  or a slot key is an ordinary value, read before the call, so `a.get(a.count() - 1)` and `a.insert(a.count(), value: x)`
   are fine.
 - **A borrow is held while the rest is evaluated.** Wherever lowering evaluates an operand to a borrow of a managed
   place, then evaluates the next, then uses the borrow, the place stays borrowed through the next. That is an argument
-  while later arguments are evaluated, the target of `x.f = v` and `a[i] = v` while the value is, the left operand of a
-  string comparison while the right is, the collection of a subscript while its index is, and each part of an
+  while later arguments are evaluated, the target of `x.f = v` while the value is, the left operand of a
+  string comparison while the right is, and each part of an
   interpolated string that is joined from what it reads, until the last part is (the parts are measured and joined once
   all are evaluated).
-  A call in there that changes an overlapping place is refused (`E3186`): `look(a[0], n: drop(a))`, where `drop`
-  takes `a` as `mutates`, `a[0].n = drop(a)`, `a[0] == wipe(a)`, `rows[0].cells[shrink(rows)]` (read, assigned,
-  passed `mutates` or matched) and `"{p.name}{take(p)}"`. A scalar that is only read is a value by then and holds
-  nothing, so `a[0].n + shrink(a)` is fine; so is a copy on the left, `a[0].clone() == wipe(a)`, or the other operand
+  A call in there that changes an overlapping place is refused (`E3186`): `look(a.get(0), n: drop(a))`, where `drop`
+  takes `a` as `mutates`, `a.get(0) == wipe(a)` and `"{p.name}{take(p)}"`. A scalar that is only read is a value by then
+  and holds nothing, so `a.get(0).n + shrink(a)` is fine; so is a copy on the left, `a.get(0).clone() == wipe(a)`, or the
+  other operand
   computed into a variable first. One helper, `hold`, takes every one of these, and a hold is only a push that is looked
   at when something in the rest changes or moves a place.
 - **Slot keys.** A `SlotMap with T` is the library's keyed store of elements (`stdlib/collections/slotmap/SlotMap.maxon`, minimaxon's
@@ -6210,7 +6206,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
 - **`Math`** is maxon's (`stdlib/math/Math.maxon`, converted once and edited by hand since it graduated), over `__Builtins.bitsToFloat` and `floatToBits` for the non-finite doubles.
 - **Generic code** over a primitive is checked once, as in "Generics": a value of type `T` held by an `Array with T` is
   owned and movable, so a generic container gives an element out with `remove` or `pop`, or `.clone()`.
-- **Iteration.** `for x in a` walks an array: each element in turn is lent to `x`, as `a[i]` lends it, so a scalar is
+- **Iteration.** `for x in a` walks an array: each element in turn is lent to `x`, as `a.get(i)` lends it, so a scalar is
   copied and anything else is a borrow that cannot be moved out (`E3900`, `.clone()` is the fix). `x` itself is a `let`
   (`E2013`), and its fields are as writable as the element's: `x.n = 3` needs a mutable `a`, through `var` fields.
   While the body runs, a place the loop walks is held as a match subject is: changing or moving it is `E3186`, and
@@ -6230,8 +6226,8 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   run to its end the array holds nothing, so dropping it, at its scope's end, an assignment or the end of what holds it
   as a field, drops nothing, until the array is used again (a push, a read, a call that is given it: a function that is
   given it `mutates` may fill it, so walk it out where it is dropped). This, not `dropEmpty()`, is how such an array
-  ends with no test at run time. A slot of it is refilled by `exchange(a[i], value: v)`, which drops nothing and gives
-  the old value to be ended, where `a[i] = v` would drop it (`E3919`); a slot that may hold nothing is a union with an
+  ends with no test at run time. A slot of it is refilled by `exchange` of the element, which drops nothing and gives
+  the old value to be ended, where `set` would drop it (`E3919`); a slot that may hold nothing is a union with an
   empty case (`empty`, `open(conn Conn.owner)`), exchanged out and in. `drain()` is a form of the `for`,
   as `enumerated()` is, over an `Array` alone (`E3005` otherwise). The array must be a place the function may change, a
   `var`, a `mutates` parameter or a field of either (`E2013` for a `let`), which the walk holds while the body runs: since the slots it has moved elements out of are empty, the body may not read it, change it or move it, nor
@@ -6691,7 +6687,7 @@ message (see "Frozen values and the engine under services in the IR"), which a p
 | `thaw(f)` | an owned, mutable deep copy of what a frozen value holds, so `T` must be `Copyable` (`E3017`) |
 
 -  **Frozen values.** The contents are lent and never given: reading a field, calling a method whose receiver is `let`,
-  subscripting, matching, interpolating, and passing the frozen value to a `let` parameter of the type it holds all see
+  reading an element, matching, interpolating, and passing the frozen value to a `let` parameter of the type it holds all see
   the contents (`d.title`, `d.total()`, `describe(d)`). Anything else is refused: assigning through it, a `mutates`
   argument, a method that takes `mutates self` or `consumes self`, or a `consumes` parameter is `E3197` (whose `fix`
   for a `consumes` parameter passes `thaw(...)`, when the contents can be copied), and taking a
@@ -6802,7 +6798,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   with its holder, which cancels it (`partLacks`: a promise part is `Droppable`, a promise of its own in a local is
   must-use); a store into a promise field drops what the field held. A promise leaves an array only by a door that removes
   it, `pop`, `remove(at)`, `swapRemove(at)` or `drain()`, or is kept in a `Slots` and taken with `take(at)`: an await of
-  `ps[i]` or of the variable of a `for` over the array moves out of an element, which is refused (`E3901`, `E3900` for a
+  `ps.get(i)` or of the variable of a `for` over the array moves out of an element, which is refused (`E3901`, `E3900` for a
   borrowed array) with that advice, and no slot of an array of promises is ever empty. A
   drop cancels every promise of an array or a record before it waits for any, so none of them that has not started
   starts. A value that holds a promise is not
@@ -7902,7 +7898,7 @@ their rule).
   `slice(start, endIndex:)` lends the run where it stands as an `ArrayView with T` (see "Primitives"), a lent value that
   owns nothing, and an array goes to a `let` parameter of the view's type as a view of all of it; `toArray()` is the copy.
   A program that keeps or changes a slice as maxon's copy (binds it to a `var` it changes, stores it, returns it past its
-  array, gives it where an `Array` is taken, indexes it with a subscript, or changes the array while it is bound) is
+  array, gives it where an `Array` is taken, or changes the array while it is bound) is
   refused, and `fix` writes `.toArray()` there, where the slice is bound when a local holds it, so that local holds the one
   copy (and `clone()` of a view, which copies the view, becomes `toArray()`); a slice that is only read stays a view. A spec
   test whose meaning depends on the copy is skipped with that difference recorded.
@@ -8054,7 +8050,7 @@ their rule).
 - **An AEAD seals and opens a range of a buffer in place, an addition to maxon's API.** `Aead` requires, and `AesGcm` and `ChaCha20Poly1305` have, `sealInPlace(buffer, from:, until:, nonce:, additionalData:)`, which encrypts the bytes from `from` to `until` where they are and writes the tag into the 16 bytes after them, which must lie in the buffer, and `openInPlace` of the same shape, which decrypts the range where it lies in one pass with the tag's hash (as Go's assembly does) and leaves the plaintext where the ciphertext was. A tag that does not match zeroes the decrypted bytes before `authenticationFailed` is thrown, so no unauthenticated plaintext is given back; an error found before any byte is written leaves the buffer exactly as given. One rule holds for every offset form: the range, and a seal's 16 bytes of tag after it, lying in the buffer is the caller's obligation, not an error the cipher reports: `Aead`'s requirements state it in `requires` lines (`from <= until`, and `until <= buffer.count() - aeadTagBytes` for a seal or `until <= buffer.count()` for an open), as `ChaCha20.xorKeyStreamInPlace` states its own, and every call proves them at compile time; the cipher's own refusals are thrown, `plaintextTooLong` past its length limit and `authenticationFailed` for a range shorter than a tag, and `AeadError` stays maxon's. The TLS record path opens a record where it lies in the connection's bytes with it (`TlsEndpoint.receiveIn`, `Tls13RecordProtection.openIn`).
 - **A discard takes a value something made.** `_ = e` is maxon's `E3067` when nothing in `e` does anything: no call, send,
   await, async call, spawn or panic, outside the body of a closure, which making the closure does not run. So `_ = x`,
-  `_ = p.x`, `_ = xs[i]`, `_ = 7`, `_ = Color.red`, `_ = x + 1`, `_ = (x)`, `_ = x as T`, `_ = try x as T otherwise 0`,
+  `_ = p.x`, `_ = 7`, `_ = Color.red`, `_ = x + 1`, `_ = (x)`, `_ = x as T`, `_ = try x as T otherwise 0`,
   `_ = "{x}"`, `_ = Self{x: 1}`, `_ = Opt.some(x)` (a case of a union is made, not called), a `match` or an `if`
   expression whose branches call nothing, and `_ = function() gives f()` are refused, whatever the type, copyable or not;
   `_ = f()`, `_ = p.moved().x`, `_ = try f() otherwise 0`, `_ = try x as T otherwise panic("...")`, `_ = await p`,
@@ -8121,7 +8117,7 @@ their rule).
   it (`try boxes.get(i).n = v`), a `mutates` argument (`bump(try boxes.get(i))`, a byte of a byte array written back
   where it lies) and a mutating method's receiver (`try boxes.get(i).items.push(v)`) change the element in place, where
   maxon's change the copy it read; through a `let` it is only read (`E2013`), as is what a `try` with a value fallback
-  gives. Two such lends of one collection to one call overlap (`E3186`), as `a[i]` and `a[j]` do, and the collection is
+  gives. Two such lends of one collection to one call overlap (`E3186`), whatever their indexes, and the collection is
   not changed while one lives (`E3186`). A copy is written, `.clone()`, and a value that owns nothing
   (an integer, a `Byte`, a bool, a payload-free enum, a float) is read as a value, as a scalar is everywhere. So an element
   of any type can be read, a promise included, and none is moved out by a read: maxon's read of a promise out of an array
@@ -8169,7 +8165,7 @@ their rule).
   where maxon's compiler looks for the type that implements `BuiltinDictionaryLiteral`, which the conversion leaves out of
   the header with the other literal markers (`Builtin*Literal`). No literal marker is declared, so a program's record that
   implements one, maxon's way of declaring a container of its own over the raw buffer that takes the array's surface, is
-  `E3015`, and the spec tests of such records are skipped with the raw memory surface's reason. maxon's `Map` has no subscript, `replace`, `isEmpty` or
+  `E3015`, and the spec tests of such records are skipped with the raw memory surface's reason. maxon's `Map` has no `replace`, `isEmpty` or
   `dropEmpty`, which the built-in had, and a `SlotKey` is no key, since it is not `Hashable`. A payload-free enum is a key,
   as maxon makes it: the declare stage gives it `Hashable` and `Equatable`, with a `hash()` that is its ordinal and an
   `equals(other)` that compares the ordinals, unless it declares the method itself, in its body or in an extension of its
@@ -8289,7 +8285,7 @@ their rule).
   type's fields per target: a `SampledProcess` holds the seized table on Linux alone, so a program that lends one to a coroutine
   compiles for macOS and Windows and is refused for Linux, with words that name the Linux table.
 - **A promise leaves an array only by a door that removes it.** maxon moves a promise out of an array slot at run time
-  (an await of `ps[i]`, or of the variable of a `for` over the array), leaving the slot empty, and aborts with 118 at a
+  (an await of `ps.get(i)`, or of the variable of a `for` over the array), leaving the slot empty, and aborts with 118 at a
   second take of one slot; minimaxon has no run-time take: a promise leaves an array by `pop`, `remove`, `swapRemove` or
   `drain`, or is kept in a `Slots` and taken with `take`, and the move out of an element is refused (`E3901`) with that
   advice. The converter writes a loop that awaits every element as a walk of the array's drain where nothing else can
@@ -8419,8 +8415,7 @@ their rule).
   function and restricted so that it needs no coroutine: the place is returned, never yielded, so no code of the callee
   runs after the caller's use of it, and a projection borrows its arguments for as long as the caller uses it, as Hylo's
   does. Its `return` of the contents of a frozen value is minimaxon's too. Its `mutates` form is a method with a `mutates self`
-  receiver, which lends a place the caller may change (Hylo's `inout` accessor). Not built yet: subscript syntax on user
-  types (`v[t]` calling such a function).
+  receiver, which lends a place the caller may change (Hylo's `inout` accessor).
 - `extension`: there is no `typealias` in the extension of an enum or a union, and none of `Set` or other library types
   the compiler does not have. A typealias of an extension of an interface names the interface's associated types as its
   methods do: `typealias ElementArray = Array with Element` in `extension Iterable` is an array of each conformer's
@@ -8874,11 +8869,10 @@ their rule).
   nested in it is built as it is written, a word to a number, so it is not fitted to an inner array that packs its
   elements in bytes nor to an inner map: those uses are `E3005` where maxon fits them.
 - `Array` and `List` have the names, the signatures and the errors of maxon's stdlib, but they are built-in
-  types rather than stdlib code, and keep these differences: a subscript is a place (`a[i].f = x`, `mutates a[i]`) that
-  traps on a miss, where only `get` and `set` throw, as maxon's do; `SlotKey` and the list's slot key API (`prepend`
+  types rather than stdlib code, and keep these differences: `SlotKey` and the list's slot key API (`prepend`
   and `append` return a `SlotKey`, `first` and `last` return one, `remove(h)`, `next`, `prev`, `moveToFront`) stand where
   maxon has pointers and indexes; `filled` and `dropEmpty` are minimaxon's own; the loop holds the array or the list it walks, so a body that pushes to it or reassigns it is
-  refused (`E3186`) where maxon re-reads the live count; `sort`, `sortUnstable`, `sortBy`, `sortUnstableBy`, `cursor`, `createIterator`, `map`, `filter`, `hash()` and the static `from(source)`, which collects what an `Iterable` of the element gives, are the library's extensions of `Array` (`stdlib/collections/array/Array.maxon`, converted from maxon's and graduated, and maxon's six sort files converted from `stdlib/helpers/sort/`, driftsort for `sort` and `sortBy` and pdqsort for the unstable ones, as files of `stdlib/collections/array`, graduated too, so a sort compares in the order maxon's does; a sort needs `T` `Copyable` and `Droppable`, since it copies the elements it moves with `.clone()` of what `get` lends, where maxon's `get` copies; `withIterator` is not there), `swap(i, j: j)` (maxon's, `smallSort.maxon`: a panic past the end, over the buffer's `swap`, which exchanges two elements where they are, a managed one moved and never copied or dropped) and `appendMemory(buffer)` (over the buffer's `append`) are library members written over `self.managed`, and `create(n, zeroed: false)` is an empty array with room for `n`, legal for every element (`zeroed: true` is `create(n)`; the flag is a literal), `Array` implements `Iterable` there, `Hashable` and `Equatable` where its element is both, as maxon's library declares (see "Extensions", conditional conformance), so such an array is a `Map` key and a `Set` element, and `Cloneable` where its element is: its `hash()` is maxon's, which folds the hash of each element, or for an array of integers of any width or of a payload-free enum that declares neither `hash` nor `equals` (`ast.storageHashes`) the fold of the bytes of its storage, as maxon's `elementsHashAsStorage` chooses: an array held one to a byte (`ByteArray` among them) as the hash that `Hasher.combineBytes` gives its bytes, one held a word to an element as the bytes of its words, least significant first, so that an array of `int(i64.min to i64.max)` hashes as the `ByteArray` of its elements' eight bytes, and one of an integer type that no alias names, as a bare literal's, held in bytes, as the words of its values, as maxon's `int`; its `equals`, and `==` and `!=`, are the built-in comparison in place of an array of integers, enums or Strings, and of any other element the library's `equalsByElements` (`stdlib/core/ArrayEquals.maxon`, minimaxon's own, which an array's `equals` runs, `ast.runsBuiltin`, and no code reaches by its own name), element by element through the element's `equals` as maxon's `Array.equals`; an array whose element is not both, an array of bools among them, has no `equals` (`E4006`), as in maxon; `contains` and `containsSequence` compare bools, integers, enums and Strings in place, and any other element through its `equals` by the library's `containsByElements` and `containsSequenceByElements` (the same file, run the same way), where the element is `Equatable`, as maxon's are, and otherwise do not exist (`E4006`), `reserve(n)` gives the buffer room for `n` elements exactly where it has less, so that pushing up to them moves nothing, though a capacity is no part of an array's value here (there is no `capacity()`), and `clear`, `truncate`, `resize`, `slice`, `first` and `last` are maxon's. An array never has an empty slot below its count, so a read of one (`get`, a subscript, a `for`, `first`, `last`, a buffer's `get` and a buffer cursor's reads) has no test for an empty slot: the operations that empty and fill a slot are a `__SlotArray`'s (see "Primitives"), which has no buffer view to make an array of; `create(n)`, `resize` and a buffer's `setLength` grow only an element that has a zero value (`E3106`, in every tier, a type parameter included, as maxon refuses it), and over a scalar a grown slot is the element 0; `insert`, `remove`, `pop`, `truncate`, `clear`, `swap`, `set` and `exchange` keep every slot below the count filled; no expression moves an element out of an array (`E3901`), so neither a consume, a match nor a destructuring empties one; and a walk of `drain()` borrows the array while it moves elements out, and leaves it at count 0 however it ends. The one exception is an array of promises, whose element an `await` takes out and leaves empty, as maxon's does, so its reads keep the test. The interpreter holds programs to it: a read with no test that finds an empty slot is a violation, `read of an empty slot`, which the corpus, the spec tests run under the interpreter and `fuzz --proofs` report; the indexes and counts they take are `ElementIndex`; `create(n)` and `resize` refuse an enum element
+  refused (`E3186`) where maxon re-reads the live count; `sort`, `sortUnstable`, `sortBy`, `sortUnstableBy`, `cursor`, `createIterator`, `map`, `filter`, `hash()` and the static `from(source)`, which collects what an `Iterable` of the element gives, are the library's extensions of `Array` (`stdlib/collections/array/Array.maxon`, converted from maxon's and graduated, and maxon's six sort files converted from `stdlib/helpers/sort/`, driftsort for `sort` and `sortBy` and pdqsort for the unstable ones, as files of `stdlib/collections/array`, graduated too, so a sort compares in the order maxon's does; a sort needs `T` `Copyable` and `Droppable`, since it copies the elements it moves with `.clone()` of what `get` lends, where maxon's `get` copies; `withIterator` is not there), `swap(i, j: j)` (maxon's, `smallSort.maxon`: a panic past the end, over the buffer's `swap`, which exchanges two elements where they are, a managed one moved and never copied or dropped) and `appendMemory(buffer)` (over the buffer's `append`) are library members written over `self.managed`, and `create(n, zeroed: false)` is an empty array with room for `n`, legal for every element (`zeroed: true` is `create(n)`; the flag is a literal), `Array` implements `Iterable` there, `Hashable` and `Equatable` where its element is both, as maxon's library declares (see "Extensions", conditional conformance), so such an array is a `Map` key and a `Set` element, and `Cloneable` where its element is: its `hash()` is maxon's, which folds the hash of each element, or for an array of integers of any width or of a payload-free enum that declares neither `hash` nor `equals` (`ast.storageHashes`) the fold of the bytes of its storage, as maxon's `elementsHashAsStorage` chooses: an array held one to a byte (`ByteArray` among them) as the hash that `Hasher.combineBytes` gives its bytes, one held a word to an element as the bytes of its words, least significant first, so that an array of `int(i64.min to i64.max)` hashes as the `ByteArray` of its elements' eight bytes, and one of an integer type that no alias names, as a bare literal's, held in bytes, as the words of its values, as maxon's `int`; its `equals`, and `==` and `!=`, are the built-in comparison in place of an array of integers, enums or Strings, and of any other element the library's `equalsByElements` (`stdlib/core/ArrayEquals.maxon`, minimaxon's own, which an array's `equals` runs, `ast.runsBuiltin`, and no code reaches by its own name), element by element through the element's `equals` as maxon's `Array.equals`; an array whose element is not both, an array of bools among them, has no `equals` (`E4006`), as in maxon; `contains` and `containsSequence` compare bools, integers, enums and Strings in place, and any other element through its `equals` by the library's `containsByElements` and `containsSequenceByElements` (the same file, run the same way), where the element is `Equatable`, as maxon's are, and otherwise do not exist (`E4006`), `reserve(n)` gives the buffer room for `n` elements exactly where it has less, so that pushing up to them moves nothing, though a capacity is no part of an array's value here (there is no `capacity()`), and `clear`, `truncate`, `resize`, `slice`, `first` and `last` are maxon's. An array never has an empty slot below its count, so a read of one (`get`, a `for`, `first`, `last`, a buffer's `get` and a buffer cursor's reads) has no test for an empty slot: the operations that empty and fill a slot are a `__SlotArray`'s (see "Primitives"), which has no buffer view to make an array of; `create(n)`, `resize` and a buffer's `setLength` grow only an element that has a zero value (`E3106`, in every tier, a type parameter included, as maxon refuses it), and over a scalar a grown slot is the element 0; `insert`, `remove`, `pop`, `truncate`, `clear`, `swap`, `set` and `exchange` keep every slot below the count filled; no expression moves an element out of an array (`E3901`), so neither a consume, a match nor a destructuring empties one; and a walk of `drain()` borrows the array while it moves elements out, and leaves it at count 0 however it ends. The one exception is an array of promises, whose element an `await` takes out and leaves empty, as maxon's does, so its reads keep the test. The interpreter holds programs to it: a read with no test that finds an empty slot is a violation, `read of an empty slot`, which the corpus, the spec tests run under the interpreter and `fuzz --proofs` report; the indexes and counts they take are `ElementIndex`; `create(n)` and `resize` refuse an enum element
   some case of which writes a raw value or carries a payload, since a slot holds a case's ordinal and its zero is the first case, which is maxon's case of raw value 0 only where no case writes one, and take no `zeroed:`; and `String` has the byte operations `byteLength`, `byteAt`, `sliceBytes`, `toByteArray`, the static `String.from(bytes)`, and maxon's text methods (see "Text").
   There is no built-in `Option`, which maxon's stdlib has no more of either: an
   operation that can miss throws.

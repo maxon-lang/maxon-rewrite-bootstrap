@@ -30,16 +30,6 @@ function spaceBeforeParenKeyword(word String) returns bool
 	return word == "if" or word == "else" or word == "while" or word == "for" or word == "in" or word == "to" or word == "upto" or word == "return" or word == "try" or word == "otherwise" or word == "with" or word == "and" or word == "or" or word == "xor" or word == "not" or word == "mod" or word == "shl" or word == "shr" or word == "gives" or word == "then" or word == "throw" or word == "throws" or word == "match" or word == "as" or word == "let" or word == "var" or word == "mutates" or word == "consumes" or word == "sets" or word == "returns" or word == "where" or word == "implements" or word == "uses" or word == "from" or word == "await" or word == "async"
 end 'spaceBeforeParenKeyword'
 
-function isCollectionLiteralBracket(toks Tokens, idx Count) returns bool
-	if idx == 0 then return true
-	let prevKind = kindAt(toks, at: idx - 1)
-	let prevText = textAt(toks, at: idx - 1)
-	// A subscript follows an identifier, `self`, `)`, or `]`.
-	if prevKind == TokKind.ident and not isExprPrefixKeyword(prevText) then return false
-	if prevText == ")" or prevText == "]" then return false
-	return true
-end 'isCollectionLiteralBracket'
-
 function isUnaryMinus(toks Tokens, idx Count) returns bool
 	if idx == 0 then return true
 	let prevKind = kindAt(toks, at: idx - 1)
@@ -56,7 +46,7 @@ function needsSpace(toks Tokens, prevIdx Count, curIdx Count) returns bool
 	if prev == "-" and isUnaryMinus(toks, idx: prevIdx) then return false
 	// Never a space before these.
 	if cur == ")" or cur == "\}" or cur == "," or cur == ":" or cur == "." or cur == "]" or cur == "\{" then return false
-	if cur == "[" then return isCollectionLiteralBracket(toks, idx: curIdx)
+	if cur == "[" then return true
 	if cur == "(" 'paren'
 		// Join '(' to a callee or a declaration's name, `int`, `panic`, `sizeof`, `countof`, `Self`, or `)` / `]`.
 		if prev == ")" or prev == "]" then return false

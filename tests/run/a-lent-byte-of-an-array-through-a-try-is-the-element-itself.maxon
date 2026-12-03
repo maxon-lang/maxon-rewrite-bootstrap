@@ -1,5 +1,5 @@
 // A method that lends an element of an array that keeps its elements in bytes (an enum, a bool) through a try lends the
-// byte in the array's buffer, as a subscript does: a change through it reaches the array, and the place is not a copy in
+// byte in the array's buffer: a change through it reaches the array, and the place is not a copy in
 // the frame of the method, which ends when it returns.
 enum Colour
 	red

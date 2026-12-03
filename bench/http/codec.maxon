@@ -86,7 +86,7 @@ end 'digits'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	let rounds = try digits(args[1].clone() if args.count() > 1 else "0") as Rounds otherwise 100000
+	let rounds = try digits(args.get(1).clone() if args.count() > 1 else "0") as Rounds otherwise 100000
 	let get = getRequest().toByteArray()
 	let large = filler(bodyBytes)
 	let post = postRequest(large).toByteArray()

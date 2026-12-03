@@ -31,7 +31,7 @@ end 'digits'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	let rounds = try digits(args[1].clone() if args.count() > 1 else "0") as Rounds otherwise 100000
+	let rounds = try digits(args.get(1).clone() if args.count() > 1 else "0") as Rounds otherwise 100000
 	var bytes = ByteArray.create(0)
 	for i in 0 upto spanBytes 'bytes'
 		bytes.push((i mod 251) as Byte)
@@ -44,14 +44,14 @@ function main() returns ExitCode
 	var started = Clock.nowNanos()
 	for r in 0 upto rounds as Count 'bytes'
 		let copy = try bytes.slice(0, endIndex: spanBytes as ElementIndex) otherwise panic("bench: the span lies in the array")
-		sum = try sum + copy[r mod spanBytes] as Count otherwise 0
+		sum = try sum + copy.get(r mod spanBytes) as Count otherwise 0
 	end 'bytes'
 	lane("slice-bytes-64k", rounds: rounds, started: started, sum: sum)
 	sum = 0
 	started = Clock.nowNanos()
 	for r in 0 upto rounds as Count 'words'
 		let copy = try words.slice(0, endIndex: spanWords as ElementIndex) otherwise panic("bench: the span lies in the array")
-		sum = try sum + copy[r mod spanWords] otherwise 0
+		sum = try sum + copy.get(r mod spanWords) otherwise 0
 	end 'words'
 	lane("slice-words-64k", rounds: rounds, started: started, sum: sum)
 	return 0

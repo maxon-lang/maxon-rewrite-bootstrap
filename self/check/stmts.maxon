@@ -647,7 +647,7 @@ let advanceMethod = "advance"
 let createIteratorMethod = "createIterator"
 
 // checkForEach types a for over the elements of a collection. An array and a list lend each element to the variable, as a
-// subscript lends it, and a String lends each grapheme cluster as a view: the lowering walks the three in place, as the
+// get lends it, and a String lends each grapheme cluster as a view: the lowering walks the three in place, as the
 // iteration protocol would; any other type that has the iteration protocol gives each element as the value its current()
 // returns, or lends it where current() returns borrowed.
 function checkForEach(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
@@ -1403,10 +1403,8 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		end 'notField'
 		let holder = ast.contentType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: ast.memberExprObj(ms.tree(), id: targetNode)))
 		wrong = Mismatch.assignment("field '{memberName}' of '{declaredNameOfType(p, ms: ms, t: holder)}'", bare: "field '{memberName}'")
-	end 'member' else if k == ast.NodeKind.indexExpr 'index'
-		target = checkIndex(c, p: p, ms: ms, e: targetNode, errs: errs)
-	end 'index' else 'other'
-		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "only a variable, a field or an element can be assigned", errs: errs)
+	end 'member' else 'other'
+		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "only a variable or a field can be assigned; set an element with set", errs: errs)
 		return
 	end 'other'
 	if target == ast.noType 'badTarget'
@@ -1444,8 +1442,8 @@ function checkTryTarget(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'handles'
 	let inner = ast.tryExprE(ms.tree(), id: targetNode)
 	let k = ms.tree().kindOf(inner)
-	if k != ast.NodeKind.memberExpr and k != ast.NodeKind.indexExpr 'notPart'
-		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "a try before an assignment's target covers a field or an element of what a call lends, as in 'try p.get(k).n = v'; assign a variable without it", errs: errs)
+	if k != ast.NodeKind.memberExpr 'notPart'
+		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "a try before an assignment's target covers a field of what a call lends, as in 'try p.get(k).n = v'; assign a variable without it", errs: errs)
 		return ast.noType
 	end 'notPart'
 	let target = checkTry(c, p: p, ms: ms, e: targetNode, errs: errs)

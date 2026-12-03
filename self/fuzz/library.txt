@@ -76,7 +76,7 @@ function firstOf(items Array with T) uses T returns Option with T where T implem
 	if items.isEmpty() 'e'
 		return Option.none
 	end 'e'
-	return Option.some(items[0].clone())
+	return Option.some(items.get(0).clone())
 end 'firstOf'
 
 function overwrite(mutates target T, value T) uses T where T implements Copyable and Droppable

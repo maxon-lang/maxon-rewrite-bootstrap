@@ -20,7 +20,6 @@ export enum OwnDestKind
 	destField
 	destReturn
 	destResult
-	destElement
 	destLiteral
 	destMatch
 	destDestructor
@@ -56,7 +55,6 @@ export type OwnDest
 			destField gives "field '{name}'"
 			destReturn gives "the return value"
 			destResult gives "the result of a conditional or match"
-			destElement gives "an element of '{name}'"
 			destLiteral gives "an element of a literal"
 			destMatch gives "a 'match consumes'"
 			destDestructor gives "a destructor"
@@ -406,7 +404,6 @@ export enum OwnProjectionKind
 	projectArgument
 	projectTarget
 	projectOperand
-	projectCollection
 	projectPart
 	projectLoop
 	// projectCapture is a variable that a function value bound to a local, or passed to a call, borrows: what it holds
@@ -429,8 +426,8 @@ end 'OwnProjectionKind'
 // OwnProjection is a place that stays borrowed while code runs which must not change it: a match subject whose payload
 // bindings borrow from it while an arm runs, the collection a for walks while its body runs, or a place that an expression has evaluated to a borrow and uses again once
 // the rest of the expression has run: an argument of a call while the arguments after it are evaluated, the target of an
-// assignment while its value is computed, the left operand of a string comparison, the collection of a subscript while
-// its index is computed, the first part of an interpolated string while the second is. The borrow is taken before the
+// assignment while its value is computed, the left operand of a string comparison, the first part of an interpolated
+// string while the second is. The borrow is taken before the
 // code runs and lasts until it is used, so what the code changes would leave it pointing at what moved.
 export type OwnProjection
 	export var subject as AccessPath

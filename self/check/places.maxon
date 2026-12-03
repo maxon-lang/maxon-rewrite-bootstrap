@@ -143,7 +143,7 @@ end 'placeCount'
 // stays below it.
 let maxElementCount = 4611686018427387904 as Count
 
-// oneElement is how many elements a get, a set, a remove and a subscript cover: the one at the index.
+// oneElement is how many elements a get, a set and a remove cover: the one at the index.
 let oneElement = 1 as Count
 
 // changedIn is whether a place overlaps one of the places written from since on.

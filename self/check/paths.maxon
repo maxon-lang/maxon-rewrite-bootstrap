@@ -16,19 +16,17 @@ export type PathStep
 	export var kind as StepKind
 	export var owner as ast.TypeID
 	export var field as Count
-	// index is the expression between the brackets, kept to name the element in a message.
-	export var index as ast.NodeID
 
 	export static function fieldOf(owner ast.TypeID, field Count) returns PathStep
-		return PathStep{kind: StepKind.stepField, owner: owner, field: field, index: 0 as ast.NodeID}
+		return PathStep{kind: StepKind.stepField, owner: owner, field: field}
 	end 'fieldOf'
 
-	export static function element(index ast.NodeID) returns PathStep
-		return PathStep{kind: StepKind.stepElement, owner: ast.noType, field: 0 as Count, index: index}
+	export static function element() returns PathStep
+		return PathStep{kind: StepKind.stepElement, owner: ast.noType, field: 0 as Count}
 	end 'element'
 
 	export static function contents() returns PathStep
-		return PathStep{kind: StepKind.stepFrozen, owner: ast.noType, field: 0 as Count, index: 0 as ast.NodeID}
+		return PathStep{kind: StepKind.stepFrozen, owner: ast.noType, field: 0 as Count}
 	end 'contents'
 
 	export function isElement() returns bool
@@ -121,7 +119,7 @@ function pathText(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPat
 	for i in 0 upto path.steps.count() 'each'
 		let k = path.steps.get(i).kind
 		if k == StepKind.stepElement 'element'
-			b.append("[{placeText(ms.tree(), e: path.steps.get(i).index)}]".toByteArray())
+			b.append(".get({unnamedPlace})".toByteArray())
 		end 'element' else if k == StepKind.stepField 'field'
 			b.append(".{fieldName(p, ms: ms, step: path.steps.get(i))}".toByteArray())
 		end 'field'
@@ -183,14 +181,6 @@ function pathOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) re
 		path.steps.push(PathStep.fieldOf(member.ownerTy, field: member.fieldIndex))
 		return path
 	end 'member'
-	if k == ast.NodeKind.indexExpr 'index'
-		let obj = ast.indexExprObj(ms.tree(), id: n)
-		var path = pathOf(o, p: p, ms: ms, e: obj)
-		if not path.isPlace() then return path
-		withContents(p, ms: ms, steps: path.steps, t: ownType(o, node: obj))
-		path.steps.push(PathStep.element(indexArg(ms.tree(), e: n)))
-		return path
-	end 'index'
 	return AccessPath.none()
 end 'pathOf'
 
@@ -211,22 +201,6 @@ function isView(o Ownership, ms ast.ModuleState, e ast.NodeID) returns bool
 	return ms.tree().kindOf(e) == ast.NodeKind.memberExpr and ownMember(o, node: e).kind == ast.MemberKind.memberView
 end 'isView'
 
-// indexArg is the expression between the brackets of a subscript.
-function indexArg(tree ast.Tree, e ast.NodeID) returns ast.NodeID
-	return tree.listAt(ast.indexExprArgsRef(tree, id: e), index: 0) as ast.NodeID
-end 'indexArg'
-
-// projectsElement is whether a place is, or lies inside, an element of a primitive, which only the primitive owns.
-function projectsElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let n = placeThrough(o, ms: ms, e: e)
-	let k = ms.tree().kindOf(n)
-	if k == ast.NodeKind.indexExpr then return true
-	if k == ast.NodeKind.memberExpr 'member'
-		return isPlaceMember(ownMember(o, node: n).kind) and projectsElement(o, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
-	end 'member'
-	return false
-end 'projectsElement'
-
 // projectionOf is the call of a function that returns a borrowed place which e is, or selects a field or an element of, or
 // 0 where e is no part of such a place. Such a place is a projection as an element is: it is read where it stands, and
 // never moved, changed or kept.
@@ -241,7 +215,6 @@ function projectionOf(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast
 		if not isPlaceMember(ownMember(o, node: n).kind) then return 0 as ast.NodeID
 		return projectionOf(o, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
 	end 'member'
-	if k == ast.NodeKind.indexExpr then return projectionOf(o, ms: ms, e: ast.indexExprObj(ms.tree(), id: n))
 	if isLentTryOwn(o, ms: ms, e: n) then return projectionOf(o, ms: ms, e: ast.tryExprE(ms.tree(), id: n))
 	return 0 as ast.NodeID
 end 'projectionOf'
@@ -259,7 +232,6 @@ function readsLentTry(o Ownership, ms ast.ModuleState, e ast.NodeID) returns boo
 	if k == ast.NodeKind.memberExpr 'member'
 		return isPlaceMember(ownMember(o, node: n).kind) and readsLentTry(o, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
 	end 'member'
-	if k == ast.NodeKind.indexExpr then return readsLentTry(o, ms: ms, e: ast.indexExprObj(ms.tree(), id: n))
 	return isLentTryOwn(o, ms: ms, e: n)
 end 'readsLentTry'
 

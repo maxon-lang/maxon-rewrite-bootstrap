@@ -232,7 +232,7 @@ end 'arrayLoadProven'
 
 // SlotRead is what a read of an element does at a slot that holds none: an empty slot, which only the library tiers make
 // (resize of an array of a type parameter, clearSlot), and which is 0 for a managed element, as maxon's is. A read that
-// cannot fail (a subscript, a proven get, a cursor's current) panics there, with maxon's message, rather than lend a box
+// cannot fail (a proven get, a cursor's current) panics there, with maxon's message, rather than lend a box
 // that is not there; a read that may fail (get, peek) fails with emptySlot, the case of ArrayError and of
 // __ManagedMemoryError that maxon's get throws.
 export enum SlotRead
@@ -279,7 +279,7 @@ end 'slotWord'
 
 // slotFilled is whether the slot at index holds an element: a slot is empty where it is all 0, as resize and clearSlot leave
 // it, so over a scalar an empty slot and an element 0 are the same. An index not known to be inside the array (checked)
-// traps past the end, as a subscript does.
+// traps past the end.
 function slotFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg, checked bool) returns Reg
 	let empty = konst(l, value: 0 as Word)
 	return match elementWay(p, ms: ms, box: box) 'way'
@@ -427,7 +427,7 @@ end 'lendFormSlot'
 let fillSlotMessage = "fillSlot of a slot that holds an element"
 
 // arrayFillSlot moves v into the empty slot at index and drops nothing, so it fills a slot of an element without Droppable:
-// it traps past the end, as a subscript does, and where the slot holds an element. Where the zero is a value of the
+// it traps past the end, and where the slot holds an element. Where the zero is a value of the
 // element, a scalar or a record held in place, no slot holds anything to drop, and it writes over what is there.
 function arrayFillSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg, v Reg)
 	match elementWay(p, ms: ms, box: box) 'way'
@@ -618,15 +618,15 @@ function arrayAddress(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box 
 end 'arrayAddress'
 
 // arrayPlace is the address a call that takes the element at index by address is given: the element's own for an array of
-// words, and for an array of bytes a slot that holds the element until writeBack stores it back. Where the index is proved
-// inside the array (not checked), the address is taken with no check.
-function arrayPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg, checked bool) returns Reg
+// words, and for an array of bytes a slot that holds the element until writeBack stores it back. The index is proved inside
+// the array, so the address is taken with no check.
+function arrayPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
 	return match elementWay(p, ms: ms, box: box) 'way'
-		heldInline(_) gives recordPlace(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
-		heldString gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
-		heldWord gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
-		heldBox gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
-		heldPacked gives bytePlace(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
+		heldInline(_) gives recordPlace(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
+		heldString gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
+		heldWord gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
+		heldBox gives arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
+		heldPacked gives bytePlace(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
 		heldAddress(_) gives panic("ir: an element held as the address of words elsewhere")
 	end 'way'
 end 'arrayPlace'

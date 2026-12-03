@@ -119,7 +119,7 @@ end 'emitMaxonStruct'
 let listSuffix = "List"
 
 // elementLender is the method of a declaration's struct that lends the element at an index of its list member, of the Maxon
-// type list, and panics naming the list past its end: a list member is read by index through it rather than a subscript.
+// type list, and panics naming the list past its end: a list member is read by index through it.
 function elementLender(owner String, member String, list String) returns String
 	let elem = list.sliceBytes(0, endPos: try list.byteLength() - listSuffix.byteLength() otherwise panic("grammar: a list name shorter than its suffix"))
 	let lender = "{singularOf(member)}At"

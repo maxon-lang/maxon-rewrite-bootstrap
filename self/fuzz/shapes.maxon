@@ -23,17 +23,6 @@ let heldBrokenPercent = 85 as Count
 // heldFamilyPercent is the share of targeted programs whose one sin is a borrowed place held across a call.
 let heldFamilyPercent = 35 as Count
 
-// The uses of the element of a subscript that the generator writes.
-let useRead = 0 as Count
-
-let useAssign = 1 as Count
-
-let useMutate = 2 as Count
-
-let useMatch = 3 as Count
-
-let subscriptUses = 4 as Count
-
 // lower is the depth of what is inside an expression of the depth.
 function lower(depth Depth) returns Depth
 	return try depth - 1 otherwise panic("fuzz: a depth below the smallest")
@@ -109,17 +98,6 @@ function trimTrailingNewlines(text String) returns borrowed String
 	return text.sliceBytes(0, endPos: finish)
 end 'trimTrailingNewlines'
 
-// collectionSlot is the position of a collection's kind among the three that a program has: arrays, slot maps and lists.
-// collectionKinds is how many kinds of collection a program has.
-let collectionKinds = 3 as Count
-
-function collectionSlot(kind Kind) returns Count
-	if kind == Kind.kArray then return 0
-	if kind == Kind.kSlotMap then return 1
-	if kind == Kind.kList then return 2
-	panic("fuzz: not a collection")
-end 'collectionSlot'
-
 typealias KindList = Array with Kind
 
 function kindsOf(kind Kind) returns KindList
@@ -136,18 +114,13 @@ function allCollections() returns KindList
 	return kinds
 end 'allCollections'
 
-// Accept is which types a walk of the places takes: one type, or any collection.
+// Accept is which type a walk of the places takes.
 type Accept
-	var collection as bool
 	var want as Count
 
 	static function of(want Count) returns Accept
-		return Accept{collection: false, want: want}
+		return Accept{want: want}
 	end 'of'
-
-	static function collections() returns Accept
-		return Accept{collection: true, want: 0}
-	end 'collections'
 end 'Accept'
 
 // GuardMark is what a guarded statement remembers while it is written: the guards of the statement around it, and where its
@@ -194,16 +167,6 @@ type Pattern
 		return Pattern{text: text, bound: bound}
 	end 'make'
 end 'Pattern'
-
-// Access is the index that names the first element of a collection, and the same index as an argument of a call.
-type Access
-	var index as String
-	var result as String
-
-	static function make(consumes index String, consumes result String) returns Access
-		return Access{index: index, result: result}
-	end 'make'
-end 'Access'
 
 // The calls that are written after a borrowed place in one expression.
 enum SiblingKind
@@ -294,7 +257,6 @@ enum Action
 	actFrozenMethod
 	actFrozenAbuse
 	actHeldCompare
-	actHeldIndex
 	actHeldInterpolation
 	actLazy
 	actConstCopy
@@ -353,7 +315,6 @@ function actionTable() returns WeightedList
 	t.push(Weighted.make(2, action: Action.actFrozenMethod))
 	t.push(Weighted.make(2, action: Action.actFrozenAbuse))
 	t.push(Weighted.make(3, action: Action.actHeldCompare))
-	t.push(Weighted.make(4, action: Action.actHeldIndex))
 	t.push(Weighted.make(3, action: Action.actHeldInterpolation))
 	t.push(Weighted.make(4, action: Action.actLazy))
 	t.push(Weighted.make(3, action: Action.actConstCopy))

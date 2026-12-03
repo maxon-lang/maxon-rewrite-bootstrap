@@ -65,7 +65,7 @@ end 'methodName'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	let rounds = try digits(args[1].clone() if args.count() > 1 else "0") as Rounds otherwise 1000
+	let rounds = try digits(args.get(1).clone() if args.count() > 1 else "0") as Rounds otherwise 1000
 	let server = try HttpServer.bind("127.0.0.1", port: 0) otherwise panic("bench: a server on the loopback")
 	let port = server.port()
 	let serving = server.serve(freeze(Echo.create()), config: ServerConfig.create())
@@ -76,7 +76,7 @@ function main() returns ExitCode
 	let first = try client.readSome(4096) otherwise panic("bench: the first answer")
 	let answerBytes = first.count()
 	for a in 2 upto args.count() 'counts'
-		let requests = digits(args[a])
+		let requests = digits(args.get(a))
 		var batch = ""
 		for _ in 0 upto requests 'build'
 			batch = "{batch}{Request}"

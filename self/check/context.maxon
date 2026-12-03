@@ -1289,13 +1289,6 @@ export function typeElemType(p ast.Project, ms ast.ModuleState, ownerTy ast.Type
 	return ast.noType
 end 'typeElemType'
 
-export function typeIndexType(p ast.Project, mutates ms ast.ModuleState, ownerTy ast.TypeID) returns ast.TypeID
-	let orig = ast.originOf(ms.types, reads: p.types, t: ownerTy)
-	let k = ast.typeKind(ms.types, reads: p.types, t: orig)
-	if k == ast.TypeKind.builtinArray then return p.builtins.countTy
-	return ast.noType
-end 'typeIndexType'
-
 export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, wantCopy bool, t ast.TypeID) returns LackInfo
 	if t == ast.noType then return LackInfo.ok()
 	let k = ast.typeKind(ms.types, reads: p.types, t: t)

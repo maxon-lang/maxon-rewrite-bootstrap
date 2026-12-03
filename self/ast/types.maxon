@@ -3226,7 +3226,7 @@ export function isStorage(tree Tree, typing Typing, node NodeID) returns bool
 		let name = typing.names.expect(e as Count, what: "name")
 		return (name.kind == NameKind.nameLocal and name.refit == 0) or name.kind == NameKind.nameSelfField
 	end 'name'
-	if k == NodeKind.selfExpr or k == NodeKind.indexExpr then return true
+	if k == NodeKind.selfExpr then return true
 	if k == NodeKind.memberExpr 'member'
 		// A view of a value (`xs.managed`) is the value itself, so it is storage where the value is.
 		let kind = typing.members.expect(e as Count, what: "member").kind
@@ -3261,7 +3261,7 @@ export function isLentTry(typing Typing, e NodeID) returns bool
 	return typing.lentTries.has(e as Count)
 end 'isLentTry'
 
-// isProjectionCall is whether a call gives a place that its callee borrows from the arguments, as a subscript gives an
+// isProjectionCall is whether a call gives a place that its callee borrows from the arguments, as a get gives an
 // element of its collection, rather than a value of its own.
 export function isProjectionCall(typing Typing, call NodeID) returns bool
 	var slot as Count

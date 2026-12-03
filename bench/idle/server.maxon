@@ -68,8 +68,8 @@ function main() returns ExitCode
 		print("usage: server <port> <connections>\n")
 		return 2
 	end 'usage'
-	let port = try digits(args[1]) as NetworkPort otherwise 0
-	let wanted = try digits(args[2]) as Amount otherwise 0
+	let port = try digits(args.get(1)) as NetworkPort otherwise 0
+	let wanted = try digits(args.get(2)) as Amount otherwise 0
 	var listener = try TcpListener.bind("127.0.0.1", port: port) otherwise 'bind'
 		print("server: cannot listen on 127.0.0.1:{port}\n")
 		return 1

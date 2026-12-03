@@ -898,12 +898,10 @@ type Generator
 
 	// accepts is whether the types a walk looks for include t.
 	function accepts(a Accept, t Count) returns bool
-		if a.collection then return self.isCollection(t)
 		return t == a.want
 	end 'accepts'
 
-	// isCollection is whether a value of type t is subscripted: an array. A slot map's element is lent by its get,
-	// which the generator does not write.
+	// isCollection is whether a value of type t is an array, whose count the generator reads.
 	function isCollection(t Count) returns bool
 		let k = (try tys.get(t) otherwise panic("tys: index out of range")).kind
 		return k == Kind.kArray
@@ -1769,22 +1767,17 @@ type Generator
 		let t = (try vars.get(v) otherwise panic("vars: index out of range")).t
 		let k = (try tys.get(t) otherwise panic("tys: index out of range")).kind
 		let whole = self.addPlace(Place.new(name.clone(), t: t, root: v, mutable: (try vars.get(v) otherwise panic("vars: index out of range")).mutable and (try vars.get(v) otherwise panic("vars: index out of range")).frozen == 0, whole: true))
-		if k == Kind.kArray 'array'
-			let elemT = (try tys.get(t) otherwise panic("tys: index out of range")).argAt(0)
-			let inner = self.inside(whole, src: "{name}[0]", t: elemT, mutable: mutable)
-			return Option.some(self.element(inner, guard: "{name}.count() > 0"))
-		end 'array'
-		if k == Kind.kList 'list'
+		if k == Kind.kArray or k == Kind.kList 'collection'
 			// The first element, which get lends, read: a try with a value on a failure covers no assignment's target (E2001).
 			let elemT = (try tys.get(t) otherwise panic("tys: index out of range")).argAt(0)
-			let inner = self.inside(whole, src: "({kwTry} {name}.get(0) {kwOtherwise} panic(\"the list is empty\"))", t: elemT, mutable: false)
+			let inner = self.inside(whole, src: "({kwTry} {name}.get(0) {kwOtherwise} panic(\"the collection is empty\"))", t: elemT, mutable: false)
 			return Option.some(self.element(inner, guard: "{name}.count() > 0"))
-		end 'list'
+		end 'collection'
 		if k == Kind.kFrozen 'frozen'
 			let held = (try tys.get(t) otherwise panic("tys: index out of range")).argAt(0)
 			if (try tys.get(held) otherwise panic("tys: index out of range")).kind == Kind.kArray 'array'
 				let heldElemT = (try tys.get(held) otherwise panic("tys: index out of range")).argAt(0)
-				let inner = self.inside(whole, src: "{name}[0]", t: heldElemT, mutable: false)
+				let inner = self.inside(whole, src: "({kwTry} {name}.get(0) {kwOtherwise} panic(\"the array is empty\"))", t: heldElemT, mutable: false)
 				return Option.some(self.element(inner, guard: "{name}.count() > 0"))
 			end 'array'
 		end 'frozen'
@@ -1800,7 +1793,6 @@ type Generator
 				var sins = ActionList.create(0)
 				if heldSin 'held'
 					sins.push(Action.actHeldCompare)
-					sins.push(Action.actHeldIndex)
 					sins.push(Action.actHeldInterpolation)
 				end 'held' else 'shared'
 					sins.push(Action.actFrozenAbuse)
@@ -1892,7 +1884,6 @@ type Generator
 			actFrozenMethod then return self.actFrozenMethod(depth)
 			actFrozenAbuse then return self.actFrozenAbuse(depth)
 			actHeldCompare then return self.actHeldCompare(depth)
-			actHeldIndex then return self.actHeldIndex(depth)
 			actHeldInterpolation then return self.actHeldInterpolation(depth)
 			actLazy then return self.actLazy(depth)
 			actConstCopy then return self.actConstCopy(depth)
@@ -2395,26 +2386,21 @@ type Generator
 	function elementStatement(mutates self, v Count)
 		let t = (try vars.get(v) otherwise panic("vars: index out of range")).t
 		let elem = (try tys.get(t) otherwise panic("tys: index out of range")).argAt(0)
-		// A list's element is read only (elementPlace).
-		let mutable = (try vars.get(v) otherwise panic("vars: index out of range")).mutable and (try tys.get(t) otherwise panic("tys: index out of range")).kind != Kind.kList
-		let found = self.elementOf(v, mutable: mutable)
+		// The element that get lends is read only (elementPlace), and a changeable array has it replaced by a set.
+		let mutable = (try vars.get(v) otherwise panic("vars: index out of range")).mutable and (try tys.get(t) otherwise panic("tys: index out of range")).kind == Kind.kArray and (try vars.get(v) otherwise panic("vars: index out of range")).frozen == 0
+		let found = self.elementOf(v, mutable: false)
 		let p = found.unwrap()
 		let src = (try store.get(p) otherwise panic("store: index out of range")).src.clone()
+		let collection = (try vars.get(v) otherwise panic("vars: index out of range")).name.clone()
 		let n = self.pick(6)
-		if n < 1 and self.scalar(elem) and mutable 'scalar'
+		if n < 2 and mutable 'set'
 			let value = self.owned(elem, depth: 1)
-			self.line("{src} = {value}")
-		end 'scalar' else if n < 2 and self.managed(elem) and mutable 'managed'
-			let value = self.owned(elem, depth: 1)
-			self.line("{src} = {value}")
-		end 'managed' else if n < 3 and self.managed(elem) 'copy'
+			self.line("{kwTry} {collection}.set(0, value: {value}) {kwOtherwise} panic(\"the collection is empty\")")
+		end 'set' else if n < 3 and self.managed(elem) 'copy'
 			let name = self.fresh("v")
 			self.line("{kwLet} {name} = {src}.clone()")
 			_ = self.declare(name, t: elem, owned: true, mutable: false)
-		end 'copy' else if n < 4 and mutable and self.managed(elem) 'overwrite'
-			let value = self.owned(elem, depth: 1)
-			self.line("overwrite({src}, value: {value})")
-		end 'overwrite' else if n < 5 and elem == tCount 'print'
+		end 'copy' else if n < 5 and elem == tCount 'print'
 			self.line(printed(src))
 		end 'print' else 'other'
 			let ri = self.recordIndex(elem)
@@ -2424,7 +2410,7 @@ type Generator
 					if (try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).isVar and (try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).t == tCount 'count'
 						let fieldName = (try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).name.clone()
 						let value = self.countExpr(1)
-						self.line("{src}.{fieldName} = {value}")
+						self.writeElementField(collection, at: "0", field: fieldName, value: value)
 						return
 					end 'count'
 				end 'fields'
@@ -2541,6 +2527,27 @@ type Generator
 		end 'clone'
 	end 'elementStatement2'
 
+	// writeElementField writes a field of the element that get lends at an index of a collection: a try that passes the
+	// failure on, inside a try block of its own with a handler that prints, or in the try block the statement is already in.
+	function writeElementField(mutates self, name String, at String, field String, value String)
+		let write = "{kwTry} {name}.get({at}).{field} = {value}"
+		if tries > 0 and self.chance(50) 'enclosed'
+			self.line(write)
+			return
+		end 'enclosed'
+		let label = self.label()
+		self.line("{kwTry} {label}")
+		self.indentMore()
+		self.line(write)
+		self.indentLess()
+		let handler = self.label()
+		self.line("{kwEnd} {label} {kwOtherwise} {handler}")
+		self.indentMore()
+		self.line(printedText("no element"))
+		self.indentLess()
+		self.line("{kwEnd} {handler}")
+	end 'writeElementField'
+
 	// actList does something with a list through maxon's value API: adds an element at either end or at an index, takes one
 	// out of either end or of an index, writes a field of an element that get lends, does something with the first element,
 	// or prints the count.
@@ -2612,22 +2619,7 @@ type Generator
 		let mark = self.guardedBegin()
 		guards.push("{name}.count() > 0")
 		let value = self.owned(fieldT, depth: 2)
-		let write = "{kwTry} {name}.get({at}).{fieldName} = {value}"
-		if tries > 0 and self.chance(50) 'enclosed'
-			self.line(write)
-		end 'enclosed' else 'own'
-			let label = self.label()
-			self.line("{kwTry} {label}")
-			self.indentMore()
-			self.line(write)
-			self.indentLess()
-			let handler = self.label()
-			self.line("{kwEnd} {label} {kwOtherwise} {handler}")
-			self.indentMore()
-			self.line(printedText("no element"))
-			self.indentLess()
-			self.line("{kwEnd} {handler}")
-		end 'own'
+		self.writeElementField(name, at: at, field: fieldName, value: value)
 		self.readField(name, at: at, field: fieldName, t: fieldT)
 		if self.chance(50) 'reshaped'
 			self.reshape(name, elem: elem)
@@ -3304,9 +3296,9 @@ type Generator
 			return
 		end 'none'
 		var target = (try store.get(found.unwrap()) otherwise panic("store: index out of range")).src.clone()
-		if elem == tCount and (try tys.get(t) otherwise panic("tys: index out of range")).kind == Kind.kList 'whole'
-			// A list's element is assigned only through a field, since a try with a value on a failure covers no
-			// assignment's target (E2001).
+		if elem == tCount 'whole'
+			// An element, which get lends, is assigned only through a field, since a try with a value on a failure covers
+			// no assignment's target (E2001).
 			self.line(printNothing)
 			return
 		end 'whole'
@@ -3345,8 +3337,8 @@ type Generator
 	end 'targetHold'
 
 	// The part of the generator that writes a borrowed place as one operand of an expression and, as an operand evaluated after
-	// it, a call that may change or consume what the place lies in: the second operand of a string comparison, and the index,
-	// key or slot key of a subscript whose base is itself a field or an element. The first operand is loaded before the call runs,
+	// it, a call that may change or consume what the place lies in: the second operand of a string comparison, and a later part
+	// of an interpolated string. The first operand is loaded before the call runs,
 	// so a call that frees what it was loaded from leaves the expression reading freed memory. The same shapes are also written
 	// with a call that only reads the place or touches another variable, and with a scalar as the first operand, which the
 	// checker has to accept; a program that is accepted with a call that changes or consumes the place is a hole.
@@ -3357,19 +3349,8 @@ type Generator
 		return heldSin and sinning
 	end 'heldBroken'
 
-	// indexTypeOf is the type of what a subscript of the collection takes.
-	function indexTypeOf(mutates self, t Count) returns Count
-		let k = (try tys.get(t) otherwise panic("tys: index out of range")).kind
-		if k == Kind.kArray then return tCount
-		if k == Kind.kSlotMap 'handled'
-			let pooledT = (try tys.get(t) otherwise panic("tys: index out of range")).argAt(0)
-			return self.slotKeyOf(pooledT)
-		end 'handled'
-		panic("indexTypeOf: not a collection: {(try tys.get(t) otherwise panic("tys: index out of range")).src}")
-	end 'indexTypeOf'
-
 	// pathPlaces are the places whose type accept takes in variables, in their fields and, when elements is set, in the first
-	// element of a collection variable, so that a place can lie behind a subscript.
+	// element of a collection variable.
 	function pathPlaces(mutates self, accept Accept, mutable bool, elements bool) returns project.CountList
 		var found = self.placesWhere(accept, mutable: mutable)
 		if not elements then return found
@@ -3656,130 +3637,6 @@ type Generator
 		self.guardedEnd(mark)
 		return wrote
 	end 'actHeldInterpolation'
-
-	// actHeldIndex writes a subscript whose base is a path, with an index that is a call, and uses its element.
-	function actHeldIndex(mutates self, depth Depth) returns bool
-		let broken = self.heldBroken()
-		let use = self.pick(subscriptUses)
-		// A kind is picked before a place, since arrays are the most common and would leave the others few.
-		let all = self.pathPlaces(Accept.collections(), mutable: use == useAssign or use == useMutate, elements: true)
-		var byKind = CountLists.create(0)
-		for _ in 0 upto collectionKinds 'kinds'
-			byKind.push(project.CountList.create(0))
-		end 'kinds'
-		for i in 0 upto all.count() 'each'
-			let p = all.get(i)
-			if use == useMatch and not self.isUnion(self.elementTypeOf((try store.get(p) otherwise panic("store: index out of range")).t)) then continue 'each'
-			(try byKind.get(collectionSlot((try tys.get((try store.get(p) otherwise panic("store: index out of range")).t) otherwise panic("tys: index out of range")).kind)) otherwise panic("byKind: index out of range")).push(p)
-		end 'each'
-		var kinds = project.CountList.create(0)
-		for k in 0 upto collectionKinds 'present'
-			if (try byKind.get(k) otherwise panic("byKind: index out of range")).count() > 0 then kinds.push(k)
-		end 'present'
-		if kinds.count() == 0 then return false
-		var bases = (try byKind.get(try kinds.get(self.pick(kinds.count())) otherwise panic("kinds: index out of range")) otherwise panic("byKind: index out of range")).clone()
-		var nested = project.CountList.create(0)
-		for i in 0 upto bases.count() 'each'
-			if (try store.get(bases.get(i)) otherwise panic("store: index out of range")).hasParent then nested.push(bases.get(i))
-		end 'each'
-		if nested.count() > 0 'prefer'
-			if self.chance(75) then bases = nested
-		end 'prefer'
-		let base = try bases.get(self.pick(bases.count())) otherwise panic("bases: index out of range")
-		let mark = self.guardedBegin()
-		let wrote = self.heldSubscript(use, base: base, broken: broken)
-		self.guardedEnd(mark)
-		return wrote
-	end 'actHeldIndex'
-
-	function heldSubscript(mutates self, use Count, base Count, broken bool) returns bool
-		for guard in (try store.get(base) otherwise panic("store: index out of range")).guards 'guards'
-			guards.push(guard.clone())
-		end 'guards'
-		let ensured = self.ensureElement(base)
-		if not ensured.isSome() then return false
-		let access = ensured.unwrap()
-		var index = access.index.clone()
-		if self.chance(80) 'sibling'
-			let baseT = (try store.get(base) otherwise panic("store: index out of range")).t
-			let indexT = self.indexTypeOf(baseT)
-			let call = self.siblingCall(base, t: indexT, result: access.result, broken: broken)
-			if call.isSome() then index = call.unwrap()
-		end 'sibling'
-		let element = "{(try store.get(base) otherwise panic("store: index out of range")).src}[{index}]"
-		let t = self.elementTypeOf((try store.get(base) otherwise panic("store: index out of range")).t)
-		if use == useRead 'read'
-			if t == tCount or t == tString 'printable'
-				self.line(printed(element))
-			end 'printable' else if self.chance(50) 'kept'
-				let name = self.fresh("v")
-				self.line("{kwLet} {name} = {element}.clone()")
-				_ = self.declare(name, t: t, owned: true, mutable: false)
-			end 'kept' else 'discarded'
-				self.line("_ = {element}.clone()")
-			end 'discarded'
-		end 'read' else if use == useAssign 'assign'
-			let field = self.countField(t)
-			var viaField = false
-			if field.isSome() then viaField = self.chance(40)
-			if viaField 'field'
-				let count = self.countExpr(0)
-				self.line("{element}.{field.unwrap()} = {typed(Kind.kCount, value: count)}")
-			end 'field' else 'whole'
-				let value = self.owned(t, depth: 0)
-				self.line("{element} = {self.typedOf(t, value: value)}")
-			end 'whole'
-		end 'assign' else if use == useMutate 'mutate'
-			if t == tCount 'count'
-				self.line("bump({element})")
-			end 'count' else 'other'
-				let value = self.owned(t, depth: 0)
-				self.line("overwrite({element}, value: {value})")
-			end 'other'
-		end 'mutate' else if use == useMatch 'match'
-			let arms = self.armsOf(t)
-			let root = (try store.get(base) otherwise panic("store: index out of range")).root
-			self.matchOn(element, rooted: true, root: root, arms: arms)
-		end 'match' else 'unknown'
-			panic("heldSubscript: unknown use {use}")
-		end 'unknown'
-		return true
-	end 'heldSubscript'
-
-	// countField is the name of a field of a record type that holds a Count and can be changed.
-	function countField(t Count) returns Option with String
-		let ri = self.recordIndex(t)
-		if ri.isSome() 'record'
-			let r = ri.unwrap()
-			for k in 0 upto (try records.get(r) otherwise panic("records: index out of range")).fields.count() 'fields'
-				if (try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).t == tCount and (try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).isVar 'found'
-					return Option.some((try records.get(r) otherwise panic("records: index out of range")).fieldAt(k).name.clone())
-				end 'found'
-			end 'fields'
-		end 'record'
-		return Option.none
-	end 'countField'
-
-	// ensureElement makes an element of the collection exist, by adding one when it can be changed and otherwise by a guard, so
-	// the statement does not stop at a trap before it has done anything. It gives the index that names the element, and the same
-	// index written as an argument.
-	function ensureElement(mutates self, b Count) returns Option with Access
-		let bt = (try store.get(b) otherwise panic("store: index out of range")).t
-		let elem = self.elementTypeOf(bt)
-		let k = (try tys.get(bt) otherwise panic("tys: index out of range")).kind
-		let src = (try store.get(b) otherwise panic("store: index out of range")).src.clone()
-		let mutable = (try store.get(b) otherwise panic("store: index out of range")).mutable
-		if k == Kind.kArray 'array'
-			if mutable 'push'
-				let value = self.owned(elem, depth: 0)
-				self.line("{src}.push({self.typedOf(elem, value: value)})")
-			end 'push' else 'guard'
-				guards.push("{src}.count() > 0")
-			end 'guard'
-			return Option.some(Access.make("0", result: typed(Kind.kCount, value: "0")))
-		end 'array'
-		panic("ensureElement: not a collection: {(try tys.get(bt) otherwise panic("tys: index out of range")).src}")
-	end 'ensureElement'
 
 	// The part of the generator that writes frozen values. A program that is careless changes the contents of a frozen value, to see
 	// that the checker refuses it.

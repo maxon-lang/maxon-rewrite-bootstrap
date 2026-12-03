@@ -1,4 +1,4 @@
-// A subscript whose index a guard proves below the count reads its element with no check, as a proven get does: no `bounds`.
+// A get whose index a guard proves below the count reads its element with no check: no `bounds`.
 // expect-ir: neighbours has no bounds
 
 function neighbours(xs Array with Count, i Count) returns Count

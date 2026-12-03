@@ -280,7 +280,6 @@ export function exprStart(t Tree, e NodeID) returns Count
 		let obj = exprStart(t, e: memberExprObj(t, id: e))
 		return own if own < obj else obj
 	end 'member'
-	if k == NodeKind.indexExpr then return exprStart(t, e: indexExprObj(t, id: e))
 	if k == NodeKind.callExpr then return exprStart(t, e: callExprCallee(t, id: e))
 	if k == NodeKind.condExpr then return exprStart(t, e: condExprThen(t, id: e))
 	if k == NodeKind.fromExpr then return exprStart(t, e: fromExprHead(t, id: e))
@@ -309,7 +308,7 @@ export function exprEnd(t Tree, e NodeID) returns Option with Count
 	if k == NodeKind.castExpr then return Option.some(typeEnd(t.text, at: wordEnd(t.text, at: start)))
 	if k == NodeKind.memberExpr and t.text.byteAt(start) != dotByte then return Option.none
 	if k == NodeKind.memberExpr then return Option.some(wordEnd(t.text, at: skipSpace(t.text, at: stepOn(start))))
-	if k == NodeKind.indexExpr or k == NodeKind.callExpr or k == NodeKind.collectionLitExpr or k == NodeKind.tupleExpr 'bracketed'
+	if k == NodeKind.callExpr or k == NodeKind.collectionLitExpr or k == NodeKind.tupleExpr 'bracketed'
 		return Option.some(closingEnd(t.text, at: start))
 	end 'bracketed'
 	if k == NodeKind.floatLit 'float'

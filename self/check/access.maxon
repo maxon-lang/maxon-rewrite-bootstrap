@@ -261,38 +261,6 @@ function declaredTypeOrNone(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) 
 	end 'dt'
 end 'declaredTypeOrNone'
 
-// checkIndex types a subscript, which only an array, a list or a slot map has. An element of a primitive is a
-// projection, never a value of its own: what it is used for decides whether it borrows the element to read it or to change
-// it, and the ownership pass refuses to move one out.
-function checkIndex(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
-	let obj = ast.indexExprObj(ms.tree(), id: e)
-	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
-	if typed == ast.noType then return ast.noType
-	let t = ast.contentType(ms.types, reads: p.types, t: typed)
-	let k = kindOfType(p, ms: ms, t: t)
-	if k != ast.TypeKind.builtinArray 'notSubscriptable'
-		// A slice's view is read by get(i); a fix copies it where maxon's program indexes the copy its slice made.
-		var fix = diag.Fix.none()
-		if copiesView(p, ms: ms, t: t) then fix = viewCopyAt(c, p: p, ms: ms, e: obj, bound: true)
-		checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errTypeMismatch, msg: "{nameOfType(p, ms: ms, t: t)} has no elements to index: only an array does", fix: fix, errs: errs)
-		return ast.noType
-	end 'notSubscriptable'
-	let argsRef = ast.indexExprArgsRef(ms.tree(), id: e)
-	let given = ms.tree().listLen(argsRef)
-	if given != 1 'arity'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: "an index is one value, given {given}", errs: errs)
-		return ast.noType
-	end 'arity'
-	let arg = ms.tree().listAt(argsRef, index: 0 as Count) as ast.NodeID
-	let indexTy = typeIndexType(p, ms: ms, ownerTy: t)
-	let argTy = checkExpecting(c, p: p, ms: ms, e: arg, want: indexTy, errs: errs)
-	if argTy == ast.noType then return ast.noType
-	if not coerce(c, p: p, ms: ms, node: arg, at: exprOffset(c, p: p, ms: ms, node: arg), src: argTy, target: indexTy, wrong: Mismatch.expectedGot, errs: errs) 'badType'
-		return ast.noType
-	end 'badType'
-	return typeElemType(p, ms: ms, ownerTy: t)
-end 'checkIndex'
-
 // checkMember types 'Type.case' and the members that an enum or a union value has.
 function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if c.typing.members.has(e as Count) then return ast.nodeType(c.typing, node: e)

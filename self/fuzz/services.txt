@@ -214,7 +214,7 @@ service Node implements StopsNow, Walker
 			return
 		end 'spent'
 		for to in 0 upto nodes 'edges'
-			if edges[at * nodes + to] == one 'linked'
+			if (try edges.get(at * nodes + to) otherwise panic("services: an edge past the matrix")) == one 'linked'
 				send(pick(to, n0: n0, n1: n1, n2: n2, n3: n3), policy: policy, left: left - 1, at: to, edges: edges.clone(), n0: n0, n1: n1, n2: n2, n3: n3)
 			end 'linked'
 		end 'edges'
@@ -270,8 +270,8 @@ function main() returns ExitCode
 		return 3
 	end 'malformed'
 	let edges = try read.slice(0, endIndex: nodes * nodes) otherwise return 3
-	let stop = (read[nodes * nodes] as Amount) - 48
-	let policy = try ((read[nodes * nodes + 1] as Amount) - 48) as Amount otherwise return 3
+	let stop = ((try read.get(nodes * nodes) otherwise return 3) as Amount) - 48
+	let policy = try ((read.get(nodes * nodes + 1) as Amount) - 48) as Amount otherwise return 3
 	let n0 = spawn Node.create()
 	let n1 = spawn Node.create()
 	let n2 = spawn Node.create()

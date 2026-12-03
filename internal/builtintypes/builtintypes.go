@@ -85,13 +85,13 @@ type ExtraField struct {
 
 // BuiltinType is a builtin row; Raw is nil for a type every program may name.
 type BuiltinType struct {
-	Key                            string
-	Name                           string
-	Params                         []string
-	Kind                           string
-	Managed, Subscriptable, Shared bool
-	Raw                            *RawType
-	Keyed                          string
+	Key             string
+	Name            string
+	Params          []string
+	Kind            string
+	Managed, Shared bool
+	Raw             *RawType
+	Keyed           string
 }
 
 // TypeAlias is a typealias row.
@@ -263,12 +263,10 @@ func (t *Table) row(cols []string, cases *string) error {
 			switch w {
 			case "managed":
 				b.Managed = true
-			case "subscriptable":
-				b.Subscriptable = true
 			case "shared":
 				b.Shared = true
 			default:
-				return fmt.Errorf("%q is neither managed, subscriptable nor shared", w)
+				return fmt.Errorf("%q is neither managed nor shared", w)
 			}
 		}
 		if cols[7] != "-" {

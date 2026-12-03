@@ -1,12 +1,12 @@
 // Planted shapes: a few lines at the start of main that the checker must refuse with an ownership error. Each reads a place
 // and, later in the same expression or statement, hands the place to a call that moves it (swallowReturning) or replaces it
 // (rebuildReturning) while what the read borrowed is still held: an interpolated part, an operand of a comparison, an
-// argument, a receiver, a collection being subscripted, a binding of a match, a loop's collection. The shape goes into a
+// argument, a receiver, a binding of a match, a loop's collection. The shape goes into a
 // program the checker accepted, so the refusal is the shape's, and an acceptance is a hole in the checker whatever the
 // interpreter would make of the program.
 
 // plantShapes is how many shapes there are, and each is planted once with each call.
-let plantShapes = 16 as Count
+let plantShapes = 15 as Count
 
 let plantCalls = 2 as Count
 
@@ -49,16 +49,15 @@ export function plantedShape(seed Count) returns PlantedShape
 		2 gives shape("part after a part", root: "pls", line: printedText("{braced("pls")} {braced("pls")} {braced(c)}"))
 		3 gives shape("nested part", root: "pls", line: printedText("{braced(quoted("{braced("pls")}-"))} {braced(c)}"))
 		4 gives shape("field part", root: "plb", line: printedText("{braced("plb.item")} {braced(on(call, root: "plb"))}"))
-		5 gives shape("element part", root: "pla", line: printedText("{braced("pla[0]")} {braced(on(call, root: "pla"))}"))
+		5 gives shape("element part", root: "pla", line: printedText("{braced("({kwTry} pla.get(0) {kwOtherwise} panic({quoted("empty")}))")} {braced(on(call, root: "pla"))}"))
 		6 gives shape("path part", root: "plf", line: printedText("{braced("plf")} {braced(on(call, root: "plf"))}"))
 		7 gives shape("appended part", root: "pls", line: "pls = {quoted("{braced("pls")} {braced(c)}")}")
 		8 gives shape("compared operand", root: "pls", line: printed("pls == {c}"))
 		9 gives shape("compared field", root: "plb", line: printed("plb.item != {on(call, root: "plb")}"))
 		10 gives shape("argument", root: "pls", line: "{printCall}lookReturning(pls, result: {c}){printClose}")
 		11 gives shape("receiver", root: "plb", line: "plb.replace({on(call, root: "plb")})")
-		12 gives shape("subscripted collection", root: "pla", line: "{printCall}pla[{call}(pla, result: (0) {kwAs} Count)]{printClose}")
-		13 gives shape("exchanged place", root: "pls", line: "{printCall}exchange(pls, value: {c}){printClose}")
-		14 gives matchShape(call)
+		12 gives shape("exchanged place", root: "pls", line: "{printCall}exchange(pls, value: {c}){printClose}")
+		13 gives matchShape(call)
 		default gives loopShape(call)
 	end 'shape'
 end 'plantedShape'

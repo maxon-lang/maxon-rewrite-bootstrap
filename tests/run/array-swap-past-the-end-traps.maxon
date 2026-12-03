@@ -1,5 +1,5 @@
 // expect-exit: 1
-// swap exchanges two elements where they are and, like a subscript, traps on an index past the end.
+// swap exchanges two elements where they are and traps on an index past the end.
 typealias Names = Array with String
 
 function main() returns ExitCode

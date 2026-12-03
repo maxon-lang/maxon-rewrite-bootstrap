@@ -1,5 +1,5 @@
 // A read of an element lends it where it is, so an element that cannot be copied is read through get, first, last and a
-// cursor's peek, and a scalar element is read into a call that changes its array, by a subscript as by get.
+// cursor's peek, and a scalar element is read into a call that changes its array.
 type Socket is noncopyable
 	var fd as Count
 

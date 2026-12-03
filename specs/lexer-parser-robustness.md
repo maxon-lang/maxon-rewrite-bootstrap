@@ -437,12 +437,13 @@ error E1010: specs/lexer-parser-robustness/random-operator-soup-3.maxon:2:10: Un
 
 <!-- test: random-mixed-delim-1 -->
 <!-- skip: differing error code: syntax error -->
+<!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
 	return 0
 end 'main'
 
-({[)}](})[){[(])}
+({[)}](}) [){[(])}
 ```
 ```maxoncstderr
 error E2001: specs/lexer-parser-robustness/random-mixed-delim-1.maxon:6:1: Expected function declaration, got '('

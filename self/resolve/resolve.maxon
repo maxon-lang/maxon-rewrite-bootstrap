@@ -1217,13 +1217,7 @@ function resolveExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 		resolveNameExpr(r, p: p, id: id, errs: errs)
 	end 'nm' else if k == ast.NodeKind.memberExpr 'mem'
 		resolveMemberExpr(r, p: p, ms: ms, id: id, errs: errs)
-	end 'mem' else if k == ast.NodeKind.indexExpr 'idx'
-		resolveExpr(r, p: p, ms: ms, id: ast.indexExprObj(r.tree, id: id), errs: errs)
-		let argsRef = ast.indexExprArgsRef(r.tree, id: id)
-		for i in 0 upto r.tree.listLen(argsRef) 'each'
-			resolveExpr(r, p: p, ms: ms, id: r.tree.listAt(argsRef, index: i) as ast.NodeID, errs: errs)
-		end 'each'
-	end 'idx' else if k == ast.NodeKind.strLit 'str'
+	end 'mem' else if k == ast.NodeKind.strLit 'str'
 		let partsRef = ast.strLitPartsRef(r.tree, id: id)
 		let n = r.tree.strPartCount(partsRef)
 		for i in 0 upto n 'each'

@@ -125,7 +125,7 @@ service Worker implements Ends
 			for k in 0 upto 256 'batch'
 				let at = self.next(count)
 				let ms = try farMs + (self.next(farMs as Count) as DurationMs) otherwise farMs
-				_ = self.timers[at].reset(ms)
+				_ = (try self.timers.get(at) otherwise panic("out of range")).reset(ms)
 			end 'batch'
 			resets = try resets + 256 otherwise resets
 		end 'resets'
@@ -175,7 +175,7 @@ service Worker implements Ends
 			end 'until'
 		end 'clock'
 		if self.churning 'again'
-			self.timers[i].rearm(self.churnMs, message: self.handle.post(Worker.Message.tick(i)))
+			(try self.timers.get(i) otherwise panic("out of range")).rearm(self.churnMs, message: self.handle.post(Worker.Message.tick(i)))
 		end 'again'
 	end 'tick'
 
@@ -201,7 +201,7 @@ function digits(text String) returns Count
 end 'digits'
 
 function argAt(args Array with String, at Count) returns Count
-	return digits(args[at])
+	return digits(try args.get(at) otherwise panic("out of range"))
 end 'argAt'
 
 function spawnWorkers(n Count) returns Workers
@@ -224,7 +224,7 @@ end 'share'
 function slowest(mutates ps Took) returns DurationNanos
 	var most = 0 as DurationNanos
 	for i in 0 upto ps.count() 'await'
-		let took = await ps[i]
+		let took = await try ps.get(i) otherwise panic("out of range")
 		most = took if took > most else most
 	end 'await'
 	return most
@@ -233,7 +233,7 @@ end 'slowest'
 function cancelAll(ws Workers) returns DurationNanos
 	var ps = Took.create(0)
 	for w in 0 upto ws.count() 'send'
-		ps.push(try ws[w].cancelAll() otherwise panic("a send to a service that runs"))
+		ps.push(try ws.get(w).cancelAll() otherwise panic("a send to a service that runs"))
 	end 'send'
 	return slowest(ps)
 end 'cancelAll'
@@ -241,11 +241,11 @@ end 'cancelAll'
 function firesOf(ws Workers) returns Count
 	var ps = Counts.create(0)
 	for w in 0 upto ws.count() 'send'
-		ps.push(try ws[w].firesSeen() otherwise panic("a send to a service that runs"))
+		ps.push(try ws.get(w).firesSeen() otherwise panic("a send to a service that runs"))
 	end 'send'
 	var total = 0 as Count
 	for i in 0 upto ps.count() 'await'
-		total = try total + await ps[i] otherwise total
+		total = try total + await ps.get(i) otherwise total
 	end 'await'
 	return total
 end 'firesOf'
@@ -253,11 +253,11 @@ end 'firesOf'
 function lastFireOf(ws Workers) returns InstantNanos
 	var ps = Stamps.create(0)
 	for w in 0 upto ws.count() 'send'
-		ps.push(try ws[w].lastFireAt() otherwise panic("a send to a service that runs"))
+		ps.push(try ws.get(w).lastFireAt() otherwise panic("a send to a service that runs"))
 	end 'send'
 	var last = 0 as InstantNanos
 	for i in 0 upto ps.count() 'await'
-		let at = await ps[i]
+		let at = await try ps.get(i) otherwise panic("out of range")
 		last = at if at > last else last
 	end 'await'
 	return last
@@ -298,7 +298,7 @@ function run(args Array with String) returns ExitCode
 	// (a) arms toward far deadlines, from every worker at once: the heap grows to n.
 	var arms = Took.create(0)
 	for w in 0 upto k 'arm'
-		arms.push(try ws[w].armFar(share(n, w: w, k: k)) otherwise panic("a send to a service that runs"))
+		arms.push(try ws.get(w).armFar(share(n, w: w, k: k)) otherwise panic("a send to a service that runs"))
 	end 'arm'
 	let armNs = slowest(arms)
 	print("result arm count={n} workers={k} ns={perEach(armNs, n: n)}\n")
@@ -308,11 +308,11 @@ function run(args Array with String) returns ExitCode
 		let stormStart = Clock.nowNanos()
 		let until = try stormStart + stormMs * 1000000 otherwise stormStart
 		for w in 0 upto k 'send'
-			storms.push(try ws[w].storm(until) otherwise panic("a send to a service that runs"))
+			storms.push(try ws.get(w).storm(until) otherwise panic("a send to a service that runs"))
 		end 'send'
 		var resets = 0 as Count
 		for i in 0 upto storms.count() 'await'
-			resets = try resets + await storms[i] otherwise resets
+			resets = try resets + await storms.get(i) otherwise resets
 		end 'await'
 		let stormNs = Clock.elapsedNanos(stormStart)
 		print("result reset count={n} workers={k} resets={resets} perSec={perSecond(resets, ns: stormNs)}\n")
@@ -324,7 +324,7 @@ function run(args Array with String) returns ExitCode
 	let at = try Clock.nowMs() + margin otherwise Clock.nowMs()
 	var fireArms = Took.create(0)
 	for w in 0 upto k 'arm'
-		fireArms.push(try ws[w].armAt(share(n, w: w, k: k), at: at) otherwise panic("a send to a service that runs"))
+		fireArms.push(try ws.get(w).armAt(share(n, w: w, k: k), at: at) otherwise panic("a send to a service that runs"))
 	end 'arm'
 	_ = slowest(fireArms)
 	let armedBy = Clock.nowMs()
@@ -340,10 +340,10 @@ function run(args Array with String) returns ExitCode
 	// timer on the heap of the processor that ran the worker that armed it, mostly another processor than its own.
 	var handed = Counts.create(0)
 	for w in 0 upto k 'hand'
-		handed.push(try ws[w].armHanded(share(n, w: w, k: k), to: ws[(w + 1) mod k].handle) otherwise panic("a send to a service that runs"))
+		handed.push(try ws.get(w).armHanded(share(n, w: w, k: k), to: ws.get((w + 1) mod k).handle) otherwise panic("a send to a service that runs"))
 	end 'hand'
 	for i in 0 upto handed.count() 'await'
-		_ = await handed[i]
+		_ = await try handed.get(i) otherwise panic("out of range")
 	end 'await'
 	let xcancelNs = cancelAll(ws)
 	print("result xcancel count={n} workers={k} ns={perEach(xcancelNs, n: n)}\n")
@@ -355,19 +355,19 @@ function run(args Array with String) returns ExitCode
 		let until = try from + churnMs * 1000000 otherwise 0
 		var started = Counts.create(0)
 		for w in 0 upto churnServices 'start'
-			started.push(try cs[w].churnStart(churnTimers, ms: 1, from: from, until: until) otherwise panic("a send to a service that runs"))
+			started.push(try cs.get(w).churnStart(churnTimers, ms: 1, from: from, until: until) otherwise panic("a send to a service that runs"))
 		end 'start'
 		for i in 0 upto started.count() 'await'
-			_ = await started[i]
+			_ = await try started.get(i) otherwise panic("out of range")
 		end 'await'
 		sleep(try (churnMs as Milliseconds) + 400 otherwise 400)
 		var rates = Counts.create(0)
 		for w in 0 upto churnServices 'ask'
-			rates.push(try cs[w].churnRate() otherwise panic("a send to a service that runs"))
+			rates.push(try cs.get(w).churnRate() otherwise panic("a send to a service that runs"))
 		end 'ask'
 		var rate = 0 as Count
 		for i in 0 upto rates.count() 'sum'
-			rate = try rate + await rates[i] otherwise rate
+			rate = try rate + await rates.get(i) otherwise rate
 		end 'sum'
 		print("result churn services={churnServices} timers={churnTimers} perSec={rate}\n")
 		_ = cancelAll(cs)
@@ -443,10 +443,10 @@ end 'idle'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() >= 2 and args[1] == "run" 'run'
+	if args.count() >= 2 and args.get(1) == "run" 'run'
 		return run(args)
 	end 'run'
-	if args.count() >= 2 and args[1] == "idle" 'idle'
+	if args.count() >= 2 and args.get(1) == "idle" 'idle'
 		return idle(args)
 	end 'idle'
 	print("usage: timers run <count> <workers> <stormMs> <churnServices> <churnTimers> <churnMs> | timers idle <count>\n")

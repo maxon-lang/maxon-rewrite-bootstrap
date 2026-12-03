@@ -36,9 +36,9 @@ end 'Hello'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	let port = try digits(args[1].clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
-	let secure = args.count() > 3 and (args[3] == "tls" or args[3] == "chacha")
-	let chacha = args.count() > 3 and args[3] == "chacha"
+	let port = try digits(args.get(1).clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
+	let secure = args.count() > 3 and (args.get(3) == "tls" or args.get(3) == "chacha")
+	let chacha = args.count() > 3 and args.get(3) == "chacha"
 	var config = ServerConfig.create()
 	config.idleTimeoutMs = 600000
 	var server = try HttpServer.bind("127.0.0.1", port: port) otherwise panic("httpserver: a server on the loopback")

@@ -115,7 +115,6 @@ function effectsOfStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID
 		matchArm or
 		pattern or
 		memberExpr or
-		indexExpr or
 		callExpr or
 		fromExpr or
 		unaryExpr or
@@ -219,7 +218,6 @@ function effectsOfExpr(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	let k = ms.tree().kindOf(e)
 	match k 'kind'
 		memberExpr then effectsOfMember(r, p: p, ms: ms, e: e, scans: scans)
-		indexExpr then effectsOfIndex(r, p: p, ms: ms, e: e, scans: scans)
 		callExpr then effectsOfCall(r, p: p, ms: ms, e: e, scans: scans)
 		fromExpr then effectsOfExpr(r, p: p, ms: ms, e: ast.fromExprValue(ms.tree(), id: e), scans: scans)
 		unaryExpr then effectsOfExpr(r, p: p, ms: ms, e: ast.unaryExprE(ms.tree(), id: e), scans: scans)
@@ -330,14 +328,6 @@ function effectsOfMember(r Ranges, p ast.Project, ms ast.ModuleState, e ast.Node
 	if r.typing.names.has(e as Count) or ast.memberOfType(memberInfoOf(r, e: e).kind) then return
 	effectsOfExpr(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), scans: scans)
 end 'effectsOfMember'
-
-function effectsOfIndex(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
-	effectsOfExpr(r, p: p, ms: ms, e: ast.indexExprObj(ms.tree(), id: e), scans: scans)
-	let argsRef = ast.indexExprArgsRef(ms.tree(), id: e)
-	for i in 0 upto ms.tree().listLen(argsRef) 'args'
-		effectsOfExpr(r, p: p, ms: ms, e: ms.tree().listAt(argsRef, index: i) as ast.NodeID, scans: scans)
-	end 'args'
-end 'effectsOfIndex'
 
 // effectsOfCall notes what a call may change, as the walk's rangeCallExpr decides it: each argument taken to change, and a
 // receiver taken to change by the count effect of its row. A call of a function value runs code the scan cannot see, which

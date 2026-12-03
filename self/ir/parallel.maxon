@@ -260,7 +260,7 @@ function parallelElementPlace(mutates l Lowerer, p ast.Project, mutates ms ast.M
 			let index = l.parallelSlotAt(k).index
 			let arr = load(l, slot: held)
 			let at = load(l, slot: index)
-			let place = arrayPlace(l, p: p, ms: ms, box: box, arr: arr, index: at, checked: false)
+			let place = arrayPlace(l, p: p, ms: ms, box: box, arr: arr, index: at)
 			l.writeBacks.push(WriteBack.makeReload(box, arr: arr, index: at, slot: slot))
 			return place
 		end 'loop'

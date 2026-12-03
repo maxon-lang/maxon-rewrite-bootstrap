@@ -91,9 +91,9 @@ Parameters say how they take their argument (Hylo's four conventions):
 | `consumes` | ownership moves to the callee |
 | `sets` | the callee initialises an uninitialised value |
 
-A **projection** is a borrow of a part: a subscript or accessor yields an element or field as `let`, `mutates` or
-`consumes`, depending on how it is used (`list[i].count = 3` projects element `i` as `mutates`). The projection lasts as
-long as the expression or block that uses it.
+A **projection** is a borrow of a part: an accessor such as an array's `get`, or a field, yields an element or field as
+`let`, `mutates` or `consumes`, depending on how it is used. The projection lasts as long as the expression or block that
+uses it.
 
 `mutates` is Hylo's `inout`, `consumes` its `sink` and `sets` its `set`. Each is written before the parameter's name,
 as a verb whose subject is the function: `push(consumes item T)` reads "push consumes item".
@@ -104,12 +104,12 @@ While a `mutates`, `consumes` or `sets` access to a value is active, no other ac
 active. Without it, a scoped borrow could still dangle within one call:
 
 ```
-f(list, list[i])     // f mutates list and borrows one element
+f(list, list.get(i)) // f mutates list and borrows one element
                       // if f removes element i, the borrow points to freed memory: refused
 ```
 
 - **Paths overlap** when one is a prefix of the other: `a` and `a.f` overlap, `a.f` and `a.g` do not, and a
-  collection overlaps every one of its elements (`list[i]` and `list[j]` overlap even when `i ≠ j`).
+  collection overlaps every one of its elements (`list.get(i)` and `list.get(j)` overlap even when `i ≠ j`).
 - It is checked statically, per function: the arguments of one call against each other, and each active
   projection against the accesses made while it lasts.
 - Two elements of one collection cannot be mutably borrowed at once: one is swapped or removed first.
@@ -152,7 +152,7 @@ Where this document was open, minimaxon does the following. Hylo's rules decide 
 - **Exclusivity at a call.** Every argument that names a place counts, whatever its convention or type: an
   `mutates`, `consumes` or `sets` argument may not overlap another argument or the receiver, and that includes a `let`
   scalar (`f(n, mutates n)` is refused). A computed argument (`a.f.clone()`, a call) names no place and never
-  overlaps. Paths are a root followed by field steps (`paths.go`); `a[i]` is a second step kind that overlaps
+  overlaps. Paths are a root followed by field steps (`paths.go`); an element is a second step kind that overlaps
   every other element of its collection (step 3).
 - **Mutation needs a mutable path.** Assignment and a `mutates` argument need a `var`, a `mutates` or `sets`
   parameter, or `mutates self` as the root, and a `var` field at every step. A `let` field blocks the whole path
@@ -213,25 +213,23 @@ Where this document was open, minimaxon does the following. The operations and t
 - **Results that can miss throw.** An operation that can miss (`a.remove(i)`, `p.remove(h)`, `l.next(h)`,
   `m.replace(k, value: v)`) returns the element itself, owned, and throws maxon's `ArrayError` or `MapError` on a miss,
   so no value is left partly moved and nothing is allocated for the answer. A miss that is a bug and not an expected
-  answer (`a[i]`, `m[k]`, `p[h]`) traps instead.
-- **A subscript is a projection, an element step in the path.** `a[i]` is typed as the element and is never an owned
-  value, so binding, returning or sinking it is the existing `E3901` (`E3900` under a borrowed root); no new code.
-  Assigning through it needs a mutable root like a field does. Every element step overlaps every other element step
-  of the same collection, which is a decision about indexes that cannot be compared before the program runs; it
-  also makes `a[i]` overlap `a`. Index, key and slot key are values read before the call.
-- **A borrow is held until the call.** Taking the address of `a[i]` for a `mutates` argument, or loading an element
+  answer is a `try` whose handler panics.
+- **A lent element is a projection, an element step in the path.** What `a.get(i)` lends is typed as the element and is
+  never an owned value, so it is not moved out of the array. Every element step overlaps every other element step of the
+  same collection, which is a decision about indexes that cannot be compared before the program runs; it also makes an
+  element overlap `a`. Index, key and slot key are values read before the call.
+- **A borrow is held until the call.** Taking the address of an element for a `mutates` argument, or loading an element
   for a `let` one, happens when the argument is evaluated, and the call runs after the arguments after it. So an
   argument that is a place stays borrowed through the rest of the call's arguments, and the target of an
   assignment through a field or an element stays borrowed while its value is computed; a nested call that changes an
   overlapping place is refused. The same holds wherever an operand is evaluated to a borrow and used after another
-  operand has run: the left side of a string comparison (`a[0] == wipe(a)` loads the string, then `wipe` frees it, then
-  the compare reads it), the collection of a subscript while its index is computed (`rows[0].cells[shrink(rows)]`
-  loads the row's array, then `shrink` frees the row, then the element's address is taken from it), and the first
-  part of an interpolated string, which is joined with the second only once the second exists. Every later part is
+  operand has run: the left side of a string comparison (`a.get(0) == wipe(a)` loads the string, then `wipe` frees it,
+  then the compare reads it), the receiver of a call while its arguments are computed, and the first part of an
+  interpolated string, which is joined with the second only once the second exists. Every later part is
   joined as soon as it is evaluated and a scalar is a value when it is read, so neither is held. This is the "active
   projection against the accesses made while it lasts" check of the exclusivity section, extended from match
-  bindings to arguments, assignments, operands, subscripts and string parts, and it closes the gap where
-  `f(mutates a[i], g(mutates a))` took an address that `g` could invalidate. It needs no run-time check.
+  bindings to arguments, assignments, operands and string parts, and it closes the gap where an element's address taken
+  for one argument could be invalidated by a later argument that changes the array. It needs no run-time check.
 - **A slot key is a key.** `SlotKey with T` is a scalar word: copied, never moved, not owning. Its generation is part of the
   word, so a stale slot key never reaches a reused slot. A slot key is typed by its element type and not by its slot map, so
   a slot key from one slot map used on another slot map of the same type is a lookup that fails or finds that slot map's element;
@@ -313,7 +311,7 @@ Where this document was open, minimaxon does the following.
   with and without bounds, and a generic record. About two programs in five break a rule of ownership on purpose
   (moving a field, a borrow or an element; reading a variable that moved; overlapping arguments; changing a collection
   while one of its elements is borrowed; a match arm that changes its subject; a place borrowed by one operand of a
-  string comparison or the first part of an interpolation, or by the base of a subscript, while a later operand, or the index, is a call that changes or
+  string comparison or the first part of an interpolation while a later operand is a call that changes or
   consumes what it lies in), to see the checker refuse each, and the same expressions with a call that only reads or
   works on another variable, to see it accept them. Of the
   programs it accepts, the ones with no map, list or slot map also run natively and must give the interpreter's output and
@@ -350,7 +348,7 @@ values", "Services"); these are the decisions behind them.
   contents of a frozen value are one more step in a place's path, so every rule that asks whether a place can change or
   be moved (assignment, `mutates`, `consumes`, a method receiver, exclusivity, a borrow held across a call) already
   answers for it: a path that crosses a frozen step is immutable, and nothing moves out of it. Reading through a frozen
-  value is implicit where it only borrows: a field, a subscript, a method that takes `let self`, a match subject, an
+  value is implicit where it only borrows: a field, an element, a method that takes `let self`, a match subject, an
   interpolation, and an argument for a `let` parameter of the type it holds or of an interface that type implements; as a
   type argument it meets the bounds of the type it holds whose requirements only read the receiver.
 - **`clone()` is `share`, and `thaw` is the copy of the contents.** `clone()` keeps the type, as it does everywhere, and a
@@ -491,7 +489,7 @@ implements the rules completely and the runtime only as far as testing them need
    hurt maxon. **Done**, in `self/check` (bounds, inference, the uniform rules over `T`) and `self/ir`
    (instances; see "Choices made in step 2").
 3. The primitives' signatures (`array`, `map`, `list`, `SlotMap`): ownership of elements, projections, slot keys. **Done**,
-   in `self/ast` (the types), `self/check` (subscripts, element paths, the held borrows) and `self/ir`
+   in `self/ast` (the types), `self/check` (element paths, the held borrows) and `self/ir`
    (lowering to runtime entries); an array also runs natively (see "Choices made in step 3").
 4. The tracking interpreter and the program generator. The primitives run here, in the interpreter. **Done**, in `self/ir`
    (drops at owner death), `self/interp` (the interpreter, and the generator in its tests) and `self/driver` (the test

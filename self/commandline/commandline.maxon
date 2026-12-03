@@ -224,7 +224,6 @@ function optionEntries(targets String) returns OptionEntries
 	entries.push(OptionEntry.make(fuzzConcurrentFlag, value: "", description: "Write programs of parallel loops, async lends and services, each run under several schedules whose outputs must agree.", commands: fuzz))
 	entries.push(OptionEntry.make(fuzzServicesFlag, value: "", description: "Run the send graphs of up to four services under the interpreter's oracles of backpressure instead.", commands: fuzz))
 	entries.push(OptionEntry.unlisted(fuzzWorkerFlag, commands: fuzz))
-	entries.push(OptionEntry.unlisted(refuseSubscriptsFlag, commands: [checkCommandName, testCommandName]))
 	entries.push(OptionEntry.unlisted(fastPreemptionFlag, commands: [buildCommandName, executeCommandName, runCommandName, corpusCommandName, specTestCommandName]))
 	entries.push(OptionEntry.make(seedFlagPrefix, value: "<n>", description: "The seed of the run's schedule.", commands: interp))
 	entries.push(OptionEntry.make(freesFlag, value: "", description: "List the values freed, in order.", commands: interp))

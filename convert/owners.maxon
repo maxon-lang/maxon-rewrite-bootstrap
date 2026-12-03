@@ -304,7 +304,6 @@ function ownerArrayQualifies(lines SourceLines, a OwnerArray, service String) re
 		for (k, t) in code.enumerated() 'tokens'
 			if t.kind != TokKind.ident or t.text != a.name or (k > 0 and textAt(code, at: k - 1) == ".") then continue 'tokens'
 			if k > 0 and textAt(code, at: k - 1) == "in" then continue 'tokens'
-			if textAt(code, at: try k + 1 otherwise panic("out of range")) == "[" then continue 'tokens'
 			if (try k + 3 otherwise panic("out of range")) >= code.count() or textAt(code, at: try k + 1 otherwise panic("out of range")) != "." or textAt(code, at: try k + 3 otherwise panic("out of range")) != "(" then return false
 			let method = textAt(code, at: try k + 2 otherwise panic("out of range"))
 			if method == "count" or method == "isEmpty" or method == "enumerated" then continue 'tokens'

@@ -47,7 +47,6 @@ export enum NodeKind
 	matchArm
 	pattern
 	memberExpr
-	indexExpr
 	callExpr
 	fromExpr
 	unaryExpr
@@ -1817,27 +1816,6 @@ end 'memberExprNameRef'
 export function setMemberExprNameRef(mutates t Tree, id NodeID, ref diag.U32)
 	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setMemberExprNameRef'
-
-export function newIndexExpr(mutates t Tree, start diag.U32) returns NodeID
-	let id = t.alloc(NodeKind.indexExpr, start: start)
-	return id
-end 'newIndexExpr'
-
-export function indexExprObj(t Tree, id NodeID) returns NodeID
-	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
-end 'indexExprObj'
-
-export function setIndexExprObj(mutates t Tree, id NodeID, value NodeID)
-	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
-end 'setIndexExprObj'
-
-export function indexExprArgsRef(t Tree, id NodeID) returns diag.U32
-	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
-end 'indexExprArgsRef'
-
-export function setIndexExprArgsRef(mutates t Tree, id NodeID, ref diag.U32)
-	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
-end 'setIndexExprArgsRef'
 
 export function newCallExpr(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.callExpr, start: start)

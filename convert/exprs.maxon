@@ -437,9 +437,7 @@ function parsePostfixEnd(toks Tokens, from Count) returns Count
 			let closing = findMatchingParen(toks, openIdx: i)
 			if not closing.found then return toks.count()
 			i = try closing.at + 1 otherwise panic("out of range")
-		end 'call' else if text == "[" 'index'
-			i = bracketEnd(toks, from: i, open: "[", close: "]")
-		end 'index' else if text == "\{" 'braces'
+		end 'call' else if text == "\{" 'braces'
 			i = bracketEnd(toks, from: i, open: "\{", close: "\}")
 		end 'braces' else 'other'
 			return i

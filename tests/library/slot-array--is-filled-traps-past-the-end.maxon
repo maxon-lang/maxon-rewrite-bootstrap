@@ -1,5 +1,5 @@
 // expect-exit: 1
-// isFilled asks of a slot of the array, so past the end it traps, as a subscript does.
+// isFilled asks of a slot of the array, so past the end it traps.
 typealias Names = __SlotArray with String
 
 function main() returns ExitCode

@@ -50,7 +50,7 @@
 #   a runtime primitive, an ast.BuiltinTy of its own BuiltinKind: its key (the ast.Builtins field), the name a program writes,
 #   its type parameters, and its kind, the TypeKind's builtin+kind, the key where it is -: a FixedArray is an array, whose
 #   instance may state its count as a type argument after its params, which the checker reads. flags are managed (a value of
-#   it owns a box), subscriptable (t[i] names an element) and shared (it is counted and has many owners). keyed is the
+#   it owns a box) and shared (it is counted and has many owners). keyed is the
 #   parameter whose values index it in place of an ElementIndex: a Table's key. The last four make it a type of maxon's raw
 #   surface, which only the library tiers may name: naming it is one door, and calling a method on a value of it is
 #   another, each refused (E3185) with what it reaches and what a program uses instead; - - for a door that is open.
@@ -245,8 +245,8 @@ extraField	word16Methods	FuncIDMap	FuncIDMap.new()
 extraField	stdlibTypeMap	TypeIDMap	TypeIDMap.new()
 extraField	stdlibFuncMap	FuncIDMap	FuncIDMap.new()
 
-builtin	Array	Array	Element	-	managed subscriptable	-	-	-	-	-
-builtin	FixedArray	FixedArray	Element	Array	managed subscriptable	-	-	-	-	-
+builtin	Array	Array	Element	-	managed	-	-	-	-	-
+builtin	FixedArray	FixedArray	Element	Array	managed	-	-	-	-	-
 
 # ManagedMemory is maxon's raw buffer: the box of an array, seen through maxon's buffer operations, each of which is
 # the array operation that does the same.

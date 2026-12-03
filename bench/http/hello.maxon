@@ -36,10 +36,10 @@ end 'Hello'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	let port = try digits(args[1].clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
+	let port = try digits(args.get(1).clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
 	var server = try HttpServer.bind("127.0.0.1", port: port) otherwise panic("hello: a server on the loopback")
 	// `hello <port> tls` serves HTTPS on the benchmarks' certificate (bench/crypto/go/tlscert's), for the https lanes.
-	if args.count() > 2 and args[2] == "tls" 'secure'
+	if args.count() > 2 and args.get(2) == "tls" 'secure'
 		server.close()
 		let identity = try TlsIdentity.fromPem(certificatePem, key: keyPem) otherwise panic("hello: the certificate")
 		server = try HttpServer.bindTls("127.0.0.1", port: port, options: TlsServerOptions.create(identity)) otherwise panic("hello: a TLS server on the loopback")
