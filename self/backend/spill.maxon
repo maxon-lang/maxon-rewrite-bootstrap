@@ -592,20 +592,12 @@ export type Spiller
 			if region == ir.noLoop and x == cutBlock and at < cutPos then run = runBeforeCut
 			var pos = at
 			var hoisted = false
-			var l = graph.loops.loopOfAt(x)
-			while l != ir.noLoop 'hoist'
-				let loop = countOfIndex(l)
-				let pre = graph.preheaderAt(loop)
-				if self.holdsCut(loop, cutBlock: cutBlock, region: region) or graph.loopHolds(loop, b: defBlock) or pre == graph.loops.headerAt(loop) 'stays'
-					break 'hoist'
-				end 'stays'
-				let last = prevCount(fn.blockAt(pre).endAt)
-				if region == ir.noLoop and pre == cutBlock and last < cutPos then break 'hoist'
-				x = pre
-				pos = last
+			let to = self.hoistedTo(fn, x: x, cutBlock: cutBlock, cutPos: cutPos, region: region, defBlock: defBlock)
+			if to != x 'hoist'
+				x = to
+				pos = prevCount(fn.blockAt(to).endAt)
 				hoisted = true
 				run = runHoisted
-				l = graph.loops.loopOfAt(x)
 			end 'hoist'
 			let key = addCounts(runSlots(x), b: run)
 			var a = 0 as Count
@@ -672,6 +664,25 @@ export type Spiller
 		self.dropIfUnused(fn, r: r, owner: owner)
 		splitThisRound.push(r)
 	end 'split'
+
+	// hoistedTo is the block where a split's reload, or constant made again, for a use in block x stands: x, or the
+	// preheader of the outermost loop around x that holds neither the cut nor the definition, before its last
+	// instruction, where the cut is not past that.
+	function hoistedTo(fn MirFunction, x Count, cutBlock Count, cutPos Count, region ir.Index, defBlock Count) returns Count
+		var to = x
+		var l = graph.loops.loopOfAt(x)
+		while l != ir.noLoop 'hoist'
+			let loop = countOfIndex(l)
+			let pre = graph.preheaderAt(loop)
+			if self.holdsCut(loop, cutBlock: cutBlock, region: region) or graph.loopHolds(loop, b: defBlock) or pre == graph.loops.headerAt(loop) 'stays'
+				break 'hoist'
+			end 'stays'
+			if region == ir.noLoop and pre == cutBlock and prevCount(fn.blockAt(pre).endAt) < cutPos then break 'hoist'
+			to = pre
+			l = graph.loops.loopOfAt(to)
+		end 'hoist'
+		return to
+	end 'hoistedTo'
 
 	function holdsCut(loop Count, cutBlock Count, region ir.Index) returns bool
 		if region != ir.noLoop then return graph.loopHolds(loop, b: graph.loops.headerAt(countOfIndex(region)))
@@ -1025,7 +1036,28 @@ export function spillFunction(mutates fn MirFunction, mutates s Spiller, rule Ho
 end 'spillFunction'
 
 // sweepRounds sweeps the blocks until a round changes nothing.
+//
+// The rounds of the reliefs that may take only some values (constants, calls, lengthened) end by construction. Call an
+// instruction plain when it is no definition from nothing (a reload or a constant made again), and measure a function by
+// U, its values never stored to their slots, and C, the sum over its virtual registers of the plain instructions each is
+// live across. Such a round changes something only by splits, and every split lowers (U, C) in lexicographic order: it
+// stores a value not stored before, which lowers U (a store a split deletes it puts back at the same place in the same
+// split), or else it adds no plain instruction, and the victim is live across the first plain instruction from its
+// point on (leavesPlain) and no longer is after it: its old register keeps only the uses before the cut, and each
+// reload, or constant made again, stands before the first use it serves, past that instruction, and lives only where the
+// victim lived. Nothing else a round does adds a plain instruction or lengthens a live range: the deletions of dead
+// brackets, unused definitions and stores only shorten them. Without the rule of leavesPlain a split could move a value
+// within a run of definitions from nothing ahead of their use and leave C as it was; where the relief may not take
+// what the use itself is over by, it did so round after round: three constants passed to one jump.
+//
+// Relief all is outside the measure. It may take any value at a point, so its sweep makes the use past such a run fit
+// too, and a move within the run is undone by no later round; it keeps that move, which lets the next point, the moved
+// reload, take out the value the run defined first, often a stored one at no cost. Its brackets (cold blocks) add two
+// plain instructions each and shorten nothing. The bound of roundLimit stands for it, and for any future break of the
+// argument: past it the compile stops as an internal error naming the function, never a hang.
 function sweepRounds(mutates fn MirFunction, mutates s Spiller, relief Relief)
+	let limit = roundLimit(fn)
+	var rounds = 0 as Count
 	while true 'rounds'
 		s.analyze(fn)
 		for o in 0 upto fn.order.count() 'blocks'
@@ -1040,9 +1072,19 @@ function sweepRounds(mutates fn MirFunction, mutates s Spiller, relief Relief)
 			if needs then relieveBlock(fn, s: s, b: b, relief: relief)
 		end 'blocks'
 		if not s.changed then return
+		rounds = nextCount(rounds)
+		if rounds >= limit then panic("backend: spilling {fn.symbol} has not settled after {rounds} rounds of one sweep, which its size bounds at {limit}")
 		s.apply(fn)
 	end 'rounds'
 end 'sweepRounds'
+
+// roundLimit is how many rounds one sweep of a function may take. A round sweeps every block that no split earlier in
+// it made wait, so a sweep that settles takes few (at most four that change something on self/ for any target): one per
+// block and 64 more is far past what the measure of sweepRounds leaves any sweep, and still a bound in the function's
+// size.
+function roundLimit(fn MirFunction) returns Count
+	return addCounts(fn.blocks.count(), b: 64)
+end 'roundLimit'
 
 // loopTier takes out of the loops at depth level that are over their pool the values they hold idle: live across the
 // loop, neither defined nor read on its hot path. A value idle across a loop is live at every point of it, so each one
@@ -1495,17 +1537,56 @@ function isLengthened(fn MirFunction, s Spiller, r MReg) returns bool
 	return v < fn.lengthened.count() and fn.lengthened.get(v)
 end 'isLengthened'
 
+// definesFromNothing is whether x defines a value and reads none: a reload, or a constant made again. Before a use that
+// reads what a run of such definitions defined, the last of them needs as many registers whatever their order, so
+// moving a value among them is no relief.
+function definesFromNothing(x MInstr) returns bool
+	return x.kind == MKind.reload or isRematerializable(x)
+end 'definesFromNothing'
+
+// firstPlainFrom is the first instruction of block b at or after the one at k that is no definition from nothing, the
+// block's last one at the latest (a branch or a return).
+function firstPlainFrom(fn MirFunction, b Count, k Count) returns Count
+	let last = prevCount(fn.blockAt(b).endAt)
+	var p = k
+	while p < last and definesFromNothing(fn.instrAt(p)) 'run'
+		p = nextCount(p)
+	end 'run'
+	return p
+end 'firstPlainFrom'
+
+// leavesPlain is whether a split of r at the point k of block b, whose next use is at distance, takes r out of a
+// register at plain, the first instruction from k on that is no definition from nothing, where r is live now: r is not
+// read before it, and no reload of the split stands before it, as one hoisted to b's end would where plain is b's last
+// instruction and b is the preheader of a loop that reads r. A split that does not leaves r live at every plain
+// instruction it was live at and only moves its definition within a run of definitions from nothing (sweepRounds).
+function leavesPlain(fn MirFunction, s Spiller, b Count, k Count, r MReg, distance Count, plain Count) returns bool
+	if distance <= plain then return false
+	if plain != prevCount(fn.blockAt(b).endAt) or s.isMade(r) then return true
+	let v = vregIndex(r)
+	let defBlock = s.defBlockOf(r)
+	for e in s.lv.useStartAt(v) upto s.usesEnd(v) 'uses'
+		let x = s.graph.blockAtAt(s.entryAt(e))
+		if x != b and s.hoistedTo(fn, x: x, cutBlock: b, cutPos: nextCount(k), region: ir.noLoop, defBlock: defBlock) == b then return false
+	end 'uses'
+	return true
+end 'leavesPlain'
+
 // pickVictim is the value of class c to take out of registers at the point the sweep of block b is at: not one the
 // point reads or one a bracket has out already, constants first, then values already stored or defined outside the
-// block's loop, then the rest; within a tier the one whose next use is farthest, the lowest register on a tie. A
-// reload hoisted to the block's end stays, and so does, in a cold block of a loop, a value the loop's hot path reads
-// while another value can go. Where only constants, or only the values the optimizer lengthened, may go, one read by the
-// next instruction stays: made again or reloaded, it would stand at the same point.
+// block's loop, then the rest; within a tier the one whose next use is farthest, the lowest register on a tie. A reload
+// hoisted to the block's end stays, and so does, in a cold block of a loop, a value the loop's hot path reads while
+// another value can go. Where only constants, or only the values the optimizer lengthened, may go, one read by the next
+// instruction stays: made again or reloaded, it would stand at the same point. Under a relief that may take only some
+// values, a value also stays where the split would not take it out of a register at the first plain instruction from the
+// point on (leavesPlain): it would only move within a run of definitions from nothing, which needs as many registers in
+// any order (sweepRounds).
 function pickVictim(fn MirFunction, mutates s Spiller, b Count, k Count, c Count, relief Relief, bracket bool, before bool, callAfter Count) returns MReg
 	var best = noMReg
 	var bestTier = 0 as Count
 	var bestDistance = 0 as Count
 	let l = s.graph.loops.loopOfAt(b)
+	let plain = firstPlainFrom(fn, b: b, k: k)
 	for j in 0 upto s.sReg.count() 'members'
 		let r = s.sReg.get(j)
 		let v = vregIndex(r)
@@ -1530,6 +1611,7 @@ function pickVictim(fn MirFunction, mutates s Spiller, b Count, k Count, c Count
 			continue 'members'
 		end 'adjacent'
 		if callAfter != noDistance and distance <= callAfter then continue 'members'
+		if relief != Relief.all and not leavesPlain(fn, s: s, b: b, k: k, r: r, distance: distance, plain: plain) then continue 'members'
 		if best == noMReg or tier < bestTier or (tier == bestTier and (distance > bestDistance or (distance == bestDistance and r < best))) 'better'
 			best = r
 			bestTier = tier

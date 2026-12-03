@@ -576,6 +576,89 @@ function testSpillStraightLine(mutates p ast.Project)
 	runSpilledMir(p, fns: oneMir(fn), entry: entry, name: "minimaxon_spill_straight.exe", expectedCode: exitOf(expected))
 end 'testSpillStraightLine'
 
+// edgeConstants is how many constants the jump of the test of edge constants passes, and edgeValues how many other
+// values its loop computes and keeps live across it, with the counter and the sum: three more than x64's 14 at the
+// jump.
+let edgeConstants = 3
+
+let edgeValues = 11
+
+// testSpillEdgeConstants is a loop whose body ends in a jump that passes three constants to the join, while 13 values
+// live across it. Spilling's relief of constants makes each constant again just before the jump, so the body ends c1,
+// c2, c3, jump. The jump reads all three and is over the pool, and at the second constant the first one, read by the
+// jump past it, was picked and made again before the jump: c2, c3, c1, jump, the same body rotated, round after round,
+// a hang of the build. A run of definitions that read nothing needs as many registers at its last one in any order, so
+// no move within it is a relief (leavesPlain), and the jump is left to the sweep of all, which spills others of its
+// values.
+function testSpillEdgeConstants(mutates p ast.Project)
+	let entry = addFunction(p, name: "main", errTy: ast.noType)
+	var fn = MirFunction.new(ast.funcLinkName(p, fid: entry), canThrow: false, arch: ast.TargetArch.x64)
+	let header = 1 as MBlockID
+	let body = 2 as MBlockID
+	let join = 3 as MBlockID
+	let after = 4 as MBlockID
+	_ = fn.startBlock()
+	fn.emit(newFrameSetup())
+	var start = MRegList.create(0)
+	start.push(mirConst(fn, value: 0))
+	start.push(mirValue(fn, n: 0))
+	mirJump(fn, target: header, args: start)
+	_ = fn.startBlock()
+	let i = fn.addParam(RegClass.gpr)
+	let sum = fn.addParam(RegClass.gpr)
+	fn.emit(newX64Target(chooseCmpRegImm(spillIterations), a: i, b: noMReg, c: noMReg, aux: 0, imm: spillIterations as FullRangeInt))
+	mirBranch(fn, cond: MCond.greaterEqual, target: after, args: MRegList.create(0))
+	mirJump(fn, target: body, args: MRegList.create(0))
+	_ = fn.startBlock()
+	var args = MRegList.create(0)
+	for j in 0 upto edgeConstants 'constants'
+		args.push(mirConst(fn, value: 100 + j as FullRangeInt))
+	end 'constants'
+	var xs = MRegList.create(0)
+	xs.push(mirAddImm(fn, left: i, imm: 1))
+	for k in 1 upto edgeValues 'values'
+		xs.push(mirAddImm(fn, left: try xs.get(k - 1) otherwise panic("xs: index out of range"), imm: k as Imm32))
+	end 'values'
+	mirJump(fn, target: join, args: args)
+	_ = fn.startBlock()
+	var total = sum
+	for j in 0 upto edgeConstants 'params'
+		let param = fn.addParam(RegClass.gpr)
+		total = mirAdd(fn, left: total, right: param)
+	end 'params'
+	for k in 0 upto edgeValues 'sum'
+		total = mirAdd(fn, left: total, right: try xs.get(k) otherwise panic("xs: index out of range"))
+	end 'sum'
+	var back = MRegList.create(0)
+	back.push(mirAddImm(fn, left: i, imm: 1))
+	back.push(total)
+	mirJump(fn, target: header, args: back)
+	_ = fn.startBlock()
+	mirReturnMasked(fn, value: sum)
+	fn.endBlock()
+	var expected = 0 as FullRangeInt
+	for n in 0 upto spillIterations 'iterations'
+		for j in 0 upto edgeConstants 'constants'
+			expected = wrapAdd(expected, b: 100 + j as FullRangeInt)
+		end 'constants'
+		var x = n + 1 as FullRangeInt
+		expected = wrapAdd(expected, b: x)
+		for k in 1 upto edgeValues 'values'
+			x = wrapAdd(x, b: k as FullRangeInt)
+			expected = wrapAdd(expected, b: x)
+		end 'values'
+	end 'iterations'
+	// The loop holds more values at the jump than x64 has registers, so it is spilled as any other code, as the emit
+	// does where it knows the loop as the program wrote it fits.
+	let convs = Conventions.make(ast.Target.windowsX64())
+	var s = Spiller.under(convs.clone())
+	let result = spillFunction(fn, s: s, rule: HotLoops.spill)
+	let problems = verifyPressureUnder(fn, convs: convs)
+	if problems.count() > 0 then panic("edge constants: {problems.get(0)}")
+	if result.rounds > 8 then panic("edge constants: {result.rounds} rounds of spilling")
+	runSpilledMir(p, fns: oneMir(fn), entry: entry, name: "minimaxon_spill_edge_constants.exe", expectedCode: exitOf(expected))
+end 'testSpillEdgeConstants'
+
 // fixedLive is how many values the tests of fixed registers keep live across them: with the operands, one over what a
 // division (rax and rdx fixed) or a shift (rcx fixed) leaves.
 let fixedLive = 13
@@ -645,6 +728,7 @@ test 'spilling'
 	testSpillValueInTwoSlots(p)
 	testSpillStraightLine(p)
 	testSpillFixedRegisters(p)
+	testSpillEdgeConstants(p)
 	testSpillScale()
 end 'spilling'
 
