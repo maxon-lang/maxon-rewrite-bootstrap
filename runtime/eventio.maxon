@@ -89,29 +89,32 @@ let pipeEndBytes = 16 as Count
 		return result
 	end 'writeWithoutSigpipe'
 
-	// pipeMade makes a pipe with the flags into ends, its read end and then its write end, and says whether it did.
-	function pipeMade(ends Count, flags Count) returns bool
+	// pipeCreated makes a pipe with the flags into ends, its read end and then its write end, and gives 0, or the failure that
+	// carries the errno of pipe2.
+	function pipeCreated(ends Count, flags Count) returns Count
 		var pair = 0 as Count
-		if failed(__Raw.syscall2(linuxSysPipe2, arg1: __Raw.addressOf(pair), arg2: flags)) then return false
+		let result = __Raw.syscall2(linuxSysPipe2, arg1: __Raw.addressOf(pair), arg2: flags)
+		if failed(result) then return pipeFailure(win32CodeOf(errnoOf(result)))
 		__Raw.storeWord(ends, offset: 0, value: pair and lowHalfMask)
 		__Raw.storeWord(ends, offset: wordBytes, value: pair shr 32)
-		return true
-	end 'pipeMade'
+		return 0
+	end 'pipeCreated'
 
 	// eventPipe makes a pipe whose ends do not wait (O_NONBLOCK) and close in a child that execs, into ends.
 	function eventPipe(ends Count) returns bool
-		return pipeMade(ends, flags: linuxOpenNonblock or linuxOpenCloseOnExec)
+		return pipeCreated(ends, flags: linuxOpenNonblock or linuxOpenCloseOnExec) == 0
 	end 'eventPipe'
 
 	// eventChildPipe makes a pipe into ends, its read end and then its write end, whose end that this process uses does not wait
 	// and whose end the child uses does, both closing in a child that execs, the one the child's dup3 puts at its standard
-	// handle excepted. The child writes the pipe where childWrites is set.
-	function eventChildPipe(ends Count, childWrites bool) returns bool
-		if not pipeMade(ends, flags: linuxOpenCloseOnExec) then return false
+	// handle excepted. The child writes the pipe where childWrites is set. It gives 0, or the failure of the creation.
+	function eventChildPipe(ends Count, childWrites bool) returns Count
+		let failure = pipeCreated(ends, flags: linuxOpenCloseOnExec)
+		if failure != 0 then return failure
 		let ours = __Raw.loadWord(ends, offset: 0 if childWrites else wordBytes)
 		let flags = __Raw.syscall2(linuxSysFcntl, arg1: ours, arg2: linuxFcntlGetFlags)
 		_ = __Raw.syscall3(linuxSysFcntl, arg1: ours, arg2: linuxFcntlSetFlags, arg3: flags or linuxOpenNonblock)
-		return true
+		return 0
 	end 'eventChildPipe'
 #endif
 
@@ -144,10 +147,12 @@ let pipeEndBytes = 16 as Count
 	// eventChildPipe makes a pipe into ends, its read end and then its write end, whose end that this process uses does not wait
 	// and whose end the child uses does, both closing in a child that execs, the one the child's file actions put at its standard
 	// handle excepted. The child writes the pipe where childWrites is set, and gets SIGPIPE from a write once this process has
-	// closed its end, as a child of a pipe does; this process's write end fails with EPIPE instead, as eventPipe's does.
-	function eventChildPipe(ends Count, childWrites bool) returns bool
+	// closed its end, as a child of a pipe does; this process's write end fails with EPIPE instead, as eventPipe's does. It gives 0,
+	// or the failure that carries the errno of pipe.
+	function eventChildPipe(ends Count, childWrites bool) returns Count
 		var pair = 0 as Count
-		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) then return false
+		let result = checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))
+		if failed(result) then return pipeFailure(win32CodeOf(errnoOf(result)))
 		let reader = pair and lowHalfMask
 		let writer = pair shr 32
 		if childWrites 'output'
@@ -160,7 +165,7 @@ let pipeEndBytes = 16 as Count
 		end 'input'
 		__Raw.storeWord(ends, offset: 0, value: reader)
 		__Raw.storeWord(ends, offset: wordBytes, value: writer)
-		return true
+		return 0
 	end 'eventChildPipe'
 
 	// nonblockingCloseOnExec makes an fd, an end of a pipe or a socket, one that does not wait and that an exec closes.
@@ -237,44 +242,88 @@ let pipeEndBytes = 16 as Count
 	// that overlapped I/O works on, of a name of the process's and a serial, whose server end reads and whose client end
 	// writes.
 	function eventPipe(ends Count) returns bool
-		return namedPipe(ends, serverReads: true, clientFlags: fileFlagOverlapped, clientSecurity: noSecurity)
+		return namedPipe(ends, serverReads: true, clientFlags: fileFlagOverlapped, clientSecurity: noSecurity) == 0
 	end 'eventPipe'
 
 	// eventChildPipe makes a named pipe into ends, its read end and then its write end, whose server end, overlapped, is the
 	// one this process uses and whose client end, which waits as any handle does, is the one the child inherits. The child writes
-	// the pipe where childWrites is set.
-	function eventChildPipe(ends Count, childWrites bool) returns bool
+	// the pipe where childWrites is set. It gives 0, or the failure that carries the error of the creation.
+	function eventChildPipe(ends Count, childWrites bool) returns Count
 		let security = alloc(securityBytes)
 		zeroRange(security, from: 0, count: securityBytes as ZeroedBytes)
 		__Raw.storeWord32(security, offset: securityLengthOffset, value: securityBytes)
 		__Raw.storeWord32(security, offset: securityInheritOffset, value: 1)
-		let made = namedPipe(ends, serverReads: childWrites, clientFlags: 0, clientSecurity: security)
+		let failure = namedPipe(ends, serverReads: childWrites, clientFlags: 0, clientSecurity: security)
 		free(security)
-		return made
+		return failure
 	end 'eventChildPipe'
+
+	// A pipe's name is maxon's: `\\.\pipe\mx` and sixteen lowercase hexadecimal digits, the process's id above a per-process serial.
+	let pipeNamePrefix = "\\\\.\\pipe\\mx"
+
+	let pipeNameHalfDigits = 8 as Count
+
+	let hexNibbleBits = 4 as Count
+
+	let hexNibbleMask = 15 as Count
+
+	let hexDecimalDigits = 10 as Count
+
+	let hexZeroUnit = 48 as Count
+
+	let hexLetterAUnit = 97 as Count
+
+	let wordHalfBits = 32 as Count
+
+	// storePipeNameDigits stores the eight lowercase hexadecimal digits of the low 32 bits of value, the highest first, as the
+	// units of name from the index first.
+	function storePipeNameDigits(name Count, first Count, value Count)
+		var shift = wordHalfBits
+		for at in 0 upto pipeNameHalfDigits 'digits'
+			shift = __Raw.wrappingSub(shift, right: hexNibbleBits)
+			let nibble = (value shr shift) and hexNibbleMask
+			let unit = __Raw.wrappingAdd(hexZeroUnit, right: nibble) if nibble < hexDecimalDigits else __Raw.wrappingAdd(hexLetterAUnit, right: __Raw.wrappingSub(nibble, right: hexDecimalDigits))
+			storeUnit(name, index: __Raw.wrappingAdd(first, right: at), value: unit)
+		end 'digits'
+	end 'storePipeNameDigits'
+
+	// pipeNameOf is the new zero-terminated UTF-16 name of the pipe of a process's id and a serial.
+	function pipeNameOf(process Count, serial Count) returns Count
+		let prefixUnits = __Raw.stringLength(pipeNamePrefix)
+		let units = __Raw.wrappingAdd(prefixUnits, right: __Raw.wrappingAdd(pipeNameHalfDigits, right: pipeNameHalfDigits))
+		let name = alloc(try (units + 1) * wideUnitBytes otherwise panic("a pipe name past memory"))
+		_ = utf16FromUtf8(__Raw.stringBytes(pipeNamePrefix), byteLength: prefixUnits, dst: name)
+		storePipeNameDigits(name, first: prefixUnits, value: process)
+		storePipeNameDigits(name, first: __Raw.wrappingAdd(prefixUnits, right: pipeNameHalfDigits), value: serial and lowHalfMask)
+		storeUnit(name, index: units, value: 0)
+		return name
+	end 'pipeNameOf'
 
 	// namedPipe makes a named pipe of the process's and a serial into ends, its read end and then its write end: the server end,
 	// overlapped and never inherited, reads where serverReads is set and writes where it is not, and the client end does the
-	// other, opened with the flags and the security attributes given.
-	function namedPipe(ends Count, serverReads bool, clientFlags Count, clientSecurity Count) returns bool
+	// other, opened with the flags and the security attributes given. It gives 0, or the failure that carries the Win32 error of the
+	// call that failed: ERROR_PIPE_BUSY where another process holds the name of a single-instance pipe.
+	function namedPipe(ends Count, serverReads bool, clientFlags Count, clientSecurity Count) returns Count
 		let scheduler = schedulerOf(__Raw.threadContext())
 		let serial = __Raw.atomicAdd(scheduler, offset: schedPipeSerialOffset, value: 1)
 		let process = dword(__Raw.callImport0("GetCurrentProcessId"))
-		let name = wideOf("\\\\.\\pipe\\minimaxon-{process}-{serial}")
+		let name = pipeNameOf(process, serial: serial)
 		let server = __Raw.callImport8("CreateNamedPipeW", arg1: name, arg2: pipeOpenMode if serverReads else pipeOpenModeWrite, arg3: pipeMode, arg4: onePipeInstance, arg5: pipeBufferBytes, arg6: pipeBufferBytes, arg7: defaultPipeTimeout, arg8: noSecurity)
 		if server == invalidHandle 'refused'
+			let refusal = win32Error()
 			free(name)
-			return false
+			return pipeFailure(refusal)
 		end 'refused'
 		let client = __Raw.callImport7("CreateFileW", arg1: name, arg2: genericWrite if serverReads else genericRead, arg3: noSharing, arg4: clientSecurity, arg5: openExisting, arg6: clientFlags, arg7: noTemplate)
+		let unopening = win32Error()
 		free(name)
 		if client == invalidHandle 'unopened'
 			closeHandle(server)
-			return false
+			return pipeFailure(unopening)
 		end 'unopened'
 		__Raw.storeWord(ends, offset: 0, value: server if serverReads else client)
 		__Raw.storeWord(ends, offset: wordBytes, value: client if serverReads else server)
-		return true
+		return 0
 	end 'namedPipe'
 
 	// eventPipeClose closes an end of a pipe that eventPipe made, after eventForget of its entry.

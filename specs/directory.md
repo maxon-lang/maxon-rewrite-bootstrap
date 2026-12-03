@@ -1222,7 +1222,7 @@ function heldAnnounced(mutates holder StreamingSubprocess) returns bool
 end 'heldAnnounced'
 
 function endedCleanly(holder StreamingSubprocess) returns bool
-	let status = try holder.wait(deadline: WaitDeadline.within(holderEndMs)) otherwise return false
+	let status = try holder.wait(deadline: MxWaitDeadline.within(holderEndMs)) otherwise return false
 	return status == 0
 end 'endedCleanly'
 
@@ -1242,7 +1242,7 @@ function main() returns ExitCode
 		return 1
 	end 'couldNotCreate'
 	try File.writeText(file, content: "x") otherwise return 2
-	let holder = try StreamingSubprocess.spawn(Executable.name("powershell"), arguments: holderArguments(file)) otherwise return 3
+	var holder = try StreamingSubprocess.spawn(MxExecutable.name("powershell"), arguments: holderArguments(file)) otherwise return 3
 	let announced = heldAnnounced(holder)
 	let onePass = Directory.removeTree(base)
 	let started = Clock.nowMs()
@@ -1320,7 +1320,7 @@ function heldAnnounced(mutates holder StreamingSubprocess) returns bool
 end 'heldAnnounced'
 
 function endedCleanly(holder StreamingSubprocess) returns bool
-	let status = try holder.wait(deadline: WaitDeadline.within(holderEndMs)) otherwise return false
+	let status = try holder.wait(deadline: MxWaitDeadline.within(holderEndMs)) otherwise return false
 	return status == 0
 end 'endedCleanly'
 
@@ -1340,7 +1340,7 @@ function main() returns ExitCode
 		return 1
 	end 'couldNotCreate'
 	try File.writeText(file, content: "x") otherwise return 2
-	let holder = try StreamingSubprocess.spawn(Executable.name("powershell"), arguments: holderArguments(file)) otherwise return 3
+	var holder = try StreamingSubprocess.spawn(MxExecutable.name("powershell"), arguments: holderArguments(file)) otherwise return 3
 	let announced = heldAnnounced(holder)
 	let started = Clock.nowMs()
 	let unremoved = Directory.removeTree(base, waitForBusy: WaitDeadline.within(waitForBusyMs))

@@ -256,17 +256,19 @@ function endOf(ends Count, writeEnd bool) returns Count
 end 'endOf'
 
 // openRunPipe makes the pipe of a stream or of the input into ends, registers the end that this process uses with the event
-// queue, keeps its entry in the record, and says whether it did; the child writes the pipe where childWrites is set.
-function openRunPipe(ends Count, childWrites bool, record Count) returns bool
-	if not eventChildPipe(ends, childWrites: childWrites) then return false
+// queue, keeps its entry in the record, and gives 0, or the failure that says what it could not do; the child writes the pipe
+// where childWrites is set.
+function openRunPipe(ends Count, childWrites bool, record Count) returns Count
+	let failure = eventChildPipe(ends, childWrites: childWrites)
+	if failure != 0 then return failure
 	let entry = eventRegister(endOf(ends, writeEnd: not childWrites))
 	if entry == noEntry 'unregistered'
 		eventPipeClose(endOf(ends, writeEnd: false))
 		eventPipeClose(endOf(ends, writeEnd: true))
-		return false
+		return setupFailure()
 	end 'unregistered'
 	__Raw.storeWord(record, offset: endEntryOffset, value: entry)
-	return true
+	return 0
 end 'openRunPipe'
 
 // A run's pipes: which of the child's output, error and input are pipes of the run's, each one the child writes, or reads in a run
@@ -287,24 +289,32 @@ function pipesOf(request Count) returns Count
 	return pipes
 end 'pipesOf'
 
-// openRunPipes makes the pipes of a run that the set of pipes names. A pipe that cannot be made leaves the ones before it closed.
-function openRunPipes(wait Count, output Count, errors Count, input Count, pipes Count) returns bool
+// openRunPipes makes the pipes of a run that the set of pipes names, and gives 0, or the failure of the pipe that it could not
+// make (openRunPipe), which leaves the ones before it closed.
+function openRunPipes(wait Count, output Count, errors Count, input Count, pipes Count) returns Count
 	let outputRecord = fieldAt(wait, offset: waitOutputOffset)
 	let errorRecord = fieldAt(wait, offset: waitErrorOffset)
 	let inputRecord = fieldAt(wait, offset: waitInputOffset)
-	if (pipes and pipeOutput) != 0 and not openRunPipe(output, childWrites: true, record: outputRecord) 'output'
-		return false
+	if (pipes and pipeOutput) != 0 'output'
+		let failure = openRunPipe(output, childWrites: true, record: outputRecord)
+		if failure != 0 then return failure
 	end 'output'
-	if (pipes and pipeErrors) != 0 and not openRunPipe(errors, childWrites: true, record: errorRecord) 'errors'
-		if (pipes and pipeOutput) != 0 then closeRunPipe(output, childWrites: true, record: outputRecord)
-		return false
+	if (pipes and pipeErrors) != 0 'errors'
+		let failure = openRunPipe(errors, childWrites: true, record: errorRecord)
+		if failure != 0 'unmade'
+			if (pipes and pipeOutput) != 0 then closeRunPipe(output, childWrites: true, record: outputRecord)
+			return failure
+		end 'unmade'
 	end 'errors'
-	if (pipes and pipeInput) != 0 and not openRunPipe(input, childWrites: false, record: inputRecord) 'input'
-		if (pipes and pipeOutput) != 0 then closeRunPipe(output, childWrites: true, record: outputRecord)
-		if (pipes and pipeErrors) != 0 then closeRunPipe(errors, childWrites: true, record: errorRecord)
-		return false
+	if (pipes and pipeInput) != 0 'input'
+		let failure = openRunPipe(input, childWrites: false, record: inputRecord)
+		if failure != 0 'unmade'
+			if (pipes and pipeOutput) != 0 then closeRunPipe(output, childWrites: true, record: outputRecord)
+			if (pipes and pipeErrors) != 0 then closeRunPipe(errors, childWrites: true, record: errorRecord)
+			return failure
+		end 'unmade'
 	end 'input'
-	return true
+	return 0
 end 'openRunPipes'
 
 // closeRunPipe closes both ends of a pipe that openRunPipe made, which the child has not been given.
@@ -654,15 +664,54 @@ function osRunInput(executable String, arguments Count, input String, deadlineMs
 	return runChild(executable, arguments: arguments, directory: "", hasInput: true, input: input, deadlineMs: deadlineMs, stdout: stdout, stderr: stderr, errorAddress: errorAddress)
 end 'osRunInput'
 
-// The shell of a command line (osRunCommandLine): what C's system() hands a line to on each host.
+// The words that start a command line (osRunCommandLine). Windows hands the line to CreateProcessW as it is, as maxon's runtime
+// does, so that no shell reads it and a line that names no program is a spawn that fails; the other systems hand it to /bin/sh -c,
+// as system() does.
 #if os(Windows)
-	let commandShell = "cmd.exe"
+	// spawnFlagRawLine is the request's flag, past the flags that a caller of a spawn may give (spawnFlagsKnown), that the line
+	// of its one token is the child's command line as it stands, with no quoting.
+	let spawnFlagRawLine = 16 as Count
 
-	let commandShellFlag = "/c"
+	let commandLineArgc = 1 as Count
+
+	let commandLineFlags = spawnFlagRawLine
+
+	function commandLineBlobBytes(line String) returns Count
+		return __Raw.wrappingAdd(__Raw.stringLength(line), right: 1)
+	end 'commandLineBlobBytes'
+
+	function fillCommandLineBlob(line String, blob Count)
+		let lineBytes = __Raw.stringLength(line)
+		if lineBytes != 0 then copyBytes(__Raw.stringBytes(line), target: blob, count: lineBytes)
+		_ = storeNextByte(blob, offset: lineBytes, value: 0)
+	end 'fillCommandLineBlob'
 #else
 	let commandShell = "/bin/sh"
 
 	let commandShellFlag = "-c"
+
+	let commandLineArgc = 3 as Count
+
+	let commandLineFlags = 0 as Count
+
+	function commandLineBlobBytes(line String) returns Count
+		let named = __Raw.wrappingAdd(__Raw.stringLength(commandShell), right: __Raw.stringLength(commandShellFlag))
+		return __Raw.wrappingAdd(named, right: __Raw.wrappingAdd(__Raw.stringLength(line), right: 3))
+	end 'commandLineBlobBytes'
+
+	function fillCommandLineBlob(line String, blob Count)
+		let shellBytes = __Raw.stringLength(commandShell)
+		let flagBytes = __Raw.stringLength(commandShellFlag)
+		let lineBytes = __Raw.stringLength(line)
+		copyBytes(__Raw.stringBytes(commandShell), target: blob, count: shellBytes)
+		var at = storeNextByte(blob, offset: shellBytes, value: 0)
+		copyBytes(__Raw.stringBytes(commandShellFlag), target: __Raw.wrappingAdd(blob, right: at), count: flagBytes)
+		at = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: flagBytes), value: 0)
+		if lineBytes != 0 'some'
+			copyBytes(__Raw.stringBytes(line), target: __Raw.wrappingAdd(blob, right: at), count: lineBytes)
+		end 'some'
+		_ = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: lineBytes), value: 0)
+	end 'fillCommandLineBlob'
 #endif
 
 // The cases of RunProcessError (maxon's stdlib/Subprocess.maxon): the child could not be started, or its status could not be read.
@@ -670,8 +719,8 @@ let runProcessSpawnFailed = 0 as Count
 
 let runProcessStatusLost = 1 as Count
 
-// osRunCommandLine is maxon's __Builtins.runProcess: it runs a whole command line through the host's shell, as system() does,
-// with this process's standard streams, and gives the child's exit code once it has exited. The wait parks the green thread
+// osRunCommandLine is maxon's __Builtins.runProcess: it runs a whole command line, as CreateProcessW takes it on Windows and as
+// /bin/sh -c takes it elsewhere (commandLineBlobBytes), with this process's standard streams, and gives the child's exit code once it has exited. The wait parks the green thread
 // on the child's exit, as every run's does. A line that holds a NUL, which the system would end it at, or a start the system
 // refuses, fails with spawnFailed.
 function osRunCommandLine(line String, errorAddress Count) returns Count
@@ -679,23 +728,13 @@ function osRunCommandLine(line String, errorAddress Count) returns Count
 		failWith(errorAddress, errorCase: runProcessSpawnFailed)
 		return 0
 	end 'nul'
-	let shellBytes = __Raw.stringLength(commandShell)
-	let flagBytes = __Raw.stringLength(commandShellFlag)
-	let lineBytes = __Raw.stringLength(line)
-	let blobLength = __Raw.wrappingAdd(__Raw.wrappingAdd(shellBytes, right: flagBytes), right: __Raw.wrappingAdd(lineBytes, right: 3))
+	let blobLength = commandLineBlobBytes(line)
 	let blob = alloc(blobLength)
-	copyBytes(__Raw.stringBytes(commandShell), target: blob, count: shellBytes)
-	var at = storeNextByte(blob, offset: shellBytes, value: 0)
-	copyBytes(__Raw.stringBytes(commandShellFlag), target: __Raw.wrappingAdd(blob, right: at), count: flagBytes)
-	at = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: flagBytes), value: 0)
-	if lineBytes != 0 'some'
-		copyBytes(__Raw.stringBytes(line), target: __Raw.wrappingAdd(blob, right: at), count: lineBytes)
-	end 'some'
-	_ = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: lineBytes), value: 0)
+	fillCommandLineBlob(line, blob: blob)
 	let request = newRequest()
 	__Raw.storeWord(request, offset: requestArgvOffset, value: blob)
 	__Raw.storeWord(request, offset: requestArgvLengthOffset, value: blobLength)
-	__Raw.storeWord(request, offset: requestArgcOffset, value: 3)
+	__Raw.storeWord(request, offset: requestArgcOffset, value: commandLineArgc)
 	__Raw.storeWord(request, offset: requestDirectoryOffset, value: 0)
 	__Raw.storeWord(request, offset: requestDirectoryLengthOffset, value: 0)
 	__Raw.storeWord(request, offset: requestInputKindOffset, value: spawnStdinInherit)
@@ -703,7 +742,7 @@ function osRunCommandLine(line String, errorAddress Count) returns Count
 	__Raw.storeWord(request, offset: requestOutputLimitOffset, value: noLimit)
 	__Raw.storeWord(request, offset: requestErrorKindOffset, value: spawnOutputInherit)
 	__Raw.storeWord(request, offset: requestErrorLimitOffset, value: noLimit)
-	__Raw.storeWord(request, offset: requestFlagsOffset, value: 0)
+	__Raw.storeWord(request, offset: requestFlagsOffset, value: commandLineFlags)
 	let run = newRun()
 	let failure = startTrackedChild(request, run: run)
 	free(request)
@@ -773,6 +812,16 @@ end 'osRunCommandLine'
 		free(line)
 		return wide
 	end 'commandLineOfBlob'
+
+	// commandLineOfRequest is the new zero-terminated UTF-16 command line that a request starts its child with: the one token of
+	// a request that has spawnFlagRawLine, as it stands, and for any other the tokens of its blob quoted.
+	function commandLineOfRequest(request Count) returns Count
+		let blob = wordAt(request, offset: requestArgvOffset)
+		if (wordAt(request, offset: requestFlagsOffset) and spawnFlagRawLine) != 0 'raw'
+			return wideOfBytes(blob, length: tokenLengthAt(blob, offset: 0))
+		end 'raw'
+		return commandLineOfBlob(blob, argc: wordAt(request, offset: requestArgcOffset))
+	end 'commandLineOfRequest'
 
 	// commandLineOf is the command line of an executable and the arguments of an array of strings.
 	function commandLineOf(executable String, arguments Count) returns Count
@@ -1134,9 +1183,8 @@ end 'osRunCommandLine'
 		let outputKind = wordAt(request, offset: requestOutputKindOffset)
 		let errorKind = wordAt(request, offset: requestErrorKindOffset)
 		prepareRun(wait, request: request)
-		if not openRunPipes(wait, output: output, errors: errors, input: inputEnds, pipes: pipes) 'pipes'
-			return setupFailure()
-		end 'pipes'
+		let made = openRunPipes(wait, output: output, errors: errors, input: inputEnds, pipes: pipes)
+		if made != 0 then return made
 		let opened = openStreamHandles(request, handles: handles)
 		if opened != 0 'unopened'
 			closeChildEnds(output, errors: errors, input: inputEnds, pipes: pipes)
@@ -1155,7 +1203,7 @@ end 'osRunCommandLine'
 		if errorKind == spawnOutputCollect then childErrors = endOf(errors, writeEnd: true)
 		if errorKind == spawnOutputInherit then childErrors = __Raw.callImport1("GetStdHandle", arg1: stdErrorHandle)
 		if errorKind == spawnOutputFile then childErrors = wordAt(handles, offset: streamErrorFileOffset)
-		let command = commandLineOfBlob(wordAt(request, offset: requestArgvOffset), argc: wordAt(request, offset: requestArgcOffset))
+		let command = commandLineOfRequest(request)
 		let startup = fieldAt(run, offset: frameStartupOffset)
 		__Raw.storeWord32(startup, offset: startupSizeOffset, value: startupBytes)
 		__Raw.storeWord32(startup, offset: startupFlagsOffset, value: startfUseStdHandles)

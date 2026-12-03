@@ -423,6 +423,7 @@ end 'main'
 ```
 
 <!-- test: a-service-program-refuses-the-fault-thunk-name-on-windows -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 Only x64-windows lays a chunk named `mrt_fault_thunk`; wasm32-wasi answers E3104 for the `spawn`.
@@ -460,10 +461,7 @@ function main() returns ExitCode
 	let hooks = Hooks.create()
 	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
-	h.handle.shutdown()
-	h.wait()
-	return result
+	return (hooks.emitted() + t) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

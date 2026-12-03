@@ -91,14 +91,45 @@ function programNamesOf(src String) returns ProgramNames
 		if words.contains(word) and not declaresType(lines, name: word) then libraryOnly = true
 	end 'libraryOnly'
 	let reaches = libraryOnly or (buildsLibraryError(src) and not declaresType(lines, name: "SubprocessError"))
-	let builtinTypes = words.contains("Debuggee") or words.contains("runWithInput")
-	let builtinDeadline = words.contains("WaitDeadline") and (words.contains("removeTree") or words.contains("removeContents"))
-	names.usesLibrarySubprocess = reaches and not builtinTypes and not builtinDeadline
+	names.usesLibrarySubprocess = reaches
 	return names
 end 'programNamesOf'
 
+// typeKeptByCall is the type of libraryBesideBuiltins that the arguments of the call whose parenthesis is at open keep as the
+// compiler's, since the call is of a built-in that takes it: removeTree and removeContents take the built-in WaitDeadline,
+// runWithInput and Debuggee.launch the built-in Executable. It is empty for every other call.
+function typeKeptByCall(toks Tokens, open Count) returns String
+	if open == 0 then return ""
+	let callee = textAt(toks, at: open - 1)
+	if callee == "removeTree" or callee == "removeContents" then return "WaitDeadline"
+	if callee == "runWithInput" then return "Executable"
+	if callee == "launch" and open >= 3 and textAt(toks, at: open - 2) == "." and textAt(toks, at: open - 3) == "Debuggee" then return "Executable"
+	return ""
+end 'typeKeptByCall'
+
+// keptBuiltin is whether the token at k, which names a type of libraryBesideBuiltins, stands inside the parentheses of a call
+// that keeps it the compiler's (typeKeptByCall), so that a program may use both beside each other: the library's in a call of
+// its own, the built-in in the call of a built-in that takes it.
+function keptBuiltin(toks Tokens, k Count) returns bool
+	let name = textAt(toks, at: k)
+	var depth = 0 as Count
+	var at = k
+	while at > 0 'back'
+		at = at - 1
+		let text = textAt(toks, at: at)
+		if text == ")" 'close'
+			depth = try depth + 1 otherwise panic("convert: brackets past memory")
+		end 'close' else if text == "(" and depth > 0 'inner'
+			depth = depth - 1
+		end 'inner' else if text == "(" and typeKeptByCall(toks, open: at) == name 'kept'
+			return true
+		end 'kept'
+	end 'back'
+	return false
+end 'keptBuiltin'
+
 // renameProgramBesideBuiltins writes each type of libraryBesideBuiltins that a program names, and does not declare, as the
-// library's.
+// library's, except where a call of a built-in that takes the built-in type has it as an argument (keptBuiltin).
 function renameProgramBesideBuiltins(mutates lines SourceLines, own StringArray)
 	for i in 0 upto lines.count() 'lines'
 		for k in 0 upto (try lines.get(i) otherwise panic("out of range")).code.count() 'tokens'
@@ -106,7 +137,7 @@ function renameProgramBesideBuiltins(mutates lines SourceLines, own StringArray)
 			if t.kind == TokKind.string and t.text.contains("\{") 'string'
 				let renamed = besideBuiltinsInText(t.text, own: own)
 				if renamed != t.text then setLineText(lines, line: i, at: k, text: renamed)
-			end 'string' else if t.kind == TokKind.ident and isLibraryBesideBuiltin(t.text) and not own.contains(t.text) and (k == 0 or textAt((try lines.get(i) otherwise panic("out of range")).code, at: k - 1) != ".") 'ident'
+			end 'string' else if t.kind == TokKind.ident and isLibraryBesideBuiltin(t.text) and not own.contains(t.text) and (k == 0 or textAt((try lines.get(i) otherwise panic("out of range")).code, at: k - 1) != ".") and not keptBuiltin((try lines.get(i) otherwise panic("out of range")).code, k: k) 'ident'
 				setLineText(lines, line: i, at: k, text: "{besideBuiltinPrefix}{t.text}")
 			end 'ident'
 		end 'tokens'

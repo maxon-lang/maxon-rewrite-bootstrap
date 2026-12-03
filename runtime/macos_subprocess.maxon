@@ -75,9 +75,9 @@
 		return 0
 	end 'programPath'
 
-	// openPipes makes the pipes of a run that the set of pipes names, and gives whether it made them all; a pipe it could not make
-	// leaves those before it closed.
-	function openPipes(run Count, pipes Count) returns bool
+	// openPipes makes the pipes of a run that the set of pipes names, and gives 0, or the failure of the pipe it could not make; a
+	// pipe it could not make leaves those before it closed.
+	function openPipes(run Count, pipes Count) returns Count
 		return openRunPipes(fieldAt(run, offset: runWaitOffset), output: fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 	end 'openPipes'
 
@@ -210,9 +210,10 @@
 		let outputKind = wordAt(request, offset: requestOutputKindOffset)
 		let errorKind = wordAt(request, offset: requestErrorKindOffset)
 		prepareRun(wait, request: request)
-		if not openPipes(run, pipes: pipes) 'pipes'
+		let opened = openPipes(run, pipes: pipes)
+		if opened != 0 'pipes'
 			free(program)
-			return pipeFailure()
+			return opened
 		end 'pipes'
 		let files = fieldAt(run, offset: runStreamFilesOffset)
 		let unfiled = openStreamFiles(request, files: files)

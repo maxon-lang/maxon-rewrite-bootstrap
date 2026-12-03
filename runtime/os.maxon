@@ -1072,10 +1072,21 @@ let nanosPerFileTimeStep = 100 as Count
 		end 'url'
 		let start = fileURLPathStart(source, length: length)
 		let dest = __Raw.stringRoom(length)
-		let written = copyPathBytes(source, at: start, length: length, dest: dest, other: otherSeparator as Count, native: pathSeparator as Count, decodes: start > 0)
+		var written = copyPathBytes(source, at: start, length: length, dest: dest, other: otherSeparator as Count, native: pathSeparator as Count, decodes: start > 0)
+		if start > 0 and startsWithDrive(dest, length: written, at: 1) 'drive'
+			// file:///C:/path is the path C:\path: the slash before the drive letter is not part of it, the colon escaped or not.
+			written = copyPathBytes(source, at: __Raw.wrappingAdd(start, right: 1), length: length, dest: dest, other: otherSeparator as Count, native: pathSeparator as Count, decodes: true)
+		end 'drive'
 		succeed(errorAddress)
 		return ownedString(dest, length: written, ascii: asciiBytes(dest, length: written))
 	end 'osPathFrom'
+
+	// startsWithDrive is whether the length bytes at bytes, from the index at, open with a drive letter and its colon.
+	function startsWithDrive(bytes Count, length Count, at Count) returns bool
+		if length < __Raw.wrappingAdd(at, right: 2) then return false
+		let letter = __Raw.loadByte(bytes, offset: at) as Count
+		return isLetterUnit(letter) and (__Raw.loadByte(bytes, offset: __Raw.wrappingAdd(at, right: 1)) as Count) == driveColonByte
+	end 'startsWithDrive'
 
 	// openFile is the handle of a file that CreateFileW opened, or invalidHandle with the Win32 error stored at win32Address.
 	// The error is read before anything else runs, since another call would replace it, and before exitBlocking, which may

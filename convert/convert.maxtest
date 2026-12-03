@@ -147,6 +147,14 @@ test 'a type of the library beside the built-ins is renamed in the braces of a s
 	expectText(got, want: "\"Executable \{f(MxExecutable.name(x))\} \{a.Executable\}\"", what: "the renamed string")
 end 'a type of the library beside the built-ins is renamed in the braces of a string as in code'
 
+test 'a program keeps the built-in deadline of removeTree beside the library types of its own child'
+	let src = "function main() returns ExitCode\n\tlet unremoved = Directory.removeTree(base, waitForBusy: WaitDeadline.within(1))\n\tlet holder = try StreamingSubprocess.spawn(Executable.name(\"p\"), arguments: argv) otherwise return 3\n\t_ = try holder.wait(deadline: WaitDeadline.within(2)) otherwise return 4\n\treturn 0\nend 'main'\n"
+	let res = programConverted(src)
+	expectHolds(res.text, part: "removeTree(base, waitForBusy: WaitDeadline.within(1))", what: "the built-in deadline")
+	expectHolds(res.text, part: "StreamingSubprocess.spawn(MxExecutable.name(\"p\")", what: "the library's executable")
+	expectHolds(res.text, part: "holder.wait(deadline: MxWaitDeadline.within(2))", what: "the library's deadline")
+end 'a program keeps the built-in deadline of removeTree beside the library types of its own child'
+
 test 'a tuple element spelled with an underscore is written by its number in the braces of a string as in code'
 	let got = rewriteInterpolatedTupleElements("\"\{p._0\} \{f(q)._12\} \{r[i]._1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"")
 	expectText(got, want: "\"\{p.0\} \{f(q).12\} \{r[i].1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"", what: "the rewritten string")

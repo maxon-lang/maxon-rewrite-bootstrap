@@ -699,24 +699,105 @@ function runChild(mutates vm Vm, f ir.IrFunction, x ir.Instr, directory String, 
 	end 'ran'
 end 'runChild'
 
-// entryOsRunCommandLine runs rt.os.runCommandLine's line through the shell of the system the interpreter runs on, as
-// __Builtins.runProcess does natively, and passes on what the child wrote to the program's own streams once it has exited:
-// a native child shares the program's, so only the order of the child's writes against the program's own can differ.
+let quoteByte = 34 as Byte
+
+let spaceByte = 32 as Byte
+
+let tabByte = 9 as Byte
+
+// splitCommandLine is the words of a Windows command line by the C runtime's rules: a space or a tab outside quotes ends a word, a
+// quote begins or ends a quoted part, 2n backslashes before a quote are n and the quote begins or ends a part, 2n+1 are n and a
+// literal quote, and backslashes anywhere else stand for themselves.
+function splitCommandLine(line String) returns StringArray
+	var words = StringArray.create(0)
+	var word = ByteArray.create(0)
+	var started = false
+	var quoted = false
+	var backslashes = 0 as Count
+	for i in 0 upto line.byteLength() 'bytes'
+		let b = line.byteAt(i)
+		if b == backslashByte 'slash'
+			backslashes = try backslashes + 1 otherwise panic("interp: a command line past memory")
+			started = true
+			continue 'bytes'
+		end 'slash'
+		if b == quoteByte 'quote'
+			let halves = backslashes / 2
+			let other = try backslashes - halves otherwise panic("interp: backslashes past their half")
+			for _ in 0 upto halves 'halves'
+				word.push(backslashByte)
+			end 'halves'
+			if other != halves 'literal'
+				word.push(quoteByte)
+			end 'literal' else 'toggle'
+				quoted = not quoted
+			end 'toggle'
+			backslashes = 0
+			started = true
+			continue 'bytes'
+		end 'quote'
+		for _ in 0 upto backslashes 'plain'
+			word.push(backslashByte)
+		end 'plain'
+		backslashes = 0
+		if (b == spaceByte or b == tabByte) and not quoted 'separator'
+			if started 'ends'
+				words.push(String.from(word))
+				word = ByteArray.create(0)
+				started = false
+			end 'ends'
+			continue 'bytes'
+		end 'separator'
+		word.push(b)
+		started = true
+	end 'bytes'
+	for _ in 0 upto backslashes 'rest'
+		word.push(backslashByte)
+	end 'rest'
+	if started then words.push(String.from(word))
+	return words
+end 'splitCommandLine'
+
+type CommandLineChild
+	var program as Executable
+	var arguments as StringArray
+
+	static function make(consumes program Executable, consumes arguments StringArray) returns Self
+		return Self{program: program, arguments: arguments}
+	end 'make'
+end 'CommandLineChild'
+
+// commandLineChild is the program and the arguments that take a command line on the host: /bin/sh -c and the line where a shell
+// takes it, and on Windows, where the runtime hands the line to CreateProcessW with no shell, its first word and the others.
+function commandLineChild(line String) returns CommandLineChild throws SubprocessError
+	if ast.Target.host().os() != "Windows" 'posix'
+		var args = StringArray.create(0)
+		args.push("-c")
+		args.push(line.clone())
+		return CommandLineChild.make(Executable.path(try FilePath.from("/bin/sh") otherwise panic("interp: /bin/sh is a path")), arguments: args)
+	end 'posix'
+	var words = splitCommandLine(line)
+	if words.count() == 0 then throw SubprocessError.spawnFailed
+	let first = words.get(0).clone()
+	var rest = StringArray.create(0)
+	for i in 1 upto words.count() 'rest'
+		rest.push(words.get(i).clone())
+	end 'rest'
+	var program = Executable.name(first.clone())
+	if isPath(first) then program = Executable.path(try FilePath.from(first) otherwise throw SubprocessError.spawnFailed)
+	return CommandLineChild.make(program, arguments: rest)
+end 'commandLineChild'
+
+// entryOsRunCommandLine runs rt.os.runCommandLine's line as the host's runtime takes it (commandLineChild), and passes on what the
+// child wrote to the program's own streams once it has exited: a native child shares the program's, so only the order of the
+// child's writes against the program's own can differ.
 function entryOsRunCommandLine(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let lineAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a command line")
-	var args = StringArray.create(0)
-	var shell = Executable.path(try FilePath.from("/bin/sh") otherwise panic("interp: /bin/sh is a path"))
-	if ast.Target.host().os() == "Windows" 'windows'
-		shell = Executable.name("cmd.exe")
-		args.push("/c")
-	end 'windows' else 'posix'
-		args.push("-c")
-	end 'posix'
-	args.push(vm.h.textAt(lineAt).clone())
 	var word = 0 as ir.Word
 	var code = 0 as ir.Word
 	try 'run'
-		let out = try childOutput(shell, arguments: args, directory: childDirectory(vm, directory: ""), deadline: WaitDeadline.none)
+		let child = try commandLineChild(vm.h.textAt(lineAt).clone())
+		let out = try childOutput(child.program, arguments: child.arguments, directory: childDirectory(vm, directory: ""), deadline: WaitDeadline.none)
 		vm.stdout.append(out.stdout.toByteArray())
 		vm.stderr.append(out.stderr.toByteArray())
 		code = out.exitCode() as ir.Word

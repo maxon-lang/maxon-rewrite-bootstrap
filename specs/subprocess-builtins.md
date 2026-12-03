@@ -2540,6 +2540,7 @@ err=oops out=fine errEndLen=0 outEndLen=0 code=0
 ```
 
 <!-- test: a-subprocess-read-recovers-as-isolated -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 `subprocessReadAvailable` answers a buffer it allocated for this read alone, so `ByteArray.init` over it is a fresh
@@ -2550,7 +2551,7 @@ typealias Byte = int(0 to u8.max)
 
 typealias ByteArray = Array with Byte
 
-function appendToken(mutates out ByteArray, token String)
+function appendToken(out ByteArray, token String)
 	let bytes = token.toByteArray()
 	let n = bytes.count()
 	for i in 0 upto n 'byteLoop'

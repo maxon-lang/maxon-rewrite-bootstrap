@@ -211,6 +211,7 @@ aggregate=80 last=1
 ```
 
 <!-- test: a-blocking-subprocess-wait-does-not-stall-a-sibling -->
+<!-- skip: language difference: a promise has one owner, which awaits it, so one that a read of a collection only lends is not awaited, where maxon's read hands back the shared promise (README, Coroutines: async and await) -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 <!-- procs: 2 -->
 **THE SAME SHAPE ON THE WAIT THAT COSTS THE MOST.** `Subprocess.run` is the surface the timing paragraph at
@@ -245,7 +246,7 @@ service Runner
 
 	export function child() returns Integer
 		let exe = MxExecutable.name("cmd")
-		var argv = StringArray.create(0)
+		let argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("exit")
 		argv.push("0")
@@ -280,7 +281,7 @@ function main() returns ExitCode
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()
-	var replies = ReplyPromiseArray.create(0)
+	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < runnerCount 'sendEach'
 		let r = (try runners[k as Count] otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
@@ -292,7 +293,7 @@ function main() returns ExitCode
 	var n = 0 as Integer
 	while n < runnerCount 'collect'
 		let p = try replies.get(n as ElementIndex) otherwise panic("replies.get OOB at {n} — the loop is bounded by the count the pushes above filled")
-		aggregate = try aggregate + (await p) otherwise panic("out of range")
+		aggregate = aggregate + (await p)
 		n = n + 1
 	end 'collect'
 	let tail = await tailReply

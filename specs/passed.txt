@@ -842,6 +842,9 @@ async-subprocess.md: async-subprocess.posix-multi-concurrent
 async-subprocess.md: async-subprocess.posix-short-children-that-exit-before-their-waiter-parks
 async-subprocess.md: async-subprocess.scratch-reuse-loop
 async-subprocess.md: async-subprocess.sequence
+async-subprocess.md: async-subprocess.spawn-failure-binds-its-case
+async-subprocess.md: async-subprocess.spawn-failure-caught
+async-subprocess.md: async-subprocess.spawn-failure-recover-continue
 async-subprocess.md: async-subprocess.spawn-loop
 async-subprocess.md: async-subprocess.the-bare-name-is-an-ordinary-declaration
 async-tcp.md: async-tcp.resolve-error
@@ -2264,9 +2267,11 @@ directory.md: remove-tree-removes-a-file
 directory.md: remove-tree-removes-a-nested-tree
 directory.md: remove-tree-reports-a-dangling-link-it-cannot-remove
 directory.md: remove-tree-reports-what-it-cannot-remove
+directory.md: remove-tree-waiting-for-busy-answers-a-file-still-held-at-the-deadline
 directory.md: remove-tree-waiting-for-busy-of-a-path-nothing-is-at-reports-nothing
 directory.md: remove-tree-waiting-for-busy-removes-a-nested-tree
 directory.md: remove-tree-waiting-for-busy-reports-a-refusal-of-another-class-at-once
+directory.md: remove-tree-waiting-for-busy-waits-for-a-file-held-without-delete-sharing
 discarded-results.md: a-function-that-always-panics-is-not-pure-so-its-result-is-droppable
 discarded-results.md: a-function-writing-an-array-it-was-handed-keeps-its-result-droppable
 discarded-results.md: a-search-through-a-closure-of-unknown-origin-keeps-its-result-droppable
@@ -3000,6 +3005,7 @@ filepath.md: filepath-extension
 filepath.md: filepath-extension-maxon
 filepath.md: filepath-extension-none
 filepath.md: filepath-file-url-empty-path
+filepath.md: filepath-file-url-escaped-drive-colon
 filepath.md: filepath-file-url-escapes-are-decoded
 filepath.md: filepath-file-url-from
 filepath.md: filepath-file-url-init
@@ -9610,6 +9616,7 @@ subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-r
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
 subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking
+subprocess.md: subprocess-a-stdin-pipe-that-cannot-be-created-reports-the-creations-own-error
 subprocess.md: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep
 subprocess.md: subprocess-a-working-directory-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-write-after-the-stdin-pipe-is-closed-is-refused

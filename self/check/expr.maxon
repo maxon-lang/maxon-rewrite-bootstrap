@@ -32,12 +32,17 @@ function nameOfType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Str
 end 'nameOfType'
 
 // rawSurfaceCauseOfTypes is the cause of an error about two types: rawSurface when one is a type of maxon's raw memory surface and
-// the other is not, as an array is not a buffer here without `.managed`. Two buffers that differ are a mismatch of their
-// elements.
+// the other is not, as an array is not a buffer here without `.managed`, and when both are and print alike, which only the
+// identity of an element's alias can tell apart: a program's own `typealias Byte` is another type than the built-in's that a
+// buffer of a built-in wears, which maxon's raw surface does not tell apart. Two buffers that differ otherwise are a mismatch of
+// their elements.
 function rawSurfaceCauseOfTypes(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID) returns diag.ErrorCause
-	let first = diag.rawSurfaceCause(nameOfType(p, ms: ms, t: a))
-	let second = diag.rawSurfaceCause(nameOfType(p, ms: ms, t: b))
+	let nameA = nameOfType(p, ms: ms, t: a)
+	let nameB = nameOfType(p, ms: ms, t: b)
+	let first = diag.rawSurfaceCause(nameA)
+	let second = diag.rawSurfaceCause(nameB)
 	if first != second then return diag.ErrorCause.rawSurface
+	if first == diag.ErrorCause.rawSurface and nameA == nameB then return diag.ErrorCause.rawSurface
 	return diag.ErrorCause.none
 end 'rawSurfaceCauseOfTypes'
 

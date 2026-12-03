@@ -9193,9 +9193,13 @@ their rule).
   the built-ins until they are retired; the built-ins take no `Configuration`, `workingDirectory:` or `deadline:` of maxon's, and
   throw an enum. A spec test whose program runs a child (it names `Subprocess`, `Configuration` or another type only the library
   has) names the library's types (`MxSubprocess`, `MxExecutable`, and so on), unless it calls a built-in that takes the built-in
-  `Executable` (`Debuggee`, `runWithInput`) or `WaitDeadline` (`Directory.removeTree` and `removeContents`, waiting), and then it
-  keeps the built-ins. `__Builtins.runProcess` is maxon's: a whole command line through the host's shell (`/bin/sh -c`, `cmd /c`),
-  with this process's standard streams, whose wait parks the green thread and whose error is the built-in `RunProcessError`.
+  `Executable` (`Debuggee.launch`, `runWithInput`) or `WaitDeadline` (`Directory.removeTree` and `removeContents`, waiting), and then
+  the arguments of that call alone keep the built-ins, and the library's own calls beside it name the library's types.
+  `__Builtins.runProcess` is maxon's: a whole command line, which Windows hands to `CreateProcessW` as it stands, with no shell (a line
+  that names no program is the start that fails, `spawnFailed`, and `cmd /c exit 3` runs the shell by naming it), and the other systems
+  to `/bin/sh -c`, with this process's standard streams, whose wait parks the green thread and whose error is the built-in `RunProcessError`.
+  The interpreter takes the line the same way, with the Windows line split into its words by the C runtime's rules and run through the
+  built-in `Subprocess`, which quotes the words again, so that a line whose words need no quoting reaches the child as written.
   maxon's bare-name process builtins (`spawnReadLine` and the seven `subp*`, which each take a command line) are not
   provided: a streaming child is `StreamingSubprocess`. It also gives `runDetached` (`SubprocessError.detachRefused` when the job refuses the breakaway),
   `InputSource.hold`, and the streaming child: `StreamingSubprocess` (`spawn`, `spawnWithCwd`, `spawnWithEnvironment`,

@@ -137,19 +137,21 @@
 	end 'closePipe'
 
 	// openPipes makes the pipes of a run that the set of pipes names, each end closed on exec, and the status pipe, and gives
-	// whether it made them all; a pipe it could not make leaves those before it closed.
-	function openPipes(run Count, pipes Count) returns bool
+	// 0, or the failure of the pipe it could not make; a pipe it could not make leaves those before it closed.
+	function openPipes(run Count, pipes Count) returns Count
 		let wait = fieldAt(run, offset: runWaitOffset)
 		let output = fieldAt(run, offset: runOutputPipeOffset)
 		let errors = fieldAt(run, offset: runErrorPipeOffset)
 		let input = fieldAt(run, offset: runInputPipeOffset)
-		if not openRunPipes(wait, output: output, errors: errors, input: input, pipes: pipes) then return false
-		if failed(__Raw.syscall2(linuxSysPipe2, arg1: fieldAt(run, offset: runStatusPipeOffset), arg2: linuxOpenCloseOnExec)) 'status'
+		let made = openRunPipes(wait, output: output, errors: errors, input: input, pipes: pipes)
+		if made != 0 then return made
+		let status = __Raw.syscall2(linuxSysPipe2, arg1: fieldAt(run, offset: runStatusPipeOffset), arg2: linuxOpenCloseOnExec)
+		if failed(status) 'status'
 			closeChildEnds(output, errors: errors, input: input, pipes: pipes)
 			closeOurEnds(wait)
-			return false
+			return pipeFailure(win32CodeOf(errnoOf(status)))
 		end 'status'
-		return true
+		return 0
 	end 'openPipes'
 
 	// execChild is the child of a run: it closes its copy of each fd of the writers' list, which the fork lock that the run
@@ -373,9 +375,10 @@
 		let outputKind = wordAt(request, offset: requestOutputKindOffset)
 		let errorKind = wordAt(request, offset: requestErrorKindOffset)
 		prepareRun(wait, request: request)
-		if not openPipes(run, pipes: pipes) 'pipes'
+		let opened = openPipes(run, pipes: pipes)
+		if opened != 0 'pipes'
 			free(program)
-			return pipeFailure()
+			return opened
 		end 'pipes'
 		let files = fieldAt(run, offset: runStreamFilesOffset)
 		let unfiled = openStreamFiles(request, files: files)

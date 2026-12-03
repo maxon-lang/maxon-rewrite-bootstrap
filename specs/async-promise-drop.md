@@ -295,6 +295,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.parked-subprocess-drop-cancel -->
+<!-- skip: language difference: p.cancel() and the drop of a promise wait for a coroutine that has started, where maxon's return at once and let the coroutine run on behind them, so a coroutine that waits for what the caller does after the cancel never ends (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 The CHILD twin of the parked-timer case, and the same program one op at a time. `slowProc` spawns a child
@@ -345,7 +346,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if s.isComplete() else 0
 	s.cancel()
-	return try r + done otherwise panic("out of range")
+	return r + done
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -356,7 +357,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return try code as ExitCode otherwise panic("out of range")
+	return code as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -425,6 +426,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.parked-subprocess-drop-reclaims-the-frames-heap -->
+<!-- skip: language difference: p.cancel() and the drop of a promise wait for a coroutine that has started, where maxon's return at once and let the coroutine run on behind them, so a coroutine that waits for what the caller does after the cancel never ends (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 ⭐ **THE DROPPED COROUTINE UNWINDS ITS OWN FRAME, SO THE HEAP ITS LOCALS OWN GOES BACK.** `slowProc` holds
@@ -458,7 +460,7 @@ end 'clearFlag'
 function slowProc(tag Integer) returns Integer
 	let held = "held-{tag}"
 	let code = try __Builtins.runProcess("cmd /c for /l %i in (1,1,100000) do @if exist {flagName} (del {flagName} & exit 0) else (ping -n 2 127.0.0.1 >nul)") otherwise 99
-	return try (code as Integer) + (held.byteLength() as Integer) otherwise panic("out of range")
+	return (code as Integer) + (held.byteLength() as Integer)
 end 'slowProc'
 
 function fast() returns Integer
@@ -472,7 +474,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if p.isComplete() else 0
 	p.cancel()
-	return try r + done otherwise panic("out of range")
+	return r + done
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -483,7 +485,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return try code as ExitCode otherwise panic("out of range")
+	return code as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
