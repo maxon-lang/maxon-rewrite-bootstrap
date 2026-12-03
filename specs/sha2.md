@@ -322,7 +322,7 @@ Stack trace:
 An `update()` after `finalize()` is a programming error, so it panics rather than extending a finished message.
 ```maxon
 function main() returns ExitCode
-	let d = Digest.create(HashAlgorithm.sha256)
+	var d = Digest.create(HashAlgorithm.sha256)
 	_ = d.finalize()
 	d.update([0x61])
 	return 0

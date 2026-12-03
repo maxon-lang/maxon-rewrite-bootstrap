@@ -8845,6 +8845,7 @@ settled-results-through-merges.md: a-ternary-of-a-parameter-and-a-constant-fits-
 settled-results-through-merges.md: an-immutable-result-choosing-a-parameter-accepts-frozen-data-through-a-branch-and-a-loop
 sha2.md: sha2.a-million-letters
 sha2.md: sha2.digest-gives-the-one-shot-digest-however-the-message-is-split
+sha2.md: sha2.digest-panics-on-update-after-finalize @x64-windows,x64-linux
 sha2.md: sha2.digest-panics-when-finalized-twice @x64-windows,x64-linux
 sha2.md: sha2.one-shot-digests
 sha256.md: sha256.55-zero-bytes
