@@ -164,6 +164,11 @@ end 'remove'
 // Go's os.MkdirTemp does.
 export function temporaryDirectory(prefix String) returns String throws Failure
 	let parent = (try Directory.temporary() otherwise throw fail("the system names no directory of temporary files")).toString()
+	return try temporaryDirectoryIn(parent, prefix: prefix)
+end 'temporaryDirectory'
+
+// temporaryDirectoryIn makes a new directory whose name starts with prefix in parent.
+function temporaryDirectoryIn(parent String, prefix String) returns String throws Failure
 	for attempt in 0 upto 10000 'names'
 		let dir = joined(parent, rel: "{prefix}{Process.id()}-{Clock.nowNanos()}-{attempt}")
 		let at = try pathOf(dir)
@@ -171,7 +176,7 @@ export function temporaryDirectory(prefix String) returns String throws Failure
 		if Directory.create(at) then return dir
 	end 'names'
 	throw fail("cannot create a directory {prefix}* in {parent}")
-end 'temporaryDirectory'
+end 'temporaryDirectoryIn'
 
 // Nanos is a span of time in nanoseconds, or an instant counted in them.
 export typealias Nanos = int(0 to i64.max)
@@ -244,3 +249,22 @@ export function lines(text String) returns StringArray
 	if out.count() > 0 and text.endsWith("\n") then _ = out.pop()
 	return out
 end 'lines'
+
+// writeBytes writes the content to the file.
+export function writeBytes(path String, data ByteArray) throws Failure
+	try File.writeBinary(try pathOf(path), content: data) otherwise throw fail("cannot write {path}")
+end 'writeBytes'
+
+// baseName is the last name of a path.
+export function baseName(path String) returns String throws Failure
+	return (try pathOf(path)).filename()
+end 'baseName'
+
+// scratchDirectory makes a new directory for a step's files in the compiler's own directory of the system's temporary files
+// (ast.temporaryPath), so that what the gate builds is where the compiler's own test executables are.
+export function scratchDirectory(prefix String) returns String throws Failure
+	let base = (try Directory.temporary() otherwise throw fail("the system names no directory of temporary files")).toString()
+	let parent = joined(base, rel: "minimaxon")
+	try makeDirectories(parent)
+	return try temporaryDirectoryIn(parent, prefix: prefix)
+end 'scratchDirectory'

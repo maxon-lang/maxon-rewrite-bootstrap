@@ -5,11 +5,13 @@ command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, and `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column |
+| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, and `cachedrebuild`, which `gate selftime` (Go) runs for its Cached column |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
+| `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run with the compiler and the converter they built |
+| `listing/` | the port of `internal/listing`: `stdlib/files.txt` |
 | `selftouch/` | the port of `internal/selftouch`: a copy of a checkout with a build cache of its own, whose modules are touched and rebuilt |
 | `hosts/` | the host's target and seed, how a compiler is told the executable it writes, and the check that the machine's lock is held |
-| `sys/` | what every command does with the system: `Failure`, the programs it runs (`ran`, `execute`, `capture`), files and trees, the clock |
+| `sys/` | what every command does with the system: `Failure`, the programs it runs (`ran`, `execute`, `capture`), files and trees (`Files`, a tree held to compare and put back), the clock |
 
 ## How it runs until the cutover
 

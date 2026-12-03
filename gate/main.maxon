@@ -7,11 +7,13 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate cachedrebuild <tree> <compiler> <module> <runs>"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] --compiler=<exe> --converter=<exe> <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs>"
 
 let selfabCommand = "selfab"
 
 let cachedRebuildCommand = "cachedrebuild"
+
+let stdlibCommand = "stdlib"
 
 function main() returns ExitCode
 	let args = CommandLine.args()
@@ -24,7 +26,7 @@ function main() returns ExitCode
 		return exitUsage
 	end 'none'
 	let command = args.get(1).clone()
-	if command != selfabCommand and command != cachedRebuildCommand 'unknown'
+	if command != selfabCommand and command != cachedRebuildCommand and command != stdlibCommand 'unknown'
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
@@ -33,6 +35,7 @@ function main() returns ExitCode
 		return exitFailed
 	end 'unlocked'
 	if command == selfabCommand then return selfab.run(rest)
+	if command == stdlibCommand then return library.run(rest)
 	return cachedRebuild(rest)
 end 'main'
 

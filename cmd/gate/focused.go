@@ -140,7 +140,7 @@ var (
 	// which the library's conversion alone reads (libraryOnlyWhy), and the compiler's front end, whose diagnostics the
 	// conversion's fix applies to the converted library (a change of the checker's typing changes the casts the fix adds). A
 	// graduated file of stdlib/ counts too: the fix and the curves' generated tables compile the whole library.
-	libraryChange = under("stdlib/", "convert/", "self/check/", "self/resolve/", "self/ast/", "self/syntax/", "self/diag/", "self/project/", "self/driver/")
+	libraryChange = under("stdlib/", "convert/", gateSource+"/library/", gateSource+"/listing/", gateSource+"/sys/", "self/check/", "self/resolve/", "self/ast/", "self/syntax/", "self/diag/", "self/project/", "self/driver/")
 	// generatorChange is a change to a generator (internal/, gen/) or to a file one reads outside it, or to a generated file
 	// itself: the inputs are the ones the generators name by path.
 	generatorChange = either(under("internal/", generatorsSource+"/"), trigger{about: "a generator's input or a *_gen.* file", matches: func(path string) bool {

@@ -55,17 +55,17 @@ Run it in the worktree of the branch to land, with the work committed (a changed
    1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
       rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files
       of your commits and of the commits you were rebased over (**after a round's recheck passed, only of the commits main
-      gained since the main that recheck ran on**: your changes to `stdlib/`, `convert/` or `cmd/gate/` are the full gate
+      gained since the main that recheck ran on**: your changes to `stdlib/`, `convert/`, `cmd/gate/` or `gate/` are the full gate
       once and are not again a reason for it when later commits touch none of them, so the last round, which holds the lock,
       rarely needs the full gate; a hand-written file your commits share with the new ones still is), prints the **tier** and why, and repeats it: **i**, no
-      common file and neither side touches `stdlib/`, `convert/` or `cmd/gate/`: `library regenerates` (with
+      common file and neither side touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: `library regenerates` (with
       `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
       the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
       writes (`*_gen.*`, `specs/passed.txt`, `specs/*.md` but the README, `self/driver/skips.tsv`): tier ii with them
       written again from the merged inputs (`gate generate`, then the regeneration of `specs/` when it is called for, needing
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
-      `stdlib/`, `convert/` or `cmd/gate/`: the full focused gate, whose generators and regeneration of `specs/` write
+      `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the full focused gate, whose generators and regeneration of `specs/` write
       those files again too: what they changed (`specs/passed.txt` without the scopes a union made full, `specs/*.md`,
       `*_gen.*`) is amended into your commit and printed, and any other tracked file the checks changed stops the
       landing. A rebase conflict in those written-again files is

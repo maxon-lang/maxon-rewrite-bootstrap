@@ -191,9 +191,9 @@ func gate() {
 			fail(errors.New("stdlib: name maxon's stdlib directory"))
 		}
 		if checkOnly {
-			err = checkStdlib(h, args[0])
+			err = stdlib(h, true, args[0])
 		} else {
-			err = regenerateStdlib(h, args[0])
+			err = stdlib(h, false, args[0])
 		}
 	case "build":
 		err = build(h)
