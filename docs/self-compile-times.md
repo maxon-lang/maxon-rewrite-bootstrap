@@ -538,6 +538,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 9c11e6bf | maxon's test runner: staged dispatcher, __maxon_test_main entry, one process per file run at once | 208256 | 1745 | 1779 | 1740 | 8539780 | 813.3 | — | joyces-macbook-pro.local arm64-macos |  | 1141 |
 | 2026-12-03 | 2a519325 | The test runner names paths below a root by either separator, so `minimaxon test` stages a tree on Windows | 208258 | 2515 | 2535 | 2491 | 8807861 | 812.2 | 845.1 | desky x64-windows |  | 1758 |
 | 2026-12-03 | a0d028cd | The subscript leaves the language: an element is read with get and written with set, as in maxon | 207691 | 2495 | 2533 | 2485 | 8776245 | 798.4 | 829.3 | desky x64-windows |  | 1763 |
+| 2026-12-03 | dbc632a7 | test reports LEAKED and traces a leak to its test by running each test alone, as maxon's TestExecutor does | 207779 | 1766 | 1730 | 1705 | 8509572 | 809.6 | — | joyces-macbook-pro.local arm64-macos |  | 1121 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
