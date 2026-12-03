@@ -63,6 +63,10 @@ export type Surface
 	static function fromRow(row tsv.Row, at Count) returns Surface
 		return Surface{what: cell(row, at: at), instead: cell(row, at: try at + 1 otherwise panic("builtin: a column past a Count"))}
 	end 'fromRow'
+
+	static function none() returns Surface
+		return Surface{what: "", instead: ""}
+	end 'none'
 end 'Surface'
 
 // Prim is a type the rows name but other code declares, and the Maxon expression of it inside self's declaration code.

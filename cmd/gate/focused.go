@@ -167,7 +167,8 @@ var generatorInputs = []string{
 	"self/backend/x64.tsv", "self/backend/arm64.tsv", "self/ir/ops.tsv", "self/ir/commutative.tsv", "self/driver/cache.tsv", "runtime/unicode.tsv", "runtime/ucd/GraphemeBreakProperty.txt", "runtime/ucd/emoji-data.txt",
 	"runtime/ucd/DerivedGeneralCategory.txt", "self/backend/abi.tsv",
 	"self/opt/generic.rules", "self/opt/pressure.rules", "self/backend/x64.rules", "self/backend/arm64.rules",
-	"self/ast/builtins_types.tsv", "runtime/ucd.maxon", "self/ir/runtime_entries.tsv",
+	"self/ast/builtins_types.tsv", "runtime/ucd.maxon", "self/ir/runtime_entries.tsv", "self/ast/builtins_functions.tsv",
+	"self/ast/builtins_library.tsv", "self/ast/builtins_raw.tsv",
 }
 
 // focusRule says when the focused gate runs a step: always, or when a changed path is one of the trigger's.
