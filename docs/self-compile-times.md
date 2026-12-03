@@ -570,6 +570,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 61a12c85 | envrun is a Maxon program, envrun/, which the gate builds with the compiler of the run in place of go build ./cmd/envrun | 209619 | 2636 | 2582 | 2572 | 8874933 | 823.3 | 854.5 | desky x64-windows |  | 1768 |
 | 2026-12-03 | 50138b82 | FileLock: an advisory lock of a whole file that every process sees, as Go's filelock takes one | 209744 | 2607 | 2613 | 2570 | 8879285 | 830.9 | 861.8 | desky x64-windows |  | 1793 |
 | 2026-12-03 | f454da23 | A child's resource use as built-ins: the reap measures it, __Builtins.subprocessResultUsage and subprocessChildUsage read it | 209818 | 3602 | 3699 | 3569 | 8881845 | 826.0 | 854.8 | eric-pc x64-windows |  | 2444 |
+| 2026-12-03 | a8d6610e | gate specs, gate specstep and gate passedrows are gate/'s, in place of scopedrows.go, specslinux.go and the Go spec runs | 209818 | 2900 | 3166 | 2721 | 8881845 | 826.3 | 856.4 | desky x64-windows | C2 +5.9%, ms per 1000 lines +5.9% | 1803 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
