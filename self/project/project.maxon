@@ -234,7 +234,7 @@ function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mut
 	for m in first upto p.modules.count() 'modules'
 		p.modules.get(m).isLibrary = true
 	end 'modules'
-	p.modules[ast.modIndex(root)].leaves = libraryLeavesOf(p, first: first)
+	p.moduleAt(ast.modIndex(root)).leaves = libraryLeavesOf(p, first: first)
 	p.library = Option.some(root)
 	return Option.some(root)
 end 'addLibraryAt'
@@ -652,8 +652,8 @@ function collectModuleTree(nodes DiscDirList, nodeIdx Count, mutates p ast.Proje
 		let subName = nodes[nodeIdx].subNames[i].clone()
 		let childMid = collectModuleTree(nodes, nodeIdx: subIdx, p: p)
 		let mIdx = ast.modIndex(mid)
-		p.modules[mIdx].childNames.push(subName)
-		p.modules[mIdx].childIDs.push(childMid)
+		p.moduleAt(mIdx).childNames.push(subName)
+		p.moduleAt(mIdx).childIDs.push(childMid)
 	end 'ch'
 	return mid
 end 'collectModuleTree'
@@ -1056,7 +1056,7 @@ function discoverDirectory(mutates p ast.Project, rootPath String, memory Source
 	if nodes.count() > 0 'collect'
 		let rootMid = collectModuleTree(nodes, nodeIdx: 0 as Count, p: p)
 		p.rootModule = rootMid
-		p.modules[ast.modIndex(rootMid)].isRuntime = isRuntimeDirectory(rootPath)
+		p.moduleAt(ast.modIndex(rootMid)).isRuntime = isRuntimeDirectory(rootPath)
 		if isCompilerDirectory(rootPath) then markCompiler(p)
 		addLibrary(p, rootPath: rootPath, errs: errs)
 	end 'collect'
@@ -1093,7 +1093,7 @@ end 'discoverSingleFile'
 // parseModules parses the modules of p from the one at index first on.
 export function parseModules(mutates p ast.Project, first Count, memory SourceFiles, mutates errs diag.ErrorList)
 	for i in first upto p.modules.count() 'each'
-		let module = p.modules[i].id
+		let module = p.moduleAt(i).id
 		var ms = ast.lendModule(p, module: module, lent: ast.Lent.source, phase: ast.Phase.parse, inputs: ast.Inputs.new())
 		parseModule(ms, p: p, memory: memory, digests: false, errs: errs)
 		ast.giveBack(p, ms: ms)
@@ -1212,7 +1212,7 @@ export function addTestFiles(mutates p ast.Project, first Count, under String, i
 	if endsWithMaxtest(under) then return addOneTestFile(p, first: first, file: under)
 	var added = 0 as Count
 	for m in first upto p.modules.count() 'modules'
-		let dir = p.modules[m].dir.clone()
+		let dir = p.moduleAt(m).dir.clone()
 		if sameText(dir, b: under) or belowDirectory(dir, dir: under) 'tested'
 			added = try added + addModuleTestFiles(p, m: m, includesManual: includesManual) otherwise panic("project: more files of tests than memory")
 		end 'tested'
@@ -1242,8 +1242,8 @@ export function addEveryTestFile(mutates p ast.Project, first Count)
 end 'addEveryTestFile'
 
 function addModuleTestFiles(mutates p ast.Project, m Count, includesManual bool) returns Count
-	let tests = testFilesIn(p.modules[m].dir, includesManual: includesManual)
-	p.modules[m].filePaths.append(tests.clone())
+	let tests = testFilesIn(p.moduleAt(m).dir, includesManual: includesManual)
+	p.moduleAt(m).filePaths.append(tests.clone())
 	return tests.count()
 end 'addModuleTestFiles'
 

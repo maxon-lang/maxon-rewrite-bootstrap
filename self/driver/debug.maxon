@@ -551,10 +551,10 @@ function functionSource(p ast.Project, ms ast.ModuleState, fid ast.FuncID) retur
 	end 'instance'
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).module
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID
-	if module < 0 or node == 0 or p.modules[ast.modIndex(module)].files.count() == 0 then return SourceRange.none()
+	if module < 0 or node == 0 or p.moduleAt(ast.modIndex(module)).files.count() == 0 then return SourceRange.none()
 	let m = ast.modIndex(module)
-	let file = ast.findFileIndex(p.modules[m].files, offset: p.modules[m].tree.startOf(node))
-	return declaredSource(p.modules[m].tree.text, module: module, start: p.modules[m].tree.startOf(node) as Count, fileEnd: p.modules[m].files[file].endOff as Count)
+	let file = ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).tree.startOf(node))
+	return declaredSource(p.moduleAt(m).tree.text, module: module, start: p.moduleAt(m).tree.startOf(node) as Count, fileEnd: p.moduleAt(m).files[file].endOff as Count)
 end 'functionSource'
 
 // declaredSource is functionSource of a declaration that starts at start of text, in a file that ends at fileEnd.
@@ -598,13 +598,13 @@ end 'verifyFunctionSpans'
 
 // verifySpan holds one span of f to the source it is in: own for its own body's, and sources[s] for site s's.
 function verifySpan(p ast.Project, f ir.IrFunction, own SourceRange, sources SourceRangeList, span ir.Word, what String)
-	if span == ir.noSpan or p.modules[ast.modIndex(ir.spanModule(span))].files.count() == 0 then return
+	if span == ir.noSpan or p.moduleAt(ast.modIndex(ir.spanModule(span))).files.count() == 0 then return
 	let field = ir.spanSite(span)
 	let inlined = field != ir.ownBody
 	let held = sources[ir.pred(field)].held if inlined else own.held
 	let holds = sources[ir.pred(field)].holds(span) if inlined else own.holds(span)
 	if held and not holds 'outside'
-		let at = ast.locateModuleOffset(p.modules[ast.modIndex(ir.spanModule(span))], offset: ir.spanOffset(span))
+		let at = ast.locateModuleOffset(p.moduleAt(ast.modIndex(ir.spanModule(span))), offset: ir.spanOffset(span))
 		panic("driver: the span of {what} of {f.name} (site {field}) is at {at.file}:{at.line}:{at.col}, outside the source of the function it is in")
 	end 'outside'
 end 'verifySpan'

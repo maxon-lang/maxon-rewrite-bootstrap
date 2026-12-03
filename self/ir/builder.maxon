@@ -699,8 +699,8 @@ export function dropUnreached(mutates f IrFunction)
 	while work.count() > 0 'walk'
 		let b = blockIndex(work.pop())
 		next.clear()
-		visitTerm(next, f: f, t: f.blocks[b].term)
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'fails'
+		visitTerm(next, f: f, t: f.blockAt(b).term)
+		for k in f.blockAt(b).first upto f.blockAt(b).endAt 'fails'
 			let target = failTarget(f.instrAt(k))
 			if target != noBlock then next.out.push(target)
 		end 'fails'

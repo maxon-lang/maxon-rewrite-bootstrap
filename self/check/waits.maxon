@@ -260,7 +260,7 @@ end 'namedFunction'
 function isOwnParam(c Checker, ms ast.ModuleState, value ast.NodeID) returns bool
 	if c.inClosure or ms.tree().kindOf(value) != ast.NodeKind.nameExpr then return false
 	var nameSlot as Count
-	if c.typing.names.find(value as Count, slot: nameSlot) then return c.typing.names.valueAt(nameSlot).kind == ast.NameKind.nameLocal and isPlainParam(c.typing.locals[c.typing.names.valueAt(nameSlot).local as Count])
+	if c.typing.names.find(value as Count, slot: nameSlot) then return c.typing.names.valueAt(nameSlot).kind == ast.NameKind.nameLocal and isPlainParam(c.typing.localAt(c.typing.names.valueAt(nameSlot).local as Count))
 	return false
 end 'isOwnParam'
 
@@ -272,7 +272,7 @@ end 'isPlainParam'
 // that value names (isOwnParam).
 function ownParamIndex(c Checker, p ast.Project, ms ast.ModuleState, value ast.NodeID) returns Count
 	let info = c.typing.names.expect(value as Count, what: "parameter")
-	let index = c.typing.locals[info.local as Count].paramIndex
+	let index = c.typing.localAt(info.local as Count).paramIndex
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.rootFn).hasReceiver 'receiver'
 		return try index - 1 otherwise panic("check: a parameter is placed before the receiver")
 	end 'receiver'
@@ -630,7 +630,7 @@ end 'publishedCause'
 
 // typingOf is what the verify of a module published, which the verify of a module that names it reads.
 function typingOf(p ast.Project, module diag.ModuleID) returns borrowed ast.Typing
-	return p.typings[ast.modIndex(module)]
+	return p.typingAt(ast.modIndex(module))
 end 'typingOf'
 
 // publishWaits keeps in the module's typing what each of its functions may wait for, which the check of a module that calls

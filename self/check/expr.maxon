@@ -281,7 +281,7 @@ end 'localHasMember'
 // noType: a local outranks a field, as a bare name's lookup has it.
 function shadowingType(c Checker, p ast.Project, ms ast.ModuleState, name String) returns ast.TypeID
 	let id = lookupLocal(c, name: name)
-	if id != ast.noLocal then return c.typing.locals[id as Count].ty
+	if id != ast.noLocal then return c.typing.localAt(id as Count).ty
 	let rt = selfRecord(c, p: p, ms: ms)
 	if rt == ast.noType then return ast.noType
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt))
@@ -313,7 +313,7 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if failedSince(errs, mark: mark) then return ast.noType
 	if local != ast.noLocal 'local'
 		c.typing.names.insert(e as Count, value: ast.NameInfo.localName(local))
-		let declared = c.typing.locals[local as Count].ty
+		let declared = c.typing.localAt(local as Count).ty
 		if declared == ast.noType 'refused'
 			diag.pushQuietConsequence(errs, code: diag.errExpressionError, message: "'{name}' was declared with a type that was refused", module: c.modID, offset: off)
 		end 'refused'
@@ -477,7 +477,7 @@ function closureReceiver(mutates c Checker, p ast.Project, mutates ms ast.Module
 	if holder == ast.noLocal then return ast.noType
 	ms.ownTree.becomeCapturedReceiver(e)
 	c.typing.names.insert(e as Count, value: ast.NameInfo.localName(holder))
-	return c.typing.locals[holder as Count].ty
+	return c.typing.localAt(holder as Count).ty
 end 'closureReceiver'
 
 // foldOp is the value of an operator on two constants, or none after it reported why the operator gives none.

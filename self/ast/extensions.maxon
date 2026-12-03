@@ -72,7 +72,7 @@ export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) re
 	if owner.module == diag.stdlibID 'std'
 		found = p.stdlib.names.copied(key)
 	end 'std' else 'module'
-		found = p.modules[modIndex(owner.module)].names.copied(key)
+		found = p.moduleAt(modIndex(owner.module)).names.copied(key)
 	end 'module'
 	match consumes found 'declared'
 		some(ord) then return aliasOfBody(p, owner: owner, ref: DeclRef.make(owner.module, ordinal: ord))
@@ -107,8 +107,8 @@ end 'isRefusedExtensionAlias'
 // extendedBy is the type that the extension adding the typealias or the static let at ref extends, whichever module writes it.
 export function extendedBy(p Project, ms ModuleState, ref DeclRef) returns TypeID
 	if ref.module == ms.module then return extendedIn(ms.tables, ref: ref)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return extendedIn(p.modules[modIndex(ref.module)].tables, ref: ref)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return extendedIn(p.moduleAt(modIndex(ref.module)).tables, ref: ref)
 end 'extendedBy'
 
 function extendedIn(tables ModuleTables, ref DeclRef) returns TypeID
@@ -803,13 +803,13 @@ end 'requirementSlot'
 // in the task's state, another's in the project.
 export function namedCount(p Project, ms ModuleState, module diag.ModuleID) returns Count
 	if module == ms.module then return resolutionOf(p, ms: ms).deps.count()
-	p.modules[modIndex(module)].tables.requireHeld()
+	p.moduleAt(modIndex(module)).tables.requireHeld()
 	return p.resolutions[modIndex(module)].deps.count()
 end 'namedCount'
 
 export function namedModule(p Project, ms ModuleState, module diag.ModuleID, index Count) returns diag.ModuleID
 	if module == ms.module then return resolutionOf(p, ms: ms).deps[index].module
-	p.modules[modIndex(module)].tables.requireHeld()
+	p.moduleAt(modIndex(module)).tables.requireHeld()
 	return p.resolutions[modIndex(module)].deps[index].module
 end 'namedModule'
 
@@ -818,14 +818,14 @@ end 'namedModule'
 
 function methodOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String) returns FuncID
 	if module == ms.module then return methodIn(ms.tables, owner: owner, name: name)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return methodIn(p.modules[modIndex(module)].tables, owner: owner, name: name)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return methodIn(p.moduleAt(modIndex(module)).tables, owner: owner, name: name)
 end 'methodOf'
 
 function aliasOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String, isStatic bool) returns Option with DeclRef
 	if module == ms.module then return aliasIn(module, tables: ms.tables, owner: owner, name: name, isStatic: isStatic)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return aliasIn(module, tables: p.modules[modIndex(module)].tables, owner: owner, name: name, isStatic: isStatic)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return aliasIn(module, tables: p.moduleAt(modIndex(module)).tables, owner: owner, name: name, isStatic: isStatic)
 end 'aliasOf'
 
 // conformsOf is whether an extension of the module m says the type t, whose extensions are filed under owner, implements
@@ -838,8 +838,8 @@ function conformsOf(p Project, mutates ms ModuleState, from diag.ModuleID, modul
 	if module == ms.module 'own'
 		appendConformsInModule(p, ms: ms, module: module, tables: ms.tables, owner: owner, outside: outside, out: written)
 	end 'own' else 'other'
-		p.modules[modIndex(module)].tables.requireHeld()
-		appendConformsInModule(p, ms: ms, module: module, tables: p.modules[modIndex(module)].tables, owner: owner, outside: outside, out: written)
+		p.moduleAt(modIndex(module)).tables.requireHeld()
+		appendConformsInModule(p, ms: ms, module: module, tables: p.moduleAt(modIndex(module)).tables, owner: owner, outside: outside, out: written)
 	end 'other'
 	for entry in written 'each'
 		let have = conformanceAt(p, ms: ms, written: entry.iface, t: t)
@@ -878,8 +878,8 @@ function appendConformsOf(p Project, ms ModuleState, module diag.ModuleID, owner
 		appendConformsInModule(p, ms: ms, module: module, tables: ms.tables, owner: owner, outside: outside, out: out)
 		return
 	end 'own'
-	p.modules[modIndex(module)].tables.requireHeld()
-	appendConformsInModule(p, ms: ms, module: module, tables: p.modules[modIndex(module)].tables, owner: owner, outside: outside, out: out)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	appendConformsInModule(p, ms: ms, module: module, tables: p.moduleAt(modIndex(module)).tables, owner: owner, outside: outside, out: out)
 end 'appendConformsOf'
 
 function collectInterfaceMethodsOf(p Project, ms ModuleState, module diag.ModuleID, have TypeIDList, name String, mutates found FuncIDList)
@@ -887,8 +887,8 @@ function collectInterfaceMethodsOf(p Project, ms ModuleState, module diag.Module
 		collectInterfaceMethods(p, ms: ms, tables: ms.tables, have: have, name: name, found: found)
 		return
 	end 'own'
-	p.modules[modIndex(module)].tables.requireHeld()
-	collectInterfaceMethods(p, ms: ms, tables: p.modules[modIndex(module)].tables, have: have, name: name, found: found)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	collectInterfaceMethods(p, ms: ms, tables: p.moduleAt(modIndex(module)).tables, have: have, name: name, found: found)
 end 'collectInterfaceMethodsOf'
 
 // fixKindName is the kind of the fix that makes a module of the library name the module whose extension adds a member it

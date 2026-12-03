@@ -604,7 +604,7 @@ function typeName(p ast.Project, s Scan, id ast.NodeID, name String, qualifiers 
 		let decl = p.resolutions[s.module].decls.copied(id as Count)
 		if not decl.isSome() then return RenameSites.create(0)
 		if decl.unwrap().module != diag.stdlibID then return RenameSites.create(0)
-		let place = s.text.at(p.modules[s.module].tree.startOf(id) as Count)
+		let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 		var at = place.local
 		for _ in 0 upto qualifiers 'qualifiers'
 			let dot = indexOfText(s.text.texts[place.file], needle: memberSeparator, from: at)
@@ -656,7 +656,7 @@ end 'rulesFor'
 // callInfoOf is what the checker found of the call, which is unresolved when it did not reach the call.
 function callInfoOf(p ast.Project, module Count, id ast.NodeID) returns ast.CallInfo
 	var foundSlot as Count
-	if p.typings[module].calls.find(id as Count, slot: foundSlot) then return p.typings[module].calls.valueAt(foundSlot).clone()
+	if p.typingAt(module).calls.find(id as Count, slot: foundSlot) then return p.typingAt(module).calls.valueAt(foundSlot).clone()
 	return ast.CallInfo.make(ast.CallKind.callUnresolved, fn: ast.noFunc, receiverTy: ast.noType)
 end 'callInfoOf'
 
@@ -664,17 +664,17 @@ end 'callInfoOf'
 // parameter of the old signature each is given to. It gives nothing when the arguments are not the ones the call writes.
 function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.CallInfo, open Count, close Count) returns Option with ArgSpans
 	let args = splitArgs(src, begin: increment(open), until: try close - 1 otherwise panic("rename: a call closed before it opened"))
-	let argsRef = ast.callExprArgsRef(p.modules[s.module].tree, id: id)
-	let written = p.modules[s.module].tree.listLen(argsRef)
+	let argsRef = ast.callExprArgsRef(p.moduleAt(s.module).tree, id: id)
+	let written = p.moduleAt(s.module).tree.listLen(argsRef)
 	if args.count() != written then return Option.none
 	var spans = ArgSpans.new()
 	for i in 0 upto info.paramSpecs.count() 'specs'
 		if i >= info.ordered.count() then break 'specs'
 		for j in 0 upto written 'written'
-			let arg = p.modules[s.module].tree.listAt(argsRef, index: j) as ast.NodeID
-			if ast.argValue(p.modules[s.module].tree, id: arg) == info.ordered[i] 'value'
+			let arg = p.moduleAt(s.module).tree.listAt(argsRef, index: j) as ast.NodeID
+			if ast.argValue(p.moduleAt(s.module).tree, id: arg) == info.ordered[i] 'value'
 				var first = args[j].begin
-				if ast.argLabel(p.modules[s.module].tree, id: arg) != "" then first = labelEnd(src, at: first)
+				if ast.argLabel(p.moduleAt(s.module).tree, id: arg) != "" then first = labelEnd(src, at: first)
 				spans.insert(info.paramSpecs[i].name.clone(), value: ArgSpan.make(first, until: args[j].until))
 			end 'value'
 		end 'written'
@@ -690,25 +690,25 @@ end 'suffixText'
 // callSites is the sites that rename a call: of a built-in free function that a rule names, or of a method that a rule names.
 function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	let info = callInfoOf(p, module: s.module, id: id)
-	let callee = ast.callExprCallee(p.modules[s.module].tree, id: id)
-	let calleeKind = p.modules[s.module].tree.kindOf(callee)
+	let callee = ast.callExprCallee(p.moduleAt(s.module).tree, id: id)
+	let calleeKind = p.moduleAt(s.module).tree.kindOf(callee)
 	if calleeKind == ast.NodeKind.nameExpr then return freeCallSites(p, s: s, id: id, info: info, callee: callee)
 	if calleeKind != ast.NodeKind.memberExpr then return RenameSites.create(0)
-	let name = ast.memberExprName(p.modules[s.module].tree, id: callee)
+	let name = ast.memberExprName(p.moduleAt(s.module).tree, id: callee)
 	let candidates = rulesFor(p, s: s, info: info, name: name)
 	if candidates.count() == 0 'unruled'
 		if info.kind == ast.CallKind.callUnresolved 'unresolved'
 			for r in 0 upto s.rules.count() 'others'
 				if not s.rules[r].isType and not s.rules[r].free and s.rules[r].old == name 'named'
-					let place = s.text.at(p.modules[s.module].tree.startOf(id) as Count)
+					let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 					return missAt(s, file: place.file, at: place.local, name: "{memberSeparator}{name}")
 				end 'named'
 			end 'others'
 		end 'unresolved'
 		return RenameSites.create(0)
 	end 'unruled'
-	let leaf = chainLeaf(p.modules[s.module].tree, start: ast.memberExprObj(p.modules[s.module].tree, id: callee))
-	let place = s.text.at(p.modules[s.module].tree.startOf(leaf.node) as Count)
+	let leaf = chainLeaf(p.moduleAt(s.module).tree, start: ast.memberExprObj(p.moduleAt(s.module).tree, id: callee))
+	let place = s.text.at(p.moduleAt(s.module).tree.startOf(leaf.node) as Count)
 	let file = place.file
 	let start = place.local
 	if s.rules[candidates[0]].newName == listRule 'list'
@@ -720,8 +720,8 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	end 'list'
 	let names = chainNames(s.text.texts[file], start: start)
 	var steps = leaf.steps
-	if p.modules[s.module].tree.kindOf(leaf.node) == ast.NodeKind.nameExpr 'qualified'
-		let leafName = ast.nameExprName(p.modules[s.module].tree, id: leaf.node)
+	if p.moduleAt(s.module).tree.kindOf(leaf.node) == ast.NodeKind.nameExpr 'qualified'
+		let leafName = ast.nameExprName(p.moduleAt(s.module).tree, id: leaf.node)
 		if not hasName(s.text.texts[file], at: start, name: leafName) 'moduleLeaf'
 			// Resolution made the leaf of a qualified name, 'module.Name', which starts at the module.
 			for j in 0 upto names.count() 'names'
@@ -786,13 +786,13 @@ end 'hasPrefixAt'
 // freeCallSites rewrites a call of a built-in free function that a rule names: the whole call, and the method after it that
 // the rule's suffix names.
 function freeCallSites(p ast.Project, s Scan, id ast.NodeID, info ast.CallInfo, callee ast.NodeID) returns RenameSites
-	let name = ast.nameExprName(p.modules[s.module].tree, id: callee)
+	let name = ast.nameExprName(p.moduleAt(s.module).tree, id: callee)
 	var candidates = project.CountList.create(0)
 	for r in 0 upto s.rules.count() 'rules'
 		if s.rules.get(r).free and s.rules.get(r).old == name then candidates.push(r)
 	end 'rules'
 	if candidates.count() == 0 then return RenameSites.create(0)
-	let place = s.text.at(p.modules[s.module].tree.startOf(callee) as Count)
+	let place = s.text.at(p.moduleAt(s.module).tree.startOf(callee) as Count)
 	let file = place.file
 	let at = place.local
 	if info.fn == ast.noFunc or info.intrinsic == ast.Intrinsic.intrNone or ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: info.fn).module != diag.stdlibID 'notBuiltin'
@@ -837,8 +837,8 @@ end 'freeCallSites'
 // subscriptSites rewrites a subscript of a value of a built-in type that a subscript rule names: the whole subscript, from
 // the template, with the collection's text for {self} and the index's for {index}.
 function subscriptSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
-	let obj = ast.indexExprObj(p.modules[s.module].tree, id: id)
-	let objTy = ast.nodeType(p.typings[s.module], node: obj)
+	let obj = ast.indexExprObj(p.moduleAt(s.module).tree, id: id)
+	let objTy = ast.nodeType(p.typingAt(s.module), node: obj)
 	if objTy == ast.noType then return RenameSites.create(0)
 	let held = ast.contentType(ast.TypeSlot.none(), reads: p.types, t: objTy)
 	let origin = ast.originOf(ast.TypeSlot.none(), reads: p.types, t: held)
@@ -847,10 +847,10 @@ function subscriptSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSite
 		if s.rules[r].old != subscriptRule or s.rules[r].owner != owner or not ast.typeKind(ast.TypeSlot.none(), reads: p.types, t: origin).isBuiltin() 'other'
 			continue 'rules'
 		end 'other'
-		let whole = ast.exprExtent(p.modules[s.module].tree, e: id)
-		let collection = ast.exprExtent(p.modules[s.module].tree, e: obj)
-		let index = ast.exprExtent(p.modules[s.module].tree, e: p.modules[s.module].tree.listAt(ast.indexExprArgsRef(p.modules[s.module].tree, id: id), index: 0) as ast.NodeID)
-		let place = s.text.at(p.modules[s.module].tree.startOf(id) as Count)
+		let whole = ast.exprExtent(p.moduleAt(s.module).tree, e: id)
+		let collection = ast.exprExtent(p.moduleAt(s.module).tree, e: obj)
+		let index = ast.exprExtent(p.moduleAt(s.module).tree, e: p.moduleAt(s.module).tree.listAt(ast.indexExprArgsRef(p.moduleAt(s.module).tree, id: id), index: 0) as ast.NodeID)
+		let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 		if not whole.isSome() or not collection.isSome() or not index.isSome() 'unplaced'
 			return missAt(s, file: place.file, at: place.local, name: subscriptRule.clone())
 		end 'unplaced'
@@ -876,15 +876,15 @@ end 'subscriptSites'
 // moduleSites is what the rules rename in a module of the project.
 function moduleSites(p ast.Project, s Scan) returns RenameSites
 	var sites = RenameSites.create(0)
-	let nodes = p.modules[s.module].tree.records.count()
-	if not p.typings[s.module].declared 'unnumbered'
+	let nodes = p.moduleAt(s.module).tree.records.count()
+	if not p.typingAt(s.module).declared 'unnumbered'
 		// The compile stopped before the declare stage, so nothing is resolved: the module's names are listed.
 		for n in 1 upto nodes 'names'
 			let id = try n as ast.NodeID otherwise panic("rename: more nodes than a node id holds")
 			for r in 0 upto s.rules.count() 'rules'
-				let name = nodeName(p.modules[s.module].tree, id: id)
+				let name = nodeName(p.moduleAt(s.module).tree, id: id)
 				if name != "" and name == s.rules.get(r).old 'named'
-					let place = s.text.at(p.modules[s.module].tree.startOf(id) as Count)
+					let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 					sites.append(missAt(s, file: place.file, at: place.local, name: name))
 				end 'named'
 			end 'rules'
@@ -893,12 +893,12 @@ function moduleSites(p ast.Project, s Scan) returns RenameSites
 	end 'unnumbered'
 	for n in 1 upto nodes 'nodes'
 		let id = try n as ast.NodeID otherwise panic("rename: more nodes than a node id holds")
-		let kind = p.modules[s.module].tree.kindOf(id)
+		let kind = p.moduleAt(s.module).tree.kindOf(id)
 		if kind == ast.NodeKind.typeRef 'typeRef'
-			let qualifiers = p.modules[s.module].tree.listLen(ast.typeRefQualifierRef(p.modules[s.module].tree, id: id))
-			sites.append(typeName(p, s: s, id: id, name: ast.typeRefName(p.modules[s.module].tree, id: id), qualifiers: qualifiers))
+			let qualifiers = p.moduleAt(s.module).tree.listLen(ast.typeRefQualifierRef(p.moduleAt(s.module).tree, id: id))
+			sites.append(typeName(p, s: s, id: id, name: ast.typeRefName(p.moduleAt(s.module).tree, id: id), qualifiers: qualifiers))
 		end 'typeRef' else if kind == ast.NodeKind.nameExpr 'nameExpr'
-			sites.append(typeName(p, s: s, id: id, name: ast.nameExprName(p.modules[s.module].tree, id: id), qualifiers: 0))
+			sites.append(typeName(p, s: s, id: id, name: ast.nameExprName(p.moduleAt(s.module).tree, id: id), qualifiers: 0))
 		end 'nameExpr' else if kind == ast.NodeKind.callExpr 'callExpr'
 			sites.append(callSites(p, s: s, id: id))
 		end 'callExpr' else if kind == ast.NodeKind.indexExpr 'indexExpr'

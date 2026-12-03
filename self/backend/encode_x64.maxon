@@ -48,11 +48,11 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 		if notes and lay.startsExit(b as Count) then u.noteBlockStart()
 		var next = noNextBlock
 		if pos + 1 < lay.order.count() then next = lay.order.get(pos + 1) as ir.Index
-		var k = fn.blocks[b as Count].first
-		while k < fn.blocks[b as Count].endAt 'instrs'
+		var k = fn.blockAt(b as Count).first
+		while k < fn.blockAt(b as Count).endAt 'instrs'
 			let at = u.asm.pos()
 			let encoded = k
-			k = encodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blocks[b as Count].endAt, next: next)
+			k = encodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blockAt(b as Count).endAt, next: next)
 			if notes then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
 		if notes then lay.codeEnd[b as Count] = u.asm.pos()
@@ -68,25 +68,25 @@ let noNextBlock = -1 as ir.Index
 // one branch the other way, and a copy and the addition of a constant to it, whose flags nothing reads, become one lea.
 function encodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
-	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
+	if isEdgeJump(fn.instrAt(k)) and lay.goesTo(fn, edge: refIndex(fn.instrAt(k)), b: next) then return after
 	let x = fn.instrAt(k)
 	if isX64Form(x, form: X64Form.tableEntry) 'entry'
 		lay.tableEntries.push(lay.label(fn, edge: refIndex(x)) as LabelID)
 		return after
 	end 'entry'
 	if after < stop 'pair'
-		if isEdgeBranch(fn.instrs[k]) and isEdgeJump(fn.instrs[after]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) 'overJump'
-			encodeJccRel32(u.asm.code, cond: negated(fn.instrs[k].cond), rel: 0)
-			u.asm.useLabel(lay.label(fn, edge: refIndex(fn.instrs[after])))
+		if isEdgeBranch(fn.instrAt(k)) and isEdgeJump(fn.instrAt(after)) and lay.goesTo(fn, edge: refIndex(fn.instrAt(k)), b: next) 'overJump'
+			encodeJccRel32(u.asm.code, cond: negated(fn.instrAt(k).cond), rel: 0)
+			u.asm.useLabel(lay.label(fn, edge: refIndex(fn.instrAt(after))))
 			return nextCount(after)
 		end 'overJump'
-		if isCopyAdded(fn.instrs[k], add: fn.instrs[after]) and not lay.flagsLiveAfter[after] 'lea'
-			encodeLeaRegBaseDisp(u.asm.code, dest: generalRegister(fn.instrs[after].a), base: generalRegister(fn.instrs[k].b), disp: addedDisp(fn.instrs[after]))
+		if isCopyAdded(fn.instrAt(k), add: fn.instrAt(after)) and not lay.flagsLiveAfter[after] 'lea'
+			encodeLeaRegBaseDisp(u.asm.code, dest: generalRegister(fn.instrAt(after).a), base: generalRegister(fn.instrAt(k).b), disp: addedDisp(fn.instrAt(after)))
 			return nextCount(after)
 		end 'lea'
 	end 'pair'
-	if isZeroConstant(fn.instrs[k]) and not lay.flagsLiveAfter[k] 'zero'
-		let r = generalRegister(fn.instrs[k].a)
+	if isZeroConstant(fn.instrAt(k)) and not lay.flagsLiveAfter[k] 'zero'
+		let r = generalRegister(fn.instrAt(k).a)
 		encodeXorReg32Reg32(u.asm.code, dest: r, src: r)
 		return after
 	end 'zero'

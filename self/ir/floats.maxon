@@ -11,7 +11,7 @@ end 'floatWord'
 function floatOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, e ast.NodeID) returns Reg
 	let t = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
-	if kind == ast.TypeKind.enumTy and p.typings[l.mi].rawReads.has(e as Count) 'raw'
+	if kind == ast.TypeKind.enumTy and p.typingAt(l.mi).rawReads.has(e as Count) 'raw'
 		if ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: t).effectiveOrigin()).rawKind == ast.RawKind.float 'floats'
 			return v
 		end 'floats'
@@ -51,8 +51,8 @@ end 'fBinOpOfText'
 // floatOperator lowers an arithmetic operator or a comparison on floats, whose operands are left and right. A division
 // by 0 is IEEE's: an infinity, or a NaN for 0.0 / 0.0.
 function floatOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, op String, left Reg, right Reg) returns Reg
-	let a = floatOf(l, p: p, ms: ms, v: left, e: ast.binaryExprL(p.modules[l.mi].tree, id: e))
-	let b = floatOf(l, p: p, ms: ms, v: right, e: ast.binaryExprR(p.modules[l.mi].tree, id: e))
+	let a = floatOf(l, p: p, ms: ms, v: left, e: ast.binaryExprL(p.moduleAt(l.mi).tree, id: e))
+	let b = floatOf(l, p: p, ms: ms, v: right, e: ast.binaryExprR(p.moduleAt(l.mi).tree, id: e))
 	let d = newReg(l, kind: IrKind.kindScalar)
 	if isCmpOpText(op) 'compare'
 		emit(l, i: newFCmp(d, op: cmpOpOfText(op), left: a, right: b))

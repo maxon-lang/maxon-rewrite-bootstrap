@@ -230,8 +230,8 @@ export type Unroller
 	// shiftDepth is the length of the longest chain of the header's parameters in which each is given the one before it on
 	// the way back, a cycle of them counting as long as it is.
 	function shiftDepth(f ir.IrFunction) returns Count
-		let pc = f.blocks[head].paramCount
-		let t = f.blocks[latch].term.clone()
+		let pc = f.blockAt(head).paramCount
+		let t = f.blockAt(latch).term.clone()
 		var back = ir.branchFalseArgsStart(t)
 		if backOnTrue then back = ir.branchTrueArgsStart(t)
 		var longest = 0 as Count
@@ -256,8 +256,8 @@ export type Unroller
 	// passedFrom is the place of the header's parameter that the way back at back gives parameter i, or the count of
 	// parameters where it gives it anything else.
 	function passedFrom(f ir.IrFunction, back Count, i Count) returns Count
-		let pc = f.blocks[head].paramCount
-		let given = f.args[sum(back, b: i)]
+		let pc = f.blockAt(head).paramCount
+		let given = f.argAt(sum(back, b: i))
 		for j in 0 upto pc 'params'
 			if f.blockParam(head, i: j) == given then return j
 		end 'params'
@@ -277,7 +277,7 @@ export type Unroller
 			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let b = analysis.flow.segBlock[s]
 			if not inLoop[b] 'new'
-				if f.blocks[b].term.kind == ir.TermKind.termSwitch then return false
+				if f.blockAt(b).term.kind == ir.TermKind.termSwitch then return false
 				inLoop[b] = true
 				loopBlocks.push(b)
 				size = sum(size, b: plusOne(blockSize(f, b: b)))
@@ -301,9 +301,9 @@ export type Unroller
 				end 'in'
 			end 'reached'
 		end 'preds'
-		if entries != 1 or latches != 1 or f.blocks[latch].term.kind != ir.TermKind.termBranch then return false
-		let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[latch].term))
-		let no = ir.blockIndex(ir.branchIfFalse(f.blocks[latch].term))
+		if entries != 1 or latches != 1 or f.blockAt(latch).term.kind != ir.TermKind.termBranch then return false
+		let yes = ir.blockIndex(ir.branchIfTrue(f.blockAt(latch).term))
+		let no = ir.blockIndex(ir.branchIfFalse(f.blockAt(latch).term))
 		if yes == head and not inLoop[no] 'onTrue'
 			backOnTrue = true
 		end 'onTrue' else if no == head and not inLoop[yes] 'onFalse'
@@ -323,7 +323,7 @@ export type Unroller
 		if size > maxPeeledInstrs then return false
 		var shifts = false
 		for j in 0 upto loopBlocks.count() 'blocks'
-			for k in f.blocks[loopBlocks.get(j)].first upto f.blocks[loopBlocks.get(j)].endAt 'instrs'
+			for k in f.blockAt(loopBlocks.get(j)).first upto f.blockAt(loopBlocks.get(j)).endAt 'instrs'
 				shifts = shifts or shiftsRight(f.instrAt(k))
 			end 'instrs'
 		end 'blocks'
@@ -339,12 +339,12 @@ export type Unroller
 			end 'header'
 		end 'edges'
 		if into != 1 then return false
-		let t = f.blocks[latch].term.clone()
+		let t = f.blockAt(latch).term.clone()
 		var back = ir.branchFalseArgsStart(t)
 		if backOnTrue then back = ir.branchTrueArgsStart(t)
-		for i in 0 upto f.blocks[head].paramCount 'params'
-			let entry = f.args[sum(start, b: i)]
-			let again = f.args[sum(back, b: i)]
+		for i in 0 upto f.blockAt(head).paramCount 'params'
+			let entry = f.argAt(sum(start, b: i))
+			let again = f.argAt(sum(back, b: i))
 			if not fitsWithin(f, defs: defs, params: fits, r: entry, depth: maxFitDepth) and fitsWithin(f, defs: defs, params: fits, r: again, depth: maxFitDepth) 'fits'
 				return true
 			end 'fits'
@@ -357,7 +357,7 @@ export type Unroller
 	function failsOut(f ir.IrFunction) returns bool
 		for j in 0 upto loopBlocks.count() 'blocks'
 			let b = loopBlocks.get(j)
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] then return true
 			end 'instrs'
@@ -368,7 +368,7 @@ export type Unroller
 	// count runs the loop's test from the values its header's parameters enter with, and sets trips to how many times the
 	// loop runs; it gives whether that is a constant no more than maxCountedTrips.
 	function count(mutates self, f ir.IrFunction, defs ir.Defs) returns bool
-		let pc = f.blocks[head].paramCount
+		let pc = f.blockAt(head).paramCount
 		ir.resetFlags(known, n: pc)
 		ir.resetFlags(nextKnown, n: pc)
 		values.clear()
@@ -389,12 +389,12 @@ export type Unroller
 		if into != 1 then return false
 		for i in 0 upto pc 'entry'
 			var v as ir.Word
-			let arg = f.args[sum(start, b: i)]
+			let arg = f.argAt(sum(start, b: i))
 			nextKnown[i] = self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)
 			nextValues[i] = v
 		end 'entry'
 		self.advance(pc)
-		let t = f.blocks[latch].term.clone()
+		let t = f.blockAt(latch).term.clone()
 		let cond = ir.branchCond(t)
 		var back = ir.branchFalseArgsStart(t)
 		if backOnTrue then back = ir.branchTrueArgsStart(t)
@@ -407,7 +407,7 @@ export type Unroller
 			if (c != 0) != backOnTrue then return true
 			for i in 0 upto pc 'next'
 				var v as ir.Word
-				let arg = f.args[sum(back, b: i)]
+				let arg = f.argAt(sum(back, b: i))
 				nextKnown[i] = self.evaluate(f, defs: defs, r: arg, depth: 0, value: v)
 				nextValues[i] = v
 			end 'next'
@@ -429,7 +429,7 @@ export type Unroller
 	function evaluate(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count, sets value ir.Word) returns bool
 		value = 0
 		if depth > maxCounterDepth then return false
-		for i in 0 upto f.blocks[head].paramCount 'params'
+		for i in 0 upto f.blockAt(head).paramCount 'params'
 			if f.blockParam(head, i: i) == r 'param'
 				value = values[i]
 				return known[i]
@@ -574,7 +574,7 @@ export type Unroller
 		self.carryOutside(f, regs: regs, defs: defs)
 		let first = ir.blockOf(sum(original, b: headAt))
 		if chained 'chain'
-			editor.retarget(f, b: latch, t: self.wayBack(f, t: f.blocks[latch].term, target: first))
+			editor.retarget(f, b: latch, t: self.wayBack(f, t: f.blockAt(latch).term, target: first))
 			return
 		end 'chain'
 		editor.loadEdges(f, b: entering)
@@ -596,17 +596,17 @@ export type Unroller
 	// copies that is not its last, is a jump to the next.
 	function copyBlock(mutates self, mutates f ir.IrFunction, b Count, at ir.Relocation, defs ir.Defs, leaves bool)
 		params.clear()
-		for i in 0 upto f.blocks[b].paramCount 'params'
+		for i in 0 upto f.blockAt(b).paramCount 'params'
 			params.push(ir.renamedReg(at.names, r: f.blockParam(b, i: i)))
 		end 'params'
 		let nb = editor.addBlock(f, before: head, params: params, start: 0, count: params.count(), t: ir.newTrap())
-		for i in 0 upto f.blocks[b].paramCount 'paramStores'
+		for i in 0 upto f.blockAt(b).paramCount 'paramStores'
 			let r = f.blockParam(b, i: i)
 			if slotOf[regIndex(r)] != noUnrollSlot 'carried'
 				editor.append(nb, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: ir.renamedReg(at.names, r: r), borrow: false), span: ir.noSpan)
 			end 'carried'
 		end 'paramStores'
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 			var x = f.instrAt(k).clone()
 			ir.relocateInstr(x, at: at)
 			self.copyPool(f, x: x, at: at)
@@ -618,11 +618,11 @@ export type Unroller
 				end 'here'
 			end 'stores'
 		end 'instrs'
-		var t = f.blocks[b].term.clone()
+		var t = f.blockAt(b).term.clone()
 		ir.relocateTerm(t, at: at)
 		self.copyEdgeArgs(f, t: t, at: at)
 		if b == latch and not leaves then t = self.wayBack(f, t: t, target: self.backTarget(t))
-		f.blocks[nb].term = t
+		f.blockAt(nb).term = t
 	end 'copyBlock'
 
 	// backTarget is where the way back of the latch's branch t goes.
@@ -640,7 +640,7 @@ export type Unroller
 		if not ir.instrPool(x, start: start, count: count) then return
 		let placed = f.args.count()
 		for i in 0 upto count 'args'
-			f.args.push(ir.renamedReg(at.names, r: f.args[sum(start, b: i)]))
+			f.args.push(ir.renamedReg(at.names, r: f.argAt(sum(start, b: i))))
 		end 'args'
 		f.keepFloats(placed, mask: f.floatsAt(start))
 		if count > 0 then f.keepFailure(placed, text: f.failureAt(start))
@@ -666,7 +666,7 @@ export type Unroller
 		end 'none'
 		let placed = f.args.count()
 		for i in 0 upto count 'args'
-			f.args.push(ir.renamedReg(at.names, r: f.args[sum(start, b: i)]))
+			f.args.push(ir.renamedReg(at.names, r: f.argAt(sum(start, b: i))))
 		end 'args'
 		t.args = ir.indexOf(placed)
 	end 'copyEdgeArgs'
@@ -678,15 +678,15 @@ export type Unroller
 		opened.clear()
 		for j in 0 upto loopBlocks.count() 'blocks'
 			let b = loopBlocks.get(j)
-			for i in 0 upto f.blocks[b].paramCount 'params'
+			for i in 0 upto f.blockAt(b).paramCount 'params'
 				let r = f.blockParam(b, i: i)
 				if slotOf[regIndex(r)] != noUnrollSlot 'carried'
 					let store = ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false)
-					if f.blocks[b].first == f.blocks[b].endAt 'empty'
+					if f.blockAt(b).first == f.blockAt(b).endAt 'empty'
 						editor.append(b, x: store, span: ir.noSpan)
 					end 'empty' else 'before'
-						editor.replace(f.blocks[b].first, x: store)
-						if not opened.contains(f.blocks[b].first) then opened.push(f.blocks[b].first)
+						editor.replace(f.blockAt(b).first, x: store)
+						if not opened.contains(f.blockAt(b).first) then opened.push(f.blockAt(b).first)
 					end 'before'
 				end 'carried'
 			end 'params'
@@ -713,7 +713,7 @@ export type Unroller
 		for b in 0 upto f.blocks.count() 'blocks'
 			if b < inLoop.count() and inLoop.get(b) then continue 'blocks'
 			if b >= inLoop.count() then break 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrAt(k), out: reads)
 				if self.loadCarried(f, b: b, k: k) 'carried'
@@ -724,11 +724,11 @@ export type Unroller
 				end 'carried'
 			end 'instrs'
 			reads.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: reads)
+			ir.termReads(f, t: f.blockAt(b).term, out: reads)
 			if self.loadCarried(f, b: b, k: noInstr) 'carriedTerm'
-				var t = f.blocks[b].term.clone()
+				var t = f.blockAt(b).term.clone()
 				ir.renameTermReads(t, args: f.args, cases: f.cases, names: names)
-				f.blocks[b].term = t
+				f.blockAt(b).term = t
 				self.forget()
 			end 'carriedTerm'
 		end 'blocks'
@@ -774,5 +774,5 @@ end 'slotIn'
 
 // blockSize is how many instructions block b of f holds.
 function blockSize(f ir.IrFunction, b Count) returns Count
-	return try f.blocks[b].endAt - f.blocks[b].first otherwise panic("opt: a block that ends before it starts")
+	return try f.blockAt(b).endAt - f.blockAt(b).first otherwise panic("opt: a block that ends before it starts")
 end 'blockSize'

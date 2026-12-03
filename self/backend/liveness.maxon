@@ -212,25 +212,25 @@ end 'Operands'
 
 // useOperand is the register a use of slot slot names in the instruction at k.
 function useOperand(fn MirFunction, k Count, slot Count) returns MReg
-	if slot < firstListUse then return operandAt(fn.instrs[k], index: slot)
+	if slot < firstListUse then return operandAt(fn.instrAt(k), index: slot)
 	let i = slot - firstListUse
-	if fn.instrs[k].kind == MKind.parallelCopy then return fn.copies[addCounts(refIndex(fn.instrs[k]), b: i)].src
-	return fn.edgeArgs[addCounts(fn.edges[refIndex(fn.instrs[k])].args, b: i)]
+	if fn.instrAt(k).kind == MKind.parallelCopy then return fn.copies[addCounts(refIndex(fn.instrAt(k)), b: i)].src
+	return fn.edgeArgs[addCounts(fn.edges[refIndex(fn.instrAt(k))].args, b: i)]
 end 'useOperand'
 
 // renameUse makes the use of slot slot in the instruction at k name r.
 function renameUse(mutates fn MirFunction, k Count, slot Count, r MReg)
 	if slot < firstListUse 'operand'
-		setOperand(fn.instrs[k], index: slot, r: r)
+		setOperand(fn.instrAt(k), index: slot, r: r)
 		return
 	end 'operand'
 	let i = slot - firstListUse
-	if fn.instrs[k].kind == MKind.parallelCopy 'copy'
-		let at = addCounts(refIndex(fn.instrs[k]), b: i)
+	if fn.instrAt(k).kind == MKind.parallelCopy 'copy'
+		let at = addCounts(refIndex(fn.instrAt(k)), b: i)
 		fn.copies[at].src = r
 		return
 	end 'copy'
-	let at = addCounts(fn.edges[refIndex(fn.instrs[k])].args, b: i)
+	let at = addCounts(fn.edges[refIndex(fn.instrAt(k))].args, b: i)
 	fn.edgeArgs[at] = r
 end 'renameUse'
 
@@ -274,9 +274,9 @@ type MirGraph
 		edgeTo.clear()
 		for b in 0 upto blocks 'blocks'
 			for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
-				if fn.instrs[k].ref == MRef.edge 'edge'
+				if fn.instrAt(k).ref == MRef.edge 'edge'
 					edgeFrom.push(b)
-					edgeTo.push(fn.edges[refIndex(fn.instrs[k])].target as Count)
+					edgeTo.push(fn.edges[refIndex(fn.instrAt(k))].target as Count)
 				end 'edge'
 			end 'instrs'
 		end 'blocks'
@@ -306,7 +306,7 @@ type MirGraph
 		ir.resetFlags(cold, n: fn.blocks.count())
 		for i in 0 upto order.count() 'each'
 			let b = order.get(i)
-			cold[b] = fn.blocks[b].likelihood == Likelihood.cold or (i > 0 and cold[idom[b]])
+			cold[b] = fn.blockAt(b).likelihood == Likelihood.cold or (i > 0 and cold[idom[b]])
 		end 'each'
 	end 'findCold'
 
@@ -377,9 +377,9 @@ end 'colder'
 function entryFirst(mutates fn MirFunction)
 	let entry = fn.order[0] as Count
 	if entry == 0 then return
-	let moved = exchange(fn.blocks[0], value: MBlock.make(0, params: 0))
-	let first = exchange(fn.blocks[entry], value: moved)
-	fn.blocks[0] = first
+	let moved = exchange(fn.blockAt(0), value: MBlock.make(0, params: 0))
+	let first = exchange(fn.blockAt(entry), value: moved)
+	try fn.blocks.set(0, value: first) otherwise panic("MirFunction.blocks: an index past the end")
 	for e in 0 upto fn.edges.count() 'edges'
 		fn.edges.get(e).target = swappedBlock(fn.edges.get(e).target, entry: entry)
 	end 'edges'
@@ -429,12 +429,12 @@ function writeLayout(mutates fn MirFunction)
 		let b = fn.order.get(o) as Count
 		placed[b] = true
 		let first = order.count()
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 			order.push(k)
 			keepSpan(spans, fn: fn, k: k)
 		end 'instrs'
-		fn.blocks[b].first = first
-		fn.blocks[b].endAt = order.count()
+		fn.blockAt(b).first = first
+		fn.blockAt(b).endAt = order.count()
 	end 'blocks'
 	for b in 0 upto fn.blocks.count() 'unreached'
 		if not placed[b] 'empty'
@@ -452,8 +452,8 @@ function inLayout(fn MirFunction) returns bool
 	var at = 0 as Count
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
-		if fn.blocks[b].first != at then return false
-		at = fn.blocks[b].endAt
+		if fn.blockAt(b).first != at then return false
+		at = fn.blockAt(b).endAt
 	end 'blocks'
 	return at == fn.instrs.count()
 end 'inLayout'
@@ -465,12 +465,12 @@ function splitEdges(mutates fn MirFunction, g MirGraph) returns bool
 	let blocks = fn.blocks.count()
 	for b in 0 upto blocks 'blocks'
 		if not g.reached[b] or g.succCount(b) < 2 then continue 'blocks'
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
-			if fn.instrs[k].ref != MRef.edge then continue 'instrs'
-			let edge = refIndex(fn.instrs[k])
+		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
+			if fn.instrAt(k).ref != MRef.edge then continue 'instrs'
+			let edge = refIndex(fn.instrAt(k))
 			let target = fn.edges[edge].target as Count
 			if g.predCount(target) > 1 or fn.edges[edge].argCount > 0 'critical'
-				_ = newEdgeBlock(fn, from: edge, likelihood: colder(fn.blocks[b].likelihood, b: fn.blocks[target].likelihood))
+				_ = newEdgeBlock(fn, from: edge, likelihood: colder(fn.blockAt(b).likelihood, b: fn.blockAt(target).likelihood))
 				any = true
 			end 'critical'
 		end 'instrs'
@@ -491,8 +491,8 @@ function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 		let first = fn.instrs.count()
 		let params = fn.blockParams.count()
 		var args = MRegList.create(0)
-		for i in 0 upto fn.blocks[head].paramCount 'params'
-			let like = fn.blockParams[addCounts(fn.blocks[head].params, b: i)]
+		for i in 0 upto fn.blockAt(head).paramCount 'params'
+			let like = fn.blockParams[addCounts(fn.blockAt(head).params, b: i)]
 			let r = fn.newVRegLike(like)
 			fn.blockParams.push(r)
 			args.push(r)
@@ -502,14 +502,14 @@ function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 		var block = MBlock.make(first, params: params)
 		block.paramCount = args.count()
 		block.endAt = fn.instrs.count()
-		block.likelihood = fn.blocks[head].likelihood
+		block.likelihood = fn.blockAt(head).likelihood
 		fn.blocks.push(block)
 		for e in g.predStart[head] upto g.predStart[nextCount(head)] 'preds'
 			let p = g.pred[e]
 			if not g.reached[p] or g.loopHolds(l, b: p) then continue 'preds'
-			for k in fn.blocks[p].first upto fn.blocks[p].endAt 'instrs'
-				if fn.instrs[k].ref == MRef.edge and fn.edges[refIndex(fn.instrs[k])].target as Count == head 'into'
-					fn.edges[refIndex(fn.instrs[k])].target = id
+			for k in fn.blockAt(p).first upto fn.blockAt(p).endAt 'instrs'
+				if fn.instrAt(k).ref == MRef.edge and fn.edges[refIndex(fn.instrAt(k))].target as Count == head 'into'
+					fn.edges[refIndex(fn.instrAt(k))].target = id
 				end 'into'
 			end 'instrs'
 		end 'preds'
@@ -605,8 +605,8 @@ type Liveness
 		for i in 0 upto fn.order.count() 'blocks'
 			let b = fn.order.get(i) as Count
 			self.defineParams(fn, b: b)
-			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
-				ops.gather(fn, x: fn.instrs[k], convs: convs)
+			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
+				ops.gather(fn, x: fn.instrAt(k), convs: convs)
 				self.takeGathered(b, k: k)
 			end 'instrs'
 		end 'blocks'
@@ -634,12 +634,12 @@ type Liveness
 		for i in 0 upto fn.order.count() 'blocks'
 			let b = fn.order.get(i) as Count
 			self.defineParams(fn, b: b)
-			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 				if moved[k] != noDef 'kept'
 					self.takeKept(b, k: k, was: countOfIndex(moved[k]))
 					continue 'instrs'
 				end 'kept'
-				ops.gather(fn, x: fn.instrs[k], convs: convs)
+				ops.gather(fn, x: fn.instrAt(k), convs: convs)
 				for u in 0 upto ops.readLen 'reads'
 					touchValue(touched, v: vregIndex(ops.reads[u]))
 				end 'reads'
@@ -677,8 +677,8 @@ type Liveness
 	end 'begin'
 
 	function defineParams(mutates self, fn MirFunction, b Count)
-		for p in 0 upto fn.blocks[b].paramCount 'params'
-			let r = fn.blockParams[addCounts(fn.blocks[b].params, b: p)]
+		for p in 0 upto fn.blockAt(b).paramCount 'params'
+			let r = fn.blockParams[addCounts(fn.blockAt(b).params, b: p)]
 			self.define(r, block: b, at: noDef)
 		end 'params'
 	end 'defineParams'

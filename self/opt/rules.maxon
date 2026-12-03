@@ -143,7 +143,7 @@ function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array w
 				let target = ir.blockIndex(edges.out.get(e))
 				for i in 0 upto edges.argsCount[e] 'args'
 					let p = regIndex(f.blockParam(target, i: i))
-					if params[p] and not fitsWithin(f, defs: defs, params: params, r: f.args[sum(edges.argsStart[e], b: i)], depth: maxFitDepth) 'stops'
+					if params[p] and not fitsWithin(f, defs: defs, params: params, r: f.argAt(sum(edges.argsStart[e], b: i)), depth: maxFitDepth) 'stops'
 						params[p] = false
 						changed = true
 					end 'stops'

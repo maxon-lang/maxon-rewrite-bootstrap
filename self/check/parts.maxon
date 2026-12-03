@@ -38,7 +38,7 @@ export typealias OwnMoves = Array with OwnMove
 // moveText is how a message names the field a move took out of the local root.
 function moveText(o Ownership, p ast.Project, ms ast.ModuleState, m OwnMove, root ast.LocalID) returns String
 	var b = ByteArray.create(0)
-	b.append(o.c.typing.locals[root as Count].name.toByteArray())
+	b.append(o.c.typing.localAt(root as Count).name.toByteArray())
 	for i in 0 upto m.fields.count() 'each'
 		b.append(".{fieldName(p, ms: ms, step: m.fields.get(i))}".toByteArray())
 	end 'each'
@@ -90,7 +90,7 @@ end 'mergeFacts'
 function requireMayTakeApart(mutates o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32, t ast.TypeID, what String) returns bool
 	if not hasDestructorOn(p, ms: ms, t: t) then return true
 	let receiver = selfLocalOf(o, p: p, ms: ms)
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).isDestructor and o.c.typing.locals[receiver as Count].ty == t 'own'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).isDestructor and o.c.typing.localAt(receiver as Count).ty == t 'own'
 		return true
 	end 'own'
 	fail(o, p: p, site: site, code: diag.errTakeApartDestructible, msg: "{what} takes '{ast.typeName(ms.types, reads: p.types, t: t)}' apart, which ends it without calling a destructor, and only its own destructors may do that; end it by calling one of them, or read the part without moving it")
@@ -107,7 +107,7 @@ function requireMayTakeApartFrom(mutates o Ownership, p ast.Project, ms ast.Modu
 	end 'member'
 	if k == ast.NodeKind.nameExpr and ownName(o, node: e).kind == ast.NameKind.nameSelfField 'selfField'
 		let receiver = fieldHolderOf(o, p: p, ms: ms, name: ownName(o, node: e))
-		let t = o.c.typing.locals[receiver as Count].ty
+		let t = o.c.typing.localAt(receiver as Count).ty
 		return requireMayTakeApart(o, p: p, ms: ms, site: site, t: t, what: what)
 	end 'selfField'
 	return true
@@ -235,8 +235,8 @@ end 'requireRemainder'
 
 // requireHeld is the drop of an obliged local at the place where it is dropped, whatever its fact says it lost.
 function requireHeld(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, ob OwnObliged, s OwnState, kind OwnDropKind)
-	let name = o.c.typing.locals[ob.local as Count].name.clone()
-	let ty = o.c.typing.locals[ob.local as Count].ty
+	let name = o.c.typing.localAt(ob.local as Count).name.clone()
+	let ty = o.c.typing.localAt(ob.local as Count).ty
 	if ast.isPromiseType(ms.types, reads: p.types, t: ty) 'promise'
 		if not s.has(ob.local) or s.factOf(ob.local).maybe 'held'
 			promiseDropped(o, p: p, ms: ms, site: site, holder: ob.local, name: name, d: OwnDrop.make(kind, name: name.clone()), s: s)
@@ -262,8 +262,8 @@ function lostOnOnePath(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	if not lost.has(ob.local) then return
 	let fact = lost.factOf(ob.local)
 	let hasOther = other.has(ob.local)
-	let name = o.c.typing.locals[ob.local as Count].name.clone()
-	let ty = o.c.typing.locals[ob.local as Count].ty
+	let name = o.c.typing.localAt(ob.local as Count).name.clone()
+	let ty = o.c.typing.localAt(ob.local as Count).ty
 	if fact.isPartial() 'partly'
 		for i in 0 upto fact.moves.count() 'each'
 			var inside = OwnMoves.create(0)

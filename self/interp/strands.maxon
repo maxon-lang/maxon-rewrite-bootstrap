@@ -16,19 +16,19 @@ let serviceClosed = 4611686018427387904 as Count
 
 // strandOf is the strand of a thread, which it becomes the root and holder of when it has none yet.
 function strandOf(mutates vm Vm, t Count) returns Count
-	if vm.threads[t].strand == 0 'first'
+	if vm.threadAt(t).strand == 0 'first'
 		let s = vm.strands.root.count()
 		vm.strands.root.push(t)
 		vm.strands.holder.push(t)
 		vm.strands.queue.push(project.CountList.create(0))
-		vm.threads[t].strand = s
+		vm.threadAt(t).strand = s
 	end 'first'
-	return vm.threads[t].strand
+	return vm.threadAt(t).strand
 end 'strandOf'
 
 // holdsTurn is whether a thread may run as far as its strand goes: it is no member of one, or it holds its strand.
 function holdsTurn(vm Vm, t Count) returns bool
-	let s = vm.threads[t].strand
+	let s = vm.threadAt(t).strand
 	return s == 0 or vm.strands.holder[s] == t
 end 'holdsTurn'
 
@@ -38,11 +38,11 @@ end 'holdsTurn'
 function familyRoot(vm Vm, t Count) returns Count
 	var at = t
 	while true 'up'
-		let s = vm.threads[at].strand
+		let s = vm.threadAt(at).strand
 		if s != 0 and vm.strands.root[s] != at 'member'
 			at = vm.strands.root[s]
-		end 'member' else if vm.threads[at].job != 0 'worker'
-			at = vm.parallels.caller[vm.threads[at].job]
+		end 'member' else if vm.threadAt(at).job != 0 'worker'
+			at = vm.parallels.caller[vm.threadAt(at).job]
 		end 'worker' else 'root'
 			return at
 		end 'root'
@@ -58,12 +58,12 @@ end 'sameStrand'
 
 // behaviourOf is the behaviour whose service's state a thread may touch: its family root's.
 function behaviourOf(vm Vm, t Count) returns Count
-	return vm.threads[familyRoot(vm, t: t)].behaviour
+	return vm.threadAt(familyRoot(vm, t: t)).behaviour
 end 'behaviourOf'
 
 // releaseStrand is a thread giving up the strand it holds, to the member that waited first, or to none.
 function releaseStrand(mutates vm Vm, t Count)
-	let s = vm.threads[t].strand
+	let s = vm.threadAt(t).strand
 	if s == 0 or vm.strands.holder[s] != t then return
 	var next = 0 as Count
 	if vm.strands.queue[s].count() > 0 'waiting'
@@ -76,9 +76,9 @@ end 'releaseStrand'
 // readyThread ends the wait of a parked thread: it takes its strand when no member holds it, and else waits behind the
 // members queued already.
 function readyThread(mutates vm Vm, t Count)
-	if not vm.threads[t].parked then return
-	vm.threads[t].parked = false
-	let s = vm.threads[t].strand
+	if not vm.threadAt(t).parked then return
+	vm.threadAt(t).parked = false
+	let s = vm.threadAt(t).strand
 	if s == 0 then return
 	if vm.strands.holder[s] == 0 'free'
 		vm.strands.holder[s] = t
@@ -90,7 +90,7 @@ end 'readyThread'
 // parkThread parks the thread that runs, which gives up its strand and its turn.
 function parkThread(mutates vm Vm)
 	let t = vm.cur
-	vm.threads[t].parked = true
+	vm.threadAt(t).parked = true
 	releaseStrand(vm, t: t)
 	vm.yielded = true
 	vm.switched = true
@@ -106,14 +106,14 @@ end 'waitHere'
 // and gives true; with no member waiting it gives its turn back to the scheduler and gives false, the yield done.
 function yieldStrand(mutates vm Vm) returns bool
 	let t = vm.cur
-	let s = vm.threads[t].strand
+	let s = vm.threadAt(t).strand
 	vm.yielded = true
 	if s == 0 or vm.strands.queue[s].count() == 0 then return false
 	let next = vm.strands.queue[s][0]
 	try vm.strands.queue[s].remove(0) otherwise ignore
 	vm.strands.queue[s].push(t)
 	vm.strands.holder[s] = next
-	vm.threads[t].yielding = true
+	vm.threadAt(t).yielding = true
 	vm.switched = true
 	vm.ticked = true
 	return true
@@ -125,10 +125,10 @@ function wakeDue(mutates vm Vm)
 	var i = 0 as Count
 	while i < vm.sleepers.count() 'sleepers'
 		let t = vm.sleepers.get(i)
-		if vm.threads[t].wakeAt <= vm.clockNanos 'due'
+		if vm.threadAt(t).wakeAt <= vm.clockNanos 'due'
 			vm.sleepers.remove(i)
-			vm.threads[t].wakeAt = noTimer
-			vm.threads[t].woke = true
+			vm.threadAt(t).wakeAt = noTimer
+			vm.threadAt(t).woke = true
 			readyThread(vm, t: t)
 		end 'due' else 'later'
 			i = i + 1
@@ -142,7 +142,7 @@ end 'wakeDue'
 function advanceClock(mutates vm Vm)
 	var earliest = vm.timers.earliest()
 	for t in vm.sleepers 'sleepers'
-		let at = vm.threads[t].wakeAt
+		let at = vm.threadAt(t).wakeAt
 		if earliest == noTimer or at < earliest then earliest = at
 	end 'sleepers'
 	if earliest != noTimer and earliest > vm.clockNanos then vm.clockNanos = earliest
@@ -161,7 +161,7 @@ function execAsync(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let count = ir.asyncArgsCount(x)
 	clearArguments(vm)
 	for i in 0 upto count 'args'
-		let r = f.args[try start + i otherwise panic("interp: an argument past the pool")]
+		let r = f.argAt(try start + i otherwise panic("interp: an argument past the pool"))
 		let at = vm.regAt(r)
 		vm.argN.push(vm.regN[at])
 		vm.argR.push(vm.regR[at])
@@ -182,36 +182,36 @@ function execAsync(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	raceFork(vm, k: t, row: row)
 	let site = vm.site()
 	let o = vm.h.newObject(kindPromise, site: site)
-	vm.h.oData[o] = row
+	try vm.h.oData.set(o, value: row) otherwise panic("Heap.oData: an index past the end")
 	vm.setRef(x.dst, o: o)
 end 'execAsync'
 
 // beginCoroutine makes the first frame of a coroutine, with the arguments its async call gave; one whose promise was
 // cancelled before it started never calls its function, and drops what the function was given to own.
 function beginCoroutine(mutates vm Vm, t Count, row Count) throws Halt
-	let callee = vm.threads[t].name
+	let callee = vm.threadAt(t).name
 	if vm.promises.cancelled[row] 'cancelled'
-		for i in 0 upto vm.threads[t].startR.count() 'owned'
-			let r = vm.threads[t].startR[i]
+		for i in 0 upto vm.threadAt(t).startR.count() 'owned'
+			let r = vm.threadAt(t).startR[i]
 			if r > 0 and ownsArgument(argumentConv(vm, callee: callee, i: i)) then try drop(vm, o: r as Count)
 		end 'owned'
 		return
 	end 'cancelled'
 	vm.promises.started[row] = true
 	clearArguments(vm)
-	for i in 0 upto vm.threads[t].startN.count() 'args'
-		vm.argN.push(vm.threads[t].startN[i])
-		vm.argR.push(vm.threads[t].startR[i])
+	for i in 0 upto vm.threadAt(t).startN.count() 'args'
+		vm.argN.push((try vm.threads.get(t) otherwise panic("Vm.threads: an index past the end")).startN[i])
+		vm.argR.push((try vm.threads.get(t) otherwise panic("Vm.threads: an index past the end")).startR[i])
 	end 'args'
 	try enterFrame(vm, fn: callee, dst: -1, err: -1)
 end 'beginCoroutine'
 
 // keepOutcome puts what a coroutine's function gave in its promise, for the await.
 function keepOutcome(mutates vm Vm, t Count, row Count)
-	vm.promises.valueN[row] = vm.threads[t].retN
-	vm.promises.valueR[row] = vm.threads[t].retR
-	vm.promises.errN[row] = vm.threads[t].errN
-	vm.promises.errR[row] = vm.threads[t].errR
+	vm.promises.valueN[row] = vm.threadAt(t).retN
+	vm.promises.valueR[row] = vm.threadAt(t).retR
+	vm.promises.errN[row] = vm.threadAt(t).errN
+	vm.promises.errR[row] = vm.threadAt(t).errR
 end 'keepOutcome'
 
 // finishPromise marks a promise finished and readies the thread that waits for it.
@@ -225,8 +225,8 @@ end 'finishPromise'
 // finishThread ends a thread whose last frame has returned and whose drops are done: a coroutine finishes its promise,
 // and a member gives up its strand.
 function finishThread(mutates vm Vm, t Count)
-	vm.threads[t].done = true
-	let row = vm.threads[t].promise
+	vm.threadAt(t).done = true
+	let row = vm.threadAt(t).promise
 	if row != 0 then finishPromise(vm, row: row)
 	releaseStrand(vm, t: t)
 end 'finishThread'
@@ -248,7 +248,7 @@ function cancelPromise(mutates vm Vm, row Count)
 	vm.promises.cancelled[row] = true
 	if vm.promises.watches[row] != 0 and not vm.promises.finished[row] then unwatch(vm, row: row)
 	let t = vm.promises.thread[row]
-	if t != 0 and vm.threads[t].wakeAt > vm.clockNanos then vm.threads[t].wakeAt = vm.clockNanos
+	if t != 0 and vm.threadAt(t).wakeAt > vm.clockNanos then vm.threadAt(t).wakeAt = vm.clockNanos
 	if t != 0 and t == vm.quiescer then answerQuiescer(vm)
 end 'cancelPromise'
 
@@ -292,7 +292,7 @@ end 'settleDrops'
 
 // freePromise frees the record of a promise that an await has taken what it gave from.
 function freePromise(mutates vm Vm, o Count)
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	raceJoin(vm, row: row)
 	markFreed(vm, o: o)
 end 'freePromise'
@@ -339,7 +339,7 @@ end 'giveValue'
 
 function entryAsyncAwait(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseArg(vm, f: f, x: x, what: "an await")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	if not vm.promises.finished[row] 'running'
 		waitFor(vm, row: row)
 		vm.ticked = true
@@ -351,7 +351,7 @@ end 'entryAsyncAwait'
 
 function entryAsyncWait(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseArg(vm, f: f, x: x, what: "an await")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	if not vm.promises.finished[row] 'running'
 		waitFor(vm, row: row)
 		vm.ticked = true
@@ -360,7 +360,7 @@ end 'entryAsyncWait'
 
 function entryAsyncError(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseArg(vm, f: f, x: x, what: "the error of an await")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	requireFinished(vm, row: row, what: "the error")
 	let at = vm.regAt(result(x))
 	vm.regN[at] = vm.promises.errN[row]
@@ -370,7 +370,7 @@ end 'entryAsyncError'
 
 function entryAsyncTake(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseArg(vm, f: f, x: x, what: "an await")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	requireFinished(vm, row: row, what: "the take")
 	giveValue(vm, f: f, x: x, row: row)
 	freePromise(vm, o: o)
@@ -378,13 +378,13 @@ end 'entryAsyncTake'
 
 function entryAsyncCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseArg(vm, f: f, x: x, what: "a cancel")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	cancelPromise(vm, row: row)
 end 'entryAsyncCancel'
 
 function entryAsyncComplete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try promiseOrHandleArg(vm, f: f, x: x, what: "isComplete")
-	let finished = vm.promises.finished[vm.h.oData[o]]
+	let finished = vm.promises.finished[vm.h.oDataAt(o)]
 	giveFlag(vm, x: x, b: finished)
 end 'entryAsyncComplete'
 
@@ -408,15 +408,15 @@ end 'elementPromise'
 // each, as the runtime's select does; once readied it takes itself off every promise before it looks again.
 function entryAsyncAwaitAny(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let arr = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "awaitAny")
-	let data = vm.h.oData[arr]
+	let data = vm.h.oDataAt(arr)
 	let n = vm.h.elements[data].count()
 	for i in 0 upto n 'deregister'
 		let p = elementPromise(vm, data: data, i: i)
-		if p != 0 and vm.promises.waiter[vm.h.oData[p]] == vm.cur then vm.promises.waiter[vm.h.oData[p]] = 0
+		if p != 0 and vm.promises.waiter[vm.h.oDataAt(p)] == vm.cur then vm.promises.waiter[vm.h.oDataAt(p)] = 0
 	end 'deregister'
 	for i in 0 upto n 'scan'
 		let p = elementPromise(vm, data: data, i: i)
-		if p != 0 and vm.promises.finished[vm.h.oData[p]] 'finished'
+		if p != 0 and vm.promises.finished[vm.h.oDataAt(p)] 'finished'
 			giveNum(vm, x: x, n: i as ir.Word)
 			return
 		end 'finished'
@@ -424,7 +424,7 @@ function entryAsyncAwaitAny(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	for i in 0 upto n 'register'
 		let p = elementPromise(vm, data: data, i: i)
 		if p != 0 'held'
-			let row = vm.h.oData[p]
+			let row = vm.h.oDataAt(p)
 			if vm.promises.waiter[row] != 0 then panic("interp: a promise that awaitAny waits on has another waiter")
 			vm.promises.waiter[row] = vm.cur
 		end 'held'
@@ -495,18 +495,18 @@ end 'promiseCancelled'
 // yield that lets its strand's other members run.
 function entrySleep(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let t = vm.cur
-	if vm.threads[t].woke or vm.threads[t].yielding 'ended'
-		vm.threads[t].woke = false
-		vm.threads[t].yielding = false
+	if vm.threadAt(t).woke or vm.threadAt(t).yielding 'ended'
+		vm.threadAt(t).woke = false
+		vm.threadAt(t).yielding = false
 		return
 	end 'ended'
-	let row = vm.threads[t].promise
+	let row = vm.threadAt(t).promise
 	if row != 0 and vm.promises.cancelled[row] 'cancelled'
 		_ = yieldStrand(vm)
 		return
 	end 'cancelled'
 	let ms = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
-	vm.threads[t].wakeAt = try vm.clockNanos + sleepNanos(ms) otherwise panic("interp: a sleep past the end of the clock")
+	vm.threadAt(t).wakeAt = try vm.clockNanos + sleepNanos(ms) otherwise panic("interp: a sleep past the end of the clock")
 	vm.sleepers.push(t)
 	waitHere(vm)
 end 'entrySleep'
@@ -521,8 +521,8 @@ end 'sleepNanos'
 // entryYield lets the members of the strand that wait run first, else the other threads.
 function entryYield(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let t = vm.cur
-	if vm.threads[t].yielding 'ended'
-		vm.threads[t].yielding = false
+	if vm.threadAt(t).yielding 'ended'
+		vm.threadAt(t).yielding = false
 		return
 	end 'ended'
 	_ = yieldStrand(vm)
@@ -544,15 +544,15 @@ let handleGenerationUnit = 4294967296 as ir.Word
 
 // tableService puts a new service in the table and gives its handle.
 function tableService(mutates vm Vm, svc Count) returns ir.Word
-	vm.h.shareds[vm.h.oData[svc]].tableIndex = vm.services.count()
+	vm.h.sharedAt(vm.h.oDataAt(svc)).tableIndex = vm.services.count()
 	vm.services.push(svc)
 	return handleOf(vm, svc: svc)
 end 'tableService'
 
 // handleOf is the handle of a service now.
 function handleOf(vm Vm, svc Count) returns ir.Word
-	let at = vm.h.oData[svc]
-	return try ir.wordOfBits(vm.h.shareds[at].tableIndex) + ir.wordOfBits(vm.h.shareds[at].generation) * handleGenerationUnit otherwise panic("interp: a handle past a word")
+	let at = vm.h.oDataAt(svc)
+	return try ir.wordOfBits(vm.h.sharedAt(at).tableIndex) + ir.wordOfBits(vm.h.sharedAt(at).generation) * handleGenerationUnit otherwise panic("interp: a handle past a word")
 end 'handleOf'
 
 // keepsRecord is whether the free of an object at its last drop ends only its state and leaves its record live: a service
@@ -561,9 +561,9 @@ end 'handleOf'
 // it until its completion (completed) frees it.
 function keepsRecord(vm Vm, o Count) returns bool
 	if vm.h.oKind[o] != kindService then return false
-	let at = vm.h.oData[o]
-	let index = vm.h.shareds[at].tableIndex
-	return index < vm.services.count() and vm.services.get(index) == o and vm.h.shareds[at].generation == firstGeneration
+	let at = vm.h.oDataAt(o)
+	let index = vm.h.sharedAt(at).tableIndex
+	return index < vm.services.count() and vm.services.get(index) == o and vm.h.sharedAt(at).generation == firstGeneration
 end 'keepsRecord'
 
 // firstGeneration is the generation a service is made with (SharedData.new), which its completion steps.
@@ -596,11 +596,11 @@ function endedRecord(mutates vm Vm) returns Count
 	if vm.endedService == 0 'make'
 		let o = newSharedBox(vm, kind: kindService)
 		vm.h.oImmortal[o] = true
-		let at = vm.h.oData[o]
-		vm.h.shareds[at].gate = serviceClosed
-		vm.h.shareds[at].stoppedNow = true
-		vm.h.shareds[at].armedEnded = true
-		vm.h.shareds[at].ownEnded = true
+		let at = vm.h.oDataAt(o)
+		vm.h.sharedAt(at).gate = serviceClosed
+		vm.h.sharedAt(at).stoppedNow = true
+		vm.h.sharedAt(at).armedEnded = true
+		vm.h.sharedAt(at).ownEnded = true
 		vm.endedService = o
 	end 'make'
 	return vm.endedService
@@ -617,18 +617,18 @@ end 'isEndedRecord'
 // behind or muted (senderSlowed).
 function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
-	let at = vm.h.oData[svc]
-	let gate = vm.h.shareds[at].gate
+	let at = vm.h.oDataAt(svc)
+	let gate = vm.h.sharedAt(at).gate
 	if gate >= serviceClosed 'closed'
 		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
 		return
 	end 'closed'
 	let queued = gate + 1
-	vm.h.shareds[at].gate = queued
+	vm.h.sharedAt(at).gate = queued
 	vm.setRecord(result(x), o: svc)
 	noteReserved(vm, receiver: svc)
 	if slowsSenders(vm, at: at, queued: gate) 'slowing'
-		if queued > vm.h.shareds[at].most then vm.h.shareds[at].most = queued
+		if queued > vm.h.sharedAt(at).most then vm.h.sharedAt(at).most = queued
 		senderSlowed(vm, receiver: svc)
 	end 'slowing'
 end 'entryServiceReserve'
@@ -648,7 +648,7 @@ end 'entryServiceRecord'
 function entryServiceMostQueued(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	// A count read of a stale handle reads what its service left, as the native read of its record does.
 	let svc = serviceAt(vm, f: f, x: x, i: 0)
-	giveNum(vm, x: x, n: ir.wordOfBits(vm.h.shareds[vm.h.oData[svc]].most))
+	giveNum(vm, x: x, n: ir.wordOfBits(vm.h.sharedAt(vm.h.oDataAt(svc)).most))
 end 'entryServiceMostQueued'
 
 // The words of a send of a kind with a policy (rt.service.tryReserve): a place taken, and the service behind, so that the
@@ -660,9 +660,9 @@ function entryServiceNewPending(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 	vm.tracking = true
 	let svc = try newShared(vm, f: f, kind: kindService, src: argAt(f, x: x, i: 0), what: "the new service")
 	let words = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	let at = vm.h.oData[svc]
+	let at = vm.h.oDataAt(svc)
 	for i in 0 upto words 'words'
-		vm.h.shareds[at].pending.push(0)
+		vm.h.sharedAt(at).pending.push(0)
 	end 'words'
 	let handle = tableService(vm, svc: svc)
 	giveNum(vm, x: x, n: handle)
@@ -672,8 +672,8 @@ end 'entryServiceNewPending'
 // service is not behind, and while it is, none is, and the send asks the policy (sendBehind).
 function entryServiceTryReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
-	let at = vm.h.oData[svc]
-	let gate = vm.h.shareds[at].gate
+	let at = vm.h.oDataAt(svc)
+	let gate = vm.h.sharedAt(at).gate
 	if gate >= serviceClosed 'closed'
 		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
 		return
@@ -682,7 +682,7 @@ function entryServiceTryReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 		giveNum(vm, x: x, n: sendBehind)
 		return
 	end 'behind'
-	vm.h.shareds[at].gate = gate + 1
+	vm.h.sharedAt(at).gate = gate + 1
 	giveNum(vm, x: x, n: 0)
 	noteReserved(vm, receiver: svc)
 end 'entryServiceTryReserve'
@@ -691,7 +691,7 @@ end 'entryServiceTryReserve'
 function entryServiceQueued(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	// A count read of a stale handle reads what its service left, as the native read of its record does.
 	let svc = serviceAt(vm, f: f, x: x, i: 0)
-	giveNum(vm, x: x, n: ir.wordOfBits(vm.h.shareds[vm.h.oData[svc]].gate mod serviceClosed))
+	giveNum(vm, x: x, n: ir.wordOfBits(vm.h.sharedAt(vm.h.oDataAt(svc)).gate mod serviceClosed))
 end 'entryServiceQueued'
 
 function entryServiceTurn(mutates vm Vm, f ir.IrFunction, x ir.Instr)
@@ -706,15 +706,15 @@ function entryServicePutPending(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 	let box = argRef(vm, f: f, x: x, i: 2)
 	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	let at = vm.h.oData[svc]
-	let gate = vm.h.shareds[at].gate
+	let at = vm.h.oDataAt(svc)
+	let gate = vm.h.sharedAt(at).gate
 	if gate >= serviceClosed 'closed'
 		giveRef(vm, x: x, o: box)
 		return
 	end 'closed'
-	let old = exchange(vm.h.shareds[at].pending[slot], value: box)
+	let old = exchange(vm.h.sharedAt(at).pending[slot], value: box)
 	if old == 0 'first'
-		vm.h.shareds[at].gate = gate + 1
+		vm.h.sharedAt(at).gate = gate + 1
 		noteReserved(vm, receiver: svc)
 	end 'first'
 	giveRef(vm, x: x, o: old)
@@ -726,8 +726,8 @@ function entryServiceTakePending(mutates vm Vm, f ir.IrFunction, x ir.Instr) thr
 	let svc = vm.h.cellHolder[c]
 	if c == 0 or vm.h.oKind[svc] != kindService then panic("interp: rt.service.takePending is given no service's state")
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	let at = vm.h.oData[svc]
-	let box = exchange(vm.h.shareds[at].pending[slot], value: 0)
+	let at = vm.h.oDataAt(svc)
+	let box = exchange(vm.h.sharedAt(at).pending[slot], value: 0)
 	if box == 0 then panic("interp: a pending message's behaviour found its word empty")
 	giveRef(vm, x: x, o: box)
 end 'entryServiceTakePending'
@@ -741,7 +741,7 @@ function entryServicePendingHeld(mutates vm Vm, f ir.IrFunction, x ir.Instr) thr
 		return
 	end 'ended'
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	giveFlag(vm, x: x, b: vm.h.shareds[vm.h.oData[svc]].pending[slot] != 0)
+	giveFlag(vm, x: x, b: vm.h.sharedAt(vm.h.oDataAt(svc)).pending[slot] != 0)
 end 'entryServicePendingHeld'
 
 // entryServiceUnderLoad gives whether the service whose message the thread runs is behind, and false off a message.
@@ -751,13 +751,13 @@ function entryServiceUnderLoad(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 		giveFlag(vm, x: x, b: false)
 		return
 	end 'task'
-	let at = vm.h.oData[svc]
-	giveFlag(vm, x: x, b: slowsSenders(vm, at: at, queued: vm.h.shareds[at].gate mod serviceClosed))
+	let at = vm.h.oDataAt(svc)
+	giveFlag(vm, x: x, b: slowsSenders(vm, at: at, queued: vm.h.sharedAt(at).gate mod serviceClosed))
 end 'entryServiceUnderLoad'
 
 // slowsSenders is whether a service whose mailbox holds queued messages, before a send's, is behind or muted.
 function slowsSenders(vm Vm, at Count, queued Count) returns bool
-	return not vm.h.shareds[at].stoppedNow and (vm.h.shareds[at].behind or vm.h.shareds[at].muted or queued >= vm.turnLimit)
+	return not vm.h.sharedAt(at).stoppedNow and (vm.h.sharedAt(at).behind or vm.h.sharedAt(at).muted or queued >= vm.turnLimit)
 end 'slowsSenders'
 
 // entryServiceStart gives a message's place in the mailbox back as its behaviour starts, given the address of the state, and
@@ -772,10 +772,10 @@ end 'entryServiceStart'
 // steps down and the senders whose marks the start passes are let go (startTaken), the service is the one the thread runs a
 // message of, and the message's behaviour is given.
 function startMessage(mutates vm Vm, svc Count, posted bool) returns Count throws Halt
-	let passed = startTaken(vm.h.shareds[vm.h.oData[svc]], posted: posted)
+	let passed = startTaken(vm.h.sharedAt(vm.h.oDataAt(svc)), posted: posted)
 	try unmuteEntries(vm, senders: passed)
-	vm.threads[vm.cur].svc = svc
-	return vm.threads[vm.cur].behaviour
+	vm.threadAt(vm.cur).svc = svc
+	return vm.threadAt(vm.cur).behaviour
 end 'startMessage'
 
 // Backpressure, as the runtime's (runtime/service.maxon), with vm.turnLimit for its turn: a service is behind when a send
@@ -808,22 +808,22 @@ let senderTag = 2 as Count
 function senderSlowed(mutates vm Vm, receiver Count)
 	let t = vm.cur
 	let sender = messageOf(vm, t: t)
-	let at = vm.h.oData[receiver]
+	let at = vm.h.oDataAt(receiver)
 	if sender != 0 'message'
-		let own = vm.h.oData[sender]
-		let on = vm.h.shareds[own].listedOn
+		let own = vm.h.oDataAt(sender)
+		let on = vm.h.sharedAt(own).listedOn
 		let entry = try sender * senderTag otherwise panic("interp: an object past a word")
 		if sender == receiver then return
 		if on == receiver 'again'
-			markAgain(vm.h.shareds[at], entry: entry)
+			markAgain(vm.h.sharedAt(at), entry: entry)
 			return
 		end 'again'
 		if on != 0 then return
-		listSender(vm.h.shareds[at], entry: entry, own: 0)
-		vm.h.shareds[own].listedOn = receiver
+		listSender(vm.h.sharedAt(at), entry: entry, own: 0)
+		vm.h.sharedAt(own).listedOn = receiver
 		return
 	end 'message'
-	listSender(vm.h.shareds[at], entry: try t * senderTag + 1 otherwise panic("interp: a thread past a word"), own: 1)
+	listSender(vm.h.sharedAt(at), entry: try t * senderTag + 1 otherwise panic("interp: a thread past a word"), own: 1)
 	// The send has its place, so the task goes on after it once readied, and does not take another.
 	vm.post = true
 	parkThread(vm)
@@ -895,8 +895,8 @@ end 'takeSenders'
 
 // messageOf is the service whose message thread t runs, or 0 for a task.
 function messageOf(vm Vm, t Count) returns Count
-	let b = vm.threads[t].behaviour
-	let svc = vm.threads[t].svc
+	let b = vm.threadAt(t).behaviour
+	let svc = vm.threadAt(t).svc
 	if b == 0 or svc == 0 or not isMessageOf(vm, b: b, svc: svc) then return 0
 	return svc
 end 'messageOf'
@@ -909,15 +909,15 @@ end 'isMessageOf'
 // a receiver and does not drain on.
 function mutes(vm Vm, b Count, svc Count) returns bool
 	if svc == 0 or not isMessageOf(vm, b: b, svc: svc) then return false
-	let at = vm.h.oData[svc]
-	return vm.h.shareds[at].listedOn != 0 and not drainsOn(vm, at: at)
+	let at = vm.h.oDataAt(svc)
+	return vm.h.sharedAt(at).listedOn != 0 and not drainsOn(vm, at: at)
 end 'mutes'
 
 // drainsOn is whether a listed service runs on instead of being muted: messages are queued behind the one that ran, the
 // first of its queue, and it is behind itself, by its turns or the length of its queue, or has senders waiting on it. The
 // queue is read and not the gate, which holds the message of a task parked at its send before it is queued.
 function drainsOn(vm Vm, at Count) returns bool
-	return vm.h.shareds[at].queue.count() > 1 and (vm.h.shareds[at].behind or vm.h.shareds[at].gate mod serviceClosed >= vm.turnLimit or vm.h.shareds[at].senders.count() > 0)
+	return vm.h.sharedAt(at).queue.count() > 1 and (vm.h.sharedAt(at).behind or vm.h.sharedAt(at).gate mod serviceClosed >= vm.turnLimit or vm.h.sharedAt(at).senders.count() > 0)
 end 'drainsOn'
 
 // drainsBehind makes a listed service that drains on because it holds a turn's worth behind, as the runtime's does: its
@@ -932,39 +932,39 @@ end 'drainsBehind'
 // far (the progress argument), which may make the receiver it waits on catch up first. Muted, its behaviour keeps its
 // services and its service runs no message.
 function keepMuted(mutates vm Vm, b Count, svc Count) returns bool throws Halt
-	let at = vm.h.oData[svc]
-	vm.h.shareds[at].muted = true
+	let at = vm.h.oDataAt(svc)
+	vm.h.sharedAt(at).muted = true
 	try unmuteSenders(vm, svc: svc)
-	if vm.h.shareds[at].listedOn == 0 'caughtUp'
-		vm.h.shareds[at].muted = false
+	if vm.h.sharedAt(at).listedOn == 0 'caughtUp'
+		vm.h.sharedAt(at).muted = false
 		return false
 	end 'caughtUp'
-	vm.h.shareds[at].kept = b
+	vm.h.sharedAt(at).kept = b
 	vm.behaviours.mute[b] = muteKept
-	vm.behaviours.mutedOn[b] = vm.h.shareds[at].listedOn
-	vm.h.shareds[at].running = 0
+	vm.behaviours.mutedOn[b] = vm.h.sharedAt(at).listedOn
+	vm.h.sharedAt(at).running = 0
 	return true
 end 'keepMuted'
 
 // countTurn counts a message of a service that has run: with none left the service catches up, and after vm.turnLimit with
 // more queued it is behind.
 function countTurn(mutates vm Vm, svc Count) throws Halt
-	let at = vm.h.oData[svc]
-	if vm.h.shareds[at].queue.count() == 0 'drained'
-		vm.h.shareds[at].turn = 0
+	let at = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(at).queue.count() == 0 'drained'
+		vm.h.sharedAt(at).turn = 0
 		try caughtUp(vm, svc: svc)
 		return
 	end 'drained'
-	vm.h.shareds[at].turn = try vm.h.shareds[at].turn + 1 otherwise panic("interp: a turn past a word")
-	if vm.h.shareds[at].turn >= vm.turnLimit 'full'
-		vm.h.shareds[at].turn = 0
-		vm.h.shareds[at].behind = true
+	vm.h.sharedAt(at).turn = try vm.h.sharedAt(at).turn + 1 otherwise panic("interp: a turn past a word")
+	if vm.h.sharedAt(at).turn >= vm.turnLimit 'full'
+		vm.h.sharedAt(at).turn = 0
+		vm.h.sharedAt(at).behind = true
 	end 'full'
 end 'countTurn'
 
 // caughtUp is a service that is no longer behind: its senders are unmuted in order.
 function caughtUp(mutates vm Vm, svc Count) throws Halt
-	vm.h.shareds[vm.h.oData[svc]].behind = false
+	vm.h.sharedAt(vm.h.oDataAt(svc)).behind = false
 	try unmuteSenders(vm, svc: svc)
 end 'caughtUp'
 
@@ -972,8 +972,8 @@ end 'caughtUp'
 // one is no longer listed, and a parked task is readied. A kept message's release counts as its service's own messages' do:
 // one that empties the queue makes the service catch up, which a task parked on it while it was muted waits for.
 function unmuteSenders(mutates vm Vm, svc Count) throws Halt
-	let at = vm.h.oData[svc]
-	let senders = takeSenders(vm.h.shareds[at])
+	let at = vm.h.oDataAt(svc)
+	let senders = takeSenders(vm.h.sharedAt(at))
 	try unmuteEntries(vm, senders: senders)
 end 'unmuteSenders'
 
@@ -985,12 +985,12 @@ function unmuteEntries(mutates vm Vm, senders project.CountList) throws Halt
 			continue 'senders'
 		end 'task'
 		let s = e / senderTag
-		let sat = vm.h.oData[s]
-		vm.h.shareds[sat].listedOn = 0
-		let b = vm.h.shareds[sat].kept
+		let sat = vm.h.oDataAt(s)
+		vm.h.sharedAt(sat).listedOn = 0
+		let b = vm.h.sharedAt(sat).kept
 		if b == 0 then continue 'senders'
-		vm.h.shareds[sat].kept = 0
-		vm.h.shareds[sat].muted = false
+		vm.h.sharedAt(sat).kept = 0
+		vm.h.sharedAt(sat).muted = false
 		vm.behaviours.mute[b] = muteNone
 		try releaseBehaviour(vm, b: b, svc: s)
 	end 'senders'
@@ -1016,9 +1016,9 @@ end 'entryServiceShutdown'
 // closeService closes a service's mailbox once, so every later send fails with serviceStopped, and takes the place of the
 // behaviour that ends its state, so it has not ended until that behaviour has started; it says whether it closed it.
 function closeService(mutates vm Vm, svc Count) returns bool
-	let at = vm.h.oData[svc]
-	if vm.h.shareds[at].gate >= serviceClosed then return false
-	vm.h.shareds[at].gate = try vm.h.shareds[at].gate + serviceClosed + 1 otherwise panic("interp: a gate past a word")
+	let at = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(at).gate >= serviceClosed then return false
+	vm.h.sharedAt(at).gate = try vm.h.sharedAt(at).gate + serviceClosed + 1 otherwise panic("interp: a gate past a word")
 	return true
 end 'closeService'
 
@@ -1031,11 +1031,11 @@ function entryServiceStopped(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	vm.promises.started[row] = true
 	vm.promises.watches[row] = svc
 	let o = vm.h.newObject(kindPromise, site: vm.site())
-	vm.h.oData[o] = row
+	try vm.h.oData.set(o, value: row) otherwise panic("Heap.oData: an index past the end")
 	if isEndedRecord(vm, svc: svc) 'completed'
 		finishPromise(vm, row: row)
 	end 'completed' else 'watched'
-		vm.h.shareds[vm.h.oData[svc]].watchers.push(row)
+		vm.h.sharedAt(vm.h.oDataAt(svc)).watchers.push(row)
 	end 'watched'
 	giveRef(vm, x: x, o: o)
 end 'entryServiceStopped'
@@ -1043,8 +1043,8 @@ end 'entryServiceStopped'
 // endedIfClosed is what the release of a behaviour of a service does: one that is closed and holds no message, none sent
 // and not started, none queued, none running and none kept muted, has ended itself.
 function endedIfClosed(mutates vm Vm, svc Count) throws Halt
-	let at = vm.h.oData[svc]
-	if vm.h.shareds[at].gate == serviceClosed and vm.h.shareds[at].queue.count() == 0 and vm.h.shareds[at].running == 0 and vm.h.shareds[at].kept == 0 'ended'
+	let at = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(at).gate == serviceClosed and vm.h.sharedAt(at).queue.count() == 0 and vm.h.sharedAt(at).running == 0 and vm.h.sharedAt(at).kept == 0 'ended'
 		try ownEnded(vm, svc: svc)
 	end 'ended'
 end 'endedIfClosed'
@@ -1053,11 +1053,11 @@ end 'endedIfClosed'
 // would post to it, completes it where no service it ended as their owner is left, and drops its life hold, which the hold
 // of the behaviour being released keeps from the last.
 function ownEnded(mutates vm Vm, svc Count) throws Halt
-	let at = vm.h.oData[svc]
-	if vm.h.shareds[at].ownEnded then return
-	vm.h.shareds[at].ownEnded = true
+	let at = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(at).ownEnded then return
+	vm.h.sharedAt(at).ownEnded = true
 	disarmArmed(vm, svc: svc)
-	if vm.h.shareds[at].children == 0 then completed(vm, svc: svc)
+	if vm.h.sharedAt(at).children == 0 then completed(vm, svc: svc)
 	try unref(vm, o: svc)
 end 'ownEnded'
 
@@ -1067,20 +1067,20 @@ end 'ownEnded'
 function completed(mutates vm Vm, svc Count)
 	var s = svc
 	while s != 0 'up'
-		let at = vm.h.oData[s]
-		vm.h.shareds[at].generation = try vm.h.shareds[at].generation + 1 otherwise panic("interp: a generation past a word")
-		let rows = exchange(vm.h.shareds[at].watchers, value: project.CountList.create(0))
+		let at = vm.h.oDataAt(s)
+		vm.h.sharedAt(at).generation = try vm.h.sharedAt(at).generation + 1 otherwise panic("interp: a generation past a word")
+		let rows = exchange(vm.h.sharedAt(at).watchers, value: project.CountList.create(0))
 		for i in 0 upto rows.count() 'rows'
 			finishPromise(vm, row: rows.get(i))
 		end 'rows'
 		givePostedWatches(vm, svc: s)
-		let parent = vm.h.shareds[at].parent
-		if vm.h.shareds[at].released then markFreed(vm, o: s)
+		let parent = vm.h.sharedAt(at).parent
+		if vm.h.sharedAt(at).released then markFreed(vm, o: s)
 		s = 0
 		if parent != 0 'parented'
-			let pa = vm.h.oData[parent]
-			vm.h.shareds[pa].children = try vm.h.shareds[pa].children - 1 otherwise panic("interp: a child completed that its parent did not count")
-			if vm.h.shareds[pa].ownEnded and vm.h.shareds[pa].children == 0 then s = parent
+			let pa = vm.h.oDataAt(parent)
+			vm.h.sharedAt(pa).children = try vm.h.sharedAt(pa).children - 1 otherwise panic("interp: a child completed that its parent did not count")
+			if vm.h.sharedAt(pa).ownEnded and vm.h.sharedAt(pa).children == 0 then s = parent
 		end 'parented'
 	end 'up'
 end 'completed'
@@ -1092,13 +1092,13 @@ function entryServiceAdopt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Ha
 	if parent == 0 then return
 	let svc = try handleService(vm, f: f, x: x, i: 0, what: "an adoption")
 	if isEndedRecord(vm, svc: svc) then return
-	let child = vm.h.oData[svc]
-	if vm.h.shareds[child].parent != 0 'twice'
+	let child = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(child).parent != 0 'twice'
 		panic("interp: a service adopted by a second parent: an owner is ended once")
 	end 'twice'
-	vm.h.shareds[child].parent = parent
-	let pa = vm.h.oData[parent]
-	vm.h.shareds[pa].children = try vm.h.shareds[pa].children + 1 otherwise panic("interp: a count past a word")
+	vm.h.sharedAt(child).parent = parent
+	let pa = vm.h.oDataAt(parent)
+	vm.h.sharedAt(pa).children = try vm.h.sharedAt(pa).children + 1 otherwise panic("interp: a count past a word")
 end 'entryServiceAdopt'
 
 // entryServiceFreed is the call of the native drop routine of a service's handle type, which the IR never makes: the
@@ -1109,12 +1109,12 @@ end 'entryServiceFreed'
 
 // unwatch is the cancel of a watch that its service has not finished: it is taken off and finished.
 function unwatch(mutates vm Vm, row Count)
-	let at = vm.h.oData[vm.promises.watches[row]]
+	let at = vm.h.oDataAt(vm.promises.watches[row])
 	var kept = project.CountList.create(0)
-	for watcher in vm.h.shareds[at].watchers 'rows'
+	for watcher in vm.h.sharedAt(at).watchers 'rows'
 		if watcher != row then kept.push(watcher)
 	end 'rows'
-	vm.h.shareds[at].watchers = kept
+	vm.h.sharedAt(at).watchers = kept
 	finishPromise(vm, row: row)
 end 'unwatch'
 
@@ -1133,10 +1133,10 @@ end 'entryServiceStopNow'
 
 // stopServiceNow stops a service at once and says whether it closed its mailbox: one shut down already is only marked.
 function stopServiceNow(mutates vm Vm, svc Count) returns bool throws Halt
-	let at = vm.h.oData[svc]
-	if vm.h.shareds[at].stoppedNow then return false
+	let at = vm.h.oDataAt(svc)
+	if vm.h.sharedAt(at).stoppedNow then return false
 	let closed = closeService(vm, svc: svc)
-	vm.h.shareds[at].stoppedNow = true
+	vm.h.sharedAt(at).stoppedNow = true
 	try caughtUp(vm, svc: svc)
 	return closed
 end 'stopServiceNow'
@@ -1168,17 +1168,17 @@ end 'entryServiceSelfHandle'
 
 // addOwner is a posted record's hold on its service.
 function addOwner(mutates vm Vm, svc Count)
-	let at = vm.h.oData[svc]
-	vm.h.shareds[at].count = try vm.h.shareds[at].count + 1 otherwise panic("interp: a count past a word")
+	let at = vm.h.oDataAt(svc)
+	vm.h.sharedAt(at).count = try vm.h.sharedAt(at).count + 1 otherwise panic("interp: a count past a word")
 end 'addOwner'
 
 // entryServiceStopStart is entryServiceStart of a message of a type that implements StopsNow, and says whether its service was
 // stopped at once, so that it is not handled.
 function entryServiceStopStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.stopStart")
-	let at = vm.h.oData[svc]
+	let at = vm.h.oDataAt(svc)
 	let b = try startMessage(vm, svc: svc, posted: false)
-	if vm.h.shareds[at].stoppedNow 'stopped'
+	if vm.h.sharedAt(at).stoppedNow 'stopped'
 		noteStopped(vm, b: b)
 		giveNum(vm, x: x, n: stopStoppedWord)
 		return
@@ -1193,7 +1193,7 @@ function entryReplyNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	vm.promises.started[row] = true
 	let site = vm.site()
 	let o = vm.h.newObject(kindPromise, site: site)
-	vm.h.oData[o] = row
+	try vm.h.oData.set(o, value: row) otherwise panic("Heap.oData: an index past the end")
 	giveRef(vm, x: x, o: o)
 end 'entryReplyNew'
 
@@ -1203,7 +1203,7 @@ function entryReplyGive(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = argRef(vm, f: f, x: x, i: 0)
 	try requireLive(vm, o: o, what: "a reply")
 	if vm.h.oKind[o] != kindPromise then panic("interp: a reply into {objectText(vm, o: o)}, which is no promise")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	if vm.promises.finished[row] then panic("interp: a reply given twice")
 	let value = argAt(f, x: x, i: 1)
 	let err = argAt(f, x: x, i: 2)
@@ -1239,7 +1239,7 @@ end 'entryServiceEnding'
 // so that its release is the service's (releaseBehaviour).
 function entryServiceBehaviourStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.behaviourStart")
-	vm.threads[vm.cur].svc = svc
+	vm.threadAt(vm.cur).svc = svc
 end 'entryServiceBehaviourStart'
 
 // entryServiceStateEnds is whether the behaviour that runs is the last of its service, which drops a state that can hold a
@@ -1247,9 +1247,9 @@ end 'entryServiceBehaviourStart'
 // state.
 function entryServiceStateEnds(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.stateEnds")
-	let at = vm.h.oData[svc]
+	let at = vm.h.oDataAt(svc)
 	let c = vm.address(argAt(f, x: x, i: 0))
-	giveFlag(vm, x: x, b: vm.h.shareds[at].gate == serviceClosed and vm.h.refOf(c) != 0)
+	giveFlag(vm, x: x, b: vm.h.sharedAt(at).gate == serviceClosed and vm.h.refOf(c) != 0)
 end 'entryServiceStateEnds'
 
 // entryServiceCurrent is the service whose message the thread runs.
@@ -1274,10 +1274,10 @@ function entryReplyDefer(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		if vm.h.oKind[cell] != kindPromise 'notPromise'
 			panic("interp: a reply deferred from {objectText(vm, o: cell)}, which is no promise")
 		end 'notPromise'
-		row = vm.h.oData[cell]
+		row = vm.h.oDataAt(cell)
 	end 'kept'
 	let o = vm.h.newObject(kindReply, site: vm.site())
-	vm.h.oData[o] = row
+	try vm.h.oData.set(o, value: row) otherwise panic("Heap.oData: an index past the end")
 	giveRef(vm, x: x, o: o)
 end 'entryReplyDefer'
 
@@ -1288,7 +1288,7 @@ function entryReplyHeld(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if vm.h.oKind[o] != kindReply 'notReply'
 		panic("interp: rt.reply.held of {objectText(vm, o: o)}, which is no deferred reply")
 	end 'notReply'
-	giveFlag(vm, x: x, b: vm.h.oData[o] != 0)
+	giveFlag(vm, x: x, b: vm.h.oDataAt(o) != 0)
 end 'entryReplyHeld'
 
 // entryReplyAnswer finishes a deferred reply with the value its answer gives, which is handed on to the reply, and frees the
@@ -1298,7 +1298,7 @@ function entryReplyAnswer(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	try requireHandedOn(vm, src: reply, verb: "answers")
 	let o = vm.ref(reply)
 	if vm.h.oKind[o] != kindReply then panic("interp: an answer of {objectText(vm, o: o)}, which is no deferred reply")
-	let row = vm.h.oData[o]
+	let row = vm.h.oDataAt(o)
 	if row == 0 'dropped'
 		panic("interp: an answer of a deferred reply whose sender dropped it, which rt.reply.held tells the compiled code")
 	end 'dropped'
@@ -1400,23 +1400,23 @@ end 'markedOf'
 // or the policies' shed is due first, which is where the service is behind, or the coin says so, and no view holds it.
 function entryServiceShedStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.shedStart")
-	let at = vm.h.oData[svc]
+	let at = vm.h.oDataAt(svc)
 	let b = try startMessage(vm, svc: svc, posted: false)
-	vm.h.shareds[at].sheds = true
-	if vm.h.shareds[at].stoppedNow 'stopped'
+	vm.h.sharedAt(at).sheds = true
+	if vm.h.sharedAt(at).stoppedNow 'stopped'
 		noteStopped(vm, b: b)
 		giveNum(vm, x: x, n: shedStoppedWord)
 		return
 	end 'stopped'
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	let horizon = vm.h.shareds[at].pending[slot]
+	let horizon = vm.h.sharedAt(at).pending[slot]
 	if horizon == b 'last'
-		vm.h.shareds[at].pending[slot] = 0
+		vm.h.sharedAt(at).pending[slot] = 0
 		let answer = markedOf(vm, b: b)
 		giveNum(vm, x: x, n: answer)
 		return
 	end 'last'
-	if horizon == 0 and (slowsSenders(vm, at: at, queued: vm.h.shareds[at].gate mod serviceClosed) or coinBehind(vm)) 'due'
+	if horizon == 0 and (slowsSenders(vm, at: at, queued: vm.h.sharedAt(at).gate mod serviceClosed) or coinBehind(vm)) 'due'
 		// A message of a kind no shedding policy names is never shed, so it is delivered now; another is once its mark is
 		// read after the policies' shed (entryServiceShedMarked).
 		if markOf(vm, b: b) / markPolicyUnit == 0 then noteHandled(vm, b: b)
@@ -1429,7 +1429,7 @@ end 'entryServiceShedStart'
 
 // entryServiceShedMarked is what becomes of the message that starts once the policies' shed has run.
 function entryServiceShedMarked(mutates vm Vm, f ir.IrFunction, x ir.Instr)
-	let b = vm.threads[vm.cur].behaviour
+	let b = vm.threadAt(vm.cur).behaviour
 	let answer = markedOf(vm, b: b)
 	giveFlag(vm, x: x, b: answer == shedDropped)
 end 'entryServiceShedMarked'
@@ -1438,15 +1438,15 @@ end 'entryServiceShedMarked'
 // starts up to the horizon, which the first view of a start sets to the newest queued.
 function entryServiceViewOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.viewOpen")
-	let at = vm.h.oData[svc]
+	let at = vm.h.oDataAt(svc)
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let policy = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
-	let queue = vm.h.shareds[at].queue.clone()
-	if queue.count() == 0 or queue.get(0) != vm.threads[vm.cur].behaviour 'head'
+	let queue = vm.h.sharedAt(at).queue.clone()
+	if queue.count() == 0 or queue.get(0) != vm.threadAt(vm.cur).behaviour 'head'
 		panic("interp: a view of a service whose message that starts is not first in its queue")
 	end 'head'
-	if vm.h.shareds[at].pending[slot] == 0 then vm.h.shareds[at].pending[slot] = queue.get(queue.count() - 1)
-	let last = vm.h.shareds[at].pending[slot]
+	if vm.h.sharedAt(at).pending[slot] == 0 then vm.h.sharedAt(at).pending[slot] = queue.get(queue.count() - 1)
+	let last = vm.h.sharedAt(at).pending[slot]
 	var held = project.CountList.create(0)
 	for i in 0 upto queue.count() 'queue'
 		let b = queue.get(i)
@@ -1474,7 +1474,7 @@ function entryServiceViewMessages(mutates vm Vm, f ir.IrFunction, x ir.Instr) th
 		let cell = vm.h.newCell(arr)
 		vm.h.cellR[cell] = try message as ir.Word otherwise panic("interp: a handle past a word")
 		vm.h.oOwner[message] = cell
-		vm.h.elements[vm.h.oData[arr]].push(cell)
+		vm.h.elements[vm.h.oDataAt(arr)].push(cell)
 	end 'messages'
 	while vm.viewArrays.count() <= view 'grow'
 		vm.viewArrays.push(0)
@@ -1535,7 +1535,7 @@ function entryServiceViewClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	if view >= vm.viewArrays.count() or vm.viewArrays.get(view) == 0 then return
 	let arr = vm.viewArrays.get(view)
 	vm.viewArrays.set(view, value: 0)
-	let data = vm.h.oData[arr]
+	let data = vm.h.oDataAt(arr)
 	let cells = vm.h.elements[data].clone()
 	vm.h.elements[data] = project.CountList.create(0)
 	let version = vm.h.nextVersion()

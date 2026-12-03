@@ -113,10 +113,10 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 				msgBuf.append("modules depend on each other in a cycle: ".toByteArray())
 				for k in at upto path.count() 'fmtCycle'
 					if k > at then msgBuf.append(" -> ".toByteArray())
-					msgBuf.append(p.modules[ast.modIndex(path.get(k))].display().toByteArray())
+					msgBuf.append(p.moduleAt(ast.modIndex(path.get(k))).display().toByteArray())
 				end 'fmtCycle'
 				msgBuf.append(" -> ".toByteArray())
-				msgBuf.append(p.modules[ast.modIndex(nextMod)].display().toByteArray())
+				msgBuf.append(p.moduleAt(ast.modIndex(nextMod)).display().toByteArray())
 				let namerAt = path.count() - 1
 				let namer = path.get(namerAt)
 				let off = edgeOffset(g, fromMod: namer, target: nextMod)

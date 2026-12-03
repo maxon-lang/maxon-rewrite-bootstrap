@@ -93,7 +93,7 @@ function stringArray(mutates vm Vm, texts ast.StringList) returns Count
 		let cell = vm.h.newCell(arr)
 		vm.h.cellR[cell] = try s as ir.Word otherwise panic("interp: a handle past a word")
 		vm.h.oOwner[s] = cell
-		vm.h.elements[vm.h.oData[arr]].push(cell)
+		vm.h.elements[vm.h.oDataAt(arr)].push(cell)
 	end 'each'
 	return arr
 end 'stringArray'
@@ -356,7 +356,7 @@ end 'writeTextEntry'
 // bytesOf is a copy of the bytes of the byte array that the argument at index of an entry's call gives.
 function bytesOf(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, what String) returns ByteArray throws Halt
 	let bytes = try collection(vm, o: argRef(vm, f: f, x: x, i: index), kind: kindBytes, what: what)
-	return vm.h.buffers[vm.h.oData[bytes]].clone()
+	return vm.h.buffers[vm.h.oDataAt(bytes)].clone()
 end 'bytesOf'
 
 function entryOsWriteTextMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -661,8 +661,8 @@ function runChild(mutates vm Vm, f ir.IrFunction, x ir.Instr, directory String, 
 	let exeText = vm.h.texts[exeAt].clone()
 	let argsObj = try collection(vm, o: argRef(vm, f: f, x: x, i: 1), kind: kindArray, what: "the arguments")
 	var args = StringArray.create(0)
-	for i in 0 upto vm.h.elements[vm.h.oData[argsObj]].count() 'args'
-		let element = vm.h.elements[vm.h.oData[argsObj]][i]
+	for i in 0 upto vm.h.elements[vm.h.oDataAt(argsObj)].count() 'args'
+		let element = vm.h.elements[vm.h.oDataAt(argsObj)][i]
 		let textAt = try textIndex(vm, o: vm.h.refOf(element), what: "an argument")
 		args.push(vm.h.texts[textAt].clone())
 	end 'args'
@@ -796,7 +796,7 @@ end 'entryOsEndChildrenWithProcess'
 // entrySchedPin counts a pin of the thread that runs: the interpreter runs one machine, which every thread is on, so a pin
 // holds nothing else, and its depth is what the program reads.
 function entrySchedPin(mutates vm Vm, f ir.IrFunction, x ir.Instr)
-	vm.threads[vm.cur].pins = try vm.threads[vm.cur].pins + 1 otherwise panic("interp: more pins than a word")
+	vm.threadAt(vm.cur).pins = try vm.threadAt(vm.cur).pins + 1 otherwise panic("interp: more pins than a word")
 	giveNum(vm, x: x, n: 1)
 end 'entrySchedPin'
 
@@ -807,16 +807,16 @@ let pinNotHeldMessage = "fatal error: a machine pin was released by a green thre
 let fatalExitCode = 70 as ir.Word
 
 function entrySchedUnpin(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let pins = vm.threads[vm.cur].pins
+	let pins = vm.threadAt(vm.cur).pins
 	if pins == 0 'unheld'
 		vm.stderr.append("{pinNotHeldMessage}\n".toByteArray())
 		throw exitWith(vm, code: fatalExitCode)
 	end 'unheld'
-	vm.threads[vm.cur].pins = pins - 1
+	vm.threadAt(vm.cur).pins = pins - 1
 end 'entrySchedUnpin'
 
 function entrySchedPinDepth(mutates vm Vm, f ir.IrFunction, x ir.Instr)
-	giveNum(vm, x: x, n: try vm.threads[vm.cur].pins as ir.Word otherwise panic("interp: more pins than a word"))
+	giveNum(vm, x: x, n: try vm.threadAt(vm.cur).pins as ir.Word otherwise panic("interp: more pins than a word"))
 end 'entrySchedPinDepth'
 
 // interpretedMachine is the number of the one thread the interpreter runs every green thread on.

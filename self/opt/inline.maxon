@@ -422,7 +422,7 @@ end 'stableCallee'
 // isColdBlock is whether block b of f ends in a trap: the end of a panic or of a failed check, which a call of a leaf runs
 // only once.
 function isColdBlock(f ir.IrFunction, b Count) returns bool
-	return f.blocks[b].term.kind == ir.TermKind.termTrap
+	return f.blockAt(b).term.kind == ir.TermKind.termTrap
 end 'isColdBlock'
 
 // callsOut is whether an instruction calls code of the program, which a copy would call from each caller: a call of the
@@ -485,9 +485,9 @@ export type Inliner
 			added[writing].endAt = tail.count()
 			added[writing].term = t
 		end 'added' else 'own'
-			f.blocks[writing].first = writingFirst
-			f.blocks[writing].endAt = head.count()
-			f.blocks[writing].term = t
+			f.blockAt(writing).first = writingFirst
+			f.blockAt(writing).endAt = head.count()
+			f.blockAt(writing).term = t
 		end 'own'
 	end 'endBlock'
 
@@ -503,10 +503,10 @@ export type Inliner
 		tailSpans.clear()
 		let ownBlocks = f.blocks.count()
 		for b in 0 upto ownBlocks 'blocks'
-			let start = f.blocks[b].first
-			let stop = f.blocks[b].endAt
+			let start = f.blockAt(b).first
+			let stop = f.blockAt(b).endAt
 			// A splice ends the block with a jump to the copy, and the block after the copy ends as this one did.
-			let term = f.blocks[b].term.clone()
+			let term = f.blockAt(b).term.clone()
 			writingAdded = false
 			writing = b
 			writingFirst = head.count()
@@ -661,7 +661,7 @@ function paramNames(f ir.IrFunction, call ir.Instr, callee ir.IrFunction) return
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
-			names[regIndex(callee.instrs.get(k).dst)] = f.args[try argsStart + p otherwise panic("opt: an argument past memory")]
+			names[regIndex(callee.instrs.get(k).dst)] = f.argAt(try argsStart + p otherwise panic("opt: an argument past memory"))
 		end 'param'
 	end 'params'
 	return names
@@ -1169,7 +1169,7 @@ function prunedWalk(mutates plan InlinePlan, callee ir.IrFunction) returns Count
 		let b = plan.work.pop()
 		let inCold = isColdBlock(callee, b: b)
 		var ops = 1 as Count
-		for k in callee.blocks[b].first upto callee.blocks[b].endAt 'instrs'
+		for k in callee.blockAt(b).first upto callee.blockAt(b).endAt 'instrs'
 			if callee.instrAt(k).op == ir.Opcode.opLoadParam then continue 'instrs'
 			if callee.instrAt(k).op == ir.Opcode.opCmp and plan.known[regIndex(ir.cmpLeft(callee.instrAt(k)))] and plan.known[regIndex(ir.cmpRight(callee.instrAt(k)))] 'decided'
 				plan.known[regIndex(callee.instrAt(k).dst)] = true
@@ -1187,7 +1187,7 @@ function prunedWalk(mutates plan InlinePlan, callee ir.IrFunction) returns Count
 			if fail != ir.noBlock then reachBlock(plan, b: ir.blockIndex(fail))
 		end 'instrs'
 		if not inCold then cost = sum(cost, b: ops)
-		reachTargets(plan, callee: callee, t: callee.blocks[b].term)
+		reachTargets(plan, callee: callee, t: callee.blockAt(b).term)
 	end 'walk'
 	return cost
 end 'prunedWalk'
@@ -1374,7 +1374,7 @@ function passesConstant(plan InlinePlan, f ir.IrFunction, call ir.Instr, callee 
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
-			if plan.constAt[regIndex(f.args[try argsStart + p otherwise panic("opt: an argument past memory")])] != noPlace 'constant'
+			if plan.constAt[regIndex(f.argAt(try argsStart + p otherwise panic("opt: an argument past memory")))] != noPlace 'constant'
 				if decides(callee, r: callee.instrs.get(k).dst) then return true
 			end 'constant'
 		end 'param'

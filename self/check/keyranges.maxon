@@ -94,7 +94,7 @@ function rangeKeyLoopBody(mutates r Ranges, p ast.Project, ms ast.ModuleState, s
 		none gives ast.noLocal
 	end 'local'
 	if local == ast.noLocal or isDead(r, s: top) then return top
-	let ty = r.typing.locals[local as Count].ty
+	let ty = r.typing.localAt(local as Count).ty
 	let body = r.states.copyOf(top)
 	let counter = Place.local(slotOf(r, local: local))
 	var v = typeSpan(ms.types, reads: p.types, t: ty)

@@ -778,7 +778,7 @@ export function viewCopyAt(c Checker, p ast.Project, ms ast.ModuleState, e ast.N
 	if not c.typing.names.find(e as Count, slot: slot) then return viewCopyOf(c, p: p, ms: ms, e: e)
 	let info = c.typing.names.valueAt(slot)
 	if info.kind != ast.NameKind.nameLocal then return viewCopyOf(c, p: p, ms: ms, e: e)
-	let local = c.typing.locals[info.local as Count].clone()
+	let local = c.typing.localAt(info.local as Count).clone()
 	if not bound and not local.isVar then return viewCopyOf(c, p: p, ms: ms, e: e)
 	let stmt = local.definedAt
 	if stmt == 0 or t.kindOf(stmt) != ast.NodeKind.letStmt or ast.letStmtType(t, id: stmt) != 0 or ast.letStmtInit(t, id: stmt) == 0 then return viewCopyOf(c, p: p, ms: ms, e: e)
@@ -1426,7 +1426,7 @@ end 'paramBoundFix'
 // declaringTypeNode is the declaration of the type of this module whose type parameter param is, where a bound outside its
 // functions (a typealias, a field, a conformance) needs one, or no node.
 function declaringTypeNode(p ast.Project, ms ast.ModuleState, param ast.TypeID) returns ast.NodeID
-	let count = p.modules[ast.modIndex(ms.module)].decls.count()
+	let count = p.moduleAt(ast.modIndex(ms.module)).decls.count()
 	for i in 0 upto count 'decls'
 		let ref = ast.DeclRef.make(ms.module, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
 		if not ast.declIsType(p, ref: ref) then continue 'decls'

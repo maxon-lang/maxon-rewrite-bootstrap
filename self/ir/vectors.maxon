@@ -30,8 +30,8 @@ function vectorConstantValue(p ast.Project, ms ast.ModuleState, l Lowerer, node 
 	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constInt 'literal'
 		return try constBits(p, ms: ms, t: t) as Count otherwise panic("lower: a lane, a shift or a selection of a vector intrinsic below 0")
 	end 'literal'
-	let through = ast.through(p.modules[l.mi].tree, e: node)
-	if p.modules[l.mi].tree.kindOf(through) != ast.NodeKind.nameExpr 'notName'
+	let through = ast.through(p.moduleAt(l.mi).tree, e: node)
+	if p.moduleAt(l.mi).tree.kindOf(through) != ast.NodeKind.nameExpr 'notName'
 		panic("lower: a lane, a shift or a selection of a vector intrinsic that is not a constant")
 	end 'notName'
 	let name = nameInfoAt(p, module: l.module, node: through)

@@ -114,7 +114,7 @@ function aliasSelf(c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.A
 end 'aliasSelf'
 
 function selfOfOwner(c Checker, p ast.Project, mutates ms ast.ModuleState, ownerName String) returns ast.TypeID
-	let ord = try p.modules[c.modIdx].names.get(ownerName) otherwise panic("the owner '{ownerName}' of a nested typealias is not declared")
+	let ord = try p.moduleAt(c.modIdx).names.get(ownerName) otherwise panic("the owner '{ownerName}' of a nested typealias is not declared")
 	return selfOfDecl(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 end 'selfOfOwner'
 
@@ -214,10 +214,10 @@ function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutat
 	let st = w.state[ord as Count]
 	if st == aliasDone then return
 	if st == aliasVisiting 'cycle'
-		let chain = aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)
-		let through = cycleThrough(p, ms: ms, m: p.modules[c.modIdx], path: w.path, ord: ord)
+		let chain = aliasCycle(p.moduleAt(c.modIdx), path: w.path, ord: ord)
+		let through = cycleThrough(p, ms: ms, m: p.moduleAt(c.modIdx), path: w.path, ord: ord)
 		if through == cycleThroughTuple 'tuple'
-			checkFail(c.modID, off: w.via, code: diag.errTypeMismatch, msg: "the tuple typealias '{p.modules[c.modIdx].decls[ord as Count].name()}' holds itself ({chain}), so no tuple is of its type", errs: errs)
+			checkFail(c.modID, off: w.via, code: diag.errTypeMismatch, msg: "the tuple typealias '{p.moduleAt(c.modIdx).decls[ord as Count].name()}' holds itself ({chain}), so no tuple is of its type", errs: errs)
 		end 'tuple' else 'plain'
 			checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(chain), errs: errs)
 		end 'plain'
@@ -234,7 +234,7 @@ end 'visitAlias'
 function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	var a as ast.AliasDecl
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		aliasDecl(ad) then a = ad.clone()
 		funcDecl(_) then panic("the aliases stage visited a function")
 		constDecl(_) then panic("the aliases stage visited a constant")
@@ -281,15 +281,15 @@ export function declareAliases(mutates c Checker, p ast.Project, mutates ms ast.
 	declareExtensionAliases(c, p: p, ms: ms, memberTargets: false, errs: errs)
 	bindMemberRefs(c, p: p, ms: ms, errs: errs)
 	declareExtensionAliases(c, p: p, ms: ms, memberTargets: true, errs: errs)
-	var w = AliasWalk.make(p.modules[c.modIdx].decls.count())
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
+	var w = AliasWalk.make(p.moduleAt(c.modIdx).decls.count())
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if ast.isInstanceAlias(p, ref: ast.DeclRef.make(c.modID, ordinal: ord)) and not ast.isRefusedExtensionAlias(ms.tables, ordinal: ord) 'alias'
 			visitAlias(w, c: c, p: p, ms: ms, ord: ord, errs: errs)
 		end 'alias'
 	end 'each'
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'supertypes'
-		match p.modules[c.modIdx].decls[i].clone() 'k'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'supertypes'
+		match p.moduleAt(c.modIdx).decls[i].clone() 'k'
 			aliasDecl(ad) then declareSupertype(c, p: p, ms: ms, a: ad, ref: ast.DeclRef.make(c.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations")), errs: errs)
 			funcDecl(_) then break
 			constDecl(_) then break

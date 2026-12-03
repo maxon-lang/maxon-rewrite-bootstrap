@@ -580,7 +580,7 @@ function walkedVariable(c Checker, p ast.Project, ms ast.ModuleState, s ast.Node
 	end 'receiver' else if ms.tree().kindOf(e) == ast.NodeKind.nameExpr and nameInfoOf(c.typing, node: e).kind == ast.NameKind.nameLocal 'local'
 		root = nameInfoOf(c.typing, node: e).local
 	end 'local'
-	if root == ast.noLocal or not isMutableLocal(c.typing.locals[root as Count]) then return ast.noLocal
+	if root == ast.noLocal or not isMutableLocal(c.typing.localAt(root as Count)) then return ast.noLocal
 	return root
 end 'walkedVariable'
 
@@ -605,13 +605,13 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		for refusedItem in c.blocks[i].refused 'refused'
 			if refusedItem == local then return
 		end 'refused'
-		let name = c.typing.locals[local as Count].name.clone()
+		let name = c.typing.localAt(local as Count).name.clone()
 		if local == c.blocks[i].walked 'walked'
 			c.blocks[i].refused.push(local)
 			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelWrite, msg: "the parallel loop lends each element of '{name}' to its own iteration to change, so its body cannot name '{name}', which another iteration is changing; use the loop's element, and walk '{name}.enumerated()' for its index", errs: errs)
 			return
 		end 'walked'
-		let t = c.typing.locals[local as Count].ty
+		let t = c.typing.localAt(local as Count).ty
 		if t == ast.noType or ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then continue 'blocks'
 		let why = ast.unsharable(ms.types, reads: p.types, t: t)
 		if why != "" 'unsharable'
@@ -1142,7 +1142,7 @@ function admitWide(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.N
 		for i in 0 upto c.wideLets.count() 'lets'
 			if c.wideLets.get(i).local == local then c.wideLets.set(i, value: WideLet.admittedAt(c.wideLets.get(i).literal, local: local))
 		end 'lets'
-		local = capturedFrom(c, inner: local) if c.typing.locals[local as Count].isCapture else ast.noLocal
+		local = capturedFrom(c, inner: local) if c.typing.localAt(local as Count).isCapture else ast.noLocal
 	end 'outward'
 end 'admitWide'
 
@@ -1307,7 +1307,7 @@ function leafAlias(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID
 	if typeIsNamedInt(ms.types, reads: p.types, t: t) then return t
 	if ms.tree().kindOf(node) == ast.NodeKind.nameExpr and c.typing.names.has(node as Count) 'local'
 		let info = nameInfoOf(c.typing, node: node)
-		let defined = c.typing.locals[info.local as Count].definedAt
+		let defined = c.typing.localAt(info.local as Count).definedAt
 		if info.kind == ast.NameKind.nameLocal and defined != 0 and ms.tree().kindOf(defined) == ast.NodeKind.letStmt and ast.letStmtInit(ms.tree(), id: defined) != 0 'bound'
 			return operandAlias(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: defined))
 		end 'bound'
@@ -1449,7 +1449,7 @@ end 'checkTryTarget'
 function namesAssignable(c Checker, node ast.NodeID) returns bool
 	let info = nameInfoOf(c.typing, node: node)
 	return match info.kind 'k'
-		nameLocal gives isMutableLocal(c.typing.locals[info.local as Count])
+		nameLocal gives isMutableLocal(c.typing.localAt(info.local as Count))
 		nameSelfField gives true
 		nameConst gives false
 		nameFunc gives false
@@ -1461,7 +1461,7 @@ end 'namesAssignable'
 // assignment through it names nothing.
 function qualifierHead(p ast.Project, ref ast.DeclRef) returns String
 	if ref.module == diag.stdlibID then return ast.stdlibQualifier.clone()
-	return ast.headOf(ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)]))
+	return ast.headOf(ast.qualifierOf(p.modules, m: p.moduleAt(ast.modIndex(ref.module))))
 end 'qualifierHead'
 
 function memberKindOf(c Checker, node ast.NodeID) returns ast.MemberKind

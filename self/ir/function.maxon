@@ -505,6 +505,10 @@ export type IrFunction
 		end 'each'
 		return "b{b}({String.from(list)})"
 	end 'blockHeader'
+
+	export function argAt(at Count) returns borrowed Reg
+		return try args.get(at) otherwise panic("IrFunction.args: an index past the end")
+	end 'argAt'
 end 'IrFunction'
 
 export typealias IrFunctionList = Array with IrFunction
@@ -607,5 +611,5 @@ end 'irText'
 // whenServiceRecord is the register of the record of the service that a `when` names, the one register of its Service.
 export function whenServiceRecord(f IrFunction, x Instr) returns Reg
 	if whenServiceCount(x) != 1 then panic("ir: a when names {whenServiceCount(x)} services")
-	return f.args[whenServiceStart(x)]
+	return f.argAt(whenServiceStart(x))
 end 'whenServiceRecord'

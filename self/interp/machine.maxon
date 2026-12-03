@@ -501,14 +501,14 @@ end 'Machine'
 // is read before any parameter is set, since an argument may be a parameter of the same block that another one sets.
 function takeEdge(mutates vm Vm, f ir.IrFunction, target ir.BlockID, start Count, count Count)
 	let block = try target as Count otherwise panic("interp: an edge to no block")
-	if count != f.blocks[block].paramCount 'arity'
-		panic("interp: an edge passes {count} arguments to b{block}, which has {f.blocks[block].paramCount} parameters")
+	if count != f.blockAt(block).paramCount 'arity'
+		panic("interp: an edge passes {count} arguments to b{block}, which has {f.blockAt(block).paramCount} parameters")
 	end 'arity'
 	if count > 0 'args'
 		var ns = ir.WordList.create(0)
 		var rs = ir.WordList.create(0)
 		for i in 0 upto count 'read'
-			let at = vm.regAt(f.args[try start + i otherwise panic("interp: an edge argument past the pool")])
+			let at = vm.regAt(f.argAt(try start + i otherwise panic("interp: an edge argument past the pool")))
 			ns.push(vm.regN[at])
 			rs.push(vm.regR[at])
 		end 'read'
@@ -730,10 +730,10 @@ function leaveFrame(mutates vm Vm, n ir.Word, r ir.Word, err ir.Word, errRef ir.
 	vm.switched = true
 	if vm.frames.count() == 0 'base'
 		vm.top = 0
-		vm.threads[vm.cur].retN = n
-		vm.threads[vm.cur].retR = r
-		vm.threads[vm.cur].errN = err
-		vm.threads[vm.cur].errR = errRef
+		vm.threadAt(vm.cur).retN = n
+		vm.threadAt(vm.cur).retR = r
+		vm.threadAt(vm.cur).errN = err
+		vm.threadAt(vm.cur).errR = errRef
 		return
 	end 'base'
 	vm.top = vm.frames.get(vm.frames.count() - 1)
@@ -801,8 +801,8 @@ function runFrame(mutates m Machine, f ir.IrFunction)
 	if not m.vm.prog.infoBuilt[fi] then buildInfo(m.vm, f: f, fi: fi)
 	m.vm.switched = false
 	var block = m.vm.curBlock
-	var first = f.blocks[block].first
-	var count = (try f.blocks[block].endAt - first otherwise panic("interp: a block that ends before it starts")) as Count
+	var first = f.blockAt(block).first
+	var count = (try f.blockAt(block).endAt - first otherwise panic("interp: a block that ends before it starts")) as Count
 	while m.vm.fatal == fatalNone and not m.vm.switched and not m.vm.yielded 'run'
 		if m.vm.post 'post'
 			finishInstruction(m, info: fi, f: f)
@@ -810,8 +810,8 @@ function runFrame(mutates m Machine, f ir.IrFunction)
 		end 'post'
 		if m.vm.curBlock != block 'entered'
 			block = m.vm.curBlock
-			first = f.blocks[block].first
-			count = try f.blocks[block].endAt - first otherwise panic("interp: a block that ends before it starts")
+			first = f.blockAt(block).first
+			count = try f.blockAt(block).endAt - first otherwise panic("interp: a block that ends before it starts")
 		end 'entered'
 		if m.vm.curPc >= 0 and (m.vm.curPc as Count) >= count then m.vm.curPc = terminatorPc
 		if m.vm.ticked 'counted'
@@ -840,7 +840,7 @@ function runFrame(mutates m Machine, f ir.IrFunction)
 			end 'concurrent'
 		end 'count'
 		if m.vm.curPc < 0 'terminator'
-			ir.visitTerm(m, f: f, t: f.blocks[block].term)
+			ir.visitTerm(m, f: f, t: f.blockAt(block).term)
 			continue 'run'
 		end 'terminator'
 		let idx = try first + (m.vm.curPc as Count) otherwise panic("interp: an instruction past memory")

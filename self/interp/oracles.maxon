@@ -182,20 +182,20 @@ end 'senderText'
 // noteReserved remembers the service a send of the thread that runs took a place in, whose message the thread's next
 // behaviour is.
 function noteReserved(mutates vm Vm, receiver Count)
-	vm.threads[vm.cur].sendTo = receiver
+	vm.threadAt(vm.cur).sendTo = receiver
 end 'noteReserved'
 
 // noteMessage tags behaviour b, which the thread that runs schedules, as the message of the send it took a place for, if b is
 // that service's.
 function noteMessage(mutates vm Vm, b Count, svc Count)
-	let to = exchange(vm.threads[vm.cur].sendTo, value: 0)
+	let to = exchange(vm.threadAt(vm.cur).sendTo, value: 0)
 	if to == 0 or svc != to then return
 	var from = taskSender(vm.cur)
 	let svc = messageOf(vm, t: vm.cur)
 	if svc != 0 then from = serviceSender(svc)
 	let pair = vm.deliveries.pairOf(from, to: to)
 	vm.behaviours.pair[b] = pair
-	vm.behaviours.pairSeq[b] = vm.deliveries.send(pair, from: vm.threads[vm.cur].behaviour)
+	vm.behaviours.pairSeq[b] = vm.deliveries.send(pair, from: (try vm.threads.get(vm.cur) otherwise panic("Vm.threads: an index past the end")).behaviour)
 end 'noteMessage'
 
 // noteHandled counts the message that behaviour b is as its handler starts: handled once, and in its sender's order.
@@ -250,13 +250,13 @@ function checkEnded(mutates vm Vm)
 		if seen.contains(svc) then continue 'pairs'
 		seen.push(svc)
 		// A pending word holds one message at most, whose behaviour its sends queue without being slowed.
-		var words = vm.h.shareds[vm.h.oData[svc]].pending.count()
-		if vm.h.shareds[vm.h.oData[svc]].sheds 'horizon'
+		var words = vm.h.sharedAt(vm.h.oDataAt(svc)).pending.count()
+		if vm.h.sharedAt(vm.h.oDataAt(svc)).sheds 'horizon'
 			words = try words - 1 otherwise panic("interp: a service that sheds without its horizon")
 		end 'horizon'
 		let bound = queueBound(vm.deliveries, svc: svc, turn: vm.turnLimit)
 		if bound.isSome() 'stated'
-			let most = vm.h.shareds[vm.h.oData[svc]].most
+			let most = vm.h.sharedAt(vm.h.oDataAt(svc)).most
 			let limit = try bound.unwrap() + words otherwise panic("interp: a bound past a word")
 			if most > limit 'over'
 				oracleFails(vm, oracle: oracleBound, found: "{objectText(vm, o: svc)} held {most} messages, past the {limit} its senders and receivers allow with a turn of {vm.turnLimit}")

@@ -88,8 +88,8 @@ end 'declaredHere'
 // declFileName is the name of the file of the module that declares the type t, without its directory.
 function declFileName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
 	let m = ast.modIndex(ms.module)
-	let off = p.modules[m].decls[ast.typeEntry(ms.types, reads: p.types, t: t).decl.ordinal as Count].offset(ms.tree())
-	return ast.fileNameOf(p.modules[m].files[ast.findFileIndex(p.modules[m].files, offset: off)].path).clone()
+	let off = p.moduleAt(m).decls[ast.typeEntry(ms.types, reads: p.types, t: t).decl.ordinal as Count].offset(ms.tree())
+	return ast.fileNameOf(p.moduleAt(m).files[ast.findFileIndex(p.moduleAt(m).files, offset: off)].path).clone()
 end 'declFileName'
 
 // joinFunctions is the type of a conditional or a match whose values are function values: the brand where one value

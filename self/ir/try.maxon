@@ -125,7 +125,7 @@ end 'unwindTo'
 // visitThrowStmt lowers a throw: a failure with the error its value is a case of, which goes to the innermost try's
 // handler, or with none out of the function.
 function visitThrowStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	let valueNode = ast.throwStmtValue(p.modules[l.mi].tree, id: s)
+	let valueNode = ast.throwStmtValue(p.moduleAt(l.mi).tree, id: s)
 	let thrown = exprType(p, module: l.module, node: valueNode)
 	let mark = l.pending.count()
 	let value = lowerExpr(l, p: p, ms: ms, e: valueNode)
@@ -193,20 +193,20 @@ end 'tryBindingSlot'
 
 // visitTryStmt lowers a try block: the body with its failures going to the handler, or, with no handler, onwards.
 function visitTryStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	if not ast.tryStmtHasOtherwise(p.modules[l.mi].tree, id: s) 'plain'
+	if not ast.tryStmtHasOtherwise(p.moduleAt(l.mi).tree, id: s) 'plain'
 		let added = enterPropagating(l)
-		lowerBlock(l, p: p, ms: ms, ref: ast.tryStmtBodyRef(p.modules[l.mi].tree, id: s))
+		lowerBlock(l, p: p, ms: ms, ref: ast.tryStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 		if added then leaveTry(l)
 		return
 	end 'plain'
 	let handler = l.b.newBlock()
 	let join = l.b.newBlock()
 	_ = enterTry(l, target: handler, binding: tryBindingSlot(l, p: p, node: s))
-	lowerBlock(l, p: p, ms: ms, ref: ast.tryStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.tryStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	leaveTry(l)
 	goTo(l, target: join)
 	l.cur = handler
-	lowerBlockOwning(l, p: p, ms: ms, ref: ast.tryStmtHandlerRef(p.modules[l.mi].tree, id: s), owned: localOfNode(p, module: l.module, node: s))
+	lowerBlockOwning(l, p: p, ms: ms, ref: ast.tryStmtHandlerRef(p.moduleAt(l.mi).tree, id: s), owned: localOfNode(p, module: l.module, node: s))
 	goTo(l, target: join)
 	l.cur = join
 end 'visitTryStmt'
@@ -217,13 +217,13 @@ end 'visitTryStmt'
 // success ends: both paths go on to the same join, which would drop them a second time on the failure's if the statement
 // held them.
 function visitIfTryStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	let call = ast.ifTryStmtCall(p.modules[l.mi].tree, id: s)
+	let call = ast.ifTryStmtCall(p.moduleAt(l.mi).tree, id: s)
 	let failed = l.b.newBlock()
 	let join = l.b.newBlock()
 	_ = enterTry(l, target: failed, binding: tryBindingSlot(l, p: p, node: call))
 	pushScope(l, block: false)
 	let v = lowerExpr(l, p: p, ms: ms, e: call)
-	if ast.ifTryStmtName(p.modules[l.mi].tree, id: s) != "" 'bind'
+	if ast.ifTryStmtName(p.moduleAt(l.mi).tree, id: s) != "" 'bind'
 		let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 		emit(l, i: newStoreSlot(slotOf(sym), src: v, borrow: false))
 		leaveTry(l)
@@ -233,13 +233,13 @@ function visitIfTryStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 		leaveTry(l)
 		pushScope(l, block: true)
 	end 'bare'
-	lowerBlock(l, p: p, ms: ms, ref: ast.ifTryStmtThenRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.ifTryStmtThenRef(p.moduleAt(l.mi).tree, id: s))
 	popScope(l, p: p, ms: ms)
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	l.cur = failed
-	if ast.ifTryStmtHasElse(p.modules[l.mi].tree, id: s) 'else'
-		lowerBlockOwning(l, p: p, ms: ms, ref: ast.ifTryStmtElseRef(p.modules[l.mi].tree, id: s), owned: localOfNode(p, module: l.module, node: call))
+	if ast.ifTryStmtHasElse(p.moduleAt(l.mi).tree, id: s) 'else'
+		lowerBlockOwning(l, p: p, ms: ms, ref: ast.ifTryStmtElseRef(p.moduleAt(l.mi).tree, id: s), owned: localOfNode(p, module: l.module, node: call))
 	end 'else'
 	goTo(l, target: join)
 	l.cur = join
@@ -248,45 +248,45 @@ end 'visitIfTryStmt'
 // visitTryExpr lowers a try that gives a value on a failure: its expression and the value 'otherwise' gives are the two
 // branches of a value, as a conditional's are. One that ignores a failure has no value, and its failure goes on after it.
 function visitTryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	if ast.tryExprIgnore(p.modules[l.mi].tree, id: e) 'ignore'
+	if ast.tryExprIgnore(p.moduleAt(l.mi).tree, id: e) 'ignore'
 		let join = l.b.newBlock()
 		_ = enterTry(l, target: join, binding: noSlot)
 		pushScope(l, block: false)
-		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.modules[l.mi].tree, id: e))
+		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.moduleAt(l.mi).tree, id: e))
 		popScope(l, p: p, ms: ms)
 		leaveTry(l)
 		goTo(l, target: join)
 		return konst(l, value: 0 as Word)
 	end 'ignore'
-	let handler = ast.tryExprHandler(p.modules[l.mi].tree, id: e)
+	let handler = ast.tryExprHandler(p.moduleAt(l.mi).tree, id: e)
 	if handler != 0 'handler'
 		let onFailure = l.b.newBlock()
 		let join = l.b.newBlock()
 		_ = enterTry(l, target: onFailure, binding: tryBindingSlot(l, p: p, node: e))
 		pushScope(l, block: false)
-		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.modules[l.mi].tree, id: e))
+		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.moduleAt(l.mi).tree, id: e))
 		popScope(l, p: p, ms: ms)
 		leaveTry(l)
 		goTo(l, target: join)
 		l.cur = onFailure
-		lowerBlockOwning(l, p: p, ms: ms, ref: ast.handlerBlockBodyRef(p.modules[l.mi].tree, id: handler), owned: localOfNode(p, module: l.module, node: e))
+		lowerBlockOwning(l, p: p, ms: ms, ref: ast.handlerBlockBodyRef(p.moduleAt(l.mi).tree, id: handler), owned: localOfNode(p, module: l.module, node: e))
 		goTo(l, target: join)
 		return konst(l, value: 0 as Word)
 	end 'handler'
-	if ast.isLentTry(p.typings[l.mi], e: e) then return lentTry(l, p: p, ms: ms, e: e)
+	if ast.isLentTry(p.typingAt(l.mi), e: e) then return lentTry(l, p: p, ms: ms, e: e)
 	let typ = exprType(p, module: l.module, node: e)
 	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: typ))
 	let other = l.b.newBlock()
 	let join = l.b.newBlock()
 	_ = enterTry(l, target: other, binding: noSlot)
 	pushScope(l, block: false)
-	storeConverted(l, p: p, ms: ms, slot: result, e: ast.tryExprE(p.modules[l.mi].tree, id: e), target: typ)
+	storeConverted(l, p: p, ms: ms, slot: result, e: ast.tryExprE(p.moduleAt(l.mi).tree, id: e), target: typ)
 	popScope(l, p: p, ms: ms)
 	leaveTry(l)
 	goTo(l, target: join)
 	l.cur = other
 	pushScope(l, block: false)
-	storeConverted(l, p: p, ms: ms, slot: result, e: ast.tryExprValue(p.modules[l.mi].tree, id: e), target: typ)
+	storeConverted(l, p: p, ms: ms, slot: result, e: ast.tryExprValue(p.moduleAt(l.mi).tree, id: e), target: typ)
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	return fetch(l, slot: result)
@@ -299,8 +299,8 @@ function lentTry(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 	let typ = exprType(p, module: l.module, node: e)
 	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: typ))
 	var holder = noSlot
-	let fallbackNode = ast.tryFallback(p.modules[l.mi].tree, e: e)
-	if p.typings[l.mi].nodeLocals.has(fallbackNode as Count) 'held'
+	let fallbackNode = ast.tryFallback(p.moduleAt(l.mi).tree, e: e)
+	if p.typingAt(l.mi).nodeLocals.has(fallbackNode as Count) 'held'
 		let loc = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: fallbackNode))
 		holder = indexOf(slotOf(loc))
 		ownLocal(l, p: p, ms: ms, slot: slotOf(loc), t: loc.ty)
@@ -309,7 +309,7 @@ function lentTry(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 	let join = l.b.newBlock()
 	_ = enterTry(l, target: other, binding: noSlot)
 	pushScope(l, block: false)
-	let lent = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.modules[l.mi].tree, id: e))
+	let lent = lowerExpr(l, p: p, ms: ms, e: ast.tryExprE(p.moduleAt(l.mi).tree, id: e))
 	emit(l, i: newStoreSlot(result, src: lent, borrow: true))
 	popScope(l, p: p, ms: ms)
 	leaveTry(l)
@@ -344,7 +344,7 @@ end 'lowerThrough'
 // lowerThroughAs is lowerThrough giving the value of the expression the try covers, or, for place, its address: a place
 // that a throwing method lends to be changed is the try's place, which no failure reaches, since a failure leaves.
 function lowerThroughAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, place bool) returns Reg
-	if ast.propagates(p.modules[l.mi].tree, e: t) 'propagates'
+	if ast.propagates(p.moduleAt(l.mi).tree, e: t) 'propagates'
 		let added = enterPropagating(l)
 		let v = coveredBy(l, p: p, ms: ms, t: t, place: place)
 		if added then leaveTry(l)
@@ -407,7 +407,7 @@ end 'tookFailure'
 // bounds checked as its own are, with a failure going where the try sends it, and then the span appended to arr straight
 // from the slice's array, so no array is made for the slice and its elements are copied once.
 function appendSliceThrough(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, slice CallSite, box ArrayBox, arr Reg)
-	if ast.propagates(p.modules[l.mi].tree, e: t) 'propagates'
+	if ast.propagates(p.moduleAt(l.mi).tree, e: t) 'propagates'
 		let added = enterPropagating(l)
 		appendSliceOf(l, p: p, ms: ms, slice: slice, box: box, arr: arr)
 		if added then leaveTry(l)
@@ -426,18 +426,18 @@ function lowerTryExit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let resume = l.cur
 	l.cur = exit
 	let saved = atTryStartBegin(l, p: p, h: h)
-	let ret = ast.tryExprRet(p.modules[l.mi].tree, id: t)
-	let brk = ast.tryExprBrk(p.modules[l.mi].tree, id: t)
-	let cont = ast.tryExprCont(p.modules[l.mi].tree, id: t)
-	let thr = ast.tryExprThr(p.modules[l.mi].tree, id: t)
-	let handler = ast.tryExprHandler(p.modules[l.mi].tree, id: t)
+	let ret = ast.tryExprRet(p.moduleAt(l.mi).tree, id: t)
+	let brk = ast.tryExprBrk(p.moduleAt(l.mi).tree, id: t)
+	let cont = ast.tryExprCont(p.moduleAt(l.mi).tree, id: t)
+	let thr = ast.tryExprThr(p.moduleAt(l.mi).tree, id: t)
+	let handler = ast.tryExprHandler(p.moduleAt(l.mi).tree, id: t)
 	if handler != 0 'handler'
-		lowerBlockOwning(l, p: p, ms: ms, ref: ast.handlerBlockBodyRef(p.modules[l.mi].tree, id: handler), owned: localOfNode(p, module: l.module, node: t))
+		lowerBlockOwning(l, p: p, ms: ms, ref: ast.handlerBlockBodyRef(p.moduleAt(l.mi).tree, id: handler), owned: localOfNode(p, module: l.module, node: t))
 		// The handler leaves on every path (ast.isTransparent), so where its last statement is a match whose arms each jump
 		// out, the block after the match is never reached.
 		if not l.b.terminated(l.cur) then l.b.terminate(l.cur, t: newTrap())
-	end 'handler' else if ast.panicsOnFailure(p.modules[l.mi].tree, e: t) 'panic'
-		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryFallback(p.modules[l.mi].tree, e: t))
+	end 'handler' else if ast.panicsOnFailure(p.moduleAt(l.mi).tree, e: t) 'panic'
+		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryFallback(p.moduleAt(l.mi).tree, e: t))
 	end 'panic' else if ret != 0 'ret'
 		visitReturnStmt(l, p: p, ms: ms, s: ret)
 	end 'ret' else if brk != 0 'brk'
@@ -455,7 +455,7 @@ end 'lowerTryExit'
 
 // coveredBy is the value, or for place the address, of the expression the try t covers.
 function coveredBy(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, place bool) returns Reg
-	let covered = ast.tryExprE(p.modules[l.mi].tree, id: t)
+	let covered = ast.tryExprE(p.moduleAt(l.mi).tree, id: t)
 	if place then return address(l, p: p, ms: ms, e: covered)
 	return lowerExpr(l, p: p, ms: ms, e: covered)
 end 'coveredBy'

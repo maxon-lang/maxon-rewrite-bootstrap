@@ -737,8 +737,8 @@ function spelled(c Checker, p ast.Project, ms ast.ModuleState, iface ast.TypeID)
 	let name = ast.typeEntry(ms.types, reads: p.types, t: iface).name.clone()
 	if not ast.typeEntry(ms.types, reads: p.types, t: iface).hasDecl then return name
 	let owner = ast.typeEntry(ms.types, reads: p.types, t: iface).decl.module
-	if owner != c.modID and owner != diag.stdlibID and p.modules[ast.modIndex(owner)].path != "" 'qualified'
-		return "{p.modules[ast.modIndex(owner)].path}.{name}"
+	if owner != c.modID and owner != diag.stdlibID and p.moduleAt(ast.modIndex(owner)).path != "" 'qualified'
+		return "{p.moduleAt(ast.modIndex(owner)).path}.{name}"
 	end 'qualified'
 	return name
 end 'spelled'

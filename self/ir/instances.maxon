@@ -68,7 +68,7 @@ end 'applyAll'
 // bindWitnesses are the conformances that the code around the call was given. It is none after it refused an instance
 // whose conformance the module of the call does not see.
 export function resolveCall(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, node ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns Option with ast.FuncID
-	return resolveTarget(p, ms: ms, module: module, site: node, receiver: ast.callReceiver(p.modules[ast.modIndex(module)].tree, e: node, kind: info.kind), info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs)
+	return resolveTarget(p, ms: ms, module: module, site: node, receiver: ast.callReceiver(p.moduleAt(ast.modIndex(module)).tree, e: node, kind: info.kind), info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs)
 end 'resolveCall'
 
 // resolveTarget is resolveCall for a call at site whose object is already known.
@@ -133,13 +133,13 @@ function readsTypeParams(p ast.Project, ms ast.ModuleState, fn ast.FuncID, mutat
 	if entry.endNode == 0 then panic("ir: '{entry.name}' is called with an erased type argument and has no declaration to judge")
 	let index = ast.modIndex(entry.module)
 	for n in (entry.nodeID as Count) upto succ(entry.endNode as Count) 'nodes'
-		let t = p.typings[index].types.at(n)
+		let t = p.typingAt(index).types.at(n)
 		if t != ast.noType and ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then return true
 	end 'nodes'
 	var slot as Count
-	if not p.typings[index].funcUses.find(entry.nodeID as Count, slot: slot) then return false
-	for site in p.typings[index].funcUses.valueAt(slot) 'uses'
-		if not p.typings[index].calls.has(site as Count) then continue 'uses'
+	if not p.typingAt(index).funcUses.find(entry.nodeID as Count, slot: slot) then return false
+	for site in p.typingAt(index).funcUses.valueAt(slot) 'uses'
+		if not p.typingAt(index).calls.has(site as Count) then continue 'uses'
 		let info = callInfoAt(p, module: entry.module, node: site)
 		if info.kind == ast.CallKind.callBound then return true
 		var overParams = false
@@ -312,7 +312,7 @@ function sharesInterface(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b a
 end 'sharesInterface'
 
 function pushInstanceError(p ast.Project, module diag.ModuleID, site ast.NodeID, consumes code String, consumes message String, mutates errs diag.ErrorList)
-	diag.pushSiteError(errs, code: code, message: message, module: module, offset: p.modules[ast.modIndex(module)].tree.reportStartOf(site))
+	diag.pushSiteError(errs, code: code, message: message, module: module, offset: p.moduleAt(ast.modIndex(module)).tree.reportStartOf(site))
 end 'pushInstanceError'
 
 // indexOfParam is where the type parameter param is among the generics of a function.
@@ -337,8 +337,8 @@ function visitUses(p ast.Project, mutates ms ast.ModuleState, module diag.Module
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).nodeID
 	var recorded = ast.NodeIDList.create(0)
 	var recordedSlot as Count
-	if p.typings[ast.modIndex(module)].funcUses.find(node as Count, slot: recordedSlot) 'foundRecorded'
-		let list = p.typings[ast.modIndex(module)].funcUses.valueAt(recordedSlot)
+	if p.typingAt(ast.modIndex(module)).funcUses.find(node as Count, slot: recordedSlot) 'foundRecorded'
+		let list = p.typingAt(ast.modIndex(module)).funcUses.valueAt(recordedSlot)
 		recorded = list.clone()
 	end 'foundRecorded'
 	return visitSites(p, ms: ms, module: module, recorded: recorded, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs)
@@ -354,7 +354,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		if not visitConstant(p, ms: ms, module: module, site: site, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepConstant'
 			return false
 		end 'deepConstant'
-		if p.modules[ast.modIndex(module)].tree.kindOf(site) == ast.NodeKind.forStmt 'loop'
+		if p.moduleAt(ast.modIndex(module)).tree.kindOf(site) == ast.NodeKind.forStmt 'loop'
 			let calls = iterationInfoAt(p, module: module, node: site).calls()
 			for j in 0 upto calls.count() 'calls'
 				if dispatchedInterface(p, ms: ms, info: calls.get(j), bindParams: bindParams, bindArgs: bindArgs) != ast.noType 'dispatched'
@@ -367,7 +367,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 			end 'calls'
 			continue 'each'
 		end 'loop'
-		if p.typings[ast.modIndex(module)].hooks.has(site as Count) 'hook'
+		if p.typingAt(ast.modIndex(module)).hooks.has(site as Count) 'hook'
 			// The part is recorded for its own call, if it is one, and again for the call its interpolation makes.
 			let hook = hookInfoAt(p, module: module, node: site)
 			if dispatchedInterface(p, ms: ms, info: hook, bindParams: bindParams, bindArgs: bindArgs) == ast.noType 'static'
@@ -377,7 +377,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 				end 'deepHook'
 			end 'static'
 		end 'hook'
-		let boxed = ast.boxedTo(p.typings[ast.modIndex(module)], node: site)
+		let boxed = ast.boxedTo(p.typingAt(ast.modIndex(module)), node: site)
 		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, ms: ms, module: module, node: site), params: bindParams, args: bindArgs)
 		if boxed != ast.noType and not standsForInterface(p, ms: ms, t: boxedTy) 'box'
 			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: boxedSource(p, ms: ms, module: module, node: site), t: boxedTy, errs: errs)
@@ -386,7 +386,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 				return false
 			end 'deepTable'
 		end 'box'
-		if not p.typings[ast.modIndex(module)].calls.has(site as Count) then continue 'each'
+		if not p.typingAt(ast.modIndex(module)).calls.has(site as Count) then continue 'each'
 		let info = callInfoAt(p, module: module, node: site)
 		if not visitDefaults(p, ms: ms, module: module, info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepDefault'
 			return false
@@ -396,7 +396,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 			continue 'each'
 		end 'shared'
 		if not runsFunction(info.kind) then continue 'each'
-		if witnessInterface(p, ms: ms, module: module, receiver: ast.callReceiver(p.modules[ast.modIndex(module)].tree, e: site, kind: info.kind), info: info, bindParams: bindParams, bindArgs: bindArgs) != ast.noType 'dispatched'
+		if witnessInterface(p, ms: ms, module: module, receiver: ast.callReceiver(p.moduleAt(ast.modIndex(module)).tree, e: site, kind: info.kind), info: info, bindParams: bindParams, bindArgs: bindArgs) != ast.noType 'dispatched'
 			continue 'each'
 		end 'dispatched'
 		if info.kind == ast.CallKind.callSend and not ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) and not notePolicies(p, ms: ms, module: module, site: site, handler: info.fn, found: found, errs: errs) 'deepPolicy'
@@ -459,14 +459,14 @@ end 'requireSpawnCrossing'
 // finite: an instance's read binds the type's parameters to its arguments, as the reader's bindings give them. Any other
 // site has none of its own here.
 function visitConstant(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
-	if not p.typings[ast.modIndex(module)].names.has(site as Count) then return true
-	let info = (try p.typings[ast.modIndex(module)].names.get(site as Count) otherwise panic("table: no value was recorded for the key"))
+	if not p.typingAt(ast.modIndex(module)).names.has(site as Count) then return true
+	let info = (try p.typingAt(ast.modIndex(module)).names.get(site as Count) otherwise panic("table: no value was recorded for the key"))
 	if info.kind != ast.NameKind.nameConst or info.decl.module == diag.stdlibID then return true
-	let instance = p.typings[ast.modIndex(module)].staticInstances.copied(site as Count)
+	let instance = p.typingAt(ast.modIndex(module)).staticInstances.copied(site as Count)
 	if info.decl.module == module and not instance.isSome() then return true
 	let ref = info.decl.clone()
 	let owner = ref.module
-	let calls = try p.typings[ast.modIndex(owner)].fieldUses.get(ast.constValueNode(p, ref: ref) as Count) otherwise return true
+	let calls = try p.typingAt(ast.modIndex(owner)).fieldUses.get(ast.constValueNode(p, ref: ref) as Count) otherwise return true
 	if instance.isSome() 'perInstance'
 		let origin = ast.declConst(p, ms: ms, ref: ref).unwrap().instanceOf
 		let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: origin).typeParams)
@@ -486,7 +486,7 @@ function visitDefaults(p ast.Project, mutates ms ast.ModuleState, module diag.Mo
 		let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).module
 		if owner == diag.stdlibID then continue 'each'
 		var calls = ast.NodeIDList.create(0)
-		let list = try p.typings[ast.modIndex(owner)].fieldUses.get(info.paramSpecs[i].defaultExpr as Count) otherwise continue 'each'
+		let list = try p.typingAt(ast.modIndex(owner)).fieldUses.get(info.paramSpecs[i].defaultExpr as Count) otherwise continue 'each'
 		calls = list.clone()
 		let params = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics)
 		let args = applyAll(ms.types, reads: p.types, ts: info.typeArgs, params: bindParams, args: bindArgs)
@@ -635,7 +635,7 @@ end 'noteFound'
 function noteLazy(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, target ast.FuncID, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
 	if found.isExpanding(target) 'recursion'
 		let name = funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: target)
-		diag.pushSiteError(errs, code: diag.errLazyRecursion, message: "'{name}' has a lazy parameter, so each call of it is a copy of its body, and this call reaches it again, which no copy would end: take the parameter without 'lazy' in one of the functions of the cycle, or end the recursion in a function without one", module: module, offset: p.modules[ast.modIndex(module)].tree.startOf(site))
+		diag.pushSiteError(errs, code: diag.errLazyRecursion, message: "'{name}' has a lazy parameter, so each call of it is a copy of its body, and this call reaches it again, which no copy would end: take the parameter without 'lazy' in one of the functions of the cycle, or end the recursion in a function without one", module: module, offset: p.moduleAt(ast.modIndex(module)).tree.startOf(site))
 		return false
 	end 'recursion'
 	if found.hasLazy(target) then return true
@@ -729,7 +729,7 @@ function requireFinite(p ast.Project, ms ast.ModuleState, module diag.ModuleID, 
 				return false
 			end 'ofType'
 			let message = "'{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}' needs a type that nests more than {ast.maxTypeDepth} levels deep, so the generic grows its own type argument without end; pass the same type argument on, or end the recursion"
-			diag.pushSiteError(errs, code: diag.errInstantiationTooDeep, message: message, module: module, offset: p.modules[ast.modIndex(module)].tree.startOf(site))
+			diag.pushSiteError(errs, code: diag.errInstantiationTooDeep, message: message, module: module, offset: p.moduleAt(ast.modIndex(module)).tree.startOf(site))
 			return false
 		end 'deep'
 	end 'each'
@@ -750,6 +750,6 @@ function refuseGrowingType(p ast.Project, ms ast.ModuleState, module diag.Module
 	let owner = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).ownerTy)).name.clone()
 	let method = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).name.clone()
 	let message = "Unsupported: '{owner}.{method}' is called on an instance of '{owner}' whose type arguments build on the type parameters of '{owner}', and whose methods reach '{owner}' again — so composing its layout descriptor at a concrete instantiation would build an unbounded chain of ever-deeper instances. Give that type argument a concrete type, or pass the value it wraps as a type parameter of its own"
-	let at = try ast.exprStart(p.modules[ast.modIndex(module)].tree, e: site) as diag.U32 otherwise p.modules[ast.modIndex(module)].tree.startOf(site)
+	let at = try ast.exprStart(p.moduleAt(ast.modIndex(module)).tree, e: site) as diag.U32 otherwise p.moduleAt(ast.modIndex(module)).tree.startOf(site)
 	diag.pushSiteError(errs, code: diag.errUnsupportedFeature, message: message, module: module, offset: at)
 end 'refuseGrowingType'

@@ -456,4 +456,12 @@ type Heap
 		if bc != 0 then return self.overlaps(bc, ao: bo, bc: ac, bo: ao)
 		return self.within(ao, x: bo) or self.within(bo, x: ao)
 	end 'overlaps'
+
+	function oDataAt(at Count) returns borrowed Count
+		return try oData.get(at) otherwise panic("Heap.oData: an index past the end")
+	end 'oDataAt'
+
+	function sharedAt(at Count) returns borrowed SharedData
+		return try shareds.get(at) otherwise panic("Heap.shareds: an index past the end")
+	end 'sharedAt'
 end 'Heap'

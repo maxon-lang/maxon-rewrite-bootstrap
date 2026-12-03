@@ -80,8 +80,8 @@ end 'writeLocal'
 // its tier, runtime/<file> or the module's path and the file (stdlib/...), and one of the program relative to its root, which
 // the header names, when it is under it.
 function recordedPath(p ast.Project, m Count, path String) returns String
-	if p.modules[m].isRuntime then return "{ast.runtimeQualifier}{portableSeparator}{ast.fileNameOf(path)}"
-	if p.modules[m].isLibrary then return "{p.modules[m].path}{portableSeparator}{ast.fileNameOf(path)}"
+	if p.moduleAt(m).isRuntime then return "{ast.runtimeQualifier}{portableSeparator}{ast.fileNameOf(path)}"
+	if p.moduleAt(m).isLibrary then return "{p.moduleAt(m).path}{portableSeparator}{ast.fileNameOf(path)}"
 	let root = p.root.byteLength()
 	if root > 0 and path.byteLength() > root and path.sliceBytes(0, endPos: root) == p.root and isSeparatorByte(path.byteAt(root)) 'underRoot'
 		return path.sliceBytes(ir.succ(root), endPos: path.byteLength()).clone()
@@ -214,7 +214,7 @@ end 'noteSiteModule'
 function originOf(p ast.Project, module diag.ModuleID) returns mxdbg.MxdbgOrigin
 	if module < 0 or ast.modIndex(module) >= p.modules.count() then return mxdbg.MxdbgOrigin.synthesized
 	let m = ast.modIndex(module)
-	if p.modules[m].isRuntime then return mxdbg.MxdbgOrigin.runtime
-	if p.modules[m].isLibrary then return mxdbg.MxdbgOrigin.library
+	if p.moduleAt(m).isRuntime then return mxdbg.MxdbgOrigin.runtime
+	if p.moduleAt(m).isLibrary then return mxdbg.MxdbgOrigin.library
 	return mxdbg.MxdbgOrigin.authored
 end 'originOf'

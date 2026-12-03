@@ -227,13 +227,13 @@ type CodeText implements FunctionJob
 	end 'new'
 
 	function run(mutates self, p ast.Project, f ir.IrFunction)
-		let first = f.blocks[block].first
+		let first = f.blockAt(block).first
 		if pc < 0 'terminator'
-			text = ir.termText(f, t: f.blocks[block].term)
+			text = ir.termText(f, t: f.blockAt(block).term)
 			return
 		end 'terminator'
 		let idx = try first + (pc as Count) otherwise panic("interp: an instruction past memory")
-		if idx < f.blocks[block].endAt 'instruction'
+		if idx < f.blockAt(block).endAt 'instruction'
 			text = ir.instrText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f, x: f.instrAt(idx))
 		end 'instruction'
 	end 'run'

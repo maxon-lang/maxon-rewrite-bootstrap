@@ -98,7 +98,7 @@ export type Rotator
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				regs.clear()
-				ir.termReads(f, t: f.blocks[b].term, out: regs)
+				ir.termReads(f, t: f.blockAt(b).term, out: regs)
 				self.countIn(b, analysis: analysis, facts: facts)
 			end 'last'
 		end 'segs'
@@ -119,12 +119,12 @@ export type Rotator
 	function rotatable(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
 		let head = facts.loops.header[l]
 		let hb = analysis.flow.segBlock[head]
-		if analysis.flow.segBase[plusOne(hb)] != plusOne(head) or f.blocks[hb].term.kind != ir.TermKind.termBranch 'shape'
+		if analysis.flow.segBase[plusOne(hb)] != plusOne(head) or f.blockAt(hb).term.kind != ir.TermKind.termBranch 'shape'
 			return false
 		end 'shape'
-		let size = try f.blocks[hb].endAt - f.blocks[hb].first otherwise panic("opt: a block that ends before it starts")
+		let size = try f.blockAt(hb).endAt - f.blockAt(hb).first otherwise panic("opt: a block that ends before it starts")
 		if size > maxRotatedTest then return false
-		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'instrs'
+		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'instrs'
 			if not self.copyable(f, k: k) then return false
 		end 'instrs'
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
@@ -157,8 +157,8 @@ export type Rotator
 	function loopTarget(f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns ir.BlockID
 		let hb = analysis.flow.segBlock[facts.loops.header[l]]
 		let head = facts.loops.header[l]
-		let yes = ir.branchIfTrue(f.blocks[hb].term)
-		let no = ir.branchIfFalse(f.blocks[hb].term)
+		let yes = ir.branchIfTrue(f.blockAt(hb).term)
+		let no = ir.branchIfFalse(f.blockAt(hb).term)
 		let yesIn = facts.loops.holds(l, node: analysis.flow.segBase[ir.blockIndex(yes)])
 		let noIn = facts.loops.holds(l, node: analysis.flow.segBase[ir.blockIndex(no)])
 		if yesIn == noIn or analysis.flow.segBase[ir.blockIndex(yes)] == head or analysis.flow.segBase[ir.blockIndex(no)] == head 'both'
@@ -175,7 +175,7 @@ export type Rotator
 			let p = analysis.flow.pred[e]
 			if analysis.flow.reached[p] and facts.loops.holds(l, node: p) 'latch'
 				let b = analysis.flow.segBlock[p]
-				if analysis.flow.endsInFailure(p) or f.blocks[b].term.kind != ir.TermKind.termJump then return false
+				if analysis.flow.endsInFailure(p) or f.blockAt(b).term.kind != ir.TermKind.termJump then return false
 				latches.push(b)
 			end 'latch'
 		end 'preds'
@@ -188,14 +188,14 @@ export type Rotator
 	function paramsRenamable(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
 		let head = facts.loops.header[l]
 		let hb = analysis.flow.segBlock[head]
-		let count = f.blocks[hb].paramCount
+		let count = f.blockAt(hb).paramCount
 		ir.resetCounts(readsIn, n: try count * regions otherwise panic("opt: a block past memory"))
 		self.markParams(f, hb: hb, mark: true)
 		regs.clear()
-		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'instrs'
+		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'instrs'
 			ir.instrReads(f, x: f.instrAt(k), out: regs)
 		end 'instrs'
-		ir.termReads(f, t: f.blocks[hb].term, out: regs)
+		ir.termReads(f, t: f.blockAt(hb).term, out: regs)
 		self.tally(regionHeader)
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
 		let body = analysis.flow.segBase[ir.blockIndex(into)]
@@ -215,7 +215,7 @@ export type Rotator
 	end 'paramsRenamable'
 
 	function markParams(mutates self, f ir.IrFunction, hb Count, mark bool)
-		for i in 0 upto f.blocks[hb].paramCount 'params'
+		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
 			paramMark[p] = plusOne(i) if mark else noParam
 		end 'params'
@@ -249,7 +249,7 @@ export type Rotator
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				let b = analysis.flow.segBlock[s]
-				ir.termReads(f, t: f.blocks[b].term, out: regs)
+				ir.termReads(f, t: f.blockAt(b).term, out: regs)
 				editor.appendedReads(f, b: b, out: regs)
 			end 'last'
 			self.tally(region)
@@ -270,7 +270,7 @@ export type Rotator
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				let b = analysis.flow.segBlock[s]
-				ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: names)
+				ir.renameTermReads((try f.blocks.get(b) otherwise panic("IrFunction.blocks: an index past the end")).term, args: f.args, cases: f.cases, names: names)
 				editor.renameAppended(f, b: b, names: names)
 			end 'last'
 			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
@@ -281,8 +281,8 @@ export type Rotator
 
 	// exitOf is the target of the header's branch that is not into.
 	function exitOf(f ir.IrFunction, hb Count, into ir.BlockID) returns ir.BlockID
-		let yes = ir.branchIfTrue(f.blocks[hb].term)
-		return ir.branchIfFalse(f.blocks[hb].term) if yes == into else yes
+		let yes = ir.branchIfTrue(f.blockAt(hb).term)
+		return ir.branchIfFalse(f.blockAt(hb).term) if yes == into else yes
 	end 'exitOf'
 
 	// rotateLoop rotates loop l, which rotatable took and whose reads of its header's parameters it counted.
@@ -325,7 +325,7 @@ export type Rotator
 		end 'loop' else 'exit'
 			exitParams.clear()
 		end 'exit'
-		for i in 0 upto f.blocks[hb].paramCount 'params'
+		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			if self.readsOf(i, region: region) > 0 'read'
 				let p = f.blockParam(hb, i: i)
 				let kind = f.regs[regIndex(p)]
@@ -344,13 +344,13 @@ export type Rotator
 	function addParams(mutates self, mutates f ir.IrFunction, b Count)
 		if more.count() == 0 then return
 		let first = f.blockParams.count()
-		for i in 0 upto f.blocks[b].paramCount 'old'
+		for i in 0 upto f.blockAt(b).paramCount 'old'
 			let p = f.blockParam(b, i: i)
 			f.blockParams.push(p)
 		end 'old'
 		f.blockParams.append(more.clone())
-		f.blocks[b].params = first
-		f.blocks[b].paramCount = f.blockParams.count() - first
+		f.blockAt(b).params = first
+		f.blockAt(b).paramCount = f.blockParams.count() - first
 	end 'addParams'
 
 	// renameAs makes the reads in the region root dominates of the parameters exitParams or loopParams lists read the
@@ -396,16 +396,16 @@ export type Rotator
 	// copyTest replaces the jump of latch to the header hb with a copy of the header's instructions and its branch, reading
 	// what the jump passed where the header read its parameters.
 	function copyTest(mutates self, mutates f ir.IrFunction, hb Count, latch Count, into ir.BlockID)
-		let start = ir.jumpArgsStart(f.blocks[latch].term)
+		let start = ir.jumpArgsStart(f.blockAt(latch).term)
 		regs.clear()
-		ir.termReads(f, t: f.blocks[latch].term, out: regs)
+		ir.termReads(f, t: f.blockAt(latch).term, out: regs)
 		self.countAs(false)
-		for i in 0 upto f.blocks[hb].paramCount 'params'
+		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
-			names[p] = f.args[sum(start, b: i)]
+			names[p] = f.argAt(sum(start, b: i))
 		end 'params'
 		copied.clear()
-		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'defs'
+		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'defs'
 			let dst = f.instrAt(k).dst
 			if dst != ir.noReg 'value'
 				let kind = f.regs[regIndex(dst)]
@@ -415,7 +415,7 @@ export type Rotator
 			end 'value'
 		end 'defs'
 		regs.clear()
-		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'copy'
+		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'copy'
 			var x = ir.renamedCopy(f, x: f.instrAt(k).clone(), names: names)
 			if x.dst != ir.noReg then x.dst = names[regIndex(x.dst)]
 			ir.instrReads(f, x: x, out: regs)
@@ -423,17 +423,17 @@ export type Rotator
 		end 'copy'
 		// The copy's branch: the header's, read through names, each edge passing what the jump passed for the parameters
 		// that its target was given.
-		let t = f.blocks[hb].term.clone()
+		let t = f.blockAt(hb).term.clone()
 		let cond = names[regIndex(ir.branchCond(t))]
 		let trueStart = f.args.count()
 		self.copyEdgeArgs(f, start: ir.branchTrueArgsStart(t), count: ir.branchTrueArgsCount(t), target: ir.branchIfTrue(t), into: into, jumpStart: start, hb: hb)
 		let middle = f.args.count()
 		self.copyEdgeArgs(f, start: ir.branchFalseArgsStart(t), count: ir.branchFalseArgsCount(t), target: ir.branchIfFalse(t), into: into, jumpStart: start, hb: hb)
 		let falseCount = try f.args.count() - middle otherwise panic("opt: arguments out of order")
-		f.blocks[latch].term = ir.newBranchWith(cond, ifTrue: ir.branchIfTrue(t), trueArgsStart: ir.indexOf(trueStart), trueArgsCount: ir.indexOf(try middle - trueStart otherwise panic("opt: arguments out of order")), ifFalse: ir.branchIfFalse(t), falseArgsCount: ir.indexOf(falseCount))
-		ir.termReads(f, t: f.blocks[latch].term, out: regs)
+		f.blockAt(latch).term = ir.newBranchWith(cond, ifTrue: ir.branchIfTrue(t), trueArgsStart: ir.indexOf(trueStart), trueArgsCount: ir.indexOf(try middle - trueStart otherwise panic("opt: arguments out of order")), ifFalse: ir.branchIfFalse(t), falseArgsCount: ir.indexOf(falseCount))
+		ir.termReads(f, t: f.blockAt(latch).term, out: regs)
 		self.countAs(true)
-		for i in 0 upto f.blocks[hb].paramCount 'reset'
+		for i in 0 upto f.blockAt(hb).paramCount 'reset'
 			let p = f.blockParam(hb, i: i)
 			names[regIndex(p)] = p
 		end 'reset'
@@ -447,7 +447,7 @@ export type Rotator
 	// the latch's jump passed for each header parameter that the edge's target was given one for.
 	function copyEdgeArgs(mutates self, mutates f ir.IrFunction, start Count, count Count, target ir.BlockID, into ir.BlockID, jumpStart Count, hb Count)
 		for i in 0 upto count 'args'
-			let r = f.args[sum(start, b: i)]
+			let r = f.argAt(sum(start, b: i))
 			let named = names[regIndex(r)]
 			f.args.push(named)
 		end 'args'

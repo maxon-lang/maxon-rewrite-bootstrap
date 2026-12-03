@@ -179,7 +179,7 @@ end 'registerNominalTypeParams'
 // module that waits itself, since what a bound of an interface implies and what an interface inherits come from its own bounds
 // and parents. Such bounds and parents are declared after the module's typealiases (declareBoundsAfterAliases).
 export function waitingForAliases(c Checker, p ast.Project, ms ast.ModuleState) returns ByteArray
-	let count = p.modules[c.modIdx].decls.count()
+	let count = p.moduleAt(c.modIdx).decls.count()
 	var waiting = ByteArray.create(count)
 	var changed = true
 	while changed 'settle'
@@ -196,7 +196,7 @@ end 'waitingForAliases'
 
 // declWaits is whether the bounds or the parents of the declaration at ord name a type that waits (refWaits).
 function declWaits(c Checker, p ast.Project, ms ast.ModuleState, ord Count, waiting ByteArray) returns bool
-	return match p.modules[c.modIdx].decls[ord] 'k'
+	return match p.moduleAt(c.modIdx).decls[ord] 'k'
 		typeDecl(td) gives constraintsWait(c, p: p, ms: ms, constraints: td.whereList, waiting: waiting)
 		unionDecl(ud) gives constraintsWait(c, p: p, ms: ms, constraints: ud.whereList, waiting: waiting)
 		interfaceDecl(ifd) gives constraintsWait(c, p: p, ms: ms, constraints: ifd.whereList, waiting: waiting) or refsWait(c, p: p, ms: ms, refs: ifd.parents, waiting: waiting)
@@ -620,7 +620,7 @@ end 'declareFieldDefaults'
 function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, waits bool, mutates errs diag.ErrorList) returns bool
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		typeDecl(td) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, waits: waits, errs: errs)
 		unionDecl(ud) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, waits: waits, errs: errs)
 		funcDecl(_) then break
@@ -651,7 +651,7 @@ end 'declareInterfaceParamsBefore'
 function declareDeclBoundsAfter(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		typeDecl(td) then declareBounds(c, p: p, ms: ms, constraints: td.whereList, errs: errs)
 		unionDecl(ud) then declareBounds(c, p: p, ms: ms, constraints: ud.whereList, errs: errs)
 		interfaceDecl(ifd) then declareInterfaceTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), ifd: ifd, errs: errs)
@@ -668,7 +668,7 @@ end 'declareDeclBoundsAfter'
 // declared already, and paramsOk is whether they were declared without an error.
 function declareDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, paramsOk bool, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		funcDecl(f) then declareFunction(c, p: p, ms: ms, f: f, ref: ref, declared: declared, errs: errs)
 		typeDecl(td) then declareTypeDecl(c, p: p, ms: ms, td: td, tid: declTypeOf(p, ms: ms, ref: ref), paramsOk: paramsOk, declared: declared, errs: errs)
 		enumDecl(ed) then declareEnumDecl(c, p: p, ms: ms, ed: ed, tid: declTypeOf(p, ms: ms, ref: ref), declared: declared, errs: errs)
@@ -726,7 +726,7 @@ end 'refuseMembersSince'
 // written first, and a module that names the type finds them declared. The parents of each interface come after the type
 // parameters, since an 'extends' clause may bind a parent's associated types to the interface's own (members.parentEntry).
 export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates errs diag.ErrorList) returns ByteArray
-	let count = p.modules[c.modIdx].decls.count()
+	let count = p.moduleAt(c.modIdx).decls.count()
 	var paramsOk = ByteArray.create(count)
 	for i in 0 upto count 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
@@ -741,7 +741,7 @@ end 'declareTypeParamBounds'
 // declareBoundsAfterAliases gives the bounds and then the parents that wait for the module's typealiases (waitingForAliases),
 // and clears in paramsOk the declarations whose bounds failed.
 export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'params'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'params'
 		if waiting[i] == 0 then continue 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if not declareDeclBoundsAfter(c, p: p, ms: ms, ord: ord, errs: errs) 'failed'
@@ -756,7 +756,7 @@ end 'declareBoundsAfterAliases'
 export function declareModule(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, paramsOk ByteArray, mutates errs diag.ErrorList) returns ast.FuncIDList
 	var declared = ast.FuncIDList.create(0)
 	c.typing.declared = true
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		declareDecl(c, p: p, ms: ms, ord: ord, paramsOk: paramsOk[i] == 1, declared: declared, errs: errs)
 	end 'decls'

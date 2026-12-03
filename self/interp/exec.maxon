@@ -88,7 +88,7 @@ function fieldOf(mutates vm Vm, obj ir.Reg, offset Count, what String) returns C
 		if holder == 0 or vm.h.oKind[holder] != kindBox or (offset mod wordBytes) != 0 'outside'
 			panic("interp: {what} reaches through an address that is no field of a box, at offset {offset}")
 		end 'outside'
-		let index = try c - vm.h.oData[holder] + offset / wordBytes otherwise panic("interp: {what} reaches before its box")
+		let index = try c - vm.h.oDataAt(holder) + offset / wordBytes otherwise panic("interp: {what} reaches before its box")
 		if index >= vm.h.oSize[holder] 'past'
 			panic("interp: {what} reaches outside {objectText(vm, o: holder)} at offset {offset}")
 		end 'past'
@@ -201,7 +201,7 @@ function execLoadByteAt(mutates vm Vm, x ir.Instr) throws Halt
 	raceCell(vm, c: c, write: false)
 	let holder = vm.h.cellHolder[c]
 	if holder != 0 and vm.h.oKind[holder] == kindBytes 'buffer'
-		vm.setNum(x.dst, n: vm.h.buffers[vm.h.oData[holder]][vm.h.cellIndex[c]] as ir.Word)
+		vm.setNum(x.dst, n: vm.h.buffers[vm.h.oDataAt(holder)][vm.h.cellIndex[c]] as ir.Word)
 		return
 	end 'buffer'
 	copyToReg(vm, dst: x.dst, c: c)
@@ -214,7 +214,7 @@ function execStoreByteAt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	raceCell(vm, c: c, write: true)
 	let holder = vm.h.cellHolder[c]
 	if holder != 0 and vm.h.oKind[holder] == kindBytes 'buffer'
-		vm.h.buffers[vm.h.oData[holder]][vm.h.cellIndex[c]] = lowByte(vm.num(ir.storeByteAtSrc(x)))
+		vm.h.buffers[vm.h.oDataAt(holder)][vm.h.cellIndex[c]] = lowByte(vm.num(ir.storeByteAtSrc(x)))
 		return
 	end 'buffer'
 	try changed(vm, c: c, o: 0)
@@ -279,9 +279,9 @@ end 'execNot'
 // execCarry is a carry instruction of its three words, by ir.evalCarry.
 function execCarry(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let start = ir.carryArgsStart(x)
-	let left = vm.num(f.args[start])
-	let right = vm.num(f.args[try start + 1 otherwise panic("interp: a carry past its arguments")])
-	let carryIn = vm.num(f.args[try start + 2 otherwise panic("interp: a carry past its arguments")])
+	let left = vm.num(f.argAt(start))
+	let right = vm.num(f.argAt(try start + 1 otherwise panic("interp: a carry past its arguments")))
+	let carryIn = vm.num(f.argAt(try start + 2 otherwise panic("interp: a carry past its arguments")))
 	vm.setNum(x.dst, n: ir.evalCarry(ir.carryOp(x), left: left, right: right, carryIn: carryIn))
 end 'execCarry'
 
@@ -436,7 +436,7 @@ function execCall(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let count = ir.callArgsCount(x)
 	clearArguments(vm)
 	for i in 0 upto count 'args'
-		let r = f.args[try start + i otherwise panic("interp: an argument past the pool")]
+		let r = f.argAt(try start + i otherwise panic("interp: an argument past the pool"))
 		let at = vm.regAt(r)
 		vm.argN.push(vm.regN[at])
 		vm.argR.push(vm.regR[at])
@@ -456,7 +456,7 @@ end 'execCall'
 function execCallValue(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let start = ir.callValueArgsStart(x)
 	let count = ir.callValueArgsCount(x)
-	let o = try live(vm, o: vm.ref(f.args[start]), what: "a call through a function value")
+	let o = try live(vm, o: vm.ref(f.argAt(start)), what: "a call through a function value")
 	if vm.h.oKind[o] != kindClosure 'notClosure'
 		panic("interp: a call through {objectText(vm, o: o)}, which is not a function value")
 	end 'notClosure'
@@ -465,7 +465,7 @@ function execCallValue(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if vm.prog.fnTakesClosure[callee] then first = 0
 	clearArguments(vm)
 	for i in first upto count 'args'
-		let r = f.args[try start + i otherwise panic("interp: an argument past the pool")]
+		let r = f.argAt(try start + i otherwise panic("interp: an argument past the pool"))
 		let at = vm.regAt(r)
 		vm.argN.push(vm.regN[at])
 		vm.argR.push(vm.regR[at])
@@ -490,7 +490,7 @@ function execClosure(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let site = vm.site()
 	let o = vm.h.newClosure(body, captures: count, owned: owned.clone(), site: site)
 	for i in 0 upto count 'captures'
-		let r = f.args[try start + i otherwise panic("interp: a capture past the pool")]
+		let r = f.argAt(try start + i otherwise panic("interp: a capture past the pool"))
 		let c = vm.h.field(o, i: captureWord(i))
 		if owned[i] 'owned'
 			try store(vm, f: f, c: c, src: r, what: "the capture of a closure")
@@ -584,7 +584,7 @@ end 'endFrameBoxes'
 function execCallWitness(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let start = ir.callWitnessArgsStart(x)
 	let count = ir.callWitnessArgsCount(x)
-	let o = try live(vm, o: vm.ref(f.args[start]), what: "a call through an interface value")
+	let o = try live(vm, o: vm.ref(f.argAt(start)), what: "a call through an interface value")
 	let index = try vm.h.cellN[vm.h.field(o, i: boxTableWord)] as Count otherwise panic("interp: an interface value with no table")
 	let callee = vm.prog.tableMethods[index][ir.callWitnessSlot(x)]
 	var c = vm.h.field(o, i: boxValueWord)
@@ -609,7 +609,7 @@ function execCallWitness(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try drop(vm, o: o)
 	end 'moved'
 	for i in 1 upto count 'args'
-		let r = f.args[try start + i otherwise panic("interp: an argument past the pool")]
+		let r = f.argAt(try start + i otherwise panic("interp: an argument past the pool"))
 		let at = vm.regAt(r)
 		vm.argN.push(vm.regN[at])
 		vm.argR.push(vm.regR[at])

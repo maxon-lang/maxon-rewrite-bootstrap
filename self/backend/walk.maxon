@@ -37,7 +37,7 @@ export type LayoutWalk
 	// opens the next block of the layout there, if there is one (inBlock).
 	export function next(mutates self, mutates fn MirFunction, k Count, written Count)
 		let b = self.block(fn)
-		fn.blocks[b].endAt = written
+		fn.blockAt(b).endAt = written
 		at = try at + 1 otherwise panic("backend: more blocks than a count holds")
 		self.open(fn, k: k, written: written)
 	end 'next'
@@ -58,10 +58,10 @@ export type LayoutWalk
 	function open(mutates self, mutates fn MirFunction, k Count, written Count)
 		if at == fn.order.count() then return
 		let b = self.block(fn)
-		if fn.blocks[b].first != k 'apart'
-			panic("backend: block {b} of the layout starts at {fn.blocks[b].first}, not after the one before it at {k}")
+		if fn.blockAt(b).first != k 'apart'
+			panic("backend: block {b} of the layout starts at {fn.blockAt(b).first}, not after the one before it at {k}")
 		end 'apart'
-		until = fn.blocks[b].endAt
-		fn.blocks[b].first = written
+		until = fn.blockAt(b).endAt
+		fn.blockAt(b).first = written
 	end 'open'
 end 'LayoutWalk'

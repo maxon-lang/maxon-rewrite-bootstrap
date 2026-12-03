@@ -58,7 +58,7 @@ function checkRawCodeAddressArgs(mutates c Checker, p ast.Project, ms ast.Module
 		return
 	end 'computed'
 	let text = ast.strPartsText(ms.tree(), partsRef: ast.strLitPartsRef(ms.tree(), id: name))
-	if ast.functionNamed(p, ms: ms, module: p.modules[c.modIdx].id, name: text) == ast.noFunc 'missing'
+	if ast.functionNamed(p, ms: ms, module: p.moduleAt(c.modIdx).id, name: text) == ast.noFunc 'missing'
 		failAt(c, p: p, ms: ms, node: name, code: diag.errUnknownFunction, msg: "this module declares no function '{text}': name a function it declares at its top level", errs: errs)
 	end 'missing'
 end 'checkRawCodeAddressArgs'

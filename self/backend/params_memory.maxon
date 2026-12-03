@@ -74,8 +74,8 @@ end 'paramsToMemory'
 
 function paramsOfClass(fn MirFunction, b Count, c Count) returns Count
 	var n = 0 as Count
-	for p in 0 upto fn.blocks[b].paramCount 'params'
-		if classIndex(fn.classes[vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])]) == c 'class'
+	for p in 0 upto fn.blockAt(b).paramCount 'params'
+		if classIndex(fn.classes[vregIndex(fn.blockParams[addCounts(fn.blockAt(b).params, b: p)])]) == c 'class'
 			n = nextCount(n)
 		end 'class'
 	end 'params'
@@ -93,7 +93,7 @@ function useWeights(fn MirFunction, g MirGraph, convs Conventions) returns proje
 			weight = try weight * loopUseWeight otherwise panic("backend: a use weight past a word")
 		end 'depth'
 		for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
-			ops.gather(fn, x: fn.instrs[k], convs: convs)
+			ops.gather(fn, x: fn.instrAt(k), convs: convs)
 			for u in 0 upto ops.readLen 'reads'
 				let v = vregIndex(ops.reads[u])
 				weights[v] = addCounts(weights[v], b: weight)
@@ -112,8 +112,8 @@ end 'minCount'
 function lightestParam(fn MirFunction, b Count, c Count, weights project.CountList, memory BoolList) returns Count
 	var best = noDef
 	var bestWeight = 0 as Count
-	for p in 0 upto fn.blocks[b].paramCount 'params'
-		let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
+	for p in 0 upto fn.blockAt(b).paramCount 'params'
+		let v = vregIndex(fn.blockParams[addCounts(fn.blockAt(b).params, b: p)])
 		if memory[v] or classIndex(fn.classes[v]) != c then continue 'params'
 		if best == noDef or weights[v] <= bestWeight 'lighter'
 			best = indexOfCount(v)
@@ -179,8 +179,8 @@ function reloadsOf(mutates fn MirFunction, walk LayoutWalk, over BoolList, memor
 	if not walk.inBlock(fn) then return
 	let b = walk.block(fn)
 	if over[b] 'reloads'
-		for p in 0 upto fn.blocks[b].paramCount 'params'
-			let r = fn.blockParams[addCounts(fn.blocks[b].params, b: p)]
+		for p in 0 upto fn.blockAt(b).paramCount 'params'
+			let r = fn.blockParams[addCounts(fn.blockAt(b).params, b: p)]
 			if memory[vregIndex(r)] then fn.instrs.push(newReload(r, slot: spillSlotOfCount(slotOf[vregIndex(r)])))
 		end 'params'
 	end 'reloads'
@@ -190,7 +190,7 @@ end 'reloadsOf'
 // memory parameters, and takes those arguments off the edge. The target's parameters are still all its own here.
 function storeMemoryArgs(mutates fn MirFunction, edge Count, memory BoolList, slotOf project.CountList)
 	let target = fn.edges[edge].target as Count
-	let params = fn.blocks[target].params
+	let params = fn.blockAt(target).params
 	let args = fn.edges[edge].args
 	let count = fn.edges[edge].argCount
 	for i in 0 upto count 'own'
@@ -218,8 +218,8 @@ function storeMemoryArgs(mutates fn MirFunction, edge Count, memory BoolList, sl
 end 'storeMemoryArgs'
 
 function isParamOf(fn MirFunction, r MReg, b Count) returns bool
-	for p in 0 upto fn.blocks[b].paramCount 'params'
-		if fn.blockParams[addCounts(fn.blocks[b].params, b: p)] == r then return true
+	for p in 0 upto fn.blockAt(b).paramCount 'params'
+		if fn.blockParams[addCounts(fn.blockAt(b).params, b: p)] == r then return true
 	end 'params'
 	return false
 end 'isParamOf'

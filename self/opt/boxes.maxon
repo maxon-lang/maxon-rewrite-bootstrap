@@ -186,8 +186,8 @@ export type BoxSlots
 			for e in 0 upto edges.out.count() 'edges'
 				let target = ir.blockIndex(edges.out.get(e))
 				for j in 0 upto edges.argsCount[e] 'args'
-					let arg = f.args[try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")]
-					let param = f.blockParams[try f.blocks[target].params + j otherwise panic("opt: a parameter past memory")]
+					let arg = f.argAt(try edges.argsStart[e] + j otherwise panic("opt: an argument past memory"))
+					let param = f.blockParams[try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory")]
 					let box = boxOfReg[regIndex(arg)]
 					if box != noBox and boxOfReg[regIndex(param)] != box then kept[box - 1] = true
 					let field = addrBox[regIndex(arg)]
@@ -220,8 +220,8 @@ export type BoxSlots
 				for e in 0 upto edges.out.count() 'edges'
 					let target = ir.blockIndex(edges.out.get(e))
 					for j in 0 upto edges.argsCount[e] 'args'
-						let arg = regIndex(f.args[try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")])
-						let param = regIndex(f.blockParams[try f.blocks[target].params + j otherwise panic("opt: a parameter past memory")])
+						let arg = regIndex(f.argAt(try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")))
+						let param = regIndex(f.blockParams[try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory")])
 						if mixed[param] or isZero[arg] or (boxOfReg[arg] != noBox and boxOfReg[arg] == boxOfReg[param]) 'same'
 							continue 'args'
 						end 'same'

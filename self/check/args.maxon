@@ -216,7 +216,7 @@ function checkCallerLine(mutates c Checker, p ast.Project, mutates ms ast.Module
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: spec.ty)
 	if entry.minVal.le(ast.I128.fromCount(firstLine)) and entry.maxVal.ge(ast.I128.fromCount(lastLine)) then return true
 	let at = ms.tree().reportStartOf(call)
-	let line = ast.locateModuleOffset(p.modules[c.modIdx], offset: at).line
+	let line = ast.locateModuleOffset(p.moduleAt(c.modIdx), offset: at).line
 	let src = ast.internConstInt(ms.types, reads: p.types, val: ast.I128.fromCount(line))
 	return coerce(c, p: p, ms: ms, node: call, at: at, src: src, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: false), errs: errs)
 end 'checkCallerLine'
@@ -278,21 +278,21 @@ function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call as
 		let info = c.typing.names.valueAt(infoSlot)
 		if info.kind == ast.NameKind.nameLocal then local = info.local
 	end 'info'
-	if local != ast.noLocal and c.typing.locals[local as Count].isCapture 'capture'
+	if local != ast.noLocal and c.typing.localAt(local as Count).isCapture 'capture'
 		var outer = capturedFrom(c, inner: local)
-		while outer != ast.noLocal and c.typing.locals[outer as Count].isCapture 'through'
+		while outer != ast.noLocal and c.typing.localAt(outer as Count).isCapture 'through'
 			outer = capturedFrom(c, inner: outer)
 		end 'through'
-		if outer == ast.noLocal or c.typing.locals[outer as Count].isVar or c.typing.locals[outer as Count].isParam 'notLet'
+		if outer == ast.noLocal or c.typing.localAt(outer as Count).isVar or c.typing.localAt(outer as Count).isParam 'notLet'
 			return false
 		end 'notLet'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.capturedLetToWrittenParam(c.typing.locals[local as Count].name.clone(), param: param), errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.capturedLetToWrittenParam(c.typing.localAt(local as Count).name.clone(), param: param), errs: errs)
 		return true
 	end 'capture'
-	if local == ast.noLocal or c.typing.locals[local as Count].isVar or c.typing.locals[local as Count].isParam 'notLet'
+	if local == ast.noLocal or c.typing.localAt(local as Count).isVar or c.typing.localAt(local as Count).isParam 'notLet'
 		return false
 	end 'notLet'
-	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errAssignToImmutable, msg: diag.letToMutatesParam(c.typing.locals[local as Count].name.clone(), param: param), fix: varFix(ms.tree(), stmt: c.typing.locals[local as Count].definedAt), errs: errs)
+	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errAssignToImmutable, msg: diag.letToMutatesParam(c.typing.localAt(local as Count).name.clone(), param: param), fix: varFix(ms.tree(), stmt: c.typing.localAt(local as Count).definedAt), errs: errs)
 	return true
 end 'refusesUnwritable'
 

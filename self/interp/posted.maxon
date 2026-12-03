@@ -305,7 +305,7 @@ function entryServicePostedStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) thr
 		horizon = 0
 	end 'ended'
 	let at = try vm.h.oData.get(svc) otherwise panic("interp: a service past the heap")
-	let ends = postedStarts(vm.h.shareds[at], horizon: horizon, b: b)
+	let ends = postedStarts(vm.h.sharedAt(at), horizon: horizon, b: b)
 	vm.posted.clear(b, bit: postedListedBit)
 	if vm.posted.has(b, bit: postedOnTimerBit) 'timer'
 		let t = vm.posted.timer(b)
@@ -375,7 +375,7 @@ end 'givePostedWatches'
 // that its timer fired or dropped already is queued and runs, or drops what it holds, as it starts. It is done once.
 function disarmArmed(mutates vm Vm, svc Count)
 	let at = try vm.h.oData.get(svc) otherwise panic("interp: a service past the heap")
-	if not armsEnd(vm.h.shareds[at]) then return
+	if not armsEnd(vm.h.sharedAt(at)) then return
 	var dropped = project.CountList.create(0)
 	for b in 1 upto vm.posted.marks.count() 'records'
 		if not vm.posted.has(b, bit: postedListedBit) or vm.posted.svc(b) != svc then continue 'records'
@@ -406,7 +406,7 @@ end 'armsEnded'
 // lists none, and the record is marked cancelled, for its caller to queue at once in place of arming it.
 function listArmed(mutates vm Vm, record Count) returns bool
 	let at = try vm.h.oData.get(vm.posted.svc(record)) otherwise panic("interp: a service past the heap")
-	if armsEnded(vm.h.shareds[at]) 'ended'
+	if armsEnded(vm.h.sharedAt(at)) 'ended'
 		vm.posted.set(record, bit: postedCancelledBit)
 		return false
 	end 'ended'

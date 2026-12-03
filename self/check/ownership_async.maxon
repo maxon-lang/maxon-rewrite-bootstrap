@@ -166,7 +166,7 @@ end 'hasInterpolation'
 function lendToChange(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, arg ast.NodeID, site diag.U32, consumes s OwnState) returns OwnState
 	let path = pathOf(o, p: p, ms: ms, e: arg)
 	if not path.isPlace() then return s
-	let root = o.c.typing.locals[path.root as Count].clone()
+	let root = o.c.typing.localAt(path.root as Count).clone()
 	let argSite = offsetOfOwn(o, p: p, ms: ms, node: arg)
 	let changes = root.conv == ast.Convention.convMutates if root.isParam else root.isVar
 	if not changes or root.isCapture or root.isSelf or root.projected or path.crossesElement() or path.crossesFrozen() 'notLocal'
@@ -179,11 +179,11 @@ end 'lendToChange'
 // lend records that a coroutine borrows root. A function value that borrows root and lives on would reach it while the
 // coroutine has it, so one that changes it, or any for a lend to be changed, is refused.
 function lend(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, root ast.LocalID, exclusive bool, site diag.U32, argSite diag.U32, consumes s OwnState) returns OwnState
-	let name = o.c.typing.locals[root as Count].name.clone()
+	let name = o.c.typing.localAt(root as Count).name.clone()
 	for h in 0 upto o.holders.count() 'holders'
 		for i in 0 upto o.holders[h].borrows.roots.count() 'roots'
 			if o.holders[h].borrows.roots[i] == root and (exclusive or o.holders[h].borrows.mutable[i]) 'held'
-				let holder = o.c.typing.locals[o.holders[h].local as Count].name.clone()
+				let holder = o.c.typing.localAt(o.holders[h].local as Count).name.clone()
 				fail(o, p: p, site: argSite, code: diag.errExclusivity, msg: "'{name}' is borrowed by '{holder}', a function value that lives while the coroutine of this `async` call has it, and could reach it then; pass the coroutine a copy, or end the function value's scope first")
 				return s
 			end 'held'
@@ -249,8 +249,8 @@ function requireUnlent(mutates o Ownership, p ast.Project, ms ast.ModuleState, r
 end 'requireUnlent'
 
 function lentFail(mutates o Ownership, p ast.Project, ms ast.ModuleState, lend OwnLend, site diag.U32)
-	let name = o.c.typing.locals[lend.root as Count].name.clone()
-	let at = ast.locateTextOffset(ms.tree().text, files: p.modules[o.c.modIdx].files, offset: lend.site)
+	let name = o.c.typing.localAt(lend.root as Count).name.clone()
+	let at = ast.locateTextOffset(ms.tree().text, files: p.moduleAt(o.c.modIdx).files, offset: lend.site)
 	if lend.exclusive 'changes'
 		fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.lentToCoroutine(name, line: "{at.line}", column: "{at.col}"))
 		return
@@ -285,7 +285,7 @@ end 'awaitExprOwn'
 
 // isPromiseLocal is whether a local holds a promise.
 function isPromiseLocal(o Ownership, p ast.Project, ms ast.ModuleState, l ast.LocalID) returns bool
-	return ast.isPromiseType(ms.types, reads: p.types, t: o.c.typing.locals[l as Count].ty)
+	return ast.isPromiseType(ms.types, reads: p.types, t: o.c.typing.localAt(l as Count).ty)
 end 'isPromiseLocal'
 
 // promiseDropped is E3213, or E3212 for a tied promise, as maxon's reportDroppedPromise: the promise in the local named
@@ -293,7 +293,7 @@ end 'isPromiseLocal'
 function promiseDropped(mutates o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32, holder ast.LocalID, name String, d OwnDrop, s OwnState)
 	let tied = lendOf(s, holder: holder)
 	if holder != ast.noLocal and tied.isSome() 'tied'
-		let at = ast.locateTextOffset(ms.tree().text, files: p.modules[o.c.modIdx].files, offset: tied.unwrap().site)
+		let at = ast.locateTextOffset(ms.tree().text, files: p.moduleAt(o.c.modIdx).files, offset: tied.unwrap().site)
 		failProvisional(o, p: p, site: site, code: diag.errTiedPromise, msg: diag.tiedPromiseExit(name, line: "{at.line}", column: "{at.col}"))
 		return
 	end 'tied'

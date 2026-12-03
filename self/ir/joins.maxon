@@ -57,7 +57,7 @@ export typealias TextParts = Array with TextPart
 
 // textOf is the String register of a part that is text: a literal's made where it is asked for.
 function textOf(mutates l Lowerer, p ast.Project, part TextPart) returns Reg
-	if part.known then return strReg(l, value: p.modules[l.mi].tree.strPartText(part.partsRef, index: part.index))
+	if part.known then return strReg(l, value: p.moduleAt(l.mi).tree.strPartText(part.partsRef, index: part.index))
 	return part.value
 end 'textOf'
 
@@ -148,24 +148,24 @@ end 'dropFresh'
 // appendsTo is whether an assignment of value to target appends to target: the value is an interpolated literal of more
 // than one part whose first is target itself, a String read with no format.
 function appendsTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, value ast.NodeID) returns bool
-	let literal = ast.through(p.modules[l.mi].tree, e: value)
-	if p.modules[l.mi].tree.kindOf(literal) != ast.NodeKind.strLit then return false
-	let partsRef = ast.strLitPartsRef(p.modules[l.mi].tree, id: literal)
-	if p.modules[l.mi].tree.strPartCount(partsRef) < 2 or not p.modules[l.mi].tree.strPartIsExpr(partsRef, index: 0 as Count) 'shape'
+	let literal = ast.through(p.moduleAt(l.mi).tree, e: value)
+	if p.moduleAt(l.mi).tree.kindOf(literal) != ast.NodeKind.strLit then return false
+	let partsRef = ast.strLitPartsRef(p.moduleAt(l.mi).tree, id: literal)
+	if p.moduleAt(l.mi).tree.strPartCount(partsRef) < 2 or not p.moduleAt(l.mi).tree.strPartIsExpr(partsRef, index: 0 as Count) 'shape'
 		return false
 	end 'shape'
-	if p.modules[l.mi].tree.strPartFormat(partsRef, index: 0 as Count).byteLength() > 0 then return false
+	if p.moduleAt(l.mi).tree.strPartFormat(partsRef, index: 0 as Count).byteLength() > 0 then return false
 	let applied = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: target))
 	if ast.contentType(ms.types, reads: p.types, t: applied) != p.builtins.stringTy then return false
 	if lendsElementToChange(l, p: p, target: target) then return false
-	return samePlace(l, p: p, a: target, b: p.modules[l.mi].tree.strPartExpr(partsRef, index: 0 as Count))
+	return samePlace(l, p: p, a: target, b: p.moduleAt(l.mi).tree.strPartExpr(partsRef, index: 0 as Count))
 end 'appendsTo'
 
 // lendsElementToChange is whether target is the variable of a loop that lends it an element of an array to change, a parallel
 // loop's or a `for mutates`: an assignment to it stores into the element (assignParallelElement), which an append in place
 // to the variable's String would not reach.
 function lendsElementToChange(l Lowerer, p ast.Project, target ast.NodeID) returns bool
-	if p.modules[l.mi].tree.kindOf(target) != ast.NodeKind.nameExpr then return false
+	if p.moduleAt(l.mi).tree.kindOf(target) != ast.NodeKind.nameExpr then return false
 	let name = nameInfoAt(p, module: l.module, node: target)
 	if name.kind != ast.NameKind.nameLocal then return false
 	for k in 0 upto l.parallelSlots.count() 'loops'
@@ -177,10 +177,10 @@ end 'lendsElementToChange'
 // samePlace is whether two expressions name one place whatever runs between them: the same local, the same field of the
 // same place, or the same element, at a literal index or one that an immutable local holds, of the same place.
 function samePlace(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID) returns bool
-	let x = ast.through(p.modules[l.mi].tree, e: a)
-	let y = ast.through(p.modules[l.mi].tree, e: b)
-	let k = p.modules[l.mi].tree.kindOf(x)
-	if k != p.modules[l.mi].tree.kindOf(y) then return false
+	let x = ast.through(p.moduleAt(l.mi).tree, e: a)
+	let y = ast.through(p.moduleAt(l.mi).tree, e: b)
+	let k = p.moduleAt(l.mi).tree.kindOf(x)
+	if k != p.moduleAt(l.mi).tree.kindOf(y) then return false
 	if k == ast.NodeKind.nameExpr 'name'
 		let n = nameInfoAt(p, module: l.module, node: x)
 		let m = nameInfoAt(p, module: l.module, node: y)
@@ -196,10 +196,10 @@ function samePlace(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID)
 		if n.kind != ast.MemberKind.memberField or m.kind != ast.MemberKind.memberField or n.fieldIndex != m.fieldIndex 'field'
 			return false
 		end 'field'
-		return samePlace(l, p: p, a: ast.memberExprObj(p.modules[l.mi].tree, id: x), b: ast.memberExprObj(p.modules[l.mi].tree, id: y))
+		return samePlace(l, p: p, a: ast.memberExprObj(p.moduleAt(l.mi).tree, id: x), b: ast.memberExprObj(p.moduleAt(l.mi).tree, id: y))
 	end 'member'
 	if k == ast.NodeKind.indexExpr 'index'
-		if not samePlace(l, p: p, a: ast.indexExprObj(p.modules[l.mi].tree, id: x), b: ast.indexExprObj(p.modules[l.mi].tree, id: y)) 'collection'
+		if not samePlace(l, p: p, a: ast.indexExprObj(p.moduleAt(l.mi).tree, id: x), b: ast.indexExprObj(p.moduleAt(l.mi).tree, id: y)) 'collection'
 			return false
 		end 'collection'
 		return sameIndex(l, p: p, a: indexNode(l, p: p, e: x), b: indexNode(l, p: p, e: y))
@@ -209,18 +209,18 @@ end 'samePlace'
 
 // indexNode is the index expression of a subscript.
 function indexNode(l Lowerer, p ast.Project, e ast.NodeID) returns ast.NodeID
-	return p.modules[l.mi].tree.listAt(ast.indexExprArgsRef(p.modules[l.mi].tree, id: e), index: 0 as Count) as ast.NodeID
+	return p.moduleAt(l.mi).tree.listAt(ast.indexExprArgsRef(p.moduleAt(l.mi).tree, id: e), index: 0 as Count) as ast.NodeID
 end 'indexNode'
 
 // sameIndex is whether two indexes have one value whatever runs between them: the same integer literal, or the same local
 // that cannot be assigned.
 function sameIndex(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID) returns bool
-	let x = ast.through(p.modules[l.mi].tree, e: a)
-	let y = ast.through(p.modules[l.mi].tree, e: b)
-	let k = p.modules[l.mi].tree.kindOf(x)
-	if k != p.modules[l.mi].tree.kindOf(y) then return false
+	let x = ast.through(p.moduleAt(l.mi).tree, e: a)
+	let y = ast.through(p.moduleAt(l.mi).tree, e: b)
+	let k = p.moduleAt(l.mi).tree.kindOf(x)
+	if k != p.moduleAt(l.mi).tree.kindOf(y) then return false
 	if k == ast.NodeKind.intLit 'literal'
-		return ast.intLitNegative(p.modules[l.mi].tree, id: x) == ast.intLitNegative(p.modules[l.mi].tree, id: y) and ast.intLitMagnitude(p.modules[l.mi].tree, id: x).eq(ast.intLitMagnitude(p.modules[l.mi].tree, id: y))
+		return ast.intLitNegative(p.moduleAt(l.mi).tree, id: x) == ast.intLitNegative(p.moduleAt(l.mi).tree, id: y) and ast.intLitMagnitude(p.moduleAt(l.mi).tree, id: x).eq(ast.intLitMagnitude(p.moduleAt(l.mi).tree, id: y))
 	end 'literal'
 	if k == ast.NodeKind.nameExpr 'name'
 		let n = nameInfoAt(p, module: l.module, node: x)
@@ -236,7 +236,7 @@ end 'sameIndex'
 // the place, which the move left empty. A local in a slot is moved and stored as a value, and any other place through its
 // address.
 function lowerAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, value ast.NodeID)
-	let partsRef = ast.strLitPartsRef(p.modules[l.mi].tree, id: ast.through(p.modules[l.mi].tree, e: value))
+	let partsRef = ast.strLitPartsRef(p.moduleAt(l.mi).tree, id: ast.through(p.moduleAt(l.mi).tree, e: value))
 	let mark = l.pending.count()
 	var parts = TextParts.create(0)
 	textParts(l, p: p, ms: ms, partsRef: partsRef, from: 1 as Count, parts: parts)
@@ -262,7 +262,7 @@ end 'lowerAppend'
 
 // localSlot is the slot of the local that target names, where the local lives in one of the function's own.
 function localSlot(mutates l Lowerer, p ast.Project, target ast.NodeID) returns Option with Count
-	if p.modules[l.mi].tree.kindOf(target) != ast.NodeKind.nameExpr then return Option.none
+	if p.moduleAt(l.mi).tree.kindOf(target) != ast.NodeKind.nameExpr then return Option.none
 	let name = nameInfoAt(p, module: l.module, node: target)
 	if name.kind != ast.NameKind.nameLocal then return Option.none
 	let loc = localEntry(p, module: l.fnModule, id: name.local)

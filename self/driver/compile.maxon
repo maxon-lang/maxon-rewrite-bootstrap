@@ -347,7 +347,7 @@ end 'compileSourceWith'
 function compileRuntimeTest(file String, output String, options Options, mutates errs diag.ErrorList) returns CompiledProgram
 	var p = projectFor(options)
 	project.discoverRuntime(p)
-	p.modules[ast.modIndex(p.rootModule)].filePaths.push(file.clone())
+	p.moduleAt(ast.modIndex(p.rootModule)).filePaths.push(file.clone())
 	let generated = compileDiscovered(p, memory: project.SourceFiles.create(0), first: 0, ready: noReadyUnits(), output: output, options: options, errs: errs)
 	return CompiledProgram.make(p, generated: generated)
 end 'compileRuntimeTest'
@@ -376,15 +376,15 @@ end 'prepareRuntime'
 function loadedRuntime(mutates p ast.Project, options Options) returns Option with backend.UnitList
 	let setup = cacheSetupOf(p, first: 0, options: runtimeOptionsOf(options))
 	var digest = table.Digest.none()
-	match consumes project.diskSourceDigest(p.modules[0]) 'digested'
+	match consumes project.diskSourceDigest(p.moduleAt(0)) 'digested'
 		some(found) then digest = found
 		none then return Option.none
 	end 'digested'
-	var h = unitKeyHasher(setup.base, path: p.modules[0].path, source: digest)
+	var h = unitKeyHasher(setup.base, path: p.moduleAt(0).path, source: digest)
 	let key = h.digest()
 	let found = readEntry(setup, key: key)
 	if not found.isSome() then return Option.none
-	p.modules[0].sourceDigest = digest
+	p.moduleAt(0).sourceDigest = digest
 	var units = backend.UnitList.create(0)
 	units.push(unitOf(found, dir: setup.dir, key: key))
 	return Option.some(units)
@@ -497,9 +497,9 @@ function undeclaredNames(p ast.Project, errs diag.ErrorList, mutates unmarked Wo
 	for e in errs 'names'
 		if e.unqualified == "" then continue 'names'
 		let from = e.site.module
-		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'names'
+		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.moduleAt(ast.modIndex(from)).isLibrary then continue 'names'
 		if not unmarked.has(e.unqualified) then unmarked.insert(e.unqualified.clone(), value: 1)
-		if not p.modules[ast.modIndex(from)].stagedInLibrary and not exports.has(e.unqualified) then exports.insert(e.unqualified.clone(), value: 1)
+		if not p.moduleAt(ast.modIndex(from)).stagedInLibrary and not exports.has(e.unqualified) then exports.insert(e.unqualified.clone(), value: 1)
 	end 'names'
 end 'undeclaredNames'
 
@@ -535,16 +535,16 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 		let name = errs[i].unqualified.clone()
 		if name == "" then continue 'errors'
 		let from = errs[i].site.module
-		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'errors'
+		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.moduleAt(ast.modIndex(from)).isLibrary then continue 'errors'
 		var level = ast.Visibility.unexported
 		var owner = hidden.getOr(name, fallback: p.modules.count())
-		if owner == p.modules.count() and not p.modules[ast.modIndex(from)].stagedInLibrary 'export'
+		if owner == p.modules.count() and not p.moduleAt(ast.modIndex(from)).stagedInLibrary 'export'
 			level = ast.Visibility.exported
 			owner = exported.getOr(name, fallback: p.modules.count())
 		end 'export'
 		if owner < p.modules.count() 'hidden'
 			errs[i].code = diag.errNotExported.clone()
-			errs[i].message = ast.notVisible(p, name: name, v: level, owner: p.modules[owner].id, from: from)
+			errs[i].message = ast.notVisible(p, name: name, v: level, owner: p.modules.get(owner).id, from: from)
 			errs[i].site.offset = errs[i].unqualifiedAt
 			errs[i].unqualified = ""
 		end 'hidden'

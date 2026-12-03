@@ -11,7 +11,7 @@ end 'siteText'
 function objectText(vm Vm, o Count) returns String
 	let kind = vm.h.oKind[o]
 	let made = siteText(vm, site: vm.h.oAlloc[o])
-	if kind == kindString then return "string#{o} {goQuote(vm.h.texts[vm.h.oData[o]])} (made in {made})"
+	if kind == kindString then return "string#{o} {goQuote(vm.h.texts[vm.h.oDataAt(o)])} (made in {made})"
 	return "{kindName(kind)}#{o} (made in {made})"
 end 'objectText'
 
@@ -35,7 +35,7 @@ end 'ownerText'
 
 // freeLabel names a freed value in the order of frees: a string by its text, anything else by its kind.
 function freeLabel(vm Vm, o Count) returns String
-	if vm.h.oKind[o] == kindString then return "string {goQuote(vm.h.texts[vm.h.oData[o]])}"
+	if vm.h.oKind[o] == kindString then return "string {goQuote(vm.h.texts[vm.h.oDataAt(o)])}"
 	return kindName(vm.h.oKind[o])
 end 'freeLabel'
 
@@ -171,16 +171,16 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 		for k in 0 upto box.count 'words'
 			let word = d.words[try box.first + k otherwise panic("interp: a constant past memory")].clone()
 			if box.shape == ir.DatumShape.bytes 'byte'
-				vm.h.buffers[vm.h.oData[o]].push(try ir.bitsOfWord(word.value) as Byte otherwise panic("interp: an element of a packed constant is no byte"))
+				vm.h.buffers[vm.h.oDataAt(o)].push(try ir.bitsOfWord(word.value) as Byte otherwise panic("interp: an element of a packed constant is no byte"))
 				continue 'words'
 			end 'byte'
 			var c = 0 as Count
 			if box.shape == ir.DatumShape.words 'field'
-				c = try vm.h.oData[o] + at otherwise panic("interp: a constant past memory")
+				c = try vm.h.oDataAt(o) + at otherwise panic("interp: a constant past memory")
 				at = try at + ir.datumWordWidth(word) otherwise panic("interp: a constant past memory")
 			end 'field' else 'element'
 				c = vm.h.newCell(o)
-				vm.h.elements[vm.h.oData[o]].push(c)
+				vm.h.elements[vm.h.oDataAt(o)].push(c)
 			end 'element'
 			let ref = constantWordRef(vm, d: d, word: word, objects: objects)
 			vm.h.cellN[c] = constantWordNum(word)
@@ -342,13 +342,13 @@ function unref(mutates vm Vm, o Count) throws Halt
 		let message = "{objectText(vm, o: o)} was already freed at {siteText(vm, site: vm.h.oFreedAt[o])}"
 		throw violation(vm, kind: doubleFree, message: message)
 	end 'twice'
-	let at = vm.h.oData[o]
-	vm.h.shareds[at].count = try vm.h.shareds[at].count - 1 otherwise panic("interp: a count below the word")
-	if vm.h.shareds[at].count < 0 'below'
+	let at = vm.h.oDataAt(o)
+	vm.h.sharedAt(at).count = try vm.h.sharedAt(at).count - 1 otherwise panic("interp: a count below the word")
+	if vm.h.sharedAt(at).count < 0 'below'
 		let message = "the count of {objectText(vm, o: o)} fell below 0"
 		throw violation(vm, kind: countWrong, message: message)
 	end 'below'
-	if vm.h.shareds[at].count == 0 then try free(vm, o: o)
+	if vm.h.sharedAt(at).count == 0 then try free(vm, o: o)
 end 'unref'
 
 function free(mutates vm Vm, o Count) throws Halt
@@ -357,19 +357,19 @@ function free(mutates vm Vm, o Count) throws Halt
 		throw violation(vm, kind: doubleFree, message: message)
 	end 'twice'
 	if vm.h.isShared(o) 'shared'
-		let at = vm.h.oData[o]
-		if vm.h.shareds[at].holders.count() > 0 or vm.h.shareds[at].queue.count() > 0 or vm.h.shareds[at].running != 0 'referenced'
-			let message = "{objectText(vm, o: o)} is freed while it is still referenced: {vm.h.shareds[at].holders.count()} place(s) hold it and {vm.h.shareds[at].queue.count()} behaviour(s) wait for it"
+		let at = vm.h.oDataAt(o)
+		if vm.h.sharedAt(at).holders.count() > 0 or vm.h.sharedAt(at).queue.count() > 0 or vm.h.sharedAt(at).running != 0 'referenced'
+			let message = "{objectText(vm, o: o)} is freed while it is still referenced: {vm.h.sharedAt(at).holders.count()} place(s) hold it and {vm.h.sharedAt(at).queue.count()} behaviour(s) wait for it"
 			throw violation(vm, kind: countWrong, message: message)
 		end 'referenced'
 	end 'shared'
 	if keepsRecord(vm, o: o) 'record'
-		vm.h.shareds[vm.h.oData[o]].released = true
+		vm.h.sharedAt(vm.h.oDataAt(o)).released = true
 	end 'record' else 'freed'
 		markFreed(vm, o: o)
 	end 'freed'
 	let kind = vm.h.oKind[o]
-	let data = vm.h.oData[o]
+	let data = vm.h.oDataAt(o)
 	if kind == kindString or kind == kindBytes then return
 	if kind == kindBox 'box'
 		var marked as Count
@@ -389,7 +389,7 @@ function free(mutates vm Vm, o Count) throws Halt
 	end 'frozen'
 	if kind == kindService 'service'
 		let first = vm.h.field(o, i: 0)
-		let ending = vm.h.shareds[data].ending
+		let ending = vm.h.sharedAt(data).ending
 		if ending == 0 'plain'
 			try freeCell(vm, c: first)
 			return
@@ -406,9 +406,9 @@ function free(mutates vm Vm, o Count) throws Halt
 		return
 	end 'service'
 	if kind == kindClosure 'closure'
-		for i in 0 upto vm.h.shareds[data].owned.count() 'captures'
+		for i in 0 upto vm.h.sharedAt(data).owned.count() 'captures'
 			let c = vm.h.field(o, i: captureWord(i))
-			if vm.h.shareds[data].owned[i] 'owned'
+			if vm.h.sharedAt(data).owned[i] 'owned'
 				try freeCell(vm, c: c)
 			end 'owned' else 'held'
 				vm.h.cellN[c] = 0

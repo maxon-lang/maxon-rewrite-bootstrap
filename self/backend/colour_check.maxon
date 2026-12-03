@@ -231,9 +231,9 @@ export function checkColouring(fn MirFunction, s Spiller, c Colourer) returns Na
 			let site = "block {b}, instruction {k}"
 			for j in c.outStart[k] upto c.outEnd[k] 'out'
 				if c.outSelf[k] == indexOfCount(j) 'self'
-					check.instruction(fn, c: c, lv: s.lv, convs: s.convs, x: c.origInstrs[k], y: fn.instrs[j], commuted: c.commuted[k], site: site)
+					check.instruction(fn, c: c, lv: s.lv, convs: s.convs, x: c.origInstrs[k], y: fn.instrAt(j), commuted: c.commuted[k], site: site)
 				end 'self' else 'inserted'
-					check.simulate(fn.instrs[j], site: site)
+					check.simulate(fn.instrAt(j), site: site)
 				end 'inserted'
 			end 'out'
 			if c.outSelf[k] == noDef then check.elided(fn, x: c.origInstrs[k], site: site)

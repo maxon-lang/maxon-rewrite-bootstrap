@@ -229,23 +229,23 @@ export type Colourer
 	end 'hintCopy'
 
 	function hintParallelCopy(mutates self, fn MirFunction, k Count)
-		let start = refIndex(fn.instrs[k])
-		for i in 0 upto copyCount(fn.instrs[k]) 'pairs'
+		let start = refIndex(fn.instrAt(k))
+		for i in 0 upto copyCount(fn.instrAt(k)) 'pairs'
 			let at = addCounts(start, b: i)
 			self.hintCopy(fn.copies[at].dst, src: fn.copies[at].src)
 		end 'pairs'
 	end 'hintParallelCopy'
 
 	function hintTarget(mutates self, fn MirFunction, k Count)
-		if reuses(fn.instrs[k]) and isVirtual(fn.instrs[k].a) and isVirtual(fn.instrs[k].b) 'reuse'
-			self.pair(fn.instrs[k].a, b: fn.instrs[k].b)
+		if reuses(fn.instrAt(k)) and isVirtual(fn.instrAt(k).a) and isVirtual(fn.instrAt(k).b) 'reuse'
+			self.pair(fn.instrAt(k).a, b: fn.instrAt(k).b)
 		end 'reuse'
-		if fn.instrs[k].ref != MRef.edge then return
-		let edge = refIndex(fn.instrs[k])
+		if fn.instrAt(k).ref != MRef.edge then return
+		let edge = refIndex(fn.instrAt(k))
 		let target = fn.edges[edge].target as Count
 		for i in 0 upto fn.edges[edge].argCount 'args'
 			let arg = fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)]
-			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: i)]
+			let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: i)]
 			if isVirtual(arg) then self.pair(arg, b: param)
 		end 'args'
 	end 'hintTarget'
@@ -294,8 +294,8 @@ export type Colourer
 			end 'live'
 		end 'succs'
 		var phys = 0 as RegMask
-		var k = fn.blocks[b].endAt
-		while k > fn.blocks[b].first 'instrs'
+		var k = fn.blockAt(b).endAt
+		while k > fn.blockAt(b).first 'instrs'
 			k = prevCount(k)
 			ops.load(lv, k: k)
 			physAfter[k] = phys
@@ -334,8 +334,8 @@ export type Colourer
 			physBefore[k] = phys
 			self.surveyBracket(fn, k: k)
 		end 'instrs'
-		for p in 0 upto fn.blocks[b].paramCount 'params'
-			let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
+		for p in 0 upto fn.blockAt(b).paramCount 'params'
+			let v = vregIndex(fn.blockParams[addCounts(fn.blockAt(b).params, b: p)])
 			forbid[v] = forbid[v] or phys
 			self.clearLive(v)
 		end 'params'
@@ -349,13 +349,13 @@ export type Colourer
 	// of its register as the spill that opens it; within a bracket the value is not in a register, so what the
 	// instructions there write does not touch it.
 	function surveyBracket(mutates self, fn MirFunction, k Count)
-		let kind = fn.instrs[k].kind
+		let kind = fn.instrAt(k).kind
 		if kind == MKind.restore 'restore'
-			let v = vregIndex(fn.instrs[k].a)
+			let v = vregIndex(fn.instrAt(k).a)
 			bracketed[v] = true
 			restoreAt[v] = k
-		end 'restore' else if kind == MKind.spill and isVirtual(fn.instrs[k].a) and bracketed[vregIndex(fn.instrs[k].a)] 'opens'
-			let v = vregIndex(fn.instrs[k].a)
+		end 'restore' else if kind == MKind.spill and isVirtual(fn.instrAt(k).a) and bracketed[vregIndex(fn.instrAt(k).a)] 'opens'
+			let v = vregIndex(fn.instrAt(k).a)
 			bracketed[v] = false
 			opens[k] = true
 			bracketEnd[k] = restoreAt[v]
@@ -422,8 +422,8 @@ export type Colourer
 	// live into it in their registers.
 	function sweepBlock(mutates self, mutates fn MirFunction, lv Liveness, b Count)
 		stamp = nextCount(stamp)
-		let first = fn.blocks[b].first
-		for k in first upto fn.blocks[b].endAt 'deaths'
+		let first = fn.blockAt(b).first
+		for k in first upto fn.blockAt(b).endAt 'deaths'
 			for e in dieStart[k] upto dieStart[nextCount(k)] 'dying'
 				let v = dieList[e]
 				deathAt[v] = k
@@ -448,7 +448,7 @@ export type Colourer
 			self.flag(v)
 		end 'liveIn'
 		self.colourParams(fn, lv: lv, b: b)
-		for k in first upto fn.blocks[b].endAt 'instrs'
+		for k in first upto fn.blockAt(b).endAt 'instrs'
 			self.step(fn, lv: lv, b: b, k: k)
 		end 'instrs'
 		for i in 0 upto flagged.count() 'closed'
@@ -463,16 +463,16 @@ export type Colourer
 	// finds one free: at the block's entry nothing can be moved to make room, since every edge into the block delivers
 	// its arguments, beside the values live into it, in their homes.
 	function colourParams(mutates self, mutates fn MirFunction, lv Liveness, b Count)
-		let first = fn.blocks[b].first
+		let first = fn.blockAt(b).first
 		var left = 0 as Count
-		for p in 0 upto fn.blocks[b].paramCount 'count'
-			let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
+		for p in 0 upto fn.blockAt(b).paramCount 'count'
+			let v = vregIndex(fn.blockParams[addCounts(fn.blockAt(b).params, b: p)])
 			if lv.useStart[v] != lv.useStart[nextCount(v)] then left = nextCount(left)
 		end 'count'
 		var room = 0 as Count
 		while left > 0 'levels'
-			for p in 0 upto fn.blocks[b].paramCount 'params'
-				let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
+			for p in 0 upto fn.blockAt(b).paramCount 'params'
+				let v = vregIndex(fn.blockParams[addCounts(fn.blockAt(b).params, b: p)])
 				if lv.useStart[v] != lv.useStart[nextCount(v)] and not coloured[v] and maskCount(self.allowed(fn, v: v, k: first, avail: allocatable(arch, class: fn.classes[v]))) <= room 'due'
 					self.colourAt(fn, v: v, b: b, k: first, avail: allocatable(arch, class: fn.classes[v]), reads: 0, operand: noDef, atEntry: true)
 					left = prevCount(left)
@@ -486,13 +486,13 @@ export type Colourer
 	// dies there, since an instruction reads every operand before it writes one. Before a branch, every value out of its
 	// home goes back; before any instruction, a value in a register the instruction fixes or clobbers moves out of it.
 	function step(mutates self, mutates fn MirFunction, lv Liveness, b Count, k Count)
-		let kind = fn.instrs[k].kind
+		let kind = fn.instrAt(k).kind
 		if kind == MKind.restore 'restore'
-			self.closeBracket(fn, v: vregIndex(fn.instrs[k].a), b: b, k: k)
+			self.closeBracket(fn, v: vregIndex(fn.instrAt(k).a), b: b, k: k)
 			return
 		end 'restore'
 		if kind == MKind.spill and opens[k] 'opens'
-			let v = vregIndex(fn.instrs[k].a)
+			let v = vregIndex(fn.instrAt(k).a)
 			openValue.push(v)
 			openReg.push(loc[v])
 			openEnd.push(bracketEnd[k])
@@ -501,7 +501,7 @@ export type Colourer
 			return
 		end 'opens'
 		if flagged.count() > 0 'flagged'
-			if fn.instrs[k].ref == MRef.edge then self.reconcile(fn, b: b, k: k)
+			if fn.instrAt(k).ref == MRef.edge then self.reconcile(fn, b: b, k: k)
 			self.relocate(fn, b: b, k: k)
 		end 'flagged'
 		ops.load(lv, k: k)
@@ -516,7 +516,7 @@ export type Colourer
 		throughAt[k] = busy or physBefore[k] or physAfter[k]
 		for d in 0 upto ops.writeLen 'defs'
 			let v = vregIndex(ops.writes[d])
-			if kind == MKind.target and reuses(fn.instrs[k]) and isVirtual(fn.instrs[k].b) 'reuse'
+			if kind == MKind.target and reuses(fn.instrAt(k)) and isVirtual(fn.instrAt(k).b) 'reuse'
 				self.colourReuse(fn, v: v, b: b, k: k, useMask: useMask)
 			end 'reuse' else 'plain'
 				self.colourAt(fn, v: v, b: b, k: k, avail: allocatable(arch, class: fn.classes[v]), reads: useMask, operand: noDef, atEntry: false)
@@ -589,10 +589,10 @@ export type Colourer
 	// in when another value has it as its home (the operand was in a window there): the definition then takes a home
 	// of its own and starts in a window in that register, which spilling counted as the one the definition shares.
 	function colourReuse(mutates self, mutates fn MirFunction, v Count, b Count, k Count, useMask RegMask)
-		let operand = vregIndex(fn.instrs[k].b)
+		let operand = vregIndex(fn.instrAt(k).b)
 		if self.takeDying(fn, v: v, k: k, operand: operand) then return
-		if commutes(fn.instrs[k]) and isVirtual(fn.instrs[k].c) 'commutes'
-			if self.takeDying(fn, v: v, k: k, operand: vregIndex(fn.instrs[k].c)) 'swapped'
+		if commutes(fn.instrAt(k)) and isVirtual(fn.instrAt(k).c) 'commutes'
+			if self.takeDying(fn, v: v, k: k, operand: vregIndex(fn.instrAt(k).c)) 'swapped'
 				commuted[k] = true
 				return
 			end 'swapped'
@@ -1067,11 +1067,11 @@ export type Colourer
 				self.rewriteInstr(fn, out: emitted, b: b, k: k, lv: lv)
 				outEnd[k] = emitted.count()
 			end 'instrs'
-			fn.blocks[b].first = first
-			fn.blocks[b].endAt = emitted.count()
+			fn.blockAt(b).first = first
+			fn.blockAt(b).endAt = emitted.count()
 		end 'blocks'
 		for b in 0 upto fn.blocks.count() 'params'
-			fn.blocks[b].paramCount = 0
+			fn.blocks.get(b).paramCount = 0
 		end 'params'
 		for e in 0 upto fn.edges.count() 'edges'
 			fn.edges[e].argCount = 0
@@ -1171,7 +1171,7 @@ export type Colourer
 		var dsts = project.CountList.create(0)
 		var srcs = project.CountList.create(0)
 		for i in 0 upto fn.edges[edge].argCount 'args'
-			let param = vregIndex(fn.blockParams[addCounts(fn.blocks[target].params, b: i)])
+			let param = vregIndex(fn.blockParams[addCounts(fn.blockAt(target).params, b: i)])
 			if not coloured[param] then continue 'args'
 			dsts.push(reg[param])
 			srcs.push(countOfMReg(self.physAt(fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)], b: b, k: k)))

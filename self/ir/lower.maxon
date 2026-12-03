@@ -13,7 +13,7 @@ export function begin(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	end 'deferring'
 	l.b.keepsSpans = p.keepsSpans
 	l.b.start(fn, name: name, paramCount: paramCount)
-	l.b.f.lendsResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).result == ast.ResultConv.resultBorrowed and (l.lentElements > 0 or not ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: fn))
+	l.b.f.lendsResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).result == ast.ResultConv.resultBorrowed and (l.lentElements > 0 or not ast.lendsByAddress(p, typing: p.typingAt(l.mi), module: l.module, ft: ms.funcs, funcReads: p.funcs, f: fn))
 	l.fn = fn
 	l.origin = fn
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).genericOrigin != ast.noFunc 'instance'
@@ -47,7 +47,7 @@ end 'begin'
 function functionLocals(l Lowerer, p ast.Project, ms ast.ModuleState) returns ast.LocalIDList
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.origin).nodeID
 	var hitSlot as Count
-	if p.typings[ast.modIndex(l.fnModule)].funcLocals.find(node as Count, slot: hitSlot) then return p.typings[ast.modIndex(l.fnModule)].funcLocals.valueAt(hitSlot).clone()
+	if p.typingAt(ast.modIndex(l.fnModule)).funcLocals.find(node as Count, slot: hitSlot) then return p.typingAt(ast.modIndex(l.fnModule)).funcLocals.valueAt(hitSlot).clone()
 	return ast.LocalIDList.create(0)
 end 'functionLocals'
 
@@ -304,9 +304,9 @@ function lowerBlockOwning(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 		let sym = localEntry(p, module: l.fnModule, id: owned)
 		ownLocal(l, p: p, ms: ms, slot: slotOf(sym), t: sym.ty)
 	end 'owned'
-	let n = ast.liveCount(p.modules[l.mi].tree, ref: ref)
+	let n = ast.liveCount(p.moduleAt(l.mi).tree, ref: ref)
 	for i in 0 upto n 'each'
-		lowerStmt(l, p: p, ms: ms, s: p.modules[l.mi].tree.listAt(ref, index: i) as ast.NodeID)
+		lowerStmt(l, p: p, ms: ms, s: p.moduleAt(l.mi).tree.listAt(ref, index: i) as ast.NodeID)
 	end 'each'
 	popScope(l, p: p, ms: ms)
 end 'lowerBlockOwning'
@@ -326,25 +326,25 @@ end 'lowerStmt'
 
 // positionAt makes the source at node the span of the instructions emitted next, when the function keeps spans.
 function positionAt(mutates l Lowerer, p ast.Project, node ast.NodeID)
-	if l.b.keepsSpans and l.module >= 0 then l.b.pos = spanOf(l.module, offset: p.modules[l.mi].tree.startOf(node))
+	if l.b.keepsSpans and l.module >= 0 then l.b.pos = spanOf(l.module, offset: p.moduleAt(l.mi).tree.startOf(node))
 end 'positionAt'
 
 function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	let k = p.modules[l.mi].tree.kindOf(s)
+	let k = p.moduleAt(l.mi).tree.kindOf(s)
 	if k == ast.NodeKind.letStmt 'letStmt'
 		visitLetStmt(l, p: p, ms: ms, s: s)
 		return
 	end 'letStmt'
 	if k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt 'expansion'
-		let steps = ast.expansionOf(p.typings[l.mi], node: s)
+		let steps = ast.expansionOf(p.typingAt(l.mi), node: s)
 		for i in 0 upto steps.count() 'steps'
 			lowerStmt(l, p: p, ms: ms, s: steps.get(i))
 		end 'steps'
 		return
 	end 'expansion'
 	if k == ast.NodeKind.discardStmt 'discardStmt'
-		let value = ast.discardStmtValue(p.modules[l.mi].tree, id: s)
-		if p.modules[l.mi].tree.kindOf(value) == ast.NodeKind.spawnExpr 'oneShot'
+		let value = ast.discardStmtValue(p.moduleAt(l.mi).tree, id: s)
+		if p.moduleAt(l.mi).tree.kindOf(value) == ast.NodeKind.spawnExpr 'oneShot'
 			lowerOneShot(l, p: p, ms: ms, e: value)
 			return
 		end 'oneShot'
@@ -352,8 +352,8 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'discardStmt'
 	if k == ast.NodeKind.exprStmt 'exprStmt'
-		_ = lowerExpr(l, p: p, ms: ms, e: ast.exprStmtE(p.modules[l.mi].tree, id: s))
-		if ast.exprStmtDiverges(p.modules[l.mi].tree, id: s) then seal(l, t: newTrap())
+		_ = lowerExpr(l, p: p, ms: ms, e: ast.exprStmtE(p.moduleAt(l.mi).tree, id: s))
+		if ast.exprStmtDiverges(p.moduleAt(l.mi).tree, id: s) then seal(l, t: newTrap())
 		return
 	end 'exprStmt'
 	if k == ast.NodeKind.ifStmt 'ifStmt'
@@ -369,7 +369,7 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'whileStmt'
 	if k == ast.NodeKind.matchStmt 'matchStmt'
-		_ = lowerMatch(l, p: p, ms: ms, core: ast.matchStmtMatch(p.modules[l.mi].tree, id: s), resultType: ast.noType)
+		_ = lowerMatch(l, p: p, ms: ms, core: ast.matchStmtMatch(p.moduleAt(l.mi).tree, id: s), resultType: ast.noType)
 		return
 	end 'matchStmt'
 	if k == ast.NodeKind.returnStmt 'returnStmt'
@@ -415,7 +415,7 @@ end 'condition'
 
 function visitLetStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
-	let init = ast.letStmtInit(p.modules[l.mi].tree, id: s)
+	let init = ast.letStmtInit(p.moduleAt(l.mi).tree, id: s)
 	// A let that a destructuring of a lent tuple makes, or that is bound to a borrowed result or a constant of the data,
 	// borrows what it is bound to, and owns nothing.
 	if sym.projected 'lent'
@@ -442,16 +442,16 @@ function visitIfStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let thenBlock = l.b.newBlock()
 	let join = l.b.newBlock()
 	var els = join
-	let hasElse = ast.ifStmtHasElse(p.modules[l.mi].tree, id: s)
+	let hasElse = ast.ifStmtHasElse(p.moduleAt(l.mi).tree, id: s)
 	if hasElse then els = l.b.newBlock()
-	let cond = condition(l, p: p, ms: ms, e: ast.ifStmtCond(p.modules[l.mi].tree, id: s))
+	let cond = condition(l, p: p, ms: ms, e: ast.ifStmtCond(p.moduleAt(l.mi).tree, id: s))
 	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: thenBlock, ifFalse: els))
 	l.cur = thenBlock
-	lowerBlock(l, p: p, ms: ms, ref: ast.ifStmtThenRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.ifStmtThenRef(p.moduleAt(l.mi).tree, id: s))
 	goTo(l, target: join)
 	if hasElse 'else2'
 		l.cur = els
-		lowerBlock(l, p: p, ms: ms, ref: ast.ifStmtElseRef(p.modules[l.mi].tree, id: s))
+		lowerBlock(l, p: p, ms: ms, ref: ast.ifStmtElseRef(p.moduleAt(l.mi).tree, id: s))
 		goTo(l, target: join)
 	end 'else2'
 	l.cur = join
@@ -463,10 +463,10 @@ function visitWhileStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let join = l.b.newBlock()
 	pushJumps(l, node: s, brk: join, cont: top)
 	goTo(l, target: top)
-	let cond = condition(l, p: p, ms: ms, e: ast.whileStmtCond(p.modules[l.mi].tree, id: s))
+	let cond = condition(l, p: p, ms: ms, e: ast.whileStmtCond(p.moduleAt(l.mi).tree, id: s))
 	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: body, ifFalse: join))
 	l.cur = body
-	lowerBlock(l, p: p, ms: ms, ref: ast.whileStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.whileStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	goTo(l, target: top)
 	popJumps(l)
 	l.cur = join
@@ -479,12 +479,12 @@ function wordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if not lentInByte(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)) 'word'
 		return address(l, p: p, ms: ms, e: e)
 	end 'word'
-	let k = p.modules[l.mi].tree.kindOf(e)
+	let k = p.moduleAt(l.mi).tree.kindOf(e)
 	if k == ast.NodeKind.callExpr and lendsByAddressAt(l, p: p, ms: ms, node: e) 'lent'
 		return lowerCall(l, p: p, ms: ms, c: callSite(l, p: p, node: e))
 	end 'lent'
 	if k == ast.NodeKind.indexExpr 'element'
-		let obj = ast.indexExprObj(p.modules[l.mi].tree, id: e)
+		let obj = ast.indexExprObj(p.moduleAt(l.mi).tree, id: e)
 		let coll = lowerRead(l, p: p, ms: ms, e: obj)
 		let index = indexValue(l, p: p, ms: ms, e: e)
 		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: exprType(p, module: l.module, node: obj))
@@ -495,12 +495,12 @@ end 'wordPlace'
 
 function visitReturnStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	var v = noReg
-	let value = ast.returnStmtValue(p.modules[l.mi].tree, id: s)
+	let value = ast.returnStmtValue(p.moduleAt(l.mi).tree, id: s)
 	if value == 0 'none'
 		v = konst(l, value: 0 as Word)
 	end 'none' else if l.lentElements > 0 'lentTuple'
 		v = lentTuple(l, p: p, ms: ms, value: value)
-	end 'lentTuple' else if ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: l.fn) 'changing'
+	end 'lentTuple' else if ast.lendsByAddress(p, typing: p.typingAt(l.mi), module: l.module, ft: ms.funcs, funcReads: p.funcs, f: l.fn) 'changing'
 		// A place lent to be changed is the address of its word, in 'self' (check.requireLentToChange), or for a value held
 		// in place the address of its words, which is its value.
 		v = match held(l, p: p, ms: ms, t: exprType(p, module: l.module, node: value)) 'holding'
@@ -561,7 +561,7 @@ function lentTuple(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	let area = paramReg(l, index: pred(l.b.f.paramCount), kind: IrKind.kindManaged)
 	let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).retTy
 	let tuple = applyType(l, p: p, ms: ms, t: declared)
-	if p.modules[l.mi].tree.kindOf(value) == ast.NodeKind.tupleExpr 'written'
+	if p.moduleAt(l.mi).tree.kindOf(value) == ast.NodeKind.tupleExpr 'written'
 		let lit = structLitInfoAt(p, module: l.module, node: value)
 		var elements = RegList.create(0)
 		for i in 0 upto lit.ordered.count() 'elements'
@@ -612,11 +612,11 @@ end 'visitContinueStmt'
 // visitAssignStmt stores a value into a place, dropping the value the place held: the assignment is where that owner's
 // value dies. The value is computed first, so it may read the old one.
 function visitAssignStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	let written = ast.assignStmtTarget(p.modules[l.mi].tree, id: s)
-	if p.modules[l.mi].tree.kindOf(written) == ast.NodeKind.tryExpr 'try'
+	let written = ast.assignStmtTarget(p.moduleAt(l.mi).tree, id: s)
+	if p.moduleAt(l.mi).tree.kindOf(written) == ast.NodeKind.tryExpr 'try'
 		// `try p.get(k).n = v`: the try passes the target's failure on, before anything is written.
 		let added = enterPropagating(l)
-		assignTo(l, p: p, ms: ms, s: s, target: ast.tryExprE(p.modules[l.mi].tree, id: written))
+		assignTo(l, p: p, ms: ms, s: s, target: ast.tryExprE(p.moduleAt(l.mi).tree, id: written))
 		if added then leaveTry(l)
 		return
 	end 'try'
@@ -625,12 +625,12 @@ end 'visitAssignStmt'
 
 // assignTo lowers the assignment s of its value to target, its target or the place a try before it covers.
 function assignTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, target ast.NodeID)
-	let value = ast.assignStmtValue(p.modules[l.mi].tree, id: s)
+	let value = ast.assignStmtValue(p.moduleAt(l.mi).tree, id: s)
 	if appendsTo(l, p: p, ms: ms, target: target, value: value) 'append'
 		lowerAppend(l, p: p, ms: ms, target: target, value: value)
 		return
 	end 'append'
-	let k = p.modules[l.mi].tree.kindOf(target)
+	let k = p.moduleAt(l.mi).tree.kindOf(target)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = nameInfoAt(p, module: l.module, node: target)
 		if name.kind == ast.NameKind.nameLocal 'local'
@@ -674,7 +674,7 @@ function assignTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	if k == ast.NodeKind.memberExpr 'member'
 		let member = memberInfoAt(p, module: l.module, node: target)
 		if member.kind == ast.MemberKind.memberField 'field'
-			let objExpr = ast.memberExprObj(p.modules[l.mi].tree, id: target)
+			let objExpr = ast.memberExprObj(p.moduleAt(l.mi).tree, id: target)
 			let obj = lowerExpr(l, p: p, ms: ms, e: objExpr)
 			let v = lowerExpr(l, p: p, ms: ms, e: value)
 			let owner = exprType(p, module: l.module, node: objExpr)
@@ -706,17 +706,17 @@ function storeAtPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 end 'storeAtPlace'
 
 function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	if ast.forStmtIsParallel(p.modules[l.mi].tree, id: s) 'parallel'
+	if ast.forStmtIsParallel(p.moduleAt(l.mi).tree, id: s) 'parallel'
 		visitParallelFor(l, p: p, ms: ms, s: s)
 		return
 	end 'parallel'
-	if not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) and p.typings[l.mi].iterations.has(s as Count) 'cursor'
+	if not ast.forStmtIsRange(p.moduleAt(l.mi).tree, id: s) and p.typingAt(l.mi).iterations.has(s as Count) 'cursor'
 		visitForCursor(l, p: p, ms: ms, s: s)
 		return
 	end 'cursor'
-	let keys = not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) and ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
-	if not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) and not keys 'forEach'
-		let collection = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
+	let keys = not ast.forStmtIsRange(p.moduleAt(l.mi).tree, id: s) and ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)))
+	if not ast.forStmtIsRange(p.moduleAt(l.mi).tree, id: s) and not keys 'forEach'
+		let collection = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)))
 		let walked = ast.typeKind(ms.types, reads: p.types, t: collection)
 		if walked == ast.TypeKind.primString 'clusters'
 			visitForClusters(l, p: p, ms: ms, s: s)
@@ -732,7 +732,7 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	let slot = slotOf(sym)
 	// A range of characters counts through the scalar values of its bounds, and its variable is the character of each.
-	let characters = ast.forStmtIsCharacterRange(p.modules[l.mi].tree, id: s)
+	let characters = ast.forStmtIsCharacterRange(p.moduleAt(l.mi).tree, id: s)
 	var counter = slot
 	if characters then counter = l.b.f.newSlot(IrKind.kindScalar)
 	let limit = l.b.f.newSlot(IrKind.kindScalar)
@@ -742,11 +742,11 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let step = l.b.newBlock()
 	let exit = l.b.newBlock()
 	pushJumps(l, node: s, brk: exit, cont: cont)
-	let inclusive = ast.forStmtInclusive(p.modules[l.mi].tree, id: s)
+	let inclusive = ast.forStmtInclusive(p.moduleAt(l.mi).tree, id: s)
 	if keys 'keys'
 		// A for over a run of keys counts from its start up to its end, read once where the loop starts.
-		let run = lowerExpr(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s))
-		let runType = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
+		let run = lowerExpr(l, p: p, ms: ms, e: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s))
+		let runType = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)))
 		let start = newReg(l, kind: IrKind.kindScalar)
 		emit(l, i: newLoadField(start, obj: run, offset: recordFieldOffset(ms.types, reads: p.types, owner: runType, index: ast.keyRangeStartField)))
 		emit(l, i: newStoreSlot(counter, src: start, borrow: false))
@@ -754,9 +754,9 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		emit(l, i: newLoadField(past, obj: run, offset: recordFieldOffset(ms.types, reads: p.types, owner: runType, index: ast.keyRangeEndExclusiveField)))
 		emit(l, i: newStoreSlot(limit, src: past, borrow: false))
 	end 'keys' else 'bounds'
-		let from = rangeBound(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s), characters: characters)
+		let from = rangeBound(l, p: p, ms: ms, e: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s), characters: characters)
 		emit(l, i: newStoreSlot(counter, src: from, borrow: false))
-		let upper = rangeBound(l, p: p, ms: ms, e: ast.forStmtTo(p.modules[l.mi].tree, id: s), characters: characters)
+		let upper = rangeBound(l, p: p, ms: ms, e: ast.forStmtTo(p.moduleAt(l.mi).tree, id: s), characters: characters)
 		emit(l, i: newStoreSlot(limit, src: upper, borrow: false))
 	end 'bounds'
 	var pastOp = CmpOp.cmpGe
@@ -774,7 +774,7 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		emit(l, i: newStoreSlot(slot, src: character, borrow: false))
 		ownLocal(l, p: p, ms: ms, slot: slot, t: sym.ty)
 	end 'character'
-	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	if characters then popScope(l, p: p, ms: ms)
 	goTo(l, target: cont)
 	if inclusive 'inclusiveStep'
@@ -804,7 +804,7 @@ end 'visitForStmt'
 // which is a character literal.
 function rangeBound(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, characters bool) returns Reg
 	if characters 'character'
-		let cp = ast.charLitCodepoint(p.modules[l.mi].tree, id: e)
+		let cp = ast.charLitCodepoint(p.moduleAt(l.mi).tree, id: e)
 		return konst(l, value: countWord(cp.unwrap()))
 	end 'character'
 	return lowerExpr(l, p: p, ms: ms, e: e)
@@ -826,7 +826,7 @@ end 'rangeNext'
 // the pass, and its scope empties the array however the walk ends (pushDrainScope), so the walk allocates nothing.
 function visitForEach(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	let drains = drainsAt(p, module: l.module, node: s)
-	let source = ast.forStmtFrom(p.modules[l.mi].tree, id: s)
+	let source = ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)
 	let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: s), t: exprType(p, module: l.module, node: source))
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	let held = l.b.f.newSlot(IrKind.kindManaged)
@@ -872,9 +872,9 @@ function visitForEach(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	// `for mutates` lends the variable its element to change as a parallel loop's iteration is lent it: an assignment to it
 	// stores into the element, and a call that takes it by address is given the element's place (assignParallelElement,
 	// parallelElementPlace).
-	let writable = ast.forStmtIsMutates(p.modules[l.mi].tree, id: s)
+	let writable = ast.forStmtIsMutates(p.moduleAt(l.mi).tree, id: s)
 	if writable then l.parallelSlots.push(SlotLoop.make(sym.id, held: held, index: index, box: box.clone()))
-	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	if writable then _ = try l.parallelSlots.pop() otherwise panic("lower: a for mutates ended that was never begun")
 	if drains then popScope(l, p: p, ms: ms)
 	goTo(l, target: cont)
@@ -917,7 +917,7 @@ end 'assignParallelElement'
 // String's bytes, so a pass allocates nothing. Where the String's ASCII bit says that every cluster is one byte, read once
 // before the loop, a cluster ends at the next byte; elsewhere the runtime finds where it ends, as count() does.
 function visitForClusters(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
-	let source = ast.forStmtFrom(p.modules[l.mi].tree, id: s)
+	let source = ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	let held = l.b.f.newSlot(IrKind.kindString)
 	let position = l.b.f.newSlot(IrKind.kindScalar)
@@ -968,7 +968,7 @@ function visitForClusters(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	let cluster = stringView(l, text: lending, from: first, until: last, checked: false)
 	emit(l, i: newStoreSlot(slotOf(sym), src: cluster, borrow: true))
 	pushJumps(l, node: s, brk: exit, cont: cont)
-	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	goTo(l, target: cont)
 	popJumps(l)
 	countPass(l, p: p, s: s)
@@ -1004,7 +1004,7 @@ end 'countPass'
 // protocol call that throws ends the loop: an empty collection has no cursor, and the last element has no next one.
 function visitForCursor(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	let info = iterationInfoAt(p, module: l.module, node: s)
-	let source = ast.forStmtFrom(p.modules[l.mi].tree, id: s)
+	let source = ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	var words = 0 as Count
 	if info.hasFactory 'factory'
@@ -1050,7 +1050,7 @@ function visitForCursor(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let lent = info.current.result == ast.ResultConv.resultBorrowed
 	emit(l, i: newStoreSlot(slotOf(sym), src: elem, borrow: lent))
 	if not lent then ownLocal(l, p: p, ms: ms, slot: slotOf(sym), t: sym.ty)
-	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: cont)
 	popJumps(l)

@@ -140,12 +140,12 @@ end 'ModuleHome'
 export function takeHome(mutates p Project, module diag.ModuleID) returns ModuleHome
 	let m = modIndex(module)
 	let slot = moduleSlot(module)
-	var record = exchange(p.modules[m], value: Module.new(module, path: "", text: "", files: FileSpanList.create(0)))
+	var record = exchange(p.moduleAt(m), value: Module.new(module, path: "", text: "", files: FileSpanList.create(0)))
 	let tables = exchange(record.tables, value: ModuleTables.lentOut())
 	let types = exchange(p.types.slots[slot], value: TypeSlot.none())
 	let funcs = exchange(p.funcs.slots[slot], value: FuncSlot.none())
 	let resolution = exchange(p.resolutions[m], value: freeze(Resolution.new(module)))
-	let typing = exchange(p.typings[m], value: freeze(Typing.new(module)))
+	let typing = exchange(try p.typings.get(m) otherwise panic("Project.typings: an index past the end"), value: freeze(Typing.new(module)))
 	return ModuleHome.make(module, types: types, funcs: funcs, tables: tables, record: record, resolution: resolution, typing: typing)
 end 'takeHome'
 
@@ -156,11 +156,11 @@ export function putHome(mutates p Project, consumes home ModuleHome)
 	let slot = moduleSlot(held.module)
 	var record = exchange(held.record, value: Module.new(held.module, path: "", text: "", files: FileSpanList.create(0)))
 	record.tables = exchange(held.tables, value: ModuleTables.lentOut())
-	p.modules[m] = record
+	try p.modules.set(m, value: record) otherwise panic("Project.modules: an index past the end")
 	p.types.slots[slot] = exchange(held.types, value: TypeSlot.none())
 	p.funcs.slots[slot] = exchange(held.funcs, value: FuncSlot.none())
 	p.resolutions[m] = exchange(held.resolution, value: freeze(Resolution.new(held.module)))
-	p.typings[m] = exchange(held.typing, value: freeze(Typing.new(held.module)))
+	try p.typings.set(m, value: exchange(held.typing, value: freeze(Typing.new(held.module)))) otherwise panic("Project.typings: an index past the end")
 end 'putHome'
 
 // lendHome lends the task of the stage of phase of the module the module's slots of the tables, in which it writes the
@@ -278,7 +278,7 @@ end 'publish'
 // in the module's files reads.
 export function placeProducts(mutates p Project, products ModuleProducts)
 	let m = modIndex(products.record.id)
-	p.modules[m] = products.record.clone()
+	try p.modules.set(m, value: products.record.clone()) otherwise panic("Project.modules: an index past the end")
 end 'placeProducts'
 
 // viewFrom is the project as a task reads it that holds the slot held, or none (noneSlot): base (baseOf), which every task
@@ -293,9 +293,9 @@ export function viewFrom(base Project, first Count, products Array with frozen w
 	var typings as Array with frozen with Typing
 	typings = Array.create(0)
 	for a in 0 upto first 'earlier'
-		modules.push(base.modules[a].clone())
+		modules.push(base.moduleAt(a).clone())
 		resolutions.push(share(base.resolutions[a]))
-		typings.push(share(base.typings[a]))
+		typings.push(share(base.typingAt(a)))
 	end 'earlier'
 	for k in 0 upto products.count() 'compiled'
 		var record = products.get(k).record.clone()
@@ -360,6 +360,6 @@ export function sealProject(mutates p Project, first Count)
 	sealTables(p.types, ft: p.funcs, first: first)
 	p.stdlib.tables.sealAll()
 	for m in 0 upto first 'earlier'
-		p.modules[m].tables.sealAll()
+		p.moduleAt(m).tables.sealAll()
 	end 'earlier'
 end 'sealProject'

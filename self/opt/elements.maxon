@@ -156,7 +156,7 @@ export type ElementSlots
 			let p = analysis.flow.pred[e]
 			if analysis.flow.reached[p] and not facts.loops.holds(l, node: p) 'entering'
 				if found != noPreheader then return noPreheader
-				if f.blocks[analysis.flow.segBlock[p]].term.kind != ir.TermKind.termJump then return noPreheader
+				if f.blockAt(analysis.flow.segBlock[p]).term.kind != ir.TermKind.termJump then return noPreheader
 				found = plusOne(analysis.flow.segBlock[p])
 			end 'entering'
 		end 'preds'

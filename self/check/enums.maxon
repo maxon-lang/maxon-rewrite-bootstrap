@@ -51,9 +51,9 @@ end 'giveKeyMethod'
 function declaresKeyMethod(c Checker, p ast.Project, ms ast.ModuleState, tid ast.TypeID, name String) returns bool
 	if ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(name).isSome() then return true
 	let decl = ast.typeEntry(ms.types, reads: p.types, t: tid).decl.clone()
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
-		if not p.modules[c.modIdx].decls[i].isExtension() then continue 'decls'
-		if extensionAddsMethod(p, ms: ms, d: p.modules[c.modIdx].decls[i].clone(), decl: decl, name: name) then return true
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
+		if not p.moduleAt(c.modIdx).decls[i].isExtension() then continue 'decls'
+		if extensionAddsMethod(p, ms: ms, d: p.moduleAt(c.modIdx).decls[i].clone(), decl: decl, name: name) then return true
 	end 'decls'
 	return false
 end 'declaresKeyMethod'

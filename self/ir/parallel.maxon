@@ -12,10 +12,10 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	let cap = workersCap(l, p: p, ms: ms, s: s)
 	let count = l.b.f.newSlot(IrKind.kindScalar)
 	var walk as ParallelWalk
-	if ast.forStmtIsRange(p.modules[l.mi].tree, id: s) 'range'
+	if ast.forStmtIsRange(p.moduleAt(l.mi).tree, id: s) 'range'
 		walk = ParallelWalk.range(rangeStart(l, p: p, ms: ms, s: s, count: count))
 	end 'range' else 'array'
-		let source = ast.forStmtFrom(p.modules[l.mi].tree, id: s)
+		let source = ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s)
 		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: s), t: exprType(p, module: l.module, node: source))
 		let held = l.b.f.newSlot(IrKind.kindManaged)
 		let coll = lowerRead(l, p: p, ms: ms, e: source)
@@ -148,11 +148,11 @@ end 'ParallelWalk'
 // workersCap evaluates the operand of the loop's `@workers` setting, before anything of the loop, into a slot it gives, or
 // gives none for a loop with no setting, which runs on every processor and calls rt.parallelRun as it always has.
 function workersCap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID) returns Option with Count
-	let settings = ast.forStmtSettingsRef(p.modules[l.mi].tree, id: s)
-	for i in 0 upto p.modules[l.mi].tree.listLen(settings) 'settings'
-		let setting = p.modules[l.mi].tree.listAt(settings, index: i) as ast.NodeID
-		if ast.loopSettingName(p.modules[l.mi].tree, id: setting) != ast.workersSetting then continue 'settings'
-		let value = lowerConverted(l, p: p, ms: ms, e: ast.loopSettingValue(p.modules[l.mi].tree, id: setting), target: p.builtins.workerCountTy)
+	let settings = ast.forStmtSettingsRef(p.moduleAt(l.mi).tree, id: s)
+	for i in 0 upto p.moduleAt(l.mi).tree.listLen(settings) 'settings'
+		let setting = p.moduleAt(l.mi).tree.listAt(settings, index: i) as ast.NodeID
+		if ast.loopSettingName(p.moduleAt(l.mi).tree, id: setting) != ast.workersSetting then continue 'settings'
+		let value = lowerConverted(l, p: p, ms: ms, e: ast.loopSettingValue(p.moduleAt(l.mi).tree, id: setting), target: p.builtins.workerCountTy)
 		let slot = l.b.f.newSlot(IrKind.kindScalar)
 		emit(l, i: newStoreSlot(slot, src: value, borrow: false))
 		return Option.some(slot)
@@ -163,11 +163,11 @@ end 'workersCap'
 function rangeStart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, count Count) returns Count
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	let unsigned = ast.isUnsignedInt(ms.types, reads: p.types, t: sym.ty)
-	let inclusive = ast.forStmtInclusive(p.modules[l.mi].tree, id: s)
+	let inclusive = ast.forStmtInclusive(p.moduleAt(l.mi).tree, id: s)
 	let first = l.b.f.newSlot(IrKind.kindScalar)
-	let from = lowerExpr(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s))
+	let from = lowerExpr(l, p: p, ms: ms, e: ast.forStmtFrom(p.moduleAt(l.mi).tree, id: s))
 	emit(l, i: newStoreSlot(first, src: from, borrow: false))
-	let to = lowerExpr(l, p: p, ms: ms, e: ast.forStmtTo(p.modules[l.mi].tree, id: s))
+	let to = lowerExpr(l, p: p, ms: ms, e: ast.forStmtTo(p.moduleAt(l.mi).tree, id: s))
 	let zero = konst(l, value: 0 as Word)
 	emit(l, i: newStoreSlot(count, src: zero, borrow: false))
 	var pastOp = CmpOp.cmpGe
@@ -207,7 +207,7 @@ function lowerIterations(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		array(held, box) then startElement(l, p: p, ms: ms, s: s, held: held, box: box, index: index)
 	end 'walk'
 	pushJumps(l, node: s, brk: exit, cont: cont)
-	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.modules[l.mi].tree, id: s))
+	lowerBlock(l, p: p, ms: ms, ref: ast.forStmtBodyRef(p.moduleAt(l.mi).tree, id: s))
 	popJumps(l)
 	match walk 'walkEnds'
 		range(_) then break

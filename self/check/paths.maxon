@@ -113,7 +113,7 @@ end 'fieldIsVar'
 
 function pathText(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPath) returns String
 	var b = ByteArray.create(0)
-	b.append(o.c.typing.locals[path.root as Count].name.toByteArray())
+	b.append(o.c.typing.localAt(path.root as Count).name.toByteArray())
 	for i in 0 upto path.steps.count() 'each'
 		let k = path.steps.get(i).kind
 		if k == StepKind.stepElement 'element'
@@ -160,7 +160,7 @@ function pathOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) re
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
 			let receiver = fieldHolderOf(o, p: p, ms: ms, name: name)
 			var path = AccessPath.at(receiver)
-			path.steps.push(PathStep.fieldOf(o.c.typing.locals[receiver as Count].ty, field: name.fieldIndex))
+			path.steps.push(PathStep.fieldOf(o.c.typing.localAt(receiver as Count).ty, field: name.fieldIndex))
 			return path
 		end 'selfField'
 		return AccessPath.none()

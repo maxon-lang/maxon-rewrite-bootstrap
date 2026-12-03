@@ -178,7 +178,7 @@ export type Flow
 				continue 'segs'
 			end 'fails'
 			successors.clear()
-			visitTerm(successors, f: f, t: f.blocks[b].term)
+			visitTerm(successors, f: f, t: f.blockAt(b).term)
 			for e in 0 upto successors.out.count() 'successor'
 				let target = segBase[blockIndex(successors.out[e])]
 				self.edge(s, dest: target)

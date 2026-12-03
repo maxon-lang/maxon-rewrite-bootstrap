@@ -240,7 +240,7 @@ function nameBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) r
 	if not c.typing.names.has(e as Count) then return ast.noBrand
 	let info = nameInfoOf(c.typing, node: e)
 	if info.kind == ast.NameKind.nameLocal and info.local != ast.noLocal 'local'
-		return c.typing.locals[info.local as Count].brand
+		return c.typing.localAt(info.local as Count).brand
 	end 'local'
 	return ast.noBrand
 end 'nameBrand'
@@ -361,7 +361,7 @@ function tupleBrandItems(p ast.Project, ms ast.ModuleState, b ast.Brand) returns
 	if module == ms.module then return ms.tree().listLen(tupleItemsRef(ms.tree(), node: node))
 	if module == diag.stdlibID then panic("check: the library's own declarations write no tuple of brands")
 	let index = ast.modIndex(module)
-	return p.modules[index].tree.listLen(ast.typeRefElemsRef(p.modules[index].tree, id: node))
+	return p.moduleAt(index).tree.listLen(ast.typeRefElemsRef(p.moduleAt(index).tree, id: node))
 end 'tupleBrandItems'
 
 // tupleItemsRef is the list of the items of the tuple that node writes: a tuple type, or a tuple literal of the module being
@@ -449,8 +449,8 @@ function brandNameBeside(p ast.Project, b ast.Brand, other ast.Brand) returns St
 	if ast.isViewBrand(b) or name != brandName(p, b: other) then return name
 	let ref = ast.brandDecl(b)
 	if ref.module == diag.stdlibID then return "{ast.stdlibQualifier}.{name}"
-	if p.modules[ast.modIndex(ref.module)].isQualifierRoot() then return name
-	return "{ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)])}.{name}"
+	if p.moduleAt(ast.modIndex(ref.module)).isQualifierRoot() then return name
+	return "{ast.qualifierOf(p.modules, m: p.moduleAt(ast.modIndex(ref.module)))}.{name}"
 end 'brandNameBeside'
 
 // brandSpelling is how the code of the module being checked writes the typealias of brand b: bare where the module or the
@@ -458,10 +458,10 @@ end 'brandNameBeside'
 function brandSpelling(c Checker, p ast.Project, b ast.Brand) returns String
 	let ref = ast.brandDecl(b)
 	let name = ast.nestedAliasMember(ast.declName(p, ref: ref)).clone()
-	if ref.module == c.modID or ref.module == diag.stdlibID or p.modules[ast.modIndex(ref.module)].isLibrary 'bare'
+	if ref.module == c.modID or ref.module == diag.stdlibID or p.moduleAt(ast.modIndex(ref.module)).isLibrary 'bare'
 		return name
 	end 'bare'
-	return "{ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)])}.{name}"
+	return "{ast.qualifierOf(p.modules, m: p.moduleAt(ast.modIndex(ref.module)))}.{name}"
 end 'brandSpelling'
 
 // refusesBrand refuses the value e at a place of brand expected that carries another brand (brandsConflict), which a cast
@@ -574,7 +574,7 @@ function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleSta
 		return false
 	end 'notLocal'
 	let local = nameInfoOf(c.typing, node: target).local as Count
-	if c.typing.locals[local].brand == ast.noBrand 'adopts'
+	if c.typing.localAt(local).brand == ast.noBrand 'adopts'
 		var slot as Count
 		if findLink(c, target: local as ast.LocalID, slot: slot) 'linked'
 			c.brandStores.push(BrandStore.make(local as ast.LocalID, value: value, wrong: wrong.clone(), at: at))
@@ -588,7 +588,7 @@ function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleSta
 		(try c.typing.locals.get(local) otherwise panic("check: no element {local} in locals")).brand = brandOf(c, p: p, ms: ms, e: value)
 		return false
 	end 'adopts'
-	return refusesBrand(c, p: p, ms: ms, e: value, expected: c.typing.locals[local].brand, wrong: wrong, at: at, errs: errs)
+	return refusesBrand(c, p: p, ms: ms, e: value, expected: c.typing.localAt(local).brand, wrong: wrong, at: at, errs: errs)
 end 'refusesAssignedBrand'
 
 // refusesJoinedBrand refuses the value of a branch, an arm or a fallback that carries another brand than the values it is
@@ -661,7 +661,7 @@ function functionOfValue(c Checker, p ast.Project, ms ast.ModuleState, e ast.Nod
 	if e == 0 or ms.tree().kindOf(e) != ast.NodeKind.nameExpr or not c.typing.names.has(e as Count) then return ast.noFunc
 	let info = nameInfoOf(c.typing, node: e)
 	if info.kind == ast.NameKind.nameFunc then return info.func
-	if info.kind == ast.NameKind.nameLocal and info.local != ast.noLocal then return c.typing.locals[info.local as Count].fn
+	if info.kind == ast.NameKind.nameLocal and info.local != ast.noLocal then return c.typing.localAt(info.local as Count).fn
 	return ast.noFunc
 end 'functionOfValue'
 
@@ -712,7 +712,7 @@ function unbrandedVar(c Checker, e ast.NodeID) returns ast.LocalID
 	if not c.typing.names.has(e as Count) then return ast.noLocal
 	let info = nameInfoOf(c.typing, node: e)
 	if info.kind != ast.NameKind.nameLocal or info.local == ast.noLocal then return ast.noLocal
-	if not c.typing.locals[info.local as Count].isVar or c.typing.locals[info.local as Count].brand != ast.noBrand then return ast.noLocal
+	if not c.typing.localAt(info.local as Count).isVar or c.typing.localAt(info.local as Count).brand != ast.noBrand then return ast.noLocal
 	return info.local
 end 'unbrandedVar'
 
@@ -739,7 +739,7 @@ function resolveBrandLinks(mutates c Checker, p ast.Project, ms ast.ModuleState,
 	end 'links'
 	let stores = exchange(c.brandStores, value: BrandStoreList.create(0))
 	for store in stores 'stores'
-		_ = refusesBrand(c, p: p, ms: ms, e: store.value, expected: c.typing.locals[store.target as Count].brand, wrong: store.wrong, at: store.at, errs: errs)
+		_ = refusesBrand(c, p: p, ms: ms, e: store.value, expected: c.typing.localAt(store.target as Count).brand, wrong: store.wrong, at: store.at, errs: errs)
 	end 'stores'
 	c.brandLinks = BrandLinkList.create(0)
 end 'resolveBrandLinks'
@@ -747,8 +747,8 @@ end 'resolveBrandLinks'
 // settledBrand is the brand the var local settles on (resolveBrandLinks).
 function settledBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, local ast.LocalID) returns ast.Brand
 	var k as Count
-	if not findLink(c, target: local, slot: k) then return c.typing.locals[local as Count].brand
-	if c.brandLinks[k].state == LinkState.resolved then return c.typing.locals[local as Count].brand
+	if not findLink(c, target: local, slot: k) then return c.typing.localAt(local as Count).brand
+	if c.brandLinks[k].state == LinkState.resolved then return c.typing.localAt(local as Count).brand
 	if c.brandLinks[k].state == LinkState.resolving then return ast.noBrand
 	(try c.brandLinks.get(k) otherwise panic("check: no element {k} in brandLinks")).state = LinkState.resolving
 	let source = c.brandLinks[k].source

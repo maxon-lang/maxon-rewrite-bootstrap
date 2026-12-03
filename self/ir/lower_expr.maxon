@@ -30,10 +30,10 @@ end 'exprIn'
 // failure before then drops it (see failure).
 function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let ty = exprType(p, module: l.module, node: e)
-	let iface = ast.boxedTo(p.typings[l.mi], node: e)
+	let iface = ast.boxedTo(p.typingAt(l.mi), node: e)
 	let applied = applyType(l, p: p, ms: ms, t: ty)
 	let boxes = iface != ast.noType and not standsForInterface(p, ms: ms, t: applied)
-	let branches = isBranching(p.modules[l.mi].tree.kindOf(e))
+	let branches = isBranching(p.moduleAt(l.mi).tree.kindOf(e))
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.constInt and not branches 'constant'
 		let c = konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: ty).minVal))
 		if boxes then return lowerBoxed(l, p: p, ms: ms, e: e, v: c, ty: ty, iface: iface)
@@ -42,20 +42,20 @@ function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.constFloat and not branches 'floatConstant'
 		return konst(l, value: floatWord(ast.floatLowBits(ms.types, reads: p.types, t: ty)))
 	end 'floatConstant'
-	if p.modules[l.mi].tree.kindOf(e) == ast.NodeKind.tryExpr and ast.isTransparent(p.modules[l.mi].tree, e: e) 'transparent'
+	if p.moduleAt(l.mi).tree.kindOf(e) == ast.NodeKind.tryExpr and ast.isTransparent(p.moduleAt(l.mi).tree, e: e) 'transparent'
 		return lowerThrough(l, p: p, ms: ms, t: e)
 	end 'transparent'
 	if isViewExpr(l, p: p, e: e) 'view'
-		return lowerExpr(l, p: p, ms: ms, e: ast.memberExprObj(p.modules[l.mi].tree, id: e))
+		return lowerExpr(l, p: p, ms: ms, e: ast.memberExprObj(p.moduleAt(l.mi).tree, id: e))
 	end 'view'
-	if ast.rebrandsPlace(p.modules[l.mi].tree, typing: p.typings[l.mi], e: e) 'rebrand'
-		return lowerExpr(l, p: p, ms: ms, e: ast.castExprE(p.modules[l.mi].tree, id: e))
+	if ast.rebrandsPlace(p.moduleAt(l.mi).tree, typing: p.typingAt(l.mi), e: e) 'rebrand'
+		return lowerExpr(l, p: p, ms: ms, e: ast.castExprE(p.moduleAt(l.mi).tree, id: e))
 	end 'rebrand'
 	let mark = l.pending.count()
 	var v = visitExpr(l, p: p, ms: ms, e: e)
 	popPending(l, n: mark)
-	if p.typings[l.mi].rawReads.has(e as Count) then return rawValueOf(l, p: p, ms: ms, t: applied, index: v)
-	let ownerHandle = p.typings[l.mi].ownerHandles.getOr(e as Count, fallback: ast.noType)
+	if p.typingAt(l.mi).rawReads.has(e as Count) then return rawValueOf(l, p: p, ms: ms, t: applied, index: v)
+	let ownerHandle = p.typingAt(l.mi).ownerHandles.getOr(e as Count, fallback: ast.noType)
 	if ownerHandle != ast.noType 'ownerHandle'
 		return lentHandle(l, p: p, ms: ms, e: e, owner: v, handle: ownerHandle, iface: iface)
 	end 'ownerHandle'
@@ -78,7 +78,7 @@ function settle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e 
 		if consumed then return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: v, t: ty)
 		return v
 	end 'constant'
-	if not ast.isStorage(p.modules[l.mi].tree, typing: p.typings[l.mi], node: e) 'fresh'
+	if not ast.isStorage(p.moduleAt(l.mi).tree, typing: p.typingAt(l.mi), node: e) 'fresh'
 		if not consumed and not isImmortal(l, p: p, e: e) then ownTemp(l, p: p, ms: ms, v: v, t: ty)
 		return v
 	end 'fresh'
@@ -86,7 +86,7 @@ function settle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e 
 		return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: v, t: ty)
 	end 'shared'
 	if consumed and not isWholeLocal(l, p: p, e: e) and not isField(l, p: p, e: e) 'moved'
-		panic("lower: an element or a part of a temporary is moved out at offset {p.modules[l.mi].tree.startOf(e)} of module {l.module}; the ownership pass should have refused it")
+		panic("lower: an element or a part of a temporary is moved out at offset {p.moduleAt(l.mi).tree.startOf(e)} of module {l.module}; the ownership pass should have refused it")
 	end 'moved'
 	return v
 end 'settle'
@@ -94,8 +94,8 @@ end 'settle'
 // readsDatum is whether e reads a constant that is a datum of the executable: a constant that is one, or the raw value of an
 // enum or a union whose raw values are.
 function readsDatum(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let through = ast.through(p.modules[l.mi].tree, e: e)
-	let k = p.modules[l.mi].tree.kindOf(through)
+	let through = ast.through(p.moduleAt(l.mi).tree, e: e)
+	let k = p.moduleAt(l.mi).tree.kindOf(through)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = nameInfoAt(p, module: l.module, node: through)
 		return name.kind == ast.NameKind.nameConst and name.refit == 0 and constantDatum(p, ms: ms, name: name).isSome()
@@ -104,7 +104,7 @@ function readsDatum(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.
 	let member = memberInfoAt(p, module: l.module, node: through)
 	var owner = member.ownerTy
 	if member.kind == ast.MemberKind.memberEnumRaw or member.kind == ast.MemberKind.memberUnionRaw 'raw'
-		owner = exprType(p, module: l.module, node: ast.memberExprObj(p.modules[l.mi].tree, id: through))
+		owner = exprType(p, module: l.module, node: ast.memberExprObj(p.moduleAt(l.mi).tree, id: through))
 	end 'raw' else if member.kind != ast.MemberKind.memberCaseRaw 'other'
 		return false
 	end 'other'
@@ -113,8 +113,8 @@ end 'readsDatum'
 
 // readsBuiltConstant is whether e names a constant that is built where it is read, no datum of the executable.
 function readsBuiltConstant(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let through = ast.through(p.modules[l.mi].tree, e: e)
-	if p.modules[l.mi].tree.kindOf(through) != ast.NodeKind.nameExpr then return false
+	let through = ast.through(p.moduleAt(l.mi).tree, e: e)
+	if p.moduleAt(l.mi).tree.kindOf(through) != ast.NodeKind.nameExpr then return false
 	if nameInfoAt(p, module: l.module, node: through).kind != ast.NameKind.nameConst then return false
 	return not readsDatum(l, p: p, ms: ms, e: e)
 end 'readsBuiltConstant'
@@ -134,11 +134,11 @@ function isBranching(k ast.NodeKind) returns bool
 end 'isBranching'
 
 function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let k = p.modules[l.mi].tree.kindOf(e)
-	if k == ast.NodeKind.intLit then return konst(l, value: wordOf(ast.intLitValue(p.modules[l.mi].tree, id: e)))
-	if k == ast.NodeKind.floatLit then return konst(l, value: floatWord(ast.floatLitBits(p.modules[l.mi].tree, id: e)))
+	let k = p.moduleAt(l.mi).tree.kindOf(e)
+	if k == ast.NodeKind.intLit then return konst(l, value: wordOf(ast.intLitValue(p.moduleAt(l.mi).tree, id: e)))
+	if k == ast.NodeKind.floatLit then return konst(l, value: floatWord(ast.floatLitBits(p.moduleAt(l.mi).tree, id: e)))
 	if k == ast.NodeKind.boolLit 'boolLit'
-		if ast.boolLitValue(p.modules[l.mi].tree, id: e) then return konst(l, value: 1 as Word)
+		if ast.boolLitValue(p.moduleAt(l.mi).tree, id: e) then return konst(l, value: 1 as Word)
 		return konst(l, value: 0 as Word)
 	end 'boolLit'
 	if k == ast.NodeKind.strLit then return visitStrLit(l, p: p, ms: ms, e: e)
@@ -146,10 +146,10 @@ function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if k == ast.NodeKind.charLit 'charLit'
 		if ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: l.module, node: e)) 'codepoint'
 			// A literal beside an integer is its code point (check.integerized).
-			return konst(l, value: countWord(ast.charLitCodepoint(p.modules[l.mi].tree, id: e).unwrap()))
+			return konst(l, value: countWord(ast.charLitCodepoint(p.moduleAt(l.mi).tree, id: e).unwrap()))
 		end 'codepoint'
 		let d = newReg(l, kind: IrKind.kindString)
-		let instr = l.b.character(d, text: ast.charLitText(p.modules[l.mi].tree, id: e))
+		let instr = l.b.character(d, text: ast.charLitText(p.moduleAt(l.mi).tree, id: e))
 		emit(l, i: instr)
 		return d
 	end 'charLit'
@@ -174,7 +174,7 @@ function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if k == ast.NodeKind.indexExpr then return visitIndexExpr(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.collectionLitExpr then return visitCollectionLitExpr(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.matchExpr 'matchExpr'
-		return lowerMatch(l, p: p, ms: ms, core: ast.matchExprMatch(p.modules[l.mi].tree, id: e), resultType: exprType(p, module: l.module, node: e))
+		return lowerMatch(l, p: p, ms: ms, core: ast.matchExprMatch(p.moduleAt(l.mi).tree, id: e), resultType: exprType(p, module: l.module, node: e))
 	end 'matchExpr'
 	if k == ast.NodeKind.closureExpr then return visitClosureExpr(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.asyncExpr then return visitAsyncExpr(l, p: p, ms: ms, e: e)
@@ -187,16 +187,16 @@ end 'visitExpr'
 // visitTypeQueryExpr is sizeof of a type that a generic's parameters build, which the instance being lowered fixes, or
 // countof the own Self of an extension of FixedArray; of a concrete type each is a constant, which lowerExpr gives.
 function visitTypeQueryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let written = exprType(p, module: l.module, node: ast.typeQueryExprType(p.modules[l.mi].tree, id: e))
-	if ast.typeQueryExprOp(p.modules[l.mi].tree, id: e) == "countof" then return countAt(l, p: p, ms: ms, node: e)
+	let written = exprType(p, module: l.module, node: ast.typeQueryExprType(p.moduleAt(l.mi).tree, id: e))
+	if ast.typeQueryExprOp(p.moduleAt(l.mi).tree, id: e) == "countof" then return countAt(l, p: p, ms: ms, node: e)
 	let applied = applyType(l, p: p, ms: ms, t: written)
 	let size = try ast.byteSize(ms.types, reads: p.types, t: applied) as Word otherwise panic("lower: a size is a word")
 	return konst(l, value: size)
 end 'visitTypeQueryExpr'
 
 function isWholeLocal(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
-	let through = ast.through(p.modules[l.mi].tree, e: e)
-	let k = p.modules[l.mi].tree.kindOf(through)
+	let through = ast.through(p.moduleAt(l.mi).tree, e: e)
+	let k = p.moduleAt(l.mi).tree.kindOf(through)
 	if k == ast.NodeKind.nameExpr 'name'
 		return nameInfoAt(p, module: l.module, node: through).kind == ast.NameKind.nameLocal
 	end 'name'
@@ -205,13 +205,13 @@ end 'isWholeLocal'
 
 // isViewExpr is whether an expression is a view of a value (`xs.managed`), which is the value itself.
 function isViewExpr(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
-	return p.modules[l.mi].tree.kindOf(e) == ast.NodeKind.memberExpr and memberInfoAt(p, module: l.module, node: e).kind == ast.MemberKind.memberView
+	return p.moduleAt(l.mi).tree.kindOf(e) == ast.NodeKind.memberExpr and memberInfoAt(p, module: l.module, node: e).kind == ast.MemberKind.memberView
 end 'isViewExpr'
 
 // isField is whether a place is a field of a record, which a move leaves empty.
 function isField(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
-	let through = ast.through(p.modules[l.mi].tree, e: e)
-	let k = p.modules[l.mi].tree.kindOf(through)
+	let through = ast.through(p.moduleAt(l.mi).tree, e: e)
+	let k = p.moduleAt(l.mi).tree.kindOf(through)
 	if k == ast.NodeKind.nameExpr 'name'
 		return nameInfoAt(p, module: l.module, node: through).kind == ast.NameKind.nameSelfField
 	end 'name'
@@ -224,11 +224,11 @@ end 'isField'
 // isImmortal is whether a value is a string that lives in the executable, which is never dropped: a literal, or the name
 // of an enum or union case. A character literal is too, or two words that own nothing.
 function isImmortal(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
-	let through = ast.through(p.modules[l.mi].tree, e: e)
-	let k = p.modules[l.mi].tree.kindOf(through)
+	let through = ast.through(p.moduleAt(l.mi).tree, e: e)
+	let k = p.moduleAt(l.mi).tree.kindOf(through)
 	if k == ast.NodeKind.charLit then return true
 	if k == ast.NodeKind.strLit 'str'
-		return p.modules[l.mi].tree.strIsPlain(ast.strLitPartsRef(p.modules[l.mi].tree, id: through))
+		return p.moduleAt(l.mi).tree.strIsPlain(ast.strLitPartsRef(p.moduleAt(l.mi).tree, id: through))
 	end 'str'
 	if k == ast.NodeKind.memberExpr 'member'
 		let kind = memberInfoAt(p, module: l.module, node: through).kind
@@ -249,7 +249,7 @@ function isImmortal(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
 end 'isImmortal'
 
 function visitCondExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let cond = lowerExpr(l, p: p, ms: ms, e: ast.condExprCond(p.modules[l.mi].tree, id: e))
+	let cond = lowerExpr(l, p: p, ms: ms, e: ast.condExprCond(p.moduleAt(l.mi).tree, id: e))
 	let typ = exprType(p, module: l.module, node: e)
 	if ast.typeEntry(ms.types, reads: p.types, t: typ).typeArgs.count() > 0 'collection'
 		// A use of a let of a merge of literals may build the arm the condition takes here again, as another type.
@@ -265,12 +265,12 @@ function visitCondExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: a, ifFalse: b))
 	l.cur = a
 	pushScope(l, block: false)
-	storeConverted(l, p: p, ms: ms, slot: result, e: ast.condExprThen(p.modules[l.mi].tree, id: e), target: typ)
+	storeConverted(l, p: p, ms: ms, slot: result, e: ast.condExprThen(p.moduleAt(l.mi).tree, id: e), target: typ)
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	l.cur = b
 	pushScope(l, block: false)
-	storeConverted(l, p: p, ms: ms, slot: result, e: ast.condExprElse(p.modules[l.mi].tree, id: e), target: typ)
+	storeConverted(l, p: p, ms: ms, slot: result, e: ast.condExprElse(p.moduleAt(l.mi).tree, id: e), target: typ)
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	return fetch(l, slot: result)
@@ -292,7 +292,7 @@ function lowerConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let have = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
 	let want = applyType(l, p: p, ms: ms, t: target)
 	// One lent to a let parameter of an interface is boxed with its contents already (lowerBoxed).
-	if ast.boxedTo(p.typings[l.mi], node: e) != ast.noType then return lowered
+	if ast.boxedTo(p.typingAt(l.mi), node: e) != ast.noType then return lowered
 	let v = contentsLent(l, p: p, ms: ms, e: e, v: lowered, have: have, want: want)
 	// An array given to a let parameter of a view of its elements lends a view of the whole array.
 	if ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: have, want: want) 'view'
@@ -311,7 +311,7 @@ end 'heldType'
 
 // siteOf is where a node is, which a refusal at it is reported at.
 function siteOf(l Lowerer, p ast.Project, node ast.NodeID) returns diag.Site
-	return diag.Site.make(l.module, offset: p.modules[l.mi].tree.startOf(node))
+	return diag.Site.make(l.module, offset: p.moduleAt(l.mi).tree.startOf(node))
 end 'siteOf'
 
 function visitStructLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
@@ -353,7 +353,7 @@ function fixedArrayLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 end 'fixedArrayLiteral'
 
 function visitCastExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let inner = ast.castExprE(p.modules[l.mi].tree, id: e)
+	let inner = ast.castExprE(p.moduleAt(l.mi).tree, id: e)
 	let written = exprType(p, module: l.module, node: e)
 	let castTy = applyType(l, p: p, ms: ms, t: written)
 	if isRecoveryCast(l, p: p, ms: ms, e: e) 'recovered'
@@ -439,8 +439,8 @@ function requireInt(p ast.Project, ms ast.ModuleState, t ast.TypeID)
 end 'requireInt'
 
 function visitPanicExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let msg = lowerExpr(l, p: p, ms: ms, e: ast.panicExprMessage(p.modules[l.mi].tree, id: e))
-	let location = strReg(l, value: ast.panicLocation(p.modules[l.mi], offset: p.modules[l.mi].tree.startOf(e)))
+	let msg = lowerExpr(l, p: p, ms: ms, e: ast.panicExprMessage(p.moduleAt(l.mi).tree, id: e))
+	let location = strReg(l, value: ast.panicLocation(p.moduleAt(l.mi), offset: p.moduleAt(l.mi).tree.startOf(e)))
 	emitCallRuntime(l, dst: noReg, symbol: Rt.rtPanicAt, args: argsOf2(location, b: msg), routine: ast.noFunc)
 	seal(l, t: newTrap())
 	return konst(l, value: 0 as Word)
@@ -461,8 +461,8 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	end 'field'
 	if name.kind == ast.NameKind.nameConst 'const'
 		var instanceSlot as Count
-		if p.typings[l.mi].staticInstances.find(e as Count, slot: instanceSlot) 'foundInstance'
-			let instance = p.typings[l.mi].staticInstances.valueAt(instanceSlot)
+		if p.typingAt(l.mi).staticInstances.find(e as Count, slot: instanceSlot) 'foundInstance'
+			let instance = p.typingAt(l.mi).staticInstances.valueAt(instanceSlot)
 			return lowerInstanceConstant(l, p: p, ms: ms, name: name, instance: instance)
 		end 'foundInstance'
 		match consumes constantDatum(p, ms: ms, name: name) 'datum'
@@ -472,7 +472,7 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		return exprIn(l, p: p, ms: ms, e: constantExpr(p, name: name))
 	end 'const'
 	if name.kind == ast.NameKind.nameFunc then return functionValue(l, fn: name.func)
-	panic("lower: unresolved name '{ast.nameExprName(p.modules[l.mi].tree, id: e)}'")
+	panic("lower: unresolved name '{ast.nameExprName(p.moduleAt(l.mi).tree, id: e)}'")
 end 'visitNameExpr'
 
 // localRead is the value of the local id that the expression e reads.
@@ -495,7 +495,7 @@ end 'localRead'
 // countAt is the count that the use at node reads of the own Self of an extension of FixedArray, which states none, from
 // where the check found it (ast.CountSource).
 function countAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID) returns Reg
-	match p.typings[l.mi].counts.expect(node as Count, what: "count of a fixed array's own Self") 'source'
+	match p.typingAt(l.mi).counts.expect(node as Count, what: "count of a fixed array's own Self") 'source'
 		stated(n) then return konst(l, value: try n as Word otherwise panic("lower: a fixed array's count is a word"))
 		parameter(local) then return localRead(l, p: p, ms: ms, id: local, e: node)
 		receiver(local) then return receiverCount(l, p: p, ms: ms, node: node, local: local)
@@ -513,7 +513,7 @@ end 'receiverCount'
 // other integer types, or that a closure captures: the literal built again as the type of e, a new value
 // (check/refits.maxon). A map of another type is built by the call of the init that the check recorded at e.
 function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, literal ast.NodeID) returns Reg
-	if p.modules[l.mi].tree.kindOf(literal) == ast.NodeKind.condExpr then return refitMerge(l, p: p, ms: ms, e: e, merge: literal)
+	if p.moduleAt(l.mi).tree.kindOf(literal) == ast.NodeKind.condExpr then return refitMerge(l, p: p, ms: ms, e: e, merge: literal)
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.isTupleType(ms.types, reads: p.types, t: ty) 'tuple'
 		let lit = structLitInfoAt(p, module: l.module, node: literal)
@@ -540,12 +540,12 @@ function refitMerge(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: a, ifFalse: b))
 	l.cur = a
 	pushScope(l, block: false)
-	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprThen(p.modules[l.mi].tree, id: merge))
+	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprThen(p.moduleAt(l.mi).tree, id: merge))
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	l.cur = b
 	pushScope(l, block: false)
-	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprElse(p.modules[l.mi].tree, id: merge))
+	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprElse(p.moduleAt(l.mi).tree, id: merge))
 	popScope(l, p: p, ms: ms)
 	goTo(l, target: join)
 	return fetch(l, slot: result)
@@ -564,7 +564,7 @@ end 'mergeCondSlot'
 // storeRefit puts the arm of a merge, built again as the type of the use e, into the slot that holds it until the arms join.
 function storeRefit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, slot Count, e ast.NodeID, arm ast.NodeID)
 	let mark = l.pending.count()
-	let v = refitLiteral(l, p: p, ms: ms, e: e, literal: ast.through(p.modules[l.mi].tree, e: arm))
+	let v = refitLiteral(l, p: p, ms: ms, e: e, literal: ast.through(p.moduleAt(l.mi).tree, e: arm))
 	emit(l, i: newStoreSlot(slot, src: v, borrow: false))
 	popPending(l, n: mark)
 end 'storeRefit'
@@ -597,7 +597,7 @@ end 'loadOwnField'
 // address is where a call that takes e by address finds it. An element of a byte array is given as a slot, so the caller
 // stores what the callee left there back with writeBack once the callee returns.
 function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let k = p.modules[l.mi].tree.kindOf(e)
+	let k = p.moduleAt(l.mi).tree.kindOf(e)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = nameInfoAt(p, module: l.module, node: e)
 		if name.kind == ast.NameKind.nameLocal 'local'
@@ -622,10 +622,10 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 	if k == ast.NodeKind.memberExpr 'member'
 		let member = memberInfoAt(p, module: l.module, node: e)
 		if member.kind == ast.MemberKind.memberView 'view'
-			return address(l, p: p, ms: ms, e: ast.memberExprObj(p.modules[l.mi].tree, id: e))
+			return address(l, p: p, ms: ms, e: ast.memberExprObj(p.moduleAt(l.mi).tree, id: e))
 		end 'view'
 		if member.kind == ast.MemberKind.memberField 'field'
-			let objExpr = ast.memberExprObj(p.modules[l.mi].tree, id: e)
+			let objExpr = ast.memberExprObj(p.moduleAt(l.mi).tree, id: e)
 			let obj = lowerRead(l, p: p, ms: ms, e: objExpr)
 			let d = newReg(l, kind: IrKind.kindScalar)
 			let owner = exprType(p, module: l.module, node: objExpr)
@@ -635,10 +635,10 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 		end 'field'
 	end 'member'
 	if k == ast.NodeKind.indexExpr then return elemPlace(l, p: p, ms: ms, e: e)
-	if ast.rebrandsPlace(p.modules[l.mi].tree, typing: p.typings[l.mi], e: e) 'rebrand'
-		return address(l, p: p, ms: ms, e: ast.castExprE(p.modules[l.mi].tree, id: e))
+	if ast.rebrandsPlace(p.moduleAt(l.mi).tree, typing: p.typingAt(l.mi), e: e) 'rebrand'
+		return address(l, p: p, ms: ms, e: ast.castExprE(p.moduleAt(l.mi).tree, id: e))
 	end 'rebrand'
-	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.modules[l.mi].tree, e: e) 'try'
+	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.moduleAt(l.mi).tree, e: e) 'try'
 		return lowerThroughAs(l, p: p, ms: ms, t: e, place: true)
 	end 'try'
 	if k == ast.NodeKind.callExpr and lendsByAddressAt(l, p: p, ms: ms, node: e) 'lent'
@@ -688,7 +688,7 @@ end 'CallSite'
 // callSite is the call a node is, with what its module's checker found out about it.
 function callSite(l Lowerer, p ast.Project, node ast.NodeID) returns CallSite
 	let info = callInfoAt(p, module: l.module, node: node)
-	let receiver = ast.callReceiver(p.modules[l.mi].tree, e: node, kind: info.kind)
+	let receiver = ast.callReceiver(p.moduleAt(l.mi).tree, e: node, kind: info.kind)
 	let ordered = info.ordered.clone()
 	return CallSite.make(node, info: info.clone(), receiver: receiver, ordered: ordered)
 end 'callSite'
@@ -723,7 +723,7 @@ function lowerOperatorCall(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	if info.kind == ast.CallKind.callBound then sig = info.method
 	let ordering = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 	let ordered = info.ordered.clone()
-	let c = CallSite.make(e, info: info.clone(), receiver: ast.binaryExprL(p.modules[l.mi].tree, id: e), ordered: ordered)
+	let c = CallSite.make(e, info: info.clone(), receiver: ast.binaryExprL(p.moduleAt(l.mi).tree, id: e), ordered: ordered)
 	// A frozen left operand lends its contents, as the receiver of a call does (lowerRead).
 	let leftTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
 	let lentLeft = contentsLent(l, p: p, ms: ms, e: c.receiver, v: left, have: leftTy, want: ast.contentType(ms.types, reads: p.types, t: leftTy))
@@ -946,13 +946,13 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	end 'call'
 	if kind == ast.CallKind.callSend then return lowerSend(l, p: p, ms: ms, c: c)
 	if kind == ast.CallKind.callValue 'value'
-		let closure = lowerRead(l, p: p, ms: ms, e: ast.callExprCallee(p.modules[l.mi].tree, id: node))
+		let closure = lowerRead(l, p: p, ms: ms, e: ast.callExprCallee(p.moduleAt(l.mi).tree, id: node))
 		let base = l.args.count()
 		let places = l.writeBacks.count()
 		pushOrderedArgs(l, p: p, ms: ms, c: c)
 		let dst = callResult(l, p: p, ms: ms, node: node)
 		var args = argsSince(l, base: base)
-		let fnTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.callExprCallee(p.modules[l.mi].tree, id: node)))
+		let fnTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.callExprCallee(p.moduleAt(l.mi).tree, id: node)))
 		let result = ast.funcResult(ms.types, reads: p.types, t: fnTy)
 		pushResultArea(l, p: p, ms: ms, args: args, t: result)
 		let instr = l.b.callValueInstr(dst, target: closure, args: args, sig: valueSignature(p, ms: ms, t: fnTy))
@@ -1004,7 +1004,7 @@ function lowerDefault(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	var v = match spec.callerLocation 'location'
 		none gives lowerConverted(l, p: p, ms: ms, e: spec.defaultExpr, target: spec.ty)
 		line gives callerLineReg(l, p: p, module: callerIndex, node: node)
-		file gives strReg(l, value: ast.callerFilePath(p.modules[callerIndex], offset: callSiteOffset(p, module: callerIndex, node: node)))
+		file gives strReg(l, value: ast.callerFilePath(p.moduleAt(callerIndex), offset: callSiteOffset(p, module: callerIndex, node: node)))
 	end 'location'
 	if spec.conv == ast.Convention.convConsumes then v = boxed(l, p: p, ms: ms, v: v, t: spec.ty)
 	setModule(l, m: saved)
@@ -1017,12 +1017,12 @@ end 'lowerDefault'
 // of its own (a stub the compiler writes) has none to give.
 function callSiteOffset(p ast.Project, module Count, node ast.NodeID) returns diag.U32
 	if node == 0 then panic("ir: a call the compiler writes leaves out a caller-location argument, which has no position to give")
-	return p.modules[module].tree.reportStartOf(node)
+	return p.moduleAt(module).tree.reportStartOf(node)
 end 'callSiteOffset'
 
 // callerLineReg is the line number of the call at node, which is made in the module at index module.
 function callerLineReg(mutates l Lowerer, p ast.Project, module Count, node ast.NodeID) returns Reg
-	let at = ast.locateModuleOffset(p.modules[module], offset: callSiteOffset(p, module: module, node: node))
+	let at = ast.locateModuleOffset(p.moduleAt(module), offset: callSiteOffset(p, module: module, node: node))
 	return konst(l, value: try at.line as Word otherwise panic("ir: a line number is out of range"))
 end 'callerLineReg'
 
@@ -1110,9 +1110,9 @@ function lendsByAddressAt(l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	if ast.isTupleType(ms.types, reads: p.types, t: lent) then return false
 	let info = callInfoAt(p, module: l.module, node: node)
 	if info.kind == ast.CallKind.callBound 'requirement'
-		return ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: info.method)
+		return ast.lendsByAddress(p, typing: p.typingAt(l.mi), module: l.module, ft: ms.funcs, funcReads: p.funcs, f: info.method)
 	end 'requirement'
-	return ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: info.fn)
+	return ast.lendsByAddress(p, typing: p.typingAt(l.mi), module: l.module, ft: ms.funcs, funcReads: p.funcs, f: info.fn)
 end 'lendsByAddressAt'
 
 // callee is the function a call runs. Every instance a body reaches was found for the module before lowering, so a
@@ -1226,7 +1226,7 @@ end 'storeNewHeld'
 // boxed to, where it is (lowerExpr), and its own type otherwise.
 function exprRefType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ExprRef) returns ast.TypeID
 	let ty = exprType(p, module: e.module, node: e.node)
-	let iface = ast.boxedTo(p.typings[ast.modIndex(e.module)], node: e.node)
+	let iface = ast.boxedTo(p.typingAt(ast.modIndex(e.module)), node: e.node)
 	if iface == ast.noType then return ty
 	let applied = applyType(l, p: p, ms: ms, t: ty)
 	if standsForInterface(p, ms: ms, t: applied) then return ty
@@ -1336,7 +1336,7 @@ end 'caseNames'
 
 function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let member = memberInfoAt(p, module: l.module, node: e)
-	let obj = ast.memberExprObj(p.modules[l.mi].tree, id: e)
+	let obj = ast.memberExprObj(p.moduleAt(l.mi).tree, id: e)
 	let kind = member.kind
 	if kind == ast.MemberKind.memberField 'field'
 		let base = lowerRead(l, p: p, ms: ms, e: obj)
@@ -1603,19 +1603,19 @@ end 'selectEnd'
 
 // plainText is the text of a string literal with no interpolation.
 function plainText(l Lowerer, p ast.Project, e ast.NodeID) returns String
-	return partsText(l, p: p, partsRef: ast.strLitPartsRef(p.modules[l.mi].tree, id: e))
+	return partsText(l, p: p, partsRef: ast.strLitPartsRef(p.moduleAt(l.mi).tree, id: e))
 end 'plainText'
 
 // partsText is the text of the parts of a literal that has no interpolation.
 function partsText(l Lowerer, p ast.Project, partsRef diag.U32) returns String
-	return ast.strPartsText(p.modules[l.mi].tree, partsRef: partsRef)
+	return ast.strPartsText(p.moduleAt(l.mi).tree, partsRef: partsRef)
 end 'partsText'
 
 // visitByteStrLit is a new byte array with the bytes of a byte string literal, copied from its text in the executable's data.
 function visitByteStrLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let a = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: exprType(p, module: l.module, node: e))
 	let out = arrayNew(l, p: p, ms: ms, box: a)
-	let text = partsText(l, p: p, partsRef: ast.byteStrLitPartsRef(p.modules[l.mi].tree, id: e))
+	let text = partsText(l, p: p, partsRef: ast.byteStrLitPartsRef(p.moduleAt(l.mi).tree, id: e))
 	if text.byteLength() > 0 'bytes'
 		let literal = strReg(l, value: text)
 		arrayAppendText(l, p: p, ms: ms, box: a, arr: out, text: literal)
@@ -1626,8 +1626,8 @@ end 'visitByteStrLit'
 // visitStrLit is the String an interpolated literal makes (joins.maxon). A literal of a single borrowed string is a copy of
 // it, because the literal's value is its own.
 function visitStrLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let partsRef = ast.strLitPartsRef(p.modules[l.mi].tree, id: e)
-	if p.modules[l.mi].tree.strIsPlain(partsRef) then return strReg(l, value: plainText(l, p: p, e: e))
+	let partsRef = ast.strLitPartsRef(p.moduleAt(l.mi).tree, id: e)
+	if p.moduleAt(l.mi).tree.strIsPlain(partsRef) then return strReg(l, value: plainText(l, p: p, e: e))
 	let mark = l.pending.count()
 	var parts = TextParts.create(0)
 	textParts(l, p: p, ms: ms, partsRef: partsRef, from: 0 as Count, parts: parts)
@@ -1644,9 +1644,9 @@ end 'visitStrLit'
 // with them and the inner one is never made. Each String a part makes is dropped by a failure of a later part until the
 // join takes it (l.pending), which the caller ends.
 function textParts(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, partsRef diag.U32, from Count, mutates parts TextParts)
-	let count = p.modules[l.mi].tree.strPartCount(partsRef)
+	let count = p.moduleAt(l.mi).tree.strPartCount(partsRef)
 	for i in from upto count 'parts'
-		let nested = ast.nestedTextParts(p.modules[l.mi].tree, partsRef: partsRef, index: i)
+		let nested = ast.nestedTextParts(p.moduleAt(l.mi).tree, partsRef: partsRef, index: i)
 		if nested.isSome() 'nested'
 			textParts(l, p: p, ms: ms, partsRef: nested.unwrap(), from: 0 as Count, parts: parts)
 			continue 'parts'
@@ -1658,15 +1658,15 @@ function textParts(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 end 'textParts'
 
 function strPart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, partsRef diag.U32, index Count) returns TextPart
-	if not p.modules[l.mi].tree.strPartIsExpr(partsRef, index: index) 'text'
-		return TextPart.literal(partsRef, index: index, length: p.modules[l.mi].tree.strPartText(partsRef, index: index).byteLength())
+	if not p.moduleAt(l.mi).tree.strPartIsExpr(partsRef, index: index) 'text'
+		return TextPart.literal(partsRef, index: index, length: p.moduleAt(l.mi).tree.strPartText(partsRef, index: index).byteLength())
 	end 'text'
-	let e = p.modules[l.mi].tree.strPartExpr(partsRef, index: index)
+	let e = p.moduleAt(l.mi).tree.strPartExpr(partsRef, index: index)
 	let v = lowerRead(l, p: p, ms: ms, e: e)
 	let applied = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
 	let t = ast.contentType(ms.types, reads: p.types, t: applied)
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
-	let spec = ast.partFormatSpec(p.modules[l.mi].tree, partsRef: partsRef, index: index)
+	let spec = ast.partFormatSpec(p.moduleAt(l.mi).tree, partsRef: partsRef, index: index)
 	if ast.textPartBorrows(p.builtins, tt: ms.types, reads: p.types, t: t, spec: spec) 'borrowed'
 		if t == p.builtins.filePathTy then return TextPart.make(pathText(l, path: v), owner: TextOwner.textBorrowed)
 		if isImmortal(l, p: p, e: e) then return TextPart.make(v, owner: TextOwner.textImmortal)
@@ -1703,10 +1703,10 @@ function strPart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, p
 		let tag = tagReg(l, p: p, ms: ms, t: t, v: v)
 		return TextPart.make(names(l, index: tag, names: caseNames(p, ms: ms, t: t)), owner: TextOwner.textImmortal)
 	end 'union'
-	if p.typings[l.mi].hooks.has(e as Count) 'hook'
+	if p.typingAt(l.mi).hooks.has(e as Count) 'hook'
 		let made = newReg(l, kind: IrKind.kindString)
 		var format = noReg
-		if hookTakesText(p, ms: ms, info: hookInfoAt(p, module: l.module, node: e)) then format = strReg(l, value: p.modules[l.mi].tree.strPartFormat(partsRef, index: index).clone())
+		if hookTakesText(p, ms: ms, info: hookInfoAt(p, module: l.module, node: e)) then format = strReg(l, value: p.moduleAt(l.mi).tree.strPartFormat(partsRef, index: index).clone())
 		let text = protocolCallWith(l, p: p, ms: ms, s: e, info: hookInfoAt(p, module: l.module, node: e), recv: v, text: format, dst: made, resultTy: p.builtins.stringTy, exit: l.cur.clone())
 		return TextPart.make(text, owner: TextOwner.textFresh)
 	end 'hook'
@@ -1774,15 +1774,15 @@ end 'hasFail'
 // ends it, with the values it left in flight taken; its value is a scalar, so nothing else is left to settle.
 function visitBinaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let mark = l.pending.count()
-	var chain = ast.leftChain(p.modules[l.mi].tree, e: e)
-	ast.trimFolded(p, ms: ms, typing: p.typings[l.mi], chain: chain)
+	var chain = ast.leftChain(p.moduleAt(l.mi).tree, e: e)
+	ast.trimFolded(p, ms: ms, typing: p.typingAt(l.mi), chain: chain)
 	openOperator(l, p: p, e: e)
 	for i in 0 upto chain.count() 'open'
 		let nested = chain.get(i)
 		openOperator(l, p: p, e: nested)
 	end 'open'
 	var node = ast.nextOperator(chain, e: e)
-	var v = lowerExpr(l, p: p, ms: ms, e: ast.binaryExprL(p.modules[l.mi].tree, id: node))
+	var v = lowerExpr(l, p: p, ms: ms, e: ast.binaryExprL(p.moduleAt(l.mi).tree, id: node))
 	while node != e 'inner'
 		v = lowerOperator(l, p: p, ms: ms, e: node, left: v)
 		popPending(l, n: mark)
@@ -1795,7 +1795,7 @@ function visitBinaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 end 'visitBinaryExpr'
 
 function isLogicalOperator(l Lowerer, p ast.Project, e ast.NodeID) returns bool
-	let op = ast.binaryExprOp(p.modules[l.mi].tree, id: e)
+	let op = ast.binaryExprOp(p.moduleAt(l.mi).tree, id: e)
 	return (op == "and" or op == "or") and exprType(p, module: l.module, node: e) == p.builtins.boolTy
 end 'isLogicalOperator'
 
@@ -1811,8 +1811,8 @@ end 'openOperator'
 
 // lowerOperator lowers an operator whose left operand has been lowered to the register left.
 function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, left Reg) returns Reg
-	let op = ast.binaryExprOp(p.modules[l.mi].tree, id: e)
-	let right = ast.binaryExprR(p.modules[l.mi].tree, id: e)
+	let op = ast.binaryExprOp(p.moduleAt(l.mi).tree, id: e)
+	let right = ast.binaryExprR(p.moduleAt(l.mi).tree, id: e)
 	if isLogicalOperator(l, p: p, e: e) 'logical'
 		let frame = try l.operators.pop() otherwise panic("lower: an 'and' or an 'or' has no blocks")
 		emit(l, i: newStoreSlot(frame.result, src: left, borrow: false))
@@ -1829,7 +1829,7 @@ function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		goTo(l, target: frame.join)
 		return load(l, slot: frame.result)
 	end 'logical'
-	if p.typings[l.mi].calls.has(e as Count) then return lowerOperatorCall(l, p: p, ms: ms, e: e, op: op, left: left)
+	if p.typingAt(l.mi).calls.has(e as Count) then return lowerOperatorCall(l, p: p, ms: ms, e: e, op: op, left: left)
 	let arith = arithInfoAt(p, module: l.module, node: e)
 	if arith.operand == p.builtins.stringTy 'string'
 		let b = lowerExpr(l, p: p, ms: ms, e: right)
@@ -1898,8 +1898,8 @@ end 'cutToPattern'
 // type is narrower than u64, so it is the operands' own types that say.
 function signFree(l Lowerer, p ast.Project, mutates ms ast.ModuleState, op BinOp, e ast.NodeID) returns bool
 	if op != BinOp.binDiv and op != BinOp.binMod and op != BinOp.binShr then return false
-	let left = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprL(p.modules[l.mi].tree, id: e)))
-	let right = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprR(p.modules[l.mi].tree, id: e)))
+	let left = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprL(p.moduleAt(l.mi).tree, id: e)))
+	let right = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprR(p.moduleAt(l.mi).tree, id: e)))
 	return neverNegative(p, ms: ms, t: left) and neverNegative(p, ms: ms, t: right)
 end 'signFree'
 
@@ -1925,8 +1925,8 @@ function flip(mutates l Lowerer, boolean Reg) returns Reg
 end 'flip'
 
 function visitUnaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let op = ast.unaryExprOp(p.modules[l.mi].tree, id: e)
-	let operand = ast.unaryExprE(p.modules[l.mi].tree, id: e)
+	let op = ast.unaryExprOp(p.moduleAt(l.mi).tree, id: e)
+	let operand = ast.unaryExprE(p.moduleAt(l.mi).tree, id: e)
 	let v = lowerExpr(l, p: p, ms: ms, e: operand)
 	let ty = exprType(p, module: l.module, node: e)
 	if op == "not" and ty == p.builtins.boolTy then return flip(l, boolean: v)

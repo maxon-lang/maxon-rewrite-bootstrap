@@ -286,19 +286,19 @@ end 'addMethod'
 // that name.
 function mainDecl(p ast.Project, modIdx Count) returns Option with ast.FuncDecl
 	match consumes entryOrdinal(p, modIdx: modIdx) 'named'
-		some(ord) then return functionOf(p.modules[modIdx].decls[ord as Count].clone())
+		some(ord) then return functionOf(p.moduleAt(modIdx).decls[ord as Count].clone())
 		none then return Option.none
 	end 'named'
 end 'mainDecl'
 
 // entryOrdinal is where the module declares its entry function, or none where it declares no function of that name.
 function entryOrdinal(p ast.Project, modIdx Count) returns Option with ast.DeclOrdinal
-	let ord = try p.modules[modIdx].names.get(p.entry.name) otherwise return Option.none
+	let ord = try p.moduleAt(modIdx).names.get(p.entry.name) otherwise return Option.none
 	return onlyIfFunction(p, modIdx: modIdx, ord: ord)
 end 'entryOrdinal'
 
 function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns Option with ast.DeclOrdinal
-	if functionOf(p.modules[modIdx].decls[ord as Count].clone()).isSome() then return Option.some(ord)
+	if functionOf(p.moduleAt(modIdx).decls[ord as Count].clone()).isSome() then return Option.some(ord)
 	return Option.none
 end 'onlyIfFunction'
 
@@ -391,7 +391,7 @@ end 'checkEntryShape'
 // since a build may run any of them: a target or task. A name that starts with reservedEntryPrefix is no target, and is not
 // held to it.
 export function checkProjectFileExports(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
-	for decl in p.modules[c.modIdx].decls 'decls'
+	for decl in p.moduleAt(c.modIdx).decls 'decls'
 		match consumes functionOf(decl.clone()) 'function'
 			some(f) then checkOfferedShape(c, p: p, ms: ms, f: f, errs: errs)
 			none then continue 'decls'
@@ -414,8 +414,8 @@ export function entryOrder(p ast.Project, modIdx Count) returns String
 		some(o) gives o
 		none panic("entryOrder: module {modIdx} declares no {p.entry.name}")
 	end 'found'
-	let at = p.modules[modIdx].decls[ord as Count].offset(p.modules[modIdx].tree)
-	let path = p.modules[modIdx].files[ast.findFileIndex(p.modules[modIdx].files, offset: at)].path.clone()
+	let at = p.moduleAt(modIdx).decls[ord as Count].offset(p.moduleAt(modIdx).tree)
+	let path = p.moduleAt(modIdx).files[ast.findFileIndex(p.moduleAt(modIdx).files, offset: at)].path.clone()
 	var key = ByteArray.create(0)
 	for i in 0 upto path.byteLength() 'bytes'
 		var c = path.byteAt(i)
@@ -436,7 +436,7 @@ export function reportSecondEntry(mutates c Checker, p ast.Project, ms ast.Modul
 		some(o) gives o
 		none panic("reportSecondEntry: module {c.modID} declares no {p.entry.name}")
 	end 'found'
-	let off = p.modules[c.modIdx].decls[ord as Count].offset(ms.tree())
+	let off = p.moduleAt(c.modIdx).decls[ord as Count].offset(ms.tree())
 	checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateDefinition(p.entry.name, keyword: "function"), errs: errs)
 end 'reportSecondEntry'
 
@@ -607,7 +607,7 @@ function declareSendErrors(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	var made = true
 	while made 'passes'
 		made = false
-		for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+		for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 			let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
 			if nt == ast.noType then continue 'decls'
 			for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
@@ -634,7 +634,7 @@ end 'declareSendErrors'
 // before keep their words. A case of the handler's of either name is the one the stop or the shed gives. A sender in another
 // module reads them with the message, and a message with neither failure keeps the handler's error.
 function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 		let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
 		if nt == ast.noType then continue 'decls'
 		let stops = ast.stopsNow(p, tt: ms.types, reads: p.types, nt: nt)

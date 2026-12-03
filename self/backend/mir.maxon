@@ -576,6 +576,10 @@ export type MirFunction
 	function frameBytes() returns Count
 		return try self.slotsGiven() * spillSlotBytes otherwise panic("backend: a frame past memory")
 	end 'frameBytes'
+
+	function blockAt(at Count) returns borrowed MBlock
+		return try blocks.get(at) otherwise panic("MirFunction.blocks: an index past the end")
+	end 'blockAt'
 end 'MirFunction'
 
 export typealias MirFunctionList = Array with MirFunction

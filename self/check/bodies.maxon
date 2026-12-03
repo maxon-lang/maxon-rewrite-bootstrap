@@ -7,12 +7,12 @@ export function checkBodies(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	for i in 0 upto declared.count() 'mark'
 		isDeclared.insert(declared[i] as Count, value: true)
 	end 'mark'
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'types'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'types'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		checkDeclBody(c, p: p, ms: ms, ord: ord, errs: errs)
 	end 'types'
 	checkExtensionConformances(c, p: p, ms: ms, errs: errs)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'functions'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'functions'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		checkFunctionsOf(c, p: p, ms: ms, ord: ord, isDeclared: isDeclared, errs: errs)
 	end 'functions'
@@ -22,7 +22,7 @@ end 'checkBodies'
 // checkDeclBody checks what a type, a union or an enum declares beyond its signatures.
 function checkDeclBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		typeDecl(td) then checkRecordBody(c, p: p, ms: ms, td: td, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
 		unionDecl(ud) then checkNominalBody(c, p: p, ms: ms, id: ud.id, tid: declTypeOf(p, ms: ms, ref: ref), fields: ast.FieldDeclList.create(0), errs: errs)
 		enumDecl(ed) then checkEnumBody(c, p: p, ms: ms, ed: ed, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
@@ -64,7 +64,7 @@ end 'checkEnumBody'
 
 // checkFunctionsOf types the functions that the declaration at ord has: itself, or its methods.
 function checkFunctionsOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, isDeclared BoolIntMap, mutates errs diag.ErrorList)
-	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		funcDecl(f) then checkIfDeclared(c, p: p, ms: ms, f: f, isDeclared: isDeclared, errs: errs)
 		typeDecl(td) then checkMethodBodies(c, p: p, ms: ms, methods: td.methods, isDeclared: isDeclared, errs: errs)
 		unionDecl(ud) then checkMethodBodies(c, p: p, ms: ms, methods: ud.methods, isDeclared: isDeclared, errs: errs)

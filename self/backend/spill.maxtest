@@ -213,7 +213,7 @@ function mirShapedLoop(symbol String, shape LoopShape) returns MirFunction
 	mirReturnMasked(fn, value: total)
 	if (shape.call and shape.coldCall) or shape.coldUse 'coldBlock'
 		_ = fn.startBlock()
-		fn.blocks[cold as Count].likelihood = Likelihood.cold
+		fn.blockAt(cold as Count).likelihood = Likelihood.cold
 		var extra = mirConst(fn, value: 0)
 		if shape.call then extra = mirCallDouble(fn, value: i)
 		if shape.coldUse 'use'
@@ -713,7 +713,7 @@ function mirScale(segments Count, straight Count) returns MirFunction
 		through.push(total)
 		mirJump(fn, target: join, args: through)
 		_ = fn.startBlock()
-		fn.blocks[cold as Count].likelihood = Likelihood.cold
+		fn.blockAt(cold as Count).likelihood = Likelihood.cold
 		var called = MRegList.create(0)
 		called.push(mirCallDouble(fn, value: total))
 		mirJump(fn, target: join, args: called)

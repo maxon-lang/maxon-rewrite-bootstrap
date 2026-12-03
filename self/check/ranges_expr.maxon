@@ -1122,7 +1122,7 @@ end 'rangeCondValue'
 // the caller.
 function rangeTryExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Span
 	let takes = match consumes nodeLocalOf(r, node: e) 'local'
-		some(id) gives r.typing.locals[id as Count].ty
+		some(id) gives r.typing.localAt(id as Count).ty
 		none gives ast.noType
 	end 'local'
 	let entered = rangeEnterTry(r, p: p, ms: ms, site: e, handles: not ast.propagates(ms.tree(), e: e), takes: takes)
@@ -1857,7 +1857,7 @@ function countsByConstants(r Ranges, p ast.Project, ms ast.ModuleState, e ast.No
 	end 'notAnUnnamedName'
 	let name = nameInfoOf(r.typing, node: e)
 	if name.kind != ast.NameKind.nameLocal or name.local == ast.noLocal then return false
-	let loop = r.typing.locals[name.local as Count].definedAt
+	let loop = r.typing.localAt(name.local as Count).definedAt
 	if loop == (0 as ast.NodeID) or ms.tree().kindOf(loop) != ast.NodeKind.forStmt or not ast.forStmtIsRange(ms.tree(), id: loop) 'notACounter'
 		return false
 	end 'notACounter'

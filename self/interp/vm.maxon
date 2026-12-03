@@ -604,4 +604,8 @@ type Vm
 		if top == 0 then return 0
 		return packSite(curFn, block: curBlock, pc: curPc)
 	end 'site'
+
+	function threadAt(at Count) returns borrowed Thread
+		return try threads.get(at) otherwise panic("Vm.threads: an index past the end")
+	end 'threadAt'
 end 'Vm'

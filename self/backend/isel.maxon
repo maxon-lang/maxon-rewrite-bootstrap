@@ -239,7 +239,7 @@ export type Selector
 		let d = defs[regIndex(r)]
 		if d == noDefAt or readCount[regIndex(r)] != 1 then return false
 		var k = irAt
-		while k > f.blocks[irBlock].first 'back'
+		while k > f.blockAt(irBlock).first 'back'
 			k = prevCount(k)
 			if k == (d as Count) then return true
 			if f.instrAt(k).op != ir.Opcode.opConst then return false
@@ -253,7 +253,7 @@ export type Selector
 	function knownLength(f ir.IrFunction, box ir.Reg, index ir.Reg) returns bool
 		if not self.definedBy(f, r: index, op: ir.Opcode.opLength) then return false
 		let d = self.defOf(index)
-		if ir.lengthSrc(f.instrAt(d)) != box or ir.lengthOf(f.instrAt(d)) != ir.Collection.collectionArray or d < f.blocks[irBlock].first or d >= irAt 'elsewhere'
+		if ir.lengthSrc(f.instrAt(d)) != box or ir.lengthOf(f.instrAt(d)) != ir.Collection.collectionArray or d < f.blockAt(irBlock).first or d >= irAt 'elsewhere'
 			return false
 		end 'elsewhere'
 		for k in nextCount(d) upto irAt 'between'
@@ -272,7 +272,7 @@ export type Selector
 	// pairedLow is whether the instruction being selected, a mulhi.u, is the high half of a pair whose low half was selected
 	// before it and gave its word.
 	function pairedLow(f ir.IrFunction) returns bool
-		for k in f.blocks[irBlock].first upto irAt 'before'
+		for k in f.blockAt(irBlock).first upto irAt 'before'
 			if pairsWith(f, block: irBlock, low: k, high: irAt) then return true
 		end 'before'
 		return false
@@ -293,7 +293,7 @@ export type Selector
 	// carryPaired is whether the instruction being selected, a carry or a borrow out, is the second half of a pair whose
 	// first half was selected before it and gave its word.
 	function carryPaired(f ir.IrFunction) returns bool
-		for k in f.blocks[irBlock].first upto irAt 'before'
+		for k in f.blockAt(irBlock).first upto irAt 'before'
 			if carryPairsWith(f, defs: defs, block: irBlock, word: k, out: irAt) then return true
 		end 'before'
 		return false
@@ -305,7 +305,7 @@ export type Selector
 	function carryChained(f ir.IrFunction) returns bool
 		let out = self.beforeConstants(f, at: irAt)
 		if out == noInstrBefore then return false
-		let carryIn = f.args[carryArgAt(f.instrAt(irAt), index: carryInArg)]
+		let carryIn = f.argAt(carryArgAt(f.instrAt(irAt), index: carryInArg))
 		let d = defs[regIndex(carryIn)]
 		if d == noDefAt or (d as Count) != out then return false
 		let word = self.beforeConstants(f, at: out)
@@ -316,7 +316,7 @@ export type Selector
 	// noInstrBefore where none is.
 	function beforeConstants(f ir.IrFunction, at Count) returns Count
 		var k = at
-		while k > f.blocks[irBlock].first 'back'
+		while k > f.blockAt(irBlock).first 'back'
 			k = prevCount(k)
 			if f.instrAt(k).op != ir.Opcode.opConst then return k
 		end 'back'
@@ -325,7 +325,7 @@ export type Selector
 
 	// carryInZero is whether the carry or the borrow in of the carry instruction x is the constant 0.
 	function carryInZero(f ir.IrFunction, x ir.Instr) returns bool
-		let carryIn = f.args[carryArgAt(x, index: carryInArg)]
+		let carryIn = f.argAt(carryArgAt(x, index: carryInArg))
 		return self.definedBy(f, r: carryIn, op: ir.Opcode.opConst) and ir.constValue(f.instrAt(self.defOf(carryIn))) == 0
 	end 'carryInZero'
 
@@ -413,12 +413,12 @@ export type Selector
 	// edgeTo is the edge to an IR block that passes it the arguments args[start] on, count of them.
 	function edgeTo(mutates self, f ir.IrFunction, target ir.BlockID, start Count, count Count) returns Referent
 		let block = try target as Count otherwise panic("backend: an edge to no block")
-		if count != f.blocks[block].paramCount 'arity'
-			panic("backend: an edge passes {count} arguments to b{block}, which has {f.blocks[block].paramCount} parameters")
+		if count != f.blockAt(block).paramCount 'arity'
+			panic("backend: an edge passes {count} arguments to b{block}, which has {f.blockAt(block).paramCount} parameters")
 		end 'arity'
 		args.clear()
 		for i in 0 upto count 'args'
-			let r = f.args[try start + i otherwise panic("backend: an argument past the pool")]
+			let r = f.argAt(try start + i otherwise panic("backend: an argument past the pool"))
 			args.push(vregOf(r))
 			let word = second[regIndex(r)]
 			if word != noMReg then args.push(word)
@@ -483,7 +483,7 @@ export type Selector
 	// mask floats says from its place first on.
 	function addArgs(mutates self, f ir.IrFunction, start Count, count Count, floats ir.FloatMask, first Count)
 		for i in 0 upto count 'args'
-			self.addValue(f.args[try start + i otherwise panic("backend: an argument past the pool")], float: ir.isFloatAt(floats, place: try first + i otherwise panic("backend: an argument past the pool")))
+			self.addValue(f.argAt(try start + i otherwise panic("backend: an argument past the pool")), float: ir.isFloatAt(floats, place: try first + i otherwise panic("backend: an argument past the pool")))
 		end 'args'
 	end 'addArgs'
 
@@ -731,7 +731,7 @@ export type Selector
 
 	// constantArg is the word that the constant argument index of a call, its arguments from start, is.
 	function constantArg(f ir.IrFunction, start Count, index Count) returns Count
-		let r = f.args[try start + index otherwise panic("backend: an argument past the pool")]
+		let r = f.argAt(try start + index otherwise panic("backend: an argument past the pool"))
 		if not self.definedBy(f, r: r, op: ir.Opcode.opConst) 'other'
 			panic("backend: an argument that is no constant is read as one")
 		end 'other'
@@ -800,11 +800,11 @@ export type Selector
 	// for any other call, which the entry serves.
 	function wordWidthArg(f ir.IrFunction, symbol ir.Rt, start Count) returns Count
 		let widthAt = 3 if symbol == ir.Rt.rtBytesWriteWord else 2 as Count
-		if not self.definedBy(f, r: f.args[try start + widthAt otherwise panic("backend: an argument past the pool")], op: ir.Opcode.opConst) then return 0
+		if not self.definedBy(f, r: f.argAt(try start + widthAt otherwise panic("backend: an argument past the pool")), op: ir.Opcode.opConst) then return 0
 		let bytes = self.constantArg(f, start: start, index: widthAt)
 		if bytes != 2 and bytes != 4 and bytes != 8 then return 0
 		if symbol == ir.Rt.rtBytesWriteWord then return bytes
-		if not self.definedBy(f, r: f.args[try start + 3 otherwise panic("backend: an argument past the pool")], op: ir.Opcode.opConst) then return 0
+		if not self.definedBy(f, r: f.argAt(try start + 3 otherwise panic("backend: an argument past the pool")), op: ir.Opcode.opConst) then return 0
 		if self.constantArg(f, start: start, index: 3) != 0 then return 0
 		return bytes
 	end 'wordWidthArg'
@@ -1014,7 +1014,7 @@ function carryPartner(f ir.IrFunction, defs DefAtList, block Count, at Count) re
 	if f.instrAt(at).op != ir.Opcode.opCarry then return PartnerAt.none
 	let op = ir.carryOp(f.instrAt(at))
 	if not carryGivesWord(op) then return PartnerAt.none
-	for k in nextCount(at) upto f.blocks[block].endAt 'after'
+	for k in nextCount(at) upto f.blockAt(block).endAt 'after'
 		if f.instrAt(k).op == ir.Opcode.opCarry and not carryGivesWord(ir.carryOp(f.instrAt(k))) and carryAdds(ir.carryOp(f.instrAt(k))) == carryAdds(op) and sameCarryWords(f, defs: defs, x: f.instrAt(at), y: f.instrAt(k)) 'same'
 			return PartnerAt.some(k)
 		end 'same'
@@ -1035,7 +1035,7 @@ end 'carryPairsWith'
 // registers, or constants of one value, which lowering makes one of at each use.
 function sameCarryWords(f ir.IrFunction, defs DefAtList, x ir.Instr, y ir.Instr) returns bool
 	for i in 0 upto carryInArg + 1 'words'
-		if not sameWord(f, defs: defs, a: f.args[carryArgAt(x, index: i)], b: f.args[carryArgAt(y, index: i)]) 'differ'
+		if not sameWord(f, defs: defs, a: f.argAt(carryArgAt(x, index: i)), b: f.argAt(carryArgAt(y, index: i))) 'differ'
 			return false
 		end 'differ'
 	end 'words'
@@ -1072,7 +1072,7 @@ function highPartner(f ir.IrFunction, block Count, low Count) returns PartnerAt
 	end 'notProduct'
 	let a = ir.binLeft(f.instrAt(low))
 	let c = ir.binRight(f.instrAt(low))
-	for k in nextCount(low) upto f.blocks[block].endAt 'after'
+	for k in nextCount(low) upto f.blockAt(block).endAt 'after'
 		if isUnsignedProduct(f.instrAt(k), op: ir.BinOp.binMulHi) 'high'
 			let l = ir.binLeft(f.instrAt(k))
 			let r = ir.binRight(f.instrAt(k))
@@ -1083,7 +1083,7 @@ function highPartner(f ir.IrFunction, block Count, low Count) returns PartnerAt
 end 'highPartner'
 
 function argAt(f ir.IrFunction, start Count, index Count) returns MReg
-	return vregOf(f.args[try start + index otherwise panic("backend: an argument past the pool")])
+	return vregOf(f.argAt(try start + index otherwise panic("backend: an argument past the pool")))
 end 'argAt'
 
 // The helpers that the rules of every instruction set name, one per operation that a sequence of forms does not select.
@@ -1176,7 +1176,7 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let start = ir.callRuntimeArgsStart(ins)
 	if symbol == ir.Rt.rtStrLen 'stringLength'
 		let result = sel.resultOf(ins.dst)
-		sel.stringLengthInto(result, word: sel.secondOf(fn.args[start]))
+		sel.stringLengthInto(result, word: sel.secondOf(fn.argAt(start)))
 		return
 	end 'stringLength'
 	if symbol == ir.Rt.rtStrView 'stringView'
@@ -1185,13 +1185,13 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'stringView'
 	if symbol == ir.Rt.rtStrOwned 'stringOwned'
 		let result = sel.resultOf(ins.dst)
-		let word = sel.secondOf(fn.args[start])
+		let word = sel.secondOf(fn.argAt(start))
 		sel.maskInto(result, src: word, mask: stringOwnedBit)
 		return
 	end 'stringOwned'
 	if symbol == ir.Rt.rtStrAscii 'stringAscii'
 		let result = sel.resultOf(ins.dst)
-		let word = sel.secondOf(fn.args[start])
+		let word = sel.secondOf(fn.argAt(start))
 		sel.maskInto(result, src: word, mask: stringAsciiBit)
 		return
 	end 'stringAscii'
@@ -1211,21 +1211,21 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		return
 	end 'ending'
 	if symbol == ir.Rt.rtFrozenFreeze 'freeze'
-		let value = fn.args[start]
+		let value = fn.argAt(start)
 		sel.addArg(vregOf(value), float: false)
 		sel.callSymbol(ir.rtSymbol(symbol))
 		sel.takeResult(ins.dst, float: false)
 		sel.storeSecondWord(fn, value: value, holder: ins.dst, offset: frozenValueOffset)
 		return
 	end 'freeze'
-	if (symbol == ir.Rt.rtReplyGive or symbol == ir.Rt.rtReplyAnswer) and isStringReg(fn, r: fn.args[nextCount(start)]) 'boxReply'
+	if (symbol == ir.Rt.rtReplyGive or symbol == ir.Rt.rtReplyAnswer) and isStringReg(fn, r: fn.argAt(nextCount(start))) 'boxReply'
 		let box = sel.newTemp()
 		sel.allocInto(box, bytes: stringValueBytes)
-		sel.storeString(box, disp: imm32Of(stringBytesOffset), r: fn.args[nextCount(start)])
+		sel.storeString(box, disp: imm32Of(stringBytesOffset), r: fn.argAt(nextCount(start)))
 		sel.addArg(argAt(fn, start: start, index: 0), float: false)
 		sel.addArg(box, float: false)
 		if symbol == ir.Rt.rtReplyGive 'error'
-			sel.addValue(fn.args[try start + 2 otherwise panic("backend: an argument past the pool")], float: false)
+			sel.addValue(fn.argAt(try start + 2 otherwise panic("backend: an argument past the pool")), float: false)
 		end 'error'
 		sel.callSymbol(ir.rtSymbol(symbol))
 		return
@@ -1244,7 +1244,7 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let opens = symbol == ir.Rt.rtStrsOpen or symbol == ir.Rt.rtRecsOpen
 	// An element of an array of records held in place is written in place where its size is a constant, as lowering gives it.
 	let records = symbol == ir.Rt.rtRecsElem or symbol == ir.Rt.rtRecsOpen
-	let sized = records and sel.definedBy(fn, r: fn.args[nextCount(nextCount(start))], op: ir.Opcode.opConst)
+	let sized = records and sel.definedBy(fn, r: fn.argAt(nextCount(nextCount(start))), op: ir.Opcode.opConst)
 	// A word written over a byte array's bytes or appended to it is written in place where its width is a constant whole
 	// word, and an appended one where its order is the little-endian one, as writeWord and appendWord give them.
 	let words = symbol == ir.Rt.rtBytesWriteWord or symbol == ir.Rt.rtBytesAppendWord
@@ -1284,7 +1284,7 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.reach(done, value: at, keeps: keeps)
 	end 'stringsElem' else if symbol == ir.Rt.rtStrsOpen 'stringsOpen'
 		// The room is past the length, so it holds no String yet: it is left empty, as the entry leaves it.
-		let atEnd = sel.knownLength(fn, box: fn.args[start], index: fn.args[nextCount(start)])
+		let atEnd = sel.knownLength(fn, box: fn.argAt(start), index: fn.argAt(nextCount(start)))
 		let data = sel.pushInPlace(box, index: index, atEnd: atEnd, slow: slow)
 		let at = sel.elementAddress(data, index: index, shift: stringElementShift)
 		sel.emptyString(at, disp: 0)
@@ -1296,7 +1296,7 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'recordsElem' else if symbol == ir.Rt.rtRecsOpen 'recordsOpen'
 		// The room is past the length, whose words may be an element's that a shrink left: they are zeroed, as the entry does.
 		let bytes = sel.constantArg(fn, start: start, index: 2)
-		let atEnd = sel.knownLength(fn, box: fn.args[start], index: fn.args[nextCount(start)])
+		let atEnd = sel.knownLength(fn, box: fn.argAt(start), index: fn.argAt(nextCount(start)))
 		let data = sel.pushInPlace(box, index: index, atEnd: atEnd, slow: slow)
 		let at = sel.strideAddress(data, index: index, bytes: bytes)
 		var offset = 0 as Count
@@ -1315,13 +1315,13 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.args.clear()
 		sel.jumpTo(done)
 	end 'bytesSet' else if symbol == ir.Rt.rtArrayInsert 'arrayInsert'
-		let atEnd = sel.knownLength(fn, box: fn.args[start], index: fn.args[nextCount(start)])
+		let atEnd = sel.knownLength(fn, box: fn.argAt(start), index: fn.argAt(nextCount(start)))
 		let data = sel.pushInPlace(box, index: index, atEnd: atEnd, slow: slow)
 		sel.storeIndexedWord(data, index: index, src: argAt(fn, start: start, index: 2))
 		sel.args.clear()
 		sel.jumpTo(done)
 	end 'arrayInsert' else if symbol == ir.Rt.rtBytesInsert 'bytesInsert'
-		let atEnd = sel.knownLength(fn, box: fn.args[start], index: fn.args[nextCount(start)])
+		let atEnd = sel.knownLength(fn, box: fn.argAt(start), index: fn.argAt(nextCount(start)))
 		let data = sel.pushInPlace(box, index: index, atEnd: atEnd, slow: slow)
 		sel.storeIndexedByte(data, index: index, src: argAt(fn, start: start, index: 2))
 		sel.args.clear()
@@ -1343,20 +1343,20 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'appendWord' else if symbol == ir.Rt.rtStrByteAt 'stringByteAt'
 		// A String that holds its bytes in its words has its byte read from them.
 		let held = sel.mir.addBlock()
-		sel.branchIfInline(sel.secondOf(fn.args[start]), block: held)
+		sel.branchIfInline(sel.secondOf(fn.argAt(start)), block: held)
 		let heldElsewhere = sel.mir.addBlock()
 		sel.jumpTo(heldElsewhere)
 		sel.mir.writeBlock(held)
 		let count = sel.newTemp()
-		sel.bitFieldInto(count, src: sel.secondOf(fn.args[start]), lsb: stringCountShift, width: stringInlineShift - stringCountShift)
+		sel.bitFieldInto(count, src: sel.secondOf(fn.argAt(start)), lsb: stringCountShift, width: stringInlineShift - stringCountShift)
 		sel.compare(index, b: count)
 		sel.branchTo(MCond.aboveEqual, block: slow)
 		let inlineByte = sel.newTemp()
-		sel.inlineByteInto(inlineByte, text: fn.args[start], index: index)
+		sel.inlineByteInto(inlineByte, text: fn.argAt(start), index: index)
 		sel.reach(done, value: inlineByte, keeps: keeps)
 		sel.mir.writeBlock(heldElsewhere)
 		let length = sel.newTemp()
-		sel.shiftRightInto(length, src: sel.secondOf(fn.args[start]), count: stringLengthShift)
+		sel.shiftRightInto(length, src: sel.secondOf(fn.argAt(start)), count: stringLengthShift)
 		sel.compare(index, b: length)
 		sel.branchTo(MCond.aboveEqual, block: slow)
 		let byte = sel.loadIndexedByte(box, index: index, disp: 0)
@@ -1420,7 +1420,7 @@ function emitServiceEnding(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		some(r) gives sel.address(sel.calleeSymbol(r))
 		none gives panic("backend: the ending of a service names no finish")
 	end 'routine'
-	sel.addArg(vregOf(fn.args[ir.callRuntimeArgsStart(ins)]), float: false)
+	sel.addArg(vregOf(fn.argAt(ir.callRuntimeArgsStart(ins))), float: false)
 	sel.addArg(routine, float: false)
 	sel.callSymbol(ir.rtSymbol(ir.Rt.rtServiceEnding))
 end 'emitServiceEnding'
@@ -1437,7 +1437,7 @@ function emitClosure(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.closureBox(box, code: body, drop: drop, captures: count)
 	let start = ir.closureCapturesStart(ins)
 	for i in 0 upto count 'captures'
-		let capture = fn.args[try start + i otherwise panic("backend: a capture past the pool")]
+		let capture = fn.argAt(try start + i otherwise panic("backend: a capture past the pool"))
 		let disp = imm32Of(try closureCapturesOffset + i * closureCaptureBytes otherwise panic("backend: a capture past memory"))
 		if isStringReg(fn, r: capture) 'string'
 			sel.storeString(box, disp: disp, r: capture)
@@ -1484,7 +1484,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let svc = vregOf(ir.whenServiceRecord(fn, x: ins))
 	var slots = 1 as Count
 	for i in 0 upto captures 'width'
-		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
+		let r = fn.argAt(try first + i otherwise panic("backend: an argument past the pool"))
 		slots = try slots + valueWordsOf(fn, r: r) otherwise panic("backend: a behaviour past memory")
 	end 'width'
 	let bytes = try start + slots * wordBytes otherwise panic("backend: a behaviour past memory")
@@ -1508,7 +1508,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.store(record, disp: imm32Of(start), src: svc)
 	var at = try start + wordBytes otherwise panic("backend: a behaviour past memory")
 	for i in 0 upto captures 'words'
-		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
+		let r = fn.argAt(try first + i otherwise panic("backend: an argument past the pool"))
 		sel.storeValue(record, disp: imm32Of(at), r: r, f: fn)
 		at = try at + valueWordsOf(fn, r: r) * wordBytes otherwise panic("backend: a behaviour past memory")
 	end 'words'
@@ -1533,7 +1533,7 @@ function emitAsync(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let count = ir.asyncArgsCount(ins)
 	var argWords = 0 as Count
 	for i in 0 upto count 'width'
-		argWords = try argWords + valueWordsOf(fn, r: fn.args[try ir.asyncArgsStart(ins) + i otherwise panic("backend: an argument past the pool")]) otherwise panic("backend: a coroutine past memory")
+		argWords = try argWords + valueWordsOf(fn, r: fn.argAt(try ir.asyncArgsStart(ins) + i otherwise panic("backend: an argument past the pool"))) otherwise panic("backend: a coroutine past memory")
 	end 'width'
 	if argWords > greenArgWords 'words'
 		panic("backend: an async call passes more words than a coroutine holds, which the checker refuses")
@@ -1546,7 +1546,7 @@ function emitAsync(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let start = ir.asyncArgsStart(ins)
 	var at = greenArgsOffset as Count
 	for i in 0 upto count 'args'
-		let r = fn.args[try start + i otherwise panic("backend: an argument past the pool")]
+		let r = fn.argAt(try start + i otherwise panic("backend: an argument past the pool"))
 		sel.storeValue(g, disp: imm32Of(at), r: r, f: fn)
 		at = try at + valueWordsOf(fn, r: r) * wordBytes otherwise panic("backend: a coroutine past memory")
 	end 'args'
@@ -1721,7 +1721,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 		sel.mir.pos = ir.noSpan
 		sel.makeDueWords(i, at: f.blocks.get(i).endAt)
 		selectTerminator(sel, fn: f, ins: f.blocks.get(i).term)
-		if f.blocks.get(i).term.kind == ir.TermKind.termTrap then sel.mir.blocks[i].likelihood = Likelihood.cold
+		if f.blocks.get(i).term.kind == ir.TermKind.termTrap then sel.mir.blockAt(i).likelihood = Likelihood.cold
 	end 'blocks'
 	sel.mir.endBlock()
 	var mir = exchange(sel.mir, value: MirFunction.new("", canThrow: false, arch: sel.arch))
@@ -1895,7 +1895,7 @@ function reportRefusals(p ast.Project, ms ast.ModuleState, f ir.IrFunction, refu
 	let generic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f.decl).genericOrigin
 	if generic != ast.noFunc then origin = generic
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).module
-	let offset = p.modules[ast.modIndex(module)].tree.startOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID)
+	let offset = p.moduleAt(ast.modIndex(module)).tree.startOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID)
 	let place = "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).name}'"
 	for i in 0 upto refusals.count() 'refusals'
 		let message = pressureRefusalMessage(refusals.get(i), place: place, target: ast.archName(p.target.arch))

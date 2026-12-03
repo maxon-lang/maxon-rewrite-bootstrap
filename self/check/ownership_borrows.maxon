@@ -139,16 +139,16 @@ function addArgumentBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleSta
 		out.untracked = true
 		return
 	end 'temporary'
-	out.add(o.c.typing.locals[path.root as Count].name, root: path.root, changes: false)
+	out.add(o.c.typing.localAt(path.root as Count).name, root: path.root, changes: false)
 end 'addArgumentBorrows'
 
 // bindBorrowHolder records that a local declared here holds what its value borrows, and holds each place it borrows for as
 // long as the local's scope lasts.
 function bindBorrowHolder(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, e ast.NodeID)
-	let ty = o.c.typing.locals[local as Count].ty
+	let ty = o.c.typing.localAt(local as Count).ty
 	if not holdsBorrowOf(o, p: p, ms: ms, t: ty) then return
 	let b = valueBorrows(o, p: p, ms: ms, e: e)
-	let name = o.c.typing.locals[local as Count].name.clone()
+	let name = o.c.typing.localAt(local as Count).name.clone()
 	if b.untracked 'untracked'
 		// A slice of a temporary array, which maxon's copy outlived: a fix keeps a copy of the view instead.
 		var fix = diag.Fix.none()
@@ -157,7 +157,7 @@ function bindBorrowHolder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		return
 	end 'untracked'
 	for i in 0 upto b.roots.count() 'roots'
-		let root = o.c.typing.locals[b.roots.get(i) as Count].clone()
+		let root = o.c.typing.localAt(b.roots.get(i) as Count).clone()
 		var held = OwnProjection.capture(AccessPath.at(b.roots.get(i)), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "'{name}'")
 		// The value the local is bound to, which a fix copies where it is a view of an array.
 		held.bound = e
@@ -169,7 +169,7 @@ end 'bindBorrowHolder'
 // lentByCaller is whether a local outlives the call: a parameter, or 'self', that the caller lends rather than gives, whose
 // place a value may borrow, or, where only what it borrows is carried, any parameter.
 function lentByCaller(o Ownership, local ast.LocalID, place bool) returns bool
-	let entry = o.c.typing.locals[local as Count].clone()
+	let entry = o.c.typing.localAt(local as Count).clone()
 	if not entry.isParam and not entry.isSelf then return false
 	return not place or not ast.ownsValue(entry.conv)
 end 'lentByCaller'
@@ -183,14 +183,14 @@ function requireOutlivesCall(mutates o Ownership, p ast.Project, ms ast.ModuleSt
 	end 'untracked'
 	for i in 0 upto b.roots.count() 'roots'
 		if not lentByCaller(o, local: b.roots.get(i), place: true) 'local'
-			let name = o.c.typing.locals[b.roots.get(i) as Count].name.clone()
+			let name = o.c.typing.localAt(b.roots.get(i) as Count).name.clone()
 			fail(o, p: p, site: site, code: diag.errBorrowEscapes, msg: "this value borrows '{name}', which ends when the function returns, so it cannot be {what}: it would outlive what it borrows; make it from a parameter the caller lends, or use it where '{name}' lives")
 			return
 		end 'local'
 	end 'roots'
 	for i in 0 upto b.inherits.count() 'inherits'
 		if not lentByCaller(o, local: b.inherits.get(i), place: false) 'local'
-			let name = o.c.typing.locals[b.inherits.get(i) as Count].name.clone()
+			let name = o.c.typing.localAt(b.inherits.get(i) as Count).name.clone()
 			fail(o, p: p, site: site, code: diag.errBorrowEscapes, msg: "this value borrows what '{name}' borrows, which may end before the function returns, so it cannot be {what}; make it from a parameter the caller lends")
 			return
 		end 'local'
@@ -201,7 +201,7 @@ end 'requireOutlivesCall'
 // borrows it already: the place could outlive what the value borrows. A place rooted at a parameter outlives the call,
 // and so takes only what the caller lends.
 function requireHeldBy(mutates o Ownership, p ast.Project, ms ast.ModuleState, b OwnBorrows, holder ast.LocalID, site diag.U32)
-	let entry = o.c.typing.locals[holder as Count].clone()
+	let entry = o.c.typing.localAt(holder as Count).clone()
 	if entry.isParam or entry.isSelf 'parameter'
 		requireOutlivesCall(o, p: p, ms: ms, b: b, site: site, what: "stored in '{entry.name}', which the caller keeps")
 		return
@@ -218,13 +218,13 @@ function requireHeldBy(mutates o Ownership, p ast.Project, ms ast.ModuleState, b
 	let have = held.unwrap()
 	for i in 0 upto b.roots.count() 'roots'
 		if not have.roots.contains(b.roots.get(i)) 'more'
-			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.roots.get(i) as Count].name.clone())
+			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.localAt(b.roots.get(i) as Count).name.clone())
 			return
 		end 'more'
 	end 'roots'
 	for i in 0 upto b.inherits.count() 'inherits'
 		if not have.inherits.contains(b.inherits.get(i)) 'more'
-			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.inherits.get(i) as Count].name.clone())
+			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.localAt(b.inherits.get(i) as Count).name.clone())
 			return
 		end 'more'
 	end 'inherits'
@@ -236,8 +236,8 @@ end 'failNotHeld'
 
 // borrowedName is a place, or the value of a parameter, that b borrows, for a message.
 function borrowedName(o Ownership, b OwnBorrows) returns String
-	if b.roots.count() > 0 then return o.c.typing.locals[b.roots.get(0) as Count].name.clone()
-	if b.inherits.count() > 0 then return o.c.typing.locals[b.inherits.get(0) as Count].name.clone()
+	if b.roots.count() > 0 then return o.c.typing.localAt(b.roots.get(0) as Count).name.clone()
+	if b.inherits.count() > 0 then return o.c.typing.localAt(b.inherits.get(0) as Count).name.clone()
 	return "nothing"
 end 'borrowedName'
 

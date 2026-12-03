@@ -33,8 +33,8 @@ export type Converter
 		editor.begin(f)
 		var changed = false
 		for p in 0 upto f.blocks.count() 'blocks'
-			if f.blocks[p].term.kind != ir.TermKind.termBranch then continue 'blocks'
-			let term = f.blocks[p].term.clone()
+			if f.blockAt(p).term.kind != ir.TermKind.termBranch then continue 'blocks'
+			let term = f.blockAt(p).term.clone()
 			if self.convertSide(f, p: p, side: ir.branchIfTrue(term), other: ir.branchIfFalse(term), otherStart: ir.branchFalseArgsStart(term), otherCount: ir.branchFalseArgsCount(term), holds: true) 'trueSide'
 				changed = true
 				continue 'blocks'
@@ -76,19 +76,19 @@ export type Converter
 	// arguments from otherStart of f.args.
 	function convertSide(mutates self, mutates f ir.IrFunction, p Count, side ir.BlockID, other ir.BlockID, otherStart Count, otherCount Count, holds bool) returns bool
 		let s = ir.blockIndex(side)
-		if s == p or side == other or rewritten[s] or entries[s] != 1 or f.blocks[s].paramCount != 0 then return false
-		let jump = f.blocks[s].term.clone()
+		if s == p or side == other or rewritten[s] or entries[s] != 1 or f.blockAt(s).paramCount != 0 then return false
+		let jump = f.blockAt(s).term.clone()
 		if jump.kind != ir.TermKind.termJump or ir.jumpTarget(jump) != other or ir.jumpArgsCount(jump) != otherCount 'joins'
 			return false
 		end 'joins'
-		for k in f.blocks[s].first upto f.blocks[s].endAt 'instrs'
+		for k in f.blockAt(s).first upto f.blockAt(s).endAt 'instrs'
 			if f.instrAt(k).op != ir.Opcode.opConst and not self.isUpdate(f, k: k, s: s) then return false
 		end 'instrs'
 		ir.resetCounts(updates, n: otherCount)
 		var any = false
 		for i in 0 upto otherCount 'args'
-			let here = f.args[sum(ir.jumpArgsStart(jump), b: i)]
-			let there = f.args[sum(otherStart, b: i)]
+			let here = f.argAt(sum(ir.jumpArgsStart(jump), b: i))
+			let there = f.argAt(sum(otherStart, b: i))
 			if here == there then continue 'args'
 			let at = definedAt[regIndex(here)]
 			if at == 0 or not self.inBlock(f, k: minusOne(at), b: s) or f.instrAt(minusOne(at)).op != ir.Opcode.opBin or ir.binLeft(f.instrAt(minusOne(at))) != there 'notUpdate'
@@ -101,7 +101,7 @@ export type Converter
 		let mask = self.maskOf(f, p: p, holds: holds)
 		passed.clear()
 		for i in 0 upto otherCount 'args'
-			let there = f.args[sum(otherStart, b: i)]
+			let there = f.argAt(sum(otherStart, b: i))
 			if updates[i] == 0 'same'
 				passed.push(there)
 				continue 'args'
@@ -138,14 +138,14 @@ export type Converter
 	end 'isUpdate'
 
 	function inBlock(f ir.IrFunction, k Count, b Count) returns bool
-		return k >= f.blocks[b].first and k < f.blocks[b].endAt
+		return k >= f.blockAt(b).first and k < f.blockAt(b).endAt
 	end 'inBlock'
 
 	// maskOf is a register that holds 1 where the branch that ends block p goes the way holds says and 0 where it does
 	// not, made by instructions appended to p where its condition is not such a register already: a comparison gives 0 or
 	// 1, and a branch tests any other word for 0.
 	function maskOf(mutates self, mutates f ir.IrFunction, p Count, holds bool) returns ir.Reg
-		let cond = ir.branchCond(f.blocks[p].term)
+		let cond = ir.branchCond(f.blockAt(p).term)
 		let at = definedAt[regIndex(cond)]
 		if holds and at != 0 and (f.instrAt(minusOne(at)).op == ir.Opcode.opCmp or f.instrAt(minusOne(at)).op == ir.Opcode.opFCmp) 'comparison'
 			return cond

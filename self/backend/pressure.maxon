@@ -149,7 +149,7 @@ type BlockScan
 
 	// scan walks block b of fn, whose liveness is lv, from the values live where it ends to where it starts.
 	function scan(mutates self, fn MirFunction, g MirGraph, lv Liveness, b Count)
-		first = fn.blocks[b].first
+		first = fn.blockAt(b).first
 		liveMark = nextCount(liveMark)
 		for c in 0 upto classCount 'none'
 			liveCount[c] = 0
@@ -157,7 +157,7 @@ type BlockScan
 		liveList.clear()
 		ir.resetCounts(most, n: classCount)
 		fits = true
-		let n = try fn.blocks[b].endAt - first otherwise panic("backend: a block that ends before it starts")
+		let n = try fn.blockAt(b).endAt - first otherwise panic("backend: a block that ends before it starts")
 		while demand.count() < pointSlots(n) 'counts'
 			demand.push(0)
 			kept.push(0)
@@ -187,7 +187,7 @@ type BlockScan
 			phys = (phys and not ops.physWrites) or ops.physReads
 			physBefore[i] = phys
 			self.measure(i)
-			self.step(fn, x: fn.instrs[k], i: i)
+			self.step(fn, x: fn.instrAt(k), i: i)
 		end 'instrs'
 		if phys != 0 and b != 0 then panic("backend: block {b} is entered with a fixed register holding a value")
 		for c in 0 upto classCount 'classes'
@@ -234,7 +234,7 @@ type BlockScan
 				readCount[c] = nextCount(readCount[c])
 			end 'dies'
 		end 'reads'
-		let shares = sharesDying(fn.instrs[k], reusedDies: self.readsLast(fn.instrs[k].b), otherDies: self.readsLast(fn.instrs[k].c))
+		let shares = sharesDying(fn.instrAt(k), reusedDies: self.readsLast(fn.instrAt(k).b), otherDies: self.readsLast(fn.instrAt(k).c))
 		for c in 0 upto classCount 'classes'
 			let across = try liveCount[c] - liveWriteCount[c] otherwise panic("backend: more live definitions than live values")
 			let at = addCounts(pointSlots(i), b: c)
@@ -285,10 +285,10 @@ type BlockScan
 		for u in 0 upto ops.readLen 'reads'
 			if ops.reads[u] != r then continue 'reads'
 			let slot = ops.slots[u]
-			if slot < firstListUse or fn.instrs[k].ref != MRef.edge then return readCounted
-			let edge = refIndex(fn.instrs[k])
+			if slot < firstListUse or fn.instrAt(k).ref != MRef.edge then return readCounted
+			let edge = refIndex(fn.instrAt(k))
 			let target = fn.edges[edge].target as Count
-			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: slot - firstListUse)]
+			let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: slot - firstListUse)]
 			if webs[vregIndex(param)] != webs[vregIndex(r)] then return readCounted
 			kind = readOnlyCarried
 		end 'reads'
@@ -445,10 +445,10 @@ export function verifyPressureUnder(fn MirFunction, convs Conventions) returns N
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
 		scan.scan(fn, g: g, lv: lv, b: b)
-		let n = try fn.blocks[b].endAt - fn.blocks[b].first otherwise panic("backend: a block that ends before it starts")
+		let n = try fn.blockAt(b).endAt - fn.blockAt(b).first otherwise panic("backend: a block that ends before it starts")
 		for i in 0 upto n 'points'
 			for c in 0 upto classCount 'classes'
-				let k = addCounts(fn.blocks[b].first, b: i)
+				let k = addCounts(fn.blockAt(b).first, b: i)
 				let class = classDescription(classAt(c))
 				if scan.demandAt(i, c: c) > scan.freeAt(i, c: c) 'over'
 					problems.push("block {b}, instruction {k}: {scan.demandAt(i, c: c)} {class} values need registers where {scan.freeAt(i, c: c)} are free")
@@ -494,16 +494,16 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	var ops = Operands.new()
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
-		for p in 0 upto fn.blocks[b].paramCount 'params'
-			touch(slotsStart, slotsList: slotsList, r: fn.blockParams[addCounts(fn.blocks[b].params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
+		for p in 0 upto fn.blockAt(b).paramCount 'params'
+			touch(slotsStart, slotsList: slotsList, r: fn.blockParams[addCounts(fn.blockAt(b).params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
 		end 'params'
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
-			if isSpillCode(fn.instrs[k]) 'code'
-				codeSlot.push(spillSlotOf(fn.instrs[k]) as Count)
+		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
+			if isSpillCode(fn.instrAt(k)) 'code'
+				codeSlot.push(spillSlotOf(fn.instrAt(k)) as Count)
 				codeAt.push(k)
 				continue 'instrs'
 			end 'code'
-			ops.gather(fn, x: fn.instrs[k], convs: convs)
+			ops.gather(fn, x: fn.instrAt(k), convs: convs)
 			for u in 0 upto ops.readLen 'reads'
 				touch(slotsStart, slotsList: slotsList, r: ops.reads[u], b: b, slots: touchSlot, blocks: touchBlock)
 			end 'reads'
@@ -595,8 +595,8 @@ export function spillCodeCounts(fn MirFunction) returns SpillCodeCounts
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
 		let hot = g.isHot(b)
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
-			match fn.instrs[k].kind 'kind'
+		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
+			match fn.instrAt(k).kind 'kind'
 				spill then counts.countSpill(hot)
 				reload then counts.countReload(hot)
 				restore then counts.countRestore(hot)
@@ -713,7 +713,7 @@ function websOf(fn MirFunction) returns project.CountList
 		let target = fn.edges.get(e).target as Count
 		for i in 0 upto fn.edges.get(e).argCount 'args'
 			let arg = fn.edgeArgs[addCounts(fn.edges.get(e).args, b: i)]
-			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: i)]
+			let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: i)]
 			if isVirtual(arg) 'virtual'
 				let a = webRoot(parent, v: vregIndex(arg))
 				let b = webRoot(parent, v: vregIndex(param))

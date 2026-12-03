@@ -43,7 +43,7 @@ function ownSide(r Ranges, p ast.Project, ms ast.ModuleState, side ast.RequireSi
 		var found = false
 		for i in 0 upto r.locals.count() 'locals'
 			let l = r.locals.get(i)
-			if r.typing.locals[l as Count].isParam and not r.typing.locals[l as Count].isSelf and paramOrdinal(p, ms: ms, f: r.fn, local: r.typing.locals[l as Count].paramIndex) == side.param 'match'
+			if r.typing.localAt(l as Count).isParam and not r.typing.localAt(l as Count).isSelf and paramOrdinal(p, ms: ms, f: r.fn, local: r.typing.localAt(l as Count).paramIndex) == side.param 'match'
 				holder = l
 				found = true
 				break 'locals'

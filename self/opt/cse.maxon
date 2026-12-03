@@ -210,7 +210,7 @@ export type Cse
 		_ = ir.instrPool(b, start: bStart, count: bCount)
 		if aCount != bCount then return false
 		for i in 0 upto aCount 'pooled'
-			if not self.sameOperand(f.args[sum(aStart, b: i)], b: f.args[sum(bStart, b: i)]) then return false
+			if not self.sameOperand(f.argAt(sum(aStart, b: i)), b: f.argAt(sum(bStart, b: i))) then return false
 		end 'pooled'
 		return true
 	end 'sameComputation'
@@ -227,7 +227,7 @@ export type Cse
 		var count as Count
 		if ir.instrPool(x, start: start, count: count) 'pooled'
 			for i in 0 upto count 'args'
-				h = mixHash(h, part: self.operandPart(f.args[sum(start, b: i)]))
+				h = mixHash(h, part: self.operandPart(f.argAt(sum(start, b: i))))
 			end 'args'
 		end 'pooled' else 'fields'
 			h = mixHash(h, part: self.operandPart(x.a))
@@ -395,7 +395,7 @@ export type Cse
 		// renames them all as it goes.
 		if replaced and not analysis.flow.endsInFailure(s) 'term'
 			let b = analysis.flow.segBlock[s]
-			ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: repl)
+			ir.renameTermReads((try f.blocks.get(b) otherwise panic("IrFunction.blocks: an index past the end")).term, args: f.args, cases: f.cases, names: repl)
 		end 'term'
 		if not analysis.flow.endsInFailure(s) then self.takeKnownSide(f, b: analysis.flow.segBlock[s])
 	end 'enter'
@@ -409,11 +409,11 @@ export type Cse
 		let p = analysis.flow.pred[analysis.flow.predStart[s]]
 		if analysis.flow.endsInFailure(p) then return
 		let from = analysis.flow.segBlock[p]
-		if f.blocks[from].term.kind != ir.TermKind.termBranch then return
-		let cond = ir.branchCond(f.blocks[from].term)
+		if f.blockAt(from).term.kind != ir.TermKind.termBranch then return
+		let cond = ir.branchCond(f.blockAt(from).term)
 		if known[regIndex(cond)] != unknownCondition then return
 		let b = analysis.flow.segBlock[s]
-		let holds = ir.blockIndex(ir.branchIfTrue(f.blocks[from].term)) == b
+		let holds = ir.blockIndex(ir.branchIfTrue(f.blockAt(from).term)) == b
 		known[regIndex(cond)] = conditionHolds if holds else conditionFails
 		learned.push(cond)
 		let below = self.comparedBelow(f, cond: cond, holds: holds, analysis: analysis)
@@ -521,8 +521,8 @@ export type Cse
 	// below that length, and the length is defined in a segment that dominates s.
 	function learnParams(mutates self, f ir.IrFunction, s Count, analysis Analysis)
 		let b = analysis.flow.segBlock[s]
-		if s == 0 or s != analysis.flow.segBase[b] or f.blocks[b].paramCount == 0 then return
-		for j in 0 upto f.blocks[b].paramCount 'params'
+		if s == 0 or s != analysis.flow.segBase[b] or f.blockAt(b).paramCount == 0 then return
+		for j in 0 upto f.blockAt(b).paramCount 'params'
 			var length = ir.noReg
 			var edges = 0 as Count
 			var proven = true
@@ -571,14 +571,14 @@ export type Cse
 		var block = from
 		var into = to
 		for _ in 0 upto maxProofSteps 'back'
-			if f.blocks[block].term.kind == ir.TermKind.termBranch 'branch'
-				let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[block].term))
-				let no = ir.blockIndex(ir.branchIfFalse(f.blocks[block].term))
+			if f.blockAt(block).term.kind == ir.TermKind.termBranch 'branch'
+				let yes = ir.blockIndex(ir.branchIfTrue(f.blockAt(block).term))
+				let no = ir.blockIndex(ir.branchIfFalse(f.blockAt(block).term))
 				if yes == no then return Option.none
-				return self.boundAt(f, cond: ir.branchCond(f.blocks[block].term), holds: yes == into, index: arg.unwrap(), analysis: analysis)
+				return self.boundAt(f, cond: ir.branchCond(f.blockAt(block).term), holds: yes == into, index: arg.unwrap(), analysis: analysis)
 			end 'branch'
 			let start = analysis.flow.segBase[block]
-			if f.blocks[block].term.kind != ir.TermKind.termJump or plusOne(analysis.flow.predStart[start]) != analysis.flow.predStart[plusOne(start)] 'notPassing'
+			if f.blockAt(block).term.kind != ir.TermKind.termJump or plusOne(analysis.flow.predStart[start]) != analysis.flow.predStart[plusOne(start)] 'notPassing'
 				return Option.none
 			end 'notPassing'
 			let before = analysis.flow.pred[analysis.flow.predStart[start]]
@@ -693,13 +693,13 @@ export type Cse
 
 	// takeKnownSide makes a branch of block b on a condition that the branches above it decided a jump to the side it takes.
 	function takeKnownSide(mutates self, mutates f ir.IrFunction, b Count)
-		if f.blocks[b].term.kind != ir.TermKind.termBranch then return
-		let fact = known[regIndex(ir.branchCond(f.blocks[b].term))]
+		if f.blockAt(b).term.kind != ir.TermKind.termBranch then return
+		let fact = known[regIndex(ir.branchCond(f.blockAt(b).term))]
 		if fact == conditionHolds 'holds'
-			let jump = ir.newJumpWith(ir.branchIfTrue(f.blocks[b].term), argsStart: ir.indexOf(ir.branchTrueArgsStart(f.blocks[b].term)), argsCount: ir.indexOf(ir.branchTrueArgsCount(f.blocks[b].term)))
+			let jump = ir.newJumpWith(ir.branchIfTrue(f.blockAt(b).term), argsStart: ir.indexOf(ir.branchTrueArgsStart(f.blockAt(b).term)), argsCount: ir.indexOf(ir.branchTrueArgsCount(f.blockAt(b).term)))
 			editor.retarget(f, b: b, t: jump)
 		end 'holds' else if fact == conditionFails 'fails'
-			let jump = ir.newJumpWith(ir.branchIfFalse(f.blocks[b].term), argsStart: ir.indexOf(ir.branchFalseArgsStart(f.blocks[b].term)), argsCount: ir.indexOf(ir.branchFalseArgsCount(f.blocks[b].term)))
+			let jump = ir.newJumpWith(ir.branchIfFalse(f.blockAt(b).term), argsStart: ir.indexOf(ir.branchFalseArgsStart(f.blockAt(b).term)), argsCount: ir.indexOf(ir.branchFalseArgsCount(f.blockAt(b).term)))
 			editor.retarget(f, b: b, t: jump)
 		end 'fails'
 	end 'takeKnownSide'
@@ -818,7 +818,7 @@ end 'agreedVersion'
 
 // edgeArg is the argument that block from passes to the parameter j of block to along its one edge to it, if it has one.
 function edgeArg(f ir.IrFunction, from Count, to Count, j Count) returns Option with ir.Reg
-	let term = f.blocks[from].term.clone()
+	let term = f.blockAt(from).term.clone()
 	var start = 0 as Count
 	if term.kind == ir.TermKind.termJump and ir.blockIndex(ir.jumpTarget(term)) == to 'jump'
 		start = ir.jumpArgsStart(term)
@@ -829,7 +829,7 @@ function edgeArg(f ir.IrFunction, from Count, to Count, j Count) returns Option 
 	end 'no' else 'other'
 		return Option.none
 	end 'other'
-	return Option.some(f.args[try start + j otherwise panic("opt: an argument past the pool")])
+	return Option.some(f.argAt(try start + j otherwise panic("opt: an argument past the pool")))
 end 'edgeArg'
 
 // regPart is the bits of a register field, which an operand that is not there holds as 0 or ir.noReg.

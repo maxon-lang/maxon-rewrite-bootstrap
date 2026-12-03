@@ -41,7 +41,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
 				if ownsArgument(vm.prog.fnConvs[callee][i]) then continue 'args'
-				let arg = f.args[try argsStart + i otherwise panic("interp: an argument past the pool")]
+				let arg = f.argAt(try argsStart + i otherwise panic("interp: an argument past the pool"))
 				let def = defOf[try arg as Count otherwise panic("interp: a register that does not exist")]
 				if def != 0 'defined'
 					let at = def - 1
@@ -129,14 +129,14 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 	while work.count() > 0 'walk'
 		let b = work.pop()
 		var next = project.CountList.create(0)
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 			match consumes ir.instrFail(f.instrAt(k)) 'fail'
 				some(target) then next.push(try target as Count otherwise panic("interp: a failure block that does not exist"))
 				none then break
 			end 'fail'
 		end 'instrs'
 		var successors = ir.SuccessorVisitor.new()
-		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
+		ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 		for i in 0 upto successors.out.count() 'successors'
 			next.push(try successors.out.get(i) as Count otherwise panic("interp: a successor that does not exist"))
 		end 'successors'

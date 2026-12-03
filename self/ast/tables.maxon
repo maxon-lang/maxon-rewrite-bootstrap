@@ -762,6 +762,10 @@ export type Typing
 	export function localType(id LocalID) returns TypeID
 		return (try locals.get(id as Count) otherwise panic("a local past the typing's")).ty
 	end 'localType'
+
+	export function localAt(at Count) returns borrowed LocalEntry
+		return try locals.get(at) otherwise panic("Typing.locals: an index past the end")
+	end 'localAt'
 end 'Typing'
 
 export function setNodeType(mutates tp Typing, node NodeID, ty TypeID)

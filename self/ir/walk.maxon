@@ -37,10 +37,10 @@ export type BlockWalk
 
 	function open(mutates self, mutates f IrFunction, k Count, written Count)
 		if block == f.blocks.count() then return
-		if f.blocks[block].first != k 'apart'
-			panic("ir: block {block} of a function starts at {f.blocks[block].first}, not after the one before it at {k}")
+		if f.blockAt(block).first != k 'apart'
+			panic("ir: block {block} of a function starts at {f.blockAt(block).first}, not after the one before it at {k}")
 		end 'apart'
-		until = f.blocks[block].endAt
-		f.blocks[block].first = written
+		until = f.blockAt(block).endAt
+		f.blockAt(block).first = written
 	end 'open'
 end 'BlockWalk'

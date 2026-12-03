@@ -1092,7 +1092,7 @@ function arm64CarryFlag(mutates sel Selector, fn ir.IrFunction, ins ir.Instr, ch
 		return sel.arm64Define(Arm64Form.addsRegReg if adds else Arm64Form.subsRegReg, b: left, c: right, aux: 0, imm: 0)
 	end 'zero'
 	if not chained 'set'
-		var carryIn = vregOf(fn.args[carryArgAt(ins, index: carryInArg)])
+		var carryIn = vregOf(fn.argAt(carryArgAt(ins, index: carryInArg)))
 		if not adds 'borrow'
 			sel.arm64Instr(Arm64Form.cmpRegImm, a: carryIn, b: noMReg, c: noMReg, aux: 0, imm: 0)
 			carryIn = sel.newTemp()

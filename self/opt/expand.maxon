@@ -111,14 +111,14 @@ export type Expander
 		if not expandable(x) then return true
 		let symbol = ir.callRuntimeSymbol(x)
 		let start = ir.callRuntimeArgsStart(x)
-		let src = f.args[start]
+		let src = f.argAt(start)
 		let of = collectionOf(symbol)
 		if readsLength(symbol) 'length'
 			f.instrs.push(ir.newLength(x.dst, src: src, of: of))
 			self.spanned(f, k: k)
 			return false
 		end 'length'
-		let index = f.args[plusOne(start)]
+		let index = f.argAt(plusOne(start))
 		if not ir.callRuntimeProven(x) 'check'
 			let length = f.newReg(ir.IrKind.kindScalar)
 			f.instrs.push(ir.newLength(length, src: src, of: of))
@@ -168,8 +168,8 @@ export type Expander
 	function fuse(mutates self, mutates f ir.IrFunction, next ir.Instr) returns bool
 		pending = false
 		let symbol = pendingSymbol
-		let src = f.args[pendingArgs]
-		let index = f.args[plusOne(pendingArgs)]
+		let src = f.argAt(pendingArgs)
+		let index = f.argAt(plusOne(pendingArgs))
 		if symbol == ir.Rt.rtBytesElem and next.op == ir.Opcode.opLoadByteAt and ir.loadByteAtAddr(next) == pendingDst 'readByte'
 			f.instrs.push(ir.newLoadByte(next.dst, src: src, index: index, of: collectionOf(symbol)))
 			return true
@@ -220,7 +220,7 @@ end 'Expander'
 // elementAddress is the address of the element that a call of the entry symbol, whose arguments start at start, reads into
 // dst.
 function elementAddress(f ir.IrFunction, symbol ir.Rt, start Count, dst ir.Reg) returns ir.Instr
-	return ir.newElemAddr(dst, arr: f.args[start], index: f.args[plusOne(start)], shift: elementShift(symbol))
+	return ir.newElemAddr(dst, arr: f.argAt(start), index: f.argAt(plusOne(start)), shift: elementShift(symbol))
 end 'elementAddress'
 
 // expandModule expands the functions of a module that the interpreter runs as they were lowered.

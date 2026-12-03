@@ -160,7 +160,7 @@ export function lendsByAddressOf(p ast.Project, ft ast.FuncSlot, funcReads ast.F
 		let entry = ast.funcEntry(ft, funcReads: funcReads, f: f)
 		return entry.result == ast.ResultConv.resultBorrowed and (entry.lendsPlace or ast.lendsToChange(entry.result, selfConv: entry.selfConv))
 	end 'builtin'
-	return ast.lendsByAddress(p, typing: p.typings[ast.modIndex(home)], module: home, ft: ft, funcReads: funcReads, f: f)
+	return ast.lendsByAddress(p, typing: p.typingAt(ast.modIndex(home)), module: home, ft: ft, funcReads: funcReads, f: f)
 end 'lendsByAddressOf'
 
 // lendsByAddressIn is lendsByAddressOf through a module's slots of the tables.

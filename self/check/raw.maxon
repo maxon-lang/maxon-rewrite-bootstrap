@@ -5,7 +5,7 @@
 // checksLibraryTier is whether the module being checked is in a library tier, which may go through the raw surface's
 // doors.
 function checksLibraryTier(c Checker, p ast.Project) returns bool
-	return p.modules[c.modIdx].inLibraryTier()
+	return p.moduleAt(c.modIdx).inLibraryTier()
 end 'checksLibraryTier'
 
 // refusesRawType refuses a type of the raw surface that a module outside the library tiers names at off. Where keeps says so,
@@ -33,7 +33,7 @@ end 'isRawSurfaceType'
 // ast.missingFacility), named at off by a module outside the library: TcpClient on x64-windows. The library's own modules name
 // it freely, since a program that never names it compiles them too.
 function refusesMissingFacility(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, origin ast.TypeID, mutates errs diag.ErrorList) returns bool
-	if p.modules[c.modIdx].isLibrary or p.modules[c.modIdx].isRuntime then return false
+	if p.moduleAt(c.modIdx).isLibrary or p.moduleAt(c.modIdx).isRuntime then return false
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: origin)
 	if not entry.hasDecl or entry.decl.module == diag.stdlibID or not ast.isLibraryModule(p, modID: entry.decl.module) 'unlisted'
 		return false
@@ -73,7 +73,7 @@ end 'refusesAbsentRawType'
 // type that is not raw (a door such as `SlotKey.fromWord`), or of a method of a type of the raw surface. Any other static
 // function of such a type is called on its name, which refusesRawType refused already.
 function refusesRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mutates errs diag.ErrorList) returns bool
-	if p.modules[c.modIdx].inLibraryTier() or writesSelfStop(ms, call: call, target: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic) 'tier'
+	if p.moduleAt(c.modIdx).inLibraryTier() or writesSelfStop(ms, call: call, target: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic) 'tier'
 		return false
 	end 'tier'
 	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).ownerTy
@@ -141,7 +141,7 @@ end 'refusesArgumentFirst'
 // checkViewMember types a view of a built-in generic value, `xs.managed`: the same value as an instance of the view's type
 // at the value's type arguments, which a module outside the library tiers may not read.
 function checkViewMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, member String, consumes view ast.BuiltinView, mutates errs diag.ErrorList) returns ast.TypeID
-	if not p.modules[c.modIdx].inLibraryTier() 'outside'
+	if not p.moduleAt(c.modIdx).inLibraryTier() 'outside'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawMemberOutsideLibrary(member, what: view.surface.what, instead: view.surface.instead), errs: errs)
 		return ast.noType
 	end 'outside'

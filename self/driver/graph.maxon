@@ -687,7 +687,7 @@ function endUnchecked(mutates run Run, mutates p ast.Project)
 	for slot in 0 upto run.work.count() 'modules'
 		if not run.work.get(slot).checkEnded 'unended'
 			let typing = run.work.get(slot).endCheck(p, keepsTests: run.compile.options.runsTests)
-			p.typings[run.compile.moduleOf(slot)] = freeze(typing)
+			try p.typings.set(run.compile.moduleOf(slot), value: freeze(typing)) otherwise panic("Project.typings: an index past the end")
 		end 'unended'
 	end 'modules'
 end 'endUnchecked'

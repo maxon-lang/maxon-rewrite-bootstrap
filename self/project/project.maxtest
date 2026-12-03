@@ -92,7 +92,7 @@ end 'a library module is found by the last name of its path, and a group directo
 // libraryPathNamed is the path of the library module that ast.libraryModuleNamed finds by the name, or "" where it finds none.
 function libraryPathNamed(p ast.Project, name String) returns String
 	match ast.libraryModuleNamed(p, name: name) 'found'
-		some(id) then return p.modules[ast.modIndex(id)].path.clone()
+		some(id) then return p.moduleAt(ast.modIndex(id)).path.clone()
 		none then return ""
 	end 'found'
 end 'libraryPathNamed'

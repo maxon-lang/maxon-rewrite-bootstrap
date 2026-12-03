@@ -467,7 +467,7 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), errs: errs)
 	end 'files'
 	noteEarlySites(work, errs: errs)
-	let ofProgram = not view.modules[m].isLibrary and not view.modules[m].isRuntime
+	let ofProgram = not view.moduleAt(m).isLibrary and not view.moduleAt(m).isRuntime
 	if ofProgram and not c.options.defines.isEmpty() then work.claims = bindDefines(c.options.defines, parsed: ms.parsed, path: ms.source.path)
 	if not ofLibrary and c.hasLibrary() 'program'
 		work.words = programWords(ms.parsed, library: libraryWords(c, known: known))
@@ -476,7 +476,7 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 	if c.cache.enabled() 'digests'
 		ms.parsed.sourceDigest = definedDigest(ms.parsed.sourceDigest, claims: work.claims, defines: c.options.defines)
 		work.digests.source = ms.parsed.sourceDigest.clone()
-		if not view.modules[m].isRuntime 'shown'
+		if not view.moduleAt(m).isRuntime 'shown'
 			work.digests.shown = definedDigest(publicDigest(ms.source.path, text: ms.parsed.tree.text, files: ms.parsed.files), claims: work.claims, defines: c.options.defines)
 		end 'shown'
 	end 'digests'
@@ -749,7 +749,7 @@ end 'resolvesLibraryLater'
 // libraryLaterOf is Compile.libraryLater for the compile of the modules of p from first on.
 function libraryLaterOf(p ast.Project, first Count) returns Placed
 	var later = Placed.create(0)
-	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
+	let ofLibrary = p.moduleAt(ast.modIndex(p.rootModule)).isLibrary
 	for m in first upto p.modules.count() 'modules'
 		later.push(p.modules.get(m).isLibrary and not ofLibrary)
 	end 'modules'
@@ -771,7 +771,7 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	var pending = TaskIDs.create(0)
 	for slot in 0 upto c.modules 'program'
 		let k = c.moduleOf(slot)
-		if p.modules[k].isLibrary then continue 'program'
+		if p.moduleAt(k).isLibrary then continue 'program'
 		for dep in p.resolutions[k].deps 'deps'
 			let d = ast.modIndex(dep.module)
 			if d >= c.first and c.libraryLater[c.slotOf(d)] and not reached[c.slotOf(d)] 'library'
@@ -965,7 +965,7 @@ end 'inlineModule'
 // preemptibleFunctions says which of a module's functions are preemptible: all of a program's module's, and of the runtime's
 // only its tests'.
 function preemptibleFunctions(p ast.Project, ms ast.ModuleState, m Count, fns ir.IrFunctionList) returns opt.Preemptible
-	if not p.modules[m].isRuntime then return opt.Preemptible.every()
+	if not p.moduleAt(m).isRuntime then return opt.Preemptible.every()
 	var marks as Array with bool
 	marks = Array.create(0)
 	for i in 0 upto fns.count() 'functions'
@@ -1108,7 +1108,7 @@ end 'nameIdsOf'
 // library's own source is a compile of every module of it.
 function reachedModules(c Compile, p ast.Project) returns Placed
 	var reached = Placed.create(0)
-	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
+	let ofLibrary = p.moduleAt(ast.modIndex(p.rootModule)).isLibrary
 	for m in 0 upto p.modules.count() 'modules'
 		reached.push((ofLibrary or not p.modules.get(m).isLibrary) and (not c.options.runsTests or holdsTests(p.modules.get(m))))
 	end 'modules'

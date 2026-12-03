@@ -2278,7 +2278,7 @@ export function recoveredLocal(tt TypeSlot, reads TypeTable, tree Tree, typing T
 	if tree.kindOf(operand) != NodeKind.nameExpr then return noLocal
 	if not castRecovers(tt, reads: reads, src: nodeType(typing, node: operand), target: nodeType(typing, node: e)) then return noLocal
 	let name = typing.names.expect(operand as Count, what: "name")
-	if name.kind != NameKind.nameLocal or name.refit != 0 or typing.locals[name.local as Count].isCapture then return noLocal
+	if name.kind != NameKind.nameLocal or name.refit != 0 or typing.localAt(name.local as Count).isCapture then return noLocal
 	return name.local
 end 'recoveredLocal'
 
@@ -3201,7 +3201,7 @@ export function lendsByAddress(p Project, typing Typing, module diag.ModuleID, f
 	let node = funcEntry(ft, funcReads: funcReads, f: origin).nodeID
 	if home == module then return typing.lendsPlace.has(node as Count)
 	// A built-in's module is none (below 0), and its table says what it lends (lendsPlace above).
-	return home >= 0 and modIndex(home) < p.typings.count() and p.typings[modIndex(home)].lendsPlace.has(node as Count)
+	return home >= 0 and modIndex(home) < p.typings.count() and p.typingAt(modIndex(home)).lendsPlace.has(node as Count)
 end 'lendsByAddress'
 
 // lendsAsView is whether a value of the type have, given to a let parameter of the type want, is lent as a view of the whole

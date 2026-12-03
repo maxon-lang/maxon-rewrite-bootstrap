@@ -176,9 +176,9 @@ export type Copies
 			let from = try pendingFrom.pop() otherwise panic("opt: an empty walk")
 			var dropped = false
 			// A block that ends in a trap ends the program, so what it changes matters only to its own later reads.
-			let cold = f.blocks[b].term.kind == ir.TermKind.termTrap
+			let cold = f.blockAt(b).term.kind == ir.TermKind.termTrap
 			var spoiled = false
-			for j in from upto f.blocks[b].endAt 'instrs'
+			for j in from upto f.blockAt(b).endAt 'instrs'
 				if editor.isRemoved(j) then continue 'instrs'
 				if budget == 0 then return false
 				budget = budget - 1
@@ -202,15 +202,15 @@ export type Copies
 			end 'instrs'
 			if not dropped 'onward'
 				regs.clear()
-				ir.termReads(f, t: f.blocks[b].term, out: regs)
+				ir.termReads(f, t: f.blockAt(b).term, out: regs)
 				for i in 0 upto regs.count() 'termReads'
 					if regIndex(regs.get(i)) == c then return false
 				end 'termReads'
-				if f.blocks[b].term.kind == ir.TermKind.termRet or f.blocks[b].term.kind == ir.TermKind.termThrow 'leaves'
+				if f.blockAt(b).term.kind == ir.TermKind.termRet or f.blockAt(b).term.kind == ir.TermKind.termThrow 'leaves'
 					return false
 				end 'leaves'
 				successors.clear()
-				ir.visitTerm(successors, f: f, t: f.blocks[b].term)
+				ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 				for e in 0 upto successors.out.count() 'edges'
 					if not self.enter(f, t: ir.blockIndex(successors.out[e])) then return false
 				end 'edges'
@@ -339,7 +339,7 @@ export type Copies
 		if preds[t] != 1 or visited[t] == stamp then return false
 		visited[t] = stamp
 		pendingBlock.push(t)
-		pendingFrom.push(f.blocks[t].first)
+		pendingFrom.push(f.blockAt(t).first)
 		return true
 	end 'enter'
 
@@ -366,7 +366,7 @@ export type Copies
 		if f.instrAt(d).op != ir.Opcode.opLoadField or blockOf[d] != b then return false
 		let base = ir.loadFieldObj(f.instrAt(d))
 		let field = plusOne(ir.loadFieldOffset(f.instrAt(d)))
-		for j in plusOne(d) upto f.blocks[b].endAt 'instrs'
+		for j in plusOne(d) upto f.blockAt(b).endAt 'instrs'
 			if editor.isRemoved(j) or j == k then continue 'instrs'
 			if f.instrAt(j).op == ir.Opcode.opDropAt 'dropAt'
 				let at = self.fieldOf(f, addr: ir.dropAtAddr(f.instrAt(j)), base: base)
@@ -400,7 +400,7 @@ export type Copies
 	// storedNext is whether the instruction after the drop j in block b stores the field of base at field (its offset
 	// plus 1) again.
 	function storedNext(f ir.IrFunction, j Count, b Count, base ir.Reg, field Count) returns bool
-		for n in plusOne(j) upto f.blocks[b].endAt 'next'
+		for n in plusOne(j) upto f.blockAt(b).endAt 'next'
 			if editor.isRemoved(n) then continue 'next'
 			if f.instrAt(n).op == ir.Opcode.opStoreField 'field'
 				return ir.storeFieldObj(f.instrAt(n)) == base and plusOne(ir.storeFieldOffset(f.instrAt(n))) == field

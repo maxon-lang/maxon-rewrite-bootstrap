@@ -117,7 +117,7 @@ end 'Ranges'
 function checkRanges(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList, values bool, mutates errs diag.ErrorList, mutates needless diag.ErrorList)
 	var r = Ranges.make(c.modID, modIdx: c.modIdx, typing: exchange(c.typing, value: ast.Typing.new(c.modID)))
 	if values 'values'
-		for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+		for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 			let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 			rangeCheckValues(r, p: p, ms: ms, ord: ord)
 		end 'decls'
@@ -165,11 +165,11 @@ end 'rangeParamValues'
 // rangeCheckValues analyses the defaults of a record's fields, and the raw values of an enum or a union that are no literal,
 // which no function holds.
 function rangeCheckValues(mutates r Ranges, p ast.Project, ms ast.ModuleState, ord ast.DeclOrdinal)
-	if isNominalDecl(p.modules[r.modIdx].decls[ord as Count]) 'raws'
+	if isNominalDecl(p.moduleAt(r.modIdx).decls[ord as Count]) 'raws'
 		rangeRawValues(r, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(r.modID, ordinal: ord)))
 		return
 	end 'raws'
-	if not isRecordDecl(p.modules[r.modIdx].decls[ord as Count]) then return
+	if not isRecordDecl(p.moduleAt(r.modIdx).decls[ord as Count]) then return
 	let tid = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(r.modID, ordinal: ord))
 	for field in ast.typeEntry(ms.types, reads: p.types, t: tid).fields 'fields'
 		if field.hasDefault 'default'
@@ -260,7 +260,7 @@ function rangeFunction(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid 
 	r.st = r.states.state(r.slots)
 	for i in 0 upto r.locals.count() 'locals'
 		let id = r.locals.get(i)
-		let ty = r.typing.locals[id as Count].ty
+		let ty = r.typing.localAt(id as Count).ty
 		if ast.isIntType(ms.types, reads: p.types, t: ty) 'int'
 			let slot = slotOf(r, local: id)
 			let st = r.st
@@ -308,7 +308,7 @@ function enterLocals(mutates r Ranges)
 	r.mutable = ByteArray.create(r.slots)
 	for i in 0 upto r.locals.count() 'mutable'
 		let id = r.locals.get(i)
-		if isMutableLocal(r.typing.locals[id as Count]) 'assignable'
+		if isMutableLocal(r.typing.localAt(id as Count)) 'assignable'
 			let slot = slotOf(r, local: id)
 			try r.mutable.set(slot, value: 1) otherwise panic("ranges: no element {slot} in mutable")
 		end 'assignable'
@@ -576,7 +576,7 @@ function rangeLetStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 		some(id) gives id
 		none panic("ranges: the let at node {s} declares no local")
 	end 'local'
-	let ty = r.typing.locals[local as Count].ty
+	let ty = r.typing.localAt(local as Count).ty
 	let init = ast.letStmtInit(ms.tree(), id: s)
 	let place = Place.local(slotOf(r, local: local))
 	if init != 0 'init'
@@ -756,7 +756,7 @@ end 'rangeIfStmt'
 function rangeIfTryStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
 	let call = ast.ifTryStmtCall(ms.tree(), id: s)
 	let takes = match consumes nodeLocalOf(r, node: call) 'local'
-		some(id) gives r.typing.locals[id as Count].ty
+		some(id) gives r.typing.localAt(id as Count).ty
 		none gives ast.noType
 	end 'local'
 	let entered = rangeEnterTry(r, p: p, ms: ms, site: s, handles: true, takes: takes)
@@ -770,7 +770,7 @@ function rangeIfTryStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s a
 			some(id) gives id
 			none panic("ranges: the conditional try at node {s} declares no local")
 		end 'bound'
-		let ty = r.typing.locals[local as Count].ty
+		let ty = r.typing.localAt(local as Count).ty
 		rangeWrite(r, p: p, ms: ms, place: Place.local(slotOf(r, local: local)), s: v, t: ty)
 	end 'bind'
 	rangeBlock(r, p: p, ms: ms, body: ast.ifTryStmtThenRef(ms.tree(), id: s))
@@ -889,7 +889,7 @@ function rangeLoopBody(mutates r Ranges, p ast.Project, ms ast.ModuleState, s as
 		none gives ast.noLocal
 	end 'local'
 	if local == ast.noLocal or isDead(r, s: top) then return top
-	let ty = r.typing.locals[local as Count].ty
+	let ty = r.typing.localAt(local as Count).ty
 	if not ast.isIntType(ms.types, reads: p.types, t: ty) then return top
 	var hi = upper.hi.clone()
 	if not ast.forStmtInclusive(ms.tree(), id: s) then hi = hi.sub(ast.I128.one())
@@ -1004,7 +1004,7 @@ end 'rangeRequirePropagates'
 
 function rangeTryStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
 	let takes = match consumes nodeLocalOf(r, node: s) 'local'
-		some(id) gives r.typing.locals[id as Count].ty
+		some(id) gives r.typing.localAt(id as Count).ty
 		none gives ast.noType
 	end 'local'
 	let handles = ast.tryStmtHasOtherwise(ms.tree(), id: s)

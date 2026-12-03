@@ -74,7 +74,7 @@ let capArgument = 5 as Count
 // runParallel runs a parallel loop of at most cap workers.
 function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) throws Halt
 	let t = vm.cur
-	var job = vm.threads[t].joining
+	var job = vm.threadAt(t).joining
 	if job == 0 'start'
 		let count = try argNum(vm, f: f, x: x, i: 2) as Count otherwise panic("interp: a parallel loop of a negative count")
 		if count == 0 'empty'
@@ -82,7 +82,7 @@ function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) thro
 			return
 		end 'empty'
 		job = startJob(vm, f: f, x: x, count: count, cap: cap)
-		vm.threads[t].joining = job
+		vm.threadAt(t).joining = job
 	end 'start'
 	let rows = vm.parallels.rows[job].clone()
 	for k in 0 upto rows.count() 'workers'
@@ -100,7 +100,7 @@ function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) thro
 		vm.h.oFreed[parts.get(k)] = true
 		vm.h.oFreedAt[parts.get(k)] = vm.site()
 	end 'parts'
-	vm.threads[t].joining = 0
+	vm.threadAt(t).joining = 0
 	let at = vm.regAt(result(x))
 	vm.regN[at] = vm.parallels.failN[job]
 	vm.regR[at] = vm.parallels.failR[job]
@@ -152,7 +152,7 @@ end 'setPartWord'
 // takeChunk gives a worker the next chunk of its loop in its part, passing over each that starts past the lowest index
 // that has failed, as the runtime's takeChunks does, and says whether one was left.
 function takeChunk(mutates vm Vm, t Count) returns bool
-	let job = vm.threads[t].job
+	let job = vm.threadAt(t).job
 	while vm.parallels.next[job] < vm.parallels.chunks[job] 'take'
 		let c = vm.parallels.next[job]
 		vm.parallels.next[job] = try c + 1 otherwise panic("interp: a chunk past memory")
@@ -169,7 +169,7 @@ function takeChunk(mutates vm Vm, t Count) returns bool
 end 'takeChunk'
 
 function partOf(vm Vm, t Count) returns Count
-	return try vm.threads[t].startR[0] as Count otherwise panic("interp: a worker without its part")
+	return try vm.threadAt(t).startR[0] as Count otherwise panic("interp: a worker without its part")
 end 'partOf'
 
 // enterChunk calls the chunk code of a worker's loop with its part.
@@ -177,15 +177,15 @@ function enterChunk(mutates vm Vm, t Count) throws Halt
 	clearArguments(vm)
 	vm.argN.push(0)
 	vm.argR.push(try partOf(vm, t: t) as ir.Word otherwise panic("interp: a handle past a word"))
-	vm.threads[t].retN = 0
-	vm.threads[t].retR = 0
-	let code = vm.parallels.code[vm.threads[t].job]
+	vm.threadAt(t).retN = 0
+	vm.threadAt(t).retR = 0
+	let code = vm.parallels.code[vm.threadAt(t).job]
 	try enterFrame(vm, fn: code, dst: -1, err: -1)
 end 'enterChunk'
 
 // beginWorker starts a worker on its first chunk, or finishes it at once where none is left.
 function beginWorker(mutates vm Vm, t Count) throws Halt
-	vm.promises.started[vm.threads[t].promise] = true
+	vm.promises.started[vm.threadAt(t).promise] = true
 	if takeChunk(vm, t: t) then try enterChunk(vm, t: t)
 end 'beginWorker'
 
@@ -200,11 +200,11 @@ end 'workerGoesOn'
 // chunkFinished keeps what a chunk gave, which is 0 or its error's word: the error of the lowest index that failed is the
 // loop's, and the one it replaces, or itself, is dropped.
 function chunkFinished(mutates vm Vm, t Count) throws Halt
-	let job = vm.threads[t].job
-	let n = vm.threads[t].retN
-	let r = vm.threads[t].retR
-	vm.threads[t].retN = 0
-	vm.threads[t].retR = 0
+	let job = vm.threadAt(t).job
+	let n = vm.threadAt(t).retN
+	let r = vm.threadAt(t).retR
+	vm.threadAt(t).retN = 0
+	vm.threadAt(t).retR = 0
 	if n == 0 and r <= 0 then return
 	let index = try vm.h.cellN[vm.h.field(partOf(vm, t: t), i: ir.partFailIndexOffset / wordBytes)] as Count otherwise panic("interp: a failed index past a count")
 	var word = n

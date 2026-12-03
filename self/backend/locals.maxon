@@ -620,7 +620,7 @@ type LocalHarvest
 			if b == wholeFunction then continue 'records'
 			outLo[i] = newIndex(c, k: outLo[i])
 			if outHi[i] == c.origBlocks[b].endAt 'end'
-				outHi[i] = fn.blocks[b].endAt
+				outHi[i] = fn.blockAt(b).endAt
 			end 'end' else 'inside'
 				outHi[i] = newIndex(c, k: outHi[i])
 			end 'inside'
@@ -647,7 +647,7 @@ type LocalHarvest
 			if b != wholeFunction 'stretch'
 				start = notPlaced
 				if outLo[i] < lay.codeAt.count() then start = lay.codeAt[outLo[i]]
-				if outHi[i] == fn.blocks[b].endAt 'blockEnd'
+				if outHi[i] == fn.blockAt(b).endAt 'blockEnd'
 					stop = lay.codeEnd[b]
 				end 'blockEnd' else 'inside'
 					stop = lay.codeAt[outHi[i]]
@@ -713,7 +713,7 @@ end 'newIndex'
 function prologueEndOf(fn MirFunction, lay BlockLayout, functionEnd Count) returns Count
 	for b in 0 upto fn.blocks.count() 'blocks'
 		for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
-			if fn.instrs[k].kind == MKind.frameSetup 'setup'
+			if fn.instrAt(k).kind == MKind.frameSetup 'setup'
 				let after = nextCount(k)
 				if after < fn.blocks.get(b).endAt and lay.codeAt[after] != notPlaced then return lay.codeAt[after]
 				if lay.codeEnd[b] != notPlaced then return lay.codeEnd[b]

@@ -16,7 +16,7 @@ end 'visitSpawnExpr'
 // spawnService starts a service and gives its owner. For a one-shot, shot is the function of the behaviour that ends its state
 // (lowerOneShot), which a factory that runs on the service queues as it stops it, and else noFunc.
 function spawnService(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, shot ast.FuncID) returns Reg
-	let call = ast.spawnExprCall(p.modules[l.mi].tree, id: e)
+	let call = ast.spawnExprCall(p.moduleAt(l.mi).tree, id: e)
 	let site = siteOf(l, p: p, node: e)
 	let c = callSite(l, p: p, node: call)
 	let mark = l.pending.count()
@@ -128,9 +128,9 @@ end 'recordOf'
 function stoppedFailure(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, status Reg, captures RegList, mark Count) returns BlockID
 	let errTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).sendErrTy
 	if errTy == ast.noType 'dropped'
-		if p.typings[l.mi].mergedStops.has(c.node as Count) 'merged'
+		if p.typingAt(l.mi).mergedStops.has(c.node as Count) 'merged'
 			// The handler binds the error merged with the await's, whose case serviceStopped is at its own index.
-			let stopped = p.typings[l.mi].mergedStops.expect(c.node as Count, what: "a merged stop")
+			let stopped = p.typingAt(l.mi).mergedStops.expect(c.node as Count, what: "a merged stop")
 			let bias = try 1 - (stopped as Word) otherwise panic("ir: a merged error has too many cases")
 			return failureBiased(l, p: p, ms: ms, errorCase: stopped, err: status, errDrop: ast.noType, bias: bias)
 		end 'merged'
@@ -698,7 +698,7 @@ function lowerOneShot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let shot = callSite(l, p: p, node: e)
 	let handle = spawnService(l, p: p, ms: ms, e: e, shot: shot.info.body)
 	adoptService(l, p: p, site: siteOf(l, p: p, node: e), handle: handle)
-	let call = callSite(l, p: p, node: ast.spawnExprCall(p.modules[l.mi].tree, id: e))
+	let call = callSite(l, p: p, node: ast.spawnExprCall(p.moduleAt(l.mi).tree, id: e))
 	if call.info.body == ast.noFunc 'here'
 		let closed = entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceShutdown, kind: IrKind.kindScalar, args: argsOf1(handle))
 		let handleTy = applyType(l, p: p, ms: ms, t: shot.info.receiverTy)

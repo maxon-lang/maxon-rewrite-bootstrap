@@ -375,14 +375,14 @@ end 'emitCarry'
 // out in the carry flag: add or sub for an in of 0, adc or sbb of the flag a chained in left there (carryChained), and
 // else adc or sbb after the negation of a copy of the in has set the flag where the in is not 0.
 function x64CarryFlag(mutates sel Selector, fn ir.IrFunction, ins ir.Instr, chained bool) returns MReg
-	let left = vregOf(fn.args[carryArgAt(ins, index: carryLeftArg)])
-	let right = vregOf(fn.args[carryArgAt(ins, index: carryRightArg)])
+	let left = vregOf(fn.argAt(carryArgAt(ins, index: carryLeftArg)))
+	let right = vregOf(fn.argAt(carryArgAt(ins, index: carryRightArg)))
 	let adds = carryAdds(ir.carryOp(ins))
 	if sel.carryInZero(fn, x: ins) 'zero'
 		return sel.define(X64Form.addRegReg if adds else X64Form.subRegReg, b: left, c: right, aux: 0, imm: 0)
 	end 'zero'
 	if not chained 'set'
-		_ = sel.define(X64Form.negReg, b: vregOf(fn.args[carryArgAt(ins, index: carryInArg)]), c: noMReg, aux: 0, imm: 0)
+		_ = sel.define(X64Form.negReg, b: vregOf(fn.argAt(carryArgAt(ins, index: carryInArg))), c: noMReg, aux: 0, imm: 0)
 	end 'set'
 	return sel.define(X64Form.adcRegReg if adds else X64Form.sbbRegReg, b: left, c: right, aux: 0, imm: 0)
 end 'x64CarryFlag'

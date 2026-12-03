@@ -7,10 +7,10 @@
 // requirement's. It runs after the module's declarations, so the fields a line names are declared.
 export function declarePreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, declared ast.FuncIDList, mutates errs diag.ErrorList)
 	var stating = false
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'interfaces'
-		if not isInterfaceDecl(p.modules[c.modIdx].decls[i]) then continue 'interfaces'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'interfaces'
+		if not isInterfaceDecl(p.moduleAt(c.modIdx).decls[i]) then continue 'interfaces'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		match p.modules[c.modIdx].decls[i].clone() 'k'
+		match p.moduleAt(c.modIdx).decls[i].clone() 'k'
 			interfaceDecl(ifd) then stating = declareSigPreconditions(c, p: p, ms: ms, ifd: ifd, it: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)), errs: errs) or stating
 			typeDecl(_) then break
 			funcDecl(_) then break
@@ -67,8 +67,8 @@ end 'sigNamed'
 // markStatingInterfaces marks each interface of the module that a requirement of it, or of an interface it extends, states a
 // precondition of, so that a method of a type that implements none of them asks nothing more.
 function markStatingInterfaces(mutates c Checker, p ast.Project, mutates ms ast.ModuleState)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'interfaces'
-		if not isInterfaceDecl(p.modules[c.modIdx].decls[i]) then continue 'interfaces'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'interfaces'
+		if not isInterfaceDecl(p.moduleAt(c.modIdx).decls[i]) then continue 'interfaces'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		let it = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: it)

@@ -251,7 +251,7 @@ export type Licm
 	// the first time after nothing but what has no effect a failure lets a program see (fromLoop): asked once before the
 	// loop, it fails exactly when the first iteration would have, with the same message.
 	function prefixNext(mutates self, f ir.IrFunction, b Count, l Count, analysis Analysis, facts LoopFacts) returns ir.BlockID
-		let t = f.blocks[b].term.clone()
+		let t = f.blockAt(b).term.clone()
 		if t.kind == ir.TermKind.termJump 'jump'
 			let to = ir.jumpTarget(t)
 			if self.prefixGoesTo(to, l: l, analysis: analysis, facts: facts) then return to
@@ -302,13 +302,13 @@ export type Licm
 		var at = ir.blockIndex(b)
 		for _ in 0 upto maxFailPathSegments 'path'
 			if facts.loops.holds(l, node: analysis.flow.segBase[at]) then return false
-			for k in f.blocks[at].first upto f.blocks[at].endAt 'instrs'
+			for k in f.blockAt(at).first upto f.blockAt(at).endAt 'instrs'
 				if ir.failTarget(f.instrAt(k)) != ir.noBlock then return false
 				regs.clear()
 				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
-			let t = f.blocks[at].term.clone()
+			let t = f.blockAt(at).term.clone()
 			if t.kind == ir.TermKind.termTrap then return true
 			if t.kind != ir.TermKind.termJump then return false
 			regs.clear()
@@ -433,7 +433,7 @@ export type Licm
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				regs.clear()
-				ir.termReads(f, t: f.blocks[analysis.flow.segBlock[s]].term, out: regs)
+				ir.termReads(f, t: f.blockAt(analysis.flow.segBlock[s]).term, out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'last'
 			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
@@ -489,7 +489,7 @@ export type Licm
 		var last = ph
 		params.clear()
 		for g in guardFirst[l] upto sum(guardFirst[l], b: guardCount[l]) 'guards'
-			let next = editor.addBlock(f, before: hb, params: params, start: 0, count: 0, t: f.blocks[last].term.clone())
+			let next = editor.addBlock(f, before: hb, params: params, start: 0, count: 0, t: f.blockAt(last).term.clone())
 			let on = ir.blockOf(next)
 			let branch = ir.newBranch(guardCond[g], ifTrue: on, ifFalse: guardFail[g]) if guardContTrue[g] else ir.newBranch(guardCond[g], ifTrue: guardFail[g], ifFalse: on)
 			editor.retarget(f, b: last, t: branch)
@@ -565,7 +565,7 @@ export type Licm
 				end 'new'
 			end 'entering'
 		end 'preds'
-		if edges == 1 and stack.count() == 1 and f.blocks[stack.get(0)].term.kind == ir.TermKind.termJump 'own'
+		if edges == 1 and stack.count() == 1 and f.blockAt(stack.get(0)).term.kind == ir.TermKind.termJump 'own'
 			return stack.get(0)
 		end 'own'
 		let made = ir.blockOf(f.blocks.count())
@@ -587,7 +587,7 @@ export type Licm
 			return editor.addBlock(f, before: hb, params: params, start: 0, count: 0, t: ir.newJumpWith(header, argsStart: ir.indexOf(start), argsCount: ir.indexOf(count)))
 		end 'oneEdge'
 		params.clear()
-		for i in 0 upto f.blocks[hb].paramCount 'params'
+		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = f.blockParam(hb, i: i)
 			let kind = f.regs[regIndex(p)]
 			let r = f.newReg(kind)

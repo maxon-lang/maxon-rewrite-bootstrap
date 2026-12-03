@@ -157,7 +157,7 @@ end 'countedLoopEnd'
 // names, lent for as long as the primitive is not changed, or for a byte array a slot that holds the element
 // (arrayPlace).
 function elemPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let obj = ast.indexExprObj(p.modules[l.mi].tree, id: e)
+	let obj = ast.indexExprObj(p.moduleAt(l.mi).tree, id: e)
 	let coll = lowerRead(l, p: p, ms: ms, e: obj)
 	let index = indexValue(l, p: p, ms: ms, e: e)
 	let collTy = exprType(p, module: l.module, node: obj)
@@ -187,10 +187,10 @@ function elementType(p ast.Project, ms ast.ModuleState, bt ast.TypeID) returns a
 end 'elementType'
 
 function indexValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let bt = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: ast.indexExprObj(p.modules[l.mi].tree, id: e)))
+	let bt = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: ast.indexExprObj(p.moduleAt(l.mi).tree, id: e)))
 	let target = indexType(p, ms: ms, bt: bt)
-	let argsRef = ast.indexExprArgsRef(p.modules[l.mi].tree, id: e)
-	return lowerConverted(l, p: p, ms: ms, e: p.modules[l.mi].tree.listAt(argsRef, index: 0 as Count) as ast.NodeID, target: target)
+	let argsRef = ast.indexExprArgsRef(p.moduleAt(l.mi).tree, id: e)
+	return lowerConverted(l, p: p, ms: ms, e: p.moduleAt(l.mi).tree.listAt(argsRef, index: 0 as Count) as ast.NodeID, target: target)
 end 'indexValue'
 
 function isArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, collection ast.TypeID) returns bool
@@ -199,7 +199,7 @@ function isArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c
 end 'isArray'
 
 function visitIndexExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let obj = ast.indexExprObj(p.modules[l.mi].tree, id: e)
+	let obj = ast.indexExprObj(p.moduleAt(l.mi).tree, id: e)
 	let coll = lowerRead(l, p: p, ms: ms, e: obj)
 	let index = indexValue(l, p: p, ms: ms, e: e)
 	let collTy = exprType(p, module: l.module, node: obj)
@@ -210,7 +210,7 @@ end 'visitIndexExpr'
 // assignElement stores into a[i]: the collection and the index are evaluated, then the value, and only then is the
 // element's address taken, so a value that changes the collection cannot leave the address stale.
 function assignElement(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, value ast.NodeID)
-	let obj = ast.indexExprObj(p.modules[l.mi].tree, id: target)
+	let obj = ast.indexExprObj(p.moduleAt(l.mi).tree, id: target)
 	let coll = lowerExpr(l, p: p, ms: ms, e: obj)
 	let index = indexValue(l, p: p, ms: ms, e: target)
 	let given = lowerExpr(l, p: p, ms: ms, e: value)
@@ -241,8 +241,8 @@ function lowerMapLiteralAs(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	let applied = applyType(l, p: p, ms: ms, t: ty)
 	let columns = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: applied).typeArgs)
 	let mark = l.pending.count()
-	let keys = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprElemsRef(p.modules[l.mi].tree, id: e), element: columns[0])
-	let values = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprValuesRef(p.modules[l.mi].tree, id: e), element: columns[1])
+	let keys = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprElemsRef(p.moduleAt(l.mi).tree, id: e), element: columns[0])
+	let values = columnArray(l, p: p, ms: ms, site: site, ref: ast.collectionLitExprValuesRef(p.moduleAt(l.mi).tree, id: e), element: columns[1])
 	let made = newReg(l, kind: IrKind.kindManaged)
 	emitCall(l, p: p, ms: ms, dst: made, target: target, args: argsOf2(keys, b: values))
 	popPending(l, n: mark)
@@ -273,12 +273,12 @@ end 'arrayTypeOf'
 function columnArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, ref diag.U32, element ast.TypeID) returns Reg
 	let t = arrayTypeOf(ms, p: p, element: element)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: t)
-	let arr = literalArray(l, p: p, ms: ms, box: box, count: p.modules[l.mi].tree.listLen(ref))
+	let arr = literalArray(l, p: p, ms: ms, box: box, count: p.moduleAt(l.mi).tree.listLen(ref))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: t)
 	l.pending.push(PendingDrop.ofReg(arr, ty: flight))
-	for i in 0 upto p.modules[l.mi].tree.listLen(ref) 'each'
-		let node = p.modules[l.mi].tree.listAt(ref, index: i) as ast.NodeID
+	for i in 0 upto p.moduleAt(l.mi).tree.listLen(ref) 'each'
+		let node = p.moduleAt(l.mi).tree.listAt(ref, index: i) as ast.NodeID
 		let converted = lowerConverted(l, p: p, ms: ms, e: node, target: element)
 		let v = arrayHeld(l, p: p, ms: ms, v: converted, t: element, holder: t)
 		arrayPush(l, p: p, ms: ms, box: box, arr: arr, v: v)
@@ -297,16 +297,16 @@ end 'literalArray'
 // lowerCollectionLit builds the collection of type ty from the literal at e.
 function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID) returns Reg
 	let site = siteOf(l, p: p, node: e)
-	let elemsRef = ast.collectionLitExprElemsRef(p.modules[l.mi].tree, id: e)
-	let valuesRef = ast.collectionLitExprValuesRef(p.modules[l.mi].tree, id: e)
-	if p.modules[l.mi].tree.listLen(valuesRef) > 0 then return lowerMapLiteral(l, p: p, ms: ms, e: e, ty: ty)
+	let elemsRef = ast.collectionLitExprElemsRef(p.moduleAt(l.mi).tree, id: e)
+	let valuesRef = ast.collectionLitExprValuesRef(p.moduleAt(l.mi).tree, id: e)
+	if p.moduleAt(l.mi).tree.listLen(valuesRef) > 0 then return lowerMapLiteral(l, p: p, ms: ms, e: e, ty: ty)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: ty)
-	let collection = literalArray(l, p: p, ms: ms, box: box, count: p.modules[l.mi].tree.listLen(elemsRef))
+	let collection = literalArray(l, p: p, ms: ms, box: box, count: p.moduleAt(l.mi).tree.listLen(elemsRef))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: ty)
 	l.pending.push(PendingDrop.ofReg(collection, ty: flight))
-	for i in 0 upto p.modules[l.mi].tree.listLen(elemsRef) 'each'
-		let node = p.modules[l.mi].tree.listAt(elemsRef, index: i) as ast.NodeID
+	for i in 0 upto p.moduleAt(l.mi).tree.listLen(elemsRef) 'each'
+		let node = p.moduleAt(l.mi).tree.listAt(elemsRef, index: i) as ast.NodeID
 		let first = heldIn(l, p: p, ms: ms, e: ExprRef.make(l.module, node: node), holder: ty)
 		arrayPush(l, p: p, ms: ms, box: box, arr: collection, v: first)
 		popPending(l, n: succ(mark))
@@ -318,7 +318,7 @@ end 'lowerCollectionLit'
 // visitFromExpr lowers `Type from value`: an array is the literal built as that type, and any other type is
 // built by its `init`, which the check recorded as a static call with the literal as its one argument.
 function visitFromExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let value = ast.fromExprValue(p.modules[l.mi].tree, id: e)
+	let value = ast.fromExprValue(p.moduleAt(l.mi).tree, id: e)
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.isLiteralCollection(ms.types, reads: p.types, t: ty) 'collection'
 		return lowerCollectionLit(l, p: p, ms: ms, e: value, ty: ty)
@@ -408,7 +408,7 @@ end 'lowerArrayEmptySlots'
 // lowerArrayCreateZeroed is create(n, zeroed:) with the literal flag read off the call: n zero elements, or an empty array
 // with room for n.
 function lowerArrayCreateZeroed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	if ast.boolLitValue(p.modules[l.mi].tree, id: c.ordered[1]) 'zeroed'
+	if ast.boolLitValue(p.moduleAt(l.mi).tree, id: c.ordered[1]) 'zeroed'
 		return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
 	end 'zeroed'
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

@@ -207,7 +207,7 @@ end 'lentHandle'
 
 // isRecoveryCast is whether the cast e takes a value of a type out of an interface value.
 function isRecoveryCast(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let operandTy = exprType(p, module: l.module, node: ast.castExprE(p.modules[l.mi].tree, id: e))
+	let operandTy = exprType(p, module: l.module, node: ast.castExprE(p.moduleAt(l.mi).tree, id: e))
 	return ast.castRecovers(ms.types, reads: p.types, src: operandTy, target: exprType(p, module: l.module, node: e))
 end 'isRecoveryCast'
 
@@ -250,7 +250,7 @@ end 'lowerRecoveryCast'
 // recoveredSlot is the slot of the local that the recovery cast e takes its value out of (ast.recoveredLocal), or noSlot
 // where its operand is no such local.
 function recoveredSlot(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Index
-	let local = ast.recoveredLocal(ms.types, reads: p.types, tree: p.modules[l.mi].tree, typing: p.typings[l.mi], e: e)
+	let local = ast.recoveredLocal(ms.types, reads: p.types, tree: p.moduleAt(l.mi).tree, typing: p.typingAt(l.mi), e: e)
 	if local == ast.noLocal then return noSlot
 	let loc = localEntry(p, module: l.fnModule, id: local)
 	if not loc.isParam then return indexOf(slotOf(loc))

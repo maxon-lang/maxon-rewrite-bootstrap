@@ -133,9 +133,9 @@ type LazyExpander
 			added[writing].endAt = tail.count()
 			added[writing].term = t
 		end 'added' else 'own'
-			f.blocks[writing].first = writingFirst
-			f.blocks[writing].endAt = head.count()
-			f.blocks[writing].term = t
+			f.blockAt(writing).first = writingFirst
+			f.blockAt(writing).endAt = head.count()
+			f.blockAt(writing).term = t
 		end 'own'
 	end 'endBlock'
 
@@ -154,7 +154,7 @@ type LazyExpander
 	function setTerm(mutates self, mutates f ir.IrFunction, b ir.BlockID, consumes t ir.Term)
 		let home = termHome[ir.blockIndex(b)]
 		if home == noPlace 'own'
-			f.blocks[ir.blockIndex(b)].term = t
+			f.blockAt(ir.blockIndex(b)).term = t
 		end 'own' else 'added'
 			added[linkIndex(home)].term = t
 		end 'added'
@@ -194,11 +194,11 @@ type LazyExpander
 			regionSpans.push(0 as ir.Word)
 		end 'regions'
 		for b in 0 upto ownBlocks 'blocks'
-			let term = f.blocks[b].term.clone()
+			let term = f.blockAt(b).term.clone()
 			writingAdded = false
 			writing = b
 			writingFirst = head.count()
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				let callee = lazyCallee(f, x: f.instrAt(k), copies: copies)
 				if callee != noPlace 'lazy'
 					self.splice(f, call: f.instrAt(k).clone(), callee: copies[linkIndex(callee)], ownBlocks: ownBlocks, span: ir.spanAt(f, k: k))
@@ -391,7 +391,7 @@ type LazyExpander
 
 	// regionOfParam is the region of the argument that call passes for the lazy parameter at param.
 	function regionOfParam(f ir.IrFunction, call ir.Instr, param Count) returns Count
-		let arg = f.args[try ir.callArgsStart(call) + param otherwise panic("opt: an argument past memory")]
+		let arg = f.argAt(try ir.callArgsStart(call) + param otherwise panic("opt: an argument past memory"))
 		let r = regionOf[regIndex(arg)]
 		if r == noPlace then panic("opt: a lazy parameter whose argument is no region of the caller")
 		return linkIndex(r)

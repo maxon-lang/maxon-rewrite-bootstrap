@@ -52,7 +52,7 @@ end 'declOfKey'
 // inModule is a name preceded by the path of the module that declares it, as maxon names a declaration of another module in a message.
 export function inModule(p Project, modID diag.ModuleID, name String) returns String
 	if modID == diag.stdlibID then return name.clone()
-	let path = p.modules[modIndex(modID)].path.clone()
+	let path = p.moduleAt(modIndex(modID)).path.clone()
 	if path.byteLength() == 0 then return name.clone()
 	return "{path}.{name}"
 end 'inModule'
@@ -596,8 +596,8 @@ end 'requireOwn'
 export function declType(p Project, ms ModuleState, ref DeclRef) returns Option with TypeID
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declType(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declType(ref.ordinal)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return p.modules[modIndex(ref.module)].tables.declType(ref.ordinal)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return p.moduleAt(modIndex(ref.module)).tables.declType(ref.ordinal)
 end 'declType'
 
 // elemBrandOf is the brand of the elements of a value of brand b (ModuleTables.elemBrands), noBrand where they carry none.
@@ -606,8 +606,8 @@ export function elemBrandOf(p Project, ms ModuleState, b Brand) returns Brand
 	let ref = brandDecl(b)
 	if ref.module == diag.stdlibID then return p.stdlib.tables.elemBrand(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.elemBrand(ref.ordinal)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return p.modules[modIndex(ref.module)].tables.elemBrand(ref.ordinal)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return p.moduleAt(modIndex(ref.module)).tables.elemBrand(ref.ordinal)
 end 'elemBrandOf'
 
 // tupleItemBrandOf is the brand of the item at index of a value of the tuple brand b (isTupleBrand), as the tuple type its
@@ -622,8 +622,8 @@ end 'tupleItemBrandOf'
 export function recordedTupleItemBrand(p Project, ms ModuleState, module diag.ModuleID, node NodeID, index Count) returns Brand
 	if module == diag.stdlibID then return p.stdlib.tables.tupleItemBrand(node, index: index)
 	if module == ms.module then return ms.tables.tupleItemBrand(node, index: index)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.tupleItemBrand(node, index: index)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.tupleItemBrand(node, index: index)
 end 'recordedTupleItemBrand'
 
 export function setDeclType(mutates ms ModuleState, ref DeclRef, t TypeID)
@@ -634,8 +634,8 @@ end 'setDeclType'
 // paramType is the type of the type parameter that module declares at node.
 export function paramType(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns Option with TypeID
 	if module == ms.module then return ms.tables.paramType(node)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.paramType(node)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.paramType(node)
 end 'paramType'
 
 export function setParamType(mutates ms ModuleState, module diag.ModuleID, node NodeID, t TypeID)
@@ -647,8 +647,8 @@ end 'setParamType'
 export function declFunc(p Project, ms ModuleState, ref DeclRef) returns Option with FuncID
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declFunc(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declFunc(ref.ordinal)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return p.modules[modIndex(ref.module)].tables.declFunc(ref.ordinal)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return p.moduleAt(modIndex(ref.module)).tables.declFunc(ref.ordinal)
 end 'declFunc'
 
 export function setDeclFunc(mutates ms ModuleState, ref DeclRef, f FuncID)
@@ -659,8 +659,8 @@ end 'setDeclFunc'
 // nodeFunc is the function that the function declaration module declares at node is.
 export function nodeFunc(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns Option with FuncID
 	if module == ms.module then return ms.tables.nodeFunc(node)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.nodeFunc(node)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.nodeFunc(node)
 end 'nodeFunc'
 
 export function setNodeFunc(mutates ms ModuleState, module diag.ModuleID, node NodeID, f FuncID)
@@ -672,8 +672,8 @@ end 'setNodeFunc'
 export function declConst(p Project, ms ModuleState, ref DeclRef) returns Option with ConstValue
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declConst(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declConst(ref.ordinal)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return p.modules[modIndex(ref.module)].tables.declConst(ref.ordinal)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return p.moduleAt(modIndex(ref.module)).tables.declConst(ref.ordinal)
 end 'declConst'
 
 export function setDeclConst(mutates ms ModuleState, ref DeclRef, consumes value ConstValue)
@@ -771,8 +771,8 @@ export function rawTypeOf(p Project, ms ModuleState, t TypeID) returns TypeID
 	let module = typeEntry(ms.types, reads: p.types, t: t).decl.module
 	if module == diag.stdlibID then return p.stdlib.tables.rawType(t)
 	if module == ms.module then return ms.tables.rawType(t)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.rawType(t)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.rawType(t)
 end 'rawTypeOf'
 
 // declRefused is whether the stage of the module that declares ref that gives it its type or its value refused that
@@ -780,8 +780,8 @@ end 'rawTypeOf'
 export function declRefused(p Project, ms ModuleState, ref DeclRef) returns bool
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declRefused(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declRefused(ref.ordinal)
-	p.modules[modIndex(ref.module)].tables.requireHeld()
-	return p.modules[modIndex(ref.module)].tables.declRefused(ref.ordinal)
+	p.moduleAt(modIndex(ref.module)).tables.requireHeld()
+	return p.moduleAt(modIndex(ref.module)).tables.declRefused(ref.ordinal)
 end 'declRefused'
 
 // refuseDecl marks the declaration ref refused by the stage that writes, which reported why.
@@ -803,8 +803,8 @@ export function rawRefused(p Project, ms ModuleState, t TypeID) returns bool
 	let module = typeEntry(ms.types, reads: p.types, t: t).decl.module
 	if module == diag.stdlibID then return p.stdlib.tables.rawRefused(t)
 	if module == ms.module then return ms.tables.rawRefused(t)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.rawRefused(t)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.rawRefused(t)
 end 'rawRefused'
 
 // refuseRaw marks the raw values of the enum or union t refused by the constants stage, which reported why.
@@ -828,8 +828,8 @@ export function receiverLocal(p Project, ms ModuleState, f FuncID) returns Local
 	let module = funcEntry(ms.funcs, funcReads: p.funcs, f: f).module
 	if module == diag.stdlibID then return p.stdlib.tables.receiverLocal(f)
 	if module == ms.module then return ms.tables.receiverLocal(f)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.receiverLocal(f)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.receiverLocal(f)
 end 'receiverLocal'
 
 // paramLocal is the local the body of f binds its parameter at index to, or noLocal for one named `_`.
@@ -837,8 +837,8 @@ export function paramLocal(p Project, ms ModuleState, f FuncID, index Count) ret
 	let module = funcEntry(ms.funcs, funcReads: p.funcs, f: f).module
 	if module == diag.stdlibID then return p.stdlib.tables.paramLocal(f, index: index)
 	if module == ms.module then return ms.tables.paramLocal(f, index: index)
-	p.modules[modIndex(module)].tables.requireHeld()
-	return p.modules[modIndex(module)].tables.paramLocal(f, index: index)
+	p.moduleAt(modIndex(module)).tables.requireHeld()
+	return p.moduleAt(modIndex(module)).tables.paramLocal(f, index: index)
 end 'paramLocal'
 
 export function setReceiverLocal(mutates ms ModuleState, f FuncID, l LocalID)
@@ -928,6 +928,14 @@ export type Project
 	static function view(consumes root String, consumes target Target, consumes entry ProgramEntry, checksStrings bool, countsBoundsTests bool, keepsSpans bool, rootModule diag.ModuleID, consumes library Option with diag.ModuleID, consumes modules ModuleList, consumes stdlib Module, consumes byPath frozen with PathModMap, consumes types TypeTable, consumes funcs FuncTable, consumes builtins frozen with Builtins, consumes resolutions Array with frozen with Resolution, consumes typings Array with frozen with Typing) returns Project
 		return Project{root: root, target: target, entry: entry, checksStrings: checksStrings, countsBoundsTests: countsBoundsTests, keepsSpans: keepsSpans, rootModule: rootModule, library: library, modules: modules, stdlib: stdlib, byPath: byPath, types: types, funcs: funcs, builtins: builtins, resolutions: resolutions, typings: typings}
 	end 'view'
+
+	export function moduleAt(at Count) returns borrowed Module
+		return try modules.get(at) otherwise panic("Project.modules: an index past the end")
+	end 'moduleAt'
+
+	export function typingAt(at Count) returns borrowed frozen with Typing
+		return try typings.get(at) otherwise panic("Project.typings: an index past the end")
+	end 'typingAt'
 end 'Project'
 
 // baseOf is what every task of a compile of the modules from first on reads of the work that ran before it, which nothing
@@ -942,9 +950,9 @@ export function baseOf(p Project, first Count) returns Project
 	var typings as Array with frozen with Typing
 	typings = Array.create(0)
 	for a in 0 upto first 'earlier'
-		modules.push(p.modules[a].viewOf(share(p.modules[a].tree), parsed: true, viewTables: p.modules[a].tables.viewOf(everySegment)))
+		modules.push(p.moduleAt(a).viewOf(share(p.moduleAt(a).tree), parsed: true, viewTables: p.moduleAt(a).tables.viewOf(everySegment)))
 		resolutions.push(share(p.resolutions[a]))
-		typings.push(share(p.typings[a]))
+		typings.push(share(p.typingAt(a)))
 	end 'earlier'
 	let firstSlot = moduleSlot(try first as diag.ModuleID otherwise panic("a module past the handles"))
 	return Project.view(p.root.clone(), target: p.target.clone(), entry: p.entry.clone(), checksStrings: p.checksStrings, countsBoundsTests: p.countsBoundsTests, keepsSpans: p.keepsSpans, rootModule: p.rootModule, library: p.library.clone(), modules: modules, stdlib: stdlib, byPath: share(p.byPath), types: baseTypes(p.types, firstSlot: firstSlot), funcs: baseFuncs(p.funcs, firstSlot: firstSlot), builtins: share(p.builtins), resolutions: resolutions, typings: typings)
@@ -985,12 +993,12 @@ end 'ModuleBody'
 // takeBody takes the body of a module out of the project, which keeps the module with an empty one.
 export function takeBody(mutates p Project, module diag.ModuleID) returns ModuleBody
 	let m = modIndex(module)
-	let files = exchange(p.modules[m].files, value: freeze(FileSpanList.create(0)))
-	let tree = exchange(p.modules[m].tree, value: freeze(Tree.new(module, text: "")))
-	let decls = exchange(p.modules[m].decls, value: freeze(DeclList.create(0)))
-	let names = exchange(p.modules[m].names, value: freeze(DeclIndex.new()))
+	let files = exchange(p.moduleAt(m).files, value: freeze(FileSpanList.create(0)))
+	let tree = exchange(p.moduleAt(m).tree, value: freeze(Tree.new(module, text: "")))
+	let decls = exchange(p.moduleAt(m).decls, value: freeze(DeclList.create(0)))
+	let names = exchange(p.moduleAt(m).names, value: freeze(DeclIndex.new()))
 	let resolution = exchange(p.resolutions[m], value: freeze(Resolution.new(module)))
-	let typing = exchange(p.typings[m], value: freeze(Typing.new(module)))
+	let typing = exchange(try p.typings.get(m) otherwise panic("Project.typings: an index past the end"), value: freeze(Typing.new(module)))
 	return ModuleBody.make(files, tree: tree, decls: decls, names: names, resolution: resolution, typing: typing)
 end 'takeBody'
 
@@ -998,12 +1006,12 @@ end 'takeBody'
 export function putBody(mutates p Project, module diag.ModuleID, consumes body ModuleBody)
 	let m = modIndex(module)
 	var held = body
-	p.modules[m].files = exchange(held.files, value: freeze(FileSpanList.create(0)))
-	p.modules[m].tree = exchange(held.tree, value: freeze(Tree.new(module, text: "")))
-	p.modules[m].decls = exchange(held.decls, value: freeze(DeclList.create(0)))
-	p.modules[m].names = exchange(held.names, value: freeze(DeclIndex.new()))
+	p.moduleAt(m).files = exchange(held.files, value: freeze(FileSpanList.create(0)))
+	p.moduleAt(m).tree = exchange(held.tree, value: freeze(Tree.new(module, text: "")))
+	p.moduleAt(m).decls = exchange(held.decls, value: freeze(DeclList.create(0)))
+	p.moduleAt(m).names = exchange(held.names, value: freeze(DeclIndex.new()))
 	p.resolutions[m] = exchange(held.resolution, value: freeze(Resolution.new(module)))
-	p.typings[m] = exchange(held.typing, value: freeze(Typing.new(module)))
+	try p.typings.set(m, value: exchange(held.typing, value: freeze(Typing.new(module)))) otherwise panic("Project.typings: an index past the end")
 end 'putBody'
 
 // rootQualifier and stdlibQualifier start a qualified name of the root module's and of the standard library's
@@ -1055,7 +1063,7 @@ end 'isRuntimeModule'
 // or none when the project holds no library, the library has no such module or has more than one.
 export function libraryModuleNamed(p Project, name String) returns Option with diag.ModuleID
 	return match p.library 'library'
-		some(root) gives p.modules[modIndex(root)].leaves.find(name)
+		some(root) gives p.moduleAt(modIndex(root)).leaves.find(name)
 		none gives Option.none
 	end 'library'
 end 'libraryModuleNamed'
@@ -1073,13 +1081,13 @@ end 'stagedPath'
 // moduleDecl is a declaration, with everything in it, lent where it lies.
 export function moduleDecl(p Project, ref DeclRef) returns borrowed Decl
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count]
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count]
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count]
 end 'moduleDecl'
 
 // declKindOf is what kind of declaration ref is.
 export function declKindOf(p Project, ref DeclRef) returns DeclKind
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].kind()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].kind()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].kind()
 end 'declKindOf'
 
 // declaresItself is whether the declaration of the type t is its own, whose body holds its members: not a type the compiler
@@ -1091,31 +1099,31 @@ end 'declaresItself'
 
 export function declName(p Project, ref DeclRef) returns String
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].name()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].name()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].name()
 end 'declName'
 
 // constValueNode is the expression that the constant ref is declared with.
 export function constValueNode(p Project, ref DeclRef) returns NodeID
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].constValue()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].constValue()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].constValue()
 end 'constValueNode'
 
 // declIsAlias is whether ref declares a typealias.
 export function declIsAlias(p Project, ref DeclRef) returns bool
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].keyword() == aliasKeyword
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].keyword() == aliasKeyword
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].keyword() == aliasKeyword
 end 'declIsAlias'
 
 let aliasKeyword = "typealias"
 
 export function declLevel(p Project, ref DeclRef) returns Visibility
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].level()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].level()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].level()
 end 'declLevel'
 
 export function declNodeID(p Project, ref DeclRef) returns NodeID
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].nodeID()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].nodeID()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].nodeID()
 end 'declNodeID'
 
 // declAbandoned is whether a syntax error abandoned the declaration ref, which stands by its name alone
@@ -1124,17 +1132,17 @@ export function declAbandoned(p Project, ms ModuleState, ref DeclRef) returns bo
 	let node = declNodeID(p, ref: ref)
 	if ref.module == ms.module then return ms.tree().isAbandoned(node)
 	if ref.module == diag.stdlibID then return p.stdlib.tree.isAbandoned(node)
-	return p.modules[modIndex(ref.module)].tree.isAbandoned(node)
+	return p.moduleAt(modIndex(ref.module)).tree.isAbandoned(node)
 end 'declAbandoned'
 
 export function declIsType(p Project, ref DeclRef) returns bool
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isType()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].isType()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].isType()
 end 'declIsType'
 
 export function declIsConst(p Project, ref DeclRef) returns bool
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isConst()
-	return p.modules[ref.module as Count].decls[ref.ordinal as Count].isConst()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].isConst()
 end 'declIsConst'
 
 // joinNames is the items with sep between each two.
@@ -1163,8 +1171,8 @@ let intLinkAliasMark = "="
 // moduleLinkPath is how a link name names the module that declares something.
 export function moduleLinkPath(p Project, modID diag.ModuleID) returns String
 	if modID == diag.stdlibID then return stdlibQualifier
-	if p.modules[modIndex(modID)].isRuntime then return runtimeQualifier
-	let path = p.modules[modIndex(modID)].path.clone()
+	if p.moduleAt(modIndex(modID)).isRuntime then return runtimeQualifier
+	let path = p.moduleAt(modIndex(modID)).path.clone()
 	if path == "" then return rootQualifier
 	return path
 end 'moduleLinkPath'
@@ -1313,13 +1321,13 @@ end 'funcLinkNameIn'
 // modulePath is the path of a module, which the standard library has none of.
 function modulePath(p Project, modID diag.ModuleID) returns String
 	if modID == diag.stdlibID then return ""
-	return p.modules[modIndex(modID)].path.clone()
+	return p.moduleAt(modIndex(modID)).path.clone()
 end 'modulePath'
 
 // describeModule names a module in a sentence.
 export function describeModule(p Project, modID diag.ModuleID) returns String
 	if modID == diag.stdlibID then return "module {p.stdlib.display()}"
-	return describeModuleOf(p.modules[modIndex(modID)])
+	return describeModuleOf(p.moduleAt(modIndex(modID)))
 end 'describeModule'
 
 // describeModuleOf names the module m in a sentence.
@@ -1334,9 +1342,9 @@ end 'describeModuleOf'
 // sees that module's unmarked declarations too. An `export` of a library module reaches the whole library and
 // never the program: a group directory only names the modules below it and is no parent for visibility (README, "Modules").
 export function isVisibleFrom(p Project, v Visibility, owner diag.ModuleID, from diag.ModuleID) returns bool
-	if owner != diag.stdlibID and p.modules[modIndex(owner)].isLibrary 'library'
-		let inside = from != diag.stdlibID and p.modules[modIndex(from)].isLibrary
-		let staged = from != diag.stdlibID and p.modules[modIndex(from)].stagedInLibrary
+	if owner != diag.stdlibID and p.moduleAt(modIndex(owner)).isLibrary 'library'
+		let inside = from != diag.stdlibID and p.moduleAt(modIndex(from)).isLibrary
+		let staged = from != diag.stdlibID and p.moduleAt(modIndex(from)).stagedInLibrary
 		var fromPath = modulePath(p, modID: from)
 		if staged then fromPath = stagedPath(p)
 		return match v 'v'
@@ -1360,7 +1368,7 @@ end 'stagedModuleOf'
 // qualifierRoot is the module that a qualified name written in module starts from: the library's root for a module of the
 // standard library, the project's root for every other.
 export function qualifierRoot(p Project, module diag.ModuleID) returns diag.ModuleID
-	if module != diag.stdlibID and p.modules[modIndex(module)].isLibrary 'library'
+	if module != diag.stdlibID and p.moduleAt(modIndex(module)).isLibrary 'library'
 		return match p.library 'root'
 			some(root) gives root
 			none gives panic("a module of the standard library in a project that holds no library")
@@ -1382,7 +1390,7 @@ end 'QualifiedHead'
 // crypto.chacha), unique or not.
 export function startsQualifiedName(p Project, module diag.ModuleID, name String) returns bool
 	let root = modIndex(qualifierRoot(p, module: module))
-	return p.modules[root].findChild(name).isSome() or p.modules[root].leaves.find(name).isSome() or p.modules[root].leaves.clashes(name)
+	return p.moduleAt(root).findChild(name).isSome() or p.moduleAt(root).leaves.find(name).isSome() or p.moduleAt(root).leaves.clashes(name)
 end 'startsQualifiedName'
 
 // qualifiedHead is what head stands for, as the first name of the qualified name that goes on with the names rest, written in
@@ -1392,19 +1400,19 @@ end 'startsQualifiedName'
 // group (`net.http`). A last name that more than one module has is ambiguous, and the whole path names one.
 export function qualifiedHead(p Project, module diag.ModuleID, head String, rest StringList) returns QualifiedHead
 	let root = modIndex(qualifierRoot(p, module: module))
-	let group = p.modules[root].findChild(head)
-	let leaf = p.modules[root].leaves.find(head)
+	let group = p.moduleAt(root).findChild(head)
+	let leaf = p.moduleAt(root).leaves.find(head)
 	let next = firstName(rest)
 	let declared = match leaf.clone() 'leaf'
-		some(id) gives p.modules[modIndex(id)].names.has(next)
+		some(id) gives p.moduleAt(modIndex(id)).names.has(next)
 		none gives false
 	end 'leaf'
 	let inGroup = match group.clone() 'group'
-		some(id) gives p.modules[modIndex(id)].findChild(next).isSome()
+		some(id) gives p.moduleAt(modIndex(id)).findChild(next).isSome()
 		none gives false
 	end 'group'
 	if inGroup and not declared then return groupHead(group)
-	if p.modules[root].leaves.clashes(head) then return QualifiedHead.ambiguous
+	if p.moduleAt(root).leaves.clashes(head) then return QualifiedHead.ambiguous
 	return match leaf 'unique'
 		some(id) gives QualifiedHead.module(id)
 		none gives groupHead(group)
@@ -1429,7 +1437,7 @@ end 'firstName'
 // visibility v, which isVisibleFrom refused.
 export function notVisible(p Project, name String, v Visibility, owner diag.ModuleID, from diag.ModuleID) returns String
 	var tree = parentPath(modulePath(p, modID: owner)).clone()
-	if owner != diag.stdlibID and p.modules[modIndex(owner)].isLibrary then tree = stdlibQualifier.clone()
+	if owner != diag.stdlibID and p.moduleAt(modIndex(owner)).isLibrary then tree = stdlibQualifier.clone()
 	return notVisibleText(name, v: v, ownerWord: describeModule(p, modID: owner), tree: tree, fromWord: describeModule(p, modID: from))
 end 'notVisible'
 
@@ -1445,13 +1453,13 @@ end 'notVisibleText'
 // functionNamed is the function that a module declares by name at its top level, or noFunc when the name is not one.
 export function functionNamed(p Project, ms ModuleState, module diag.ModuleID, name String) returns FuncID
 	var declaredSlot as Count
-	if p.modules[modIndex(module)].names.find(name, slot: declaredSlot) then return declaredFunction(p, ms: ms, module: module, ord: p.modules[modIndex(module)].names.valueAt(declaredSlot))
+	if p.moduleAt(modIndex(module)).names.find(name, slot: declaredSlot) then return declaredFunction(p, ms: ms, module: module, ord: p.moduleAt(modIndex(module)).names.valueAt(declaredSlot))
 	return noFunc
 end 'functionNamed'
 
 // declaredFunction is the function that a module's declaration at ord is, or noFunc when it is not a function.
 export function declaredFunction(p Project, ms ModuleState, module diag.ModuleID, ord DeclOrdinal) returns FuncID
-	let isFunction = match p.modules[modIndex(module)].decls[ord as Count] 'kind'
+	let isFunction = match p.moduleAt(modIndex(module)).decls[ord as Count] 'kind'
 		funcDecl(_) gives true
 		typeDecl(_) gives false
 		enumDecl(_) gives false

@@ -147,19 +147,19 @@ export type DeadCode
 	function sweepBlock(mutates self, fn MirFunction, b Count) returns bool
 		var flagsLive = flagsLiveOut(fn, b: b, liveIn: flagsLiveIn)
 		var removed = false
-		var k = fn.blocks[b].endAt
-		while k > fn.blocks[b].first 'instrs'
+		var k = fn.blockAt(b).endAt
+		while k > fn.blockAt(b).first 'instrs'
 			k = prevCount(k)
 			if dead[k] then continue
 			sweepAt = k
-			if self.isDead(fn.instrs[k], flagsLive: flagsLive) 'dead'
+			if self.isDead(fn.instrAt(k), flagsLive: flagsLive) 'dead'
 				dead[k] = true
 				removed = true
-				self.countOperands(fn, x: fn.instrs[k], adds: false)
+				self.countOperands(fn, x: fn.instrAt(k), adds: false)
 				continue
 			end 'dead'
-			if killsFlags(fn.instrs[k]) then flagsLive = false
-			if readsFlagsOf(fn.instrs[k]) then flagsLive = true
+			if killsFlags(fn.instrAt(k)) then flagsLive = false
+			if readsFlagsOf(fn.instrAt(k)) then flagsLive = true
 		end 'instrs'
 		return removed
 	end 'sweepBlock'
@@ -199,14 +199,14 @@ export type DeadCode
 		for o in 0 upto fn.order.count() 'blocks'
 			let b = fn.order.get(o) as Count
 			let first = order.count()
-			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 				if not dead[k] 'live'
 					order.push(k)
 					keepSpan(outSpans, fn: fn, k: k)
 				end 'live'
 			end 'instrs'
-			fn.blocks[b].first = first
-			fn.blocks[b].endAt = order.count()
+			fn.blockAt(b).first = first
+			fn.blockAt(b).endAt = order.count()
 		end 'blocks'
 		ir.resetFlags(written, n: fn.blocks.count())
 		for o in 0 upto fn.order.count() 'placed'
@@ -250,12 +250,12 @@ function findFlagsLiveIn(fn MirFunction, mutates liveIn BoolList, mutates passes
 		var touches = false
 		var k = fn.blocks.get(b).first
 		while k < fn.blocks.get(b).endAt 'instrs'
-			if readsFlagsOf(fn.instrs[k]) 'reads'
+			if readsFlagsOf(fn.instrAt(k)) 'reads'
 				liveIn[b] = true
 				touches = true
 				break
 			end 'reads'
-			if killsFlags(fn.instrs[k]) 'writes'
+			if killsFlags(fn.instrAt(k)) 'writes'
 				touches = true
 				break
 			end 'writes'
@@ -279,8 +279,8 @@ end 'findFlagsLiveIn'
 
 // flagsLiveOut is whether a block that branches along its edges to blocks of which liveIn says so leaves the flags read.
 function flagsLiveOut(fn MirFunction, b Count, liveIn BoolList) returns bool
-	for k in fn.blocks[b].first upto fn.blocks[b].endAt 'successors'
-		if fn.instrs[k].ref == MRef.edge and liveIn[fn.edges[refIndex(fn.instrs[k])].target as Count] then return true
+	for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'successors'
+		if fn.instrAt(k).ref == MRef.edge and liveIn[fn.edges[refIndex(fn.instrAt(k))].target as Count] then return true
 	end 'successors'
 	return false
 end 'flagsLiveOut'

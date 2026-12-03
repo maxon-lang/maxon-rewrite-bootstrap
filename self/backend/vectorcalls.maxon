@@ -63,15 +63,15 @@ type VectorCalls
 			live.push(false)
 		end 'clear'
 		edges.clear()
-		ir.visitTerm(edges, f: f, t: f.blocks[b].term)
+		ir.visitTerm(edges, f: f, t: f.blockAt(b).term)
 		for e in 0 upto edges.out.count() 'successors'
 			self.joinBlock(ir.blockIndex(edges.out[e]))
 		end 'successors'
 		reads.clear()
-		ir.termReads(f, t: f.blocks[b].term, out: reads)
+		ir.termReads(f, t: f.blockAt(b).term, out: reads)
 		self.markReads()
-		var k = f.blocks[b].endAt
-		while k > f.blocks[b].first 'instrs'
+		var k = f.blockAt(b).endAt
+		while k > f.blockAt(b).first 'instrs'
 			k = k - 1
 			match ir.instrFail(f.instrAt(k)) 'fail'
 				some(target) then self.joinBlock(ir.blockIndex(target))
@@ -92,7 +92,7 @@ type VectorCalls
 			ir.instrReads(f, x: f.instrAt(k), out: reads)
 			self.markReads()
 		end 'instrs'
-		for i in 0 upto f.blocks[b].paramCount 'params'
+		for i in 0 upto f.blockAt(b).paramCount 'params'
 			let at = index[regIndex(f.blockParam(b, i: i))]
 			if at < vectors then live[at] = false
 		end 'params'
@@ -151,6 +151,6 @@ end 'reportWideVectorTarget'
 function reportVectorAcrossCall(p ast.Project, ms ast.ModuleState, f ir.IrFunction, mutates errs diag.ErrorList)
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f.decl)
 	let module = entry.module
-	let offset = p.modules[ast.modIndex(module)].tree.startOf(entry.nodeID)
+	let offset = p.moduleAt(ast.modIndex(module)).tree.startOf(entry.nodeID)
 	diag.pushSiteError(errs, code: diag.errVectorAcrossCall, message: "a vector of '{entry.name}' is still to be read after a call the function makes, and a call keeps no vector: the switch of a green thread in it keeps half of each vector register on arm64, and on x64 a call keeps at most the low 128 bits of one (vzeroupper clears the rest); make the vector after the call, or store it with __Raw.vectorStore (__Raw.vector256Store for a 256-bit vector) before the call and load it after", module: module, offset: offset)
 end 'reportVectorAcrossCall'

@@ -698,13 +698,13 @@ function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		isDeclared.insert(functions[i] as Count, value: true)
 	end 'mark'
 	if values 'values'
-		for i in 0 upto p.modules[o.c.modIdx].decls.count() 'each'
+		for i in 0 upto p.moduleAt(o.c.modIdx).decls.count() 'each'
 			let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 			checkValues(o, p: p, ms: ms, ord: ord)
 		end 'each'
 	end 'values'
-	for i in 0 upto p.modules[o.c.modIdx].decls.count() 'functions'
-		let d = p.modules[o.c.modIdx].decls[i].clone()
+	for i in 0 upto p.moduleAt(o.c.modIdx).decls.count() 'functions'
+		let d = p.moduleAt(o.c.modIdx).decls[i].clone()
 		match d 'k'
 			funcDecl(f) then checkIfDeclaredOwn(o, p: p, ms: ms, f: f, isDeclared: isDeclared)
 			typeDecl(td) then checkMethodsOwn(o, p: p, ms: ms, methods: td.methods, isDeclared: isDeclared)
@@ -872,7 +872,7 @@ end 'copyAdvice'
 
 // oblige records a local that owns a value of a type that cannot be dropped.
 function oblige(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, l ast.LocalID, site diag.U32)
-	let t = o.c.typing.locals[l as Count].ty
+	let t = o.c.typing.localAt(l as Count).ty
 	if isManagedOwn(p, ms: ms, t: t) and lacksDroppable(o, p: p, ms: ms, t: t) 'obliged'
 		o.obliged.push(OwnObliged.make(l, site: site, destroys: false))
 	end 'obliged'
@@ -1154,8 +1154,8 @@ end 'aroundLoop'
 
 // disagreeWhole is E3919 for a local that holds nothing on one path only; fact is that path's.
 function disagreeWhole(mutates o Ownership, p ast.Project, ms ast.ModuleState, ob OwnObliged, fact OwnFact)
-	let name = o.c.typing.locals[ob.local as Count].name.clone()
-	let tName = ast.typeName(ms.types, reads: p.types, t: o.c.typing.locals[ob.local as Count].ty)
+	let name = o.c.typing.localAt(ob.local as Count).name.clone()
+	let tName = ast.typeName(ms.types, reads: p.types, t: o.c.typing.localAt(ob.local as Count).ty)
 	if isPromiseLocal(o, p: p, ms: ms, l: ob.local) 'promise'
 		promiseDropped(o, p: p, ms: ms, site: fact.site, holder: ast.noLocal, name: name, d: OwnDrop.make(OwnDropKind.dropOtherPath, name: name.clone()), s: OwnState.clean())
 		return
@@ -1213,7 +1213,7 @@ end 'dropSaidOfSite'
 
 // lineOf is the line a site is on, for a message that says where a value was moved to.
 function lineOf(o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32) returns Count
-	return ast.locateTextOffset(ms.tree().text, files: p.modules[o.c.modIdx].files, offset: site).line
+	return ast.locateTextOffset(ms.tree().text, files: p.moduleAt(o.c.modIdx).files, offset: site).line
 end 'lineOf'
 
 function fail(mutates o Ownership, p ast.Project, site diag.U32, code String, consumes msg String)
@@ -1316,7 +1316,7 @@ function requireSetsInitialised(mutates o Ownership, p ast.Project, s OwnState, 
 	for i in 0 upto o.setParams.count() 'each'
 		let l = o.setParams[i]
 		if s.has(l) 'uninitialised'
-			let name = o.c.typing.locals[l as Count].name.clone()
+			let name = o.c.typing.localAt(l as Count).name.clone()
 			fail(o, p: p, site: site, code: diag.errSetNotInitialized, msg: "the 'sets' parameter '{name}' is not initialised on every path; assign it before the function returns")
 		end 'uninitialised'
 	end 'each'
@@ -1330,7 +1330,7 @@ end 'checkValueUnlessAbandoned'
 // checkValues checks the expressions a declaration holds outside any function body: a constant's value and the default
 // of a field. Whatever holds the value owns it, so each is consumed, and a fresh value in one needs no drop.
 function checkValues(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal)
-	match p.modules[o.c.modIdx].decls[ord as Count].clone() 'k'
+	match p.moduleAt(o.c.modIdx).decls[ord as Count].clone() 'k'
 		constDecl(cd) then checkValueUnlessAbandoned(o, p: p, ms: ms, cd: cd)
 		typeDecl(_) then checkFieldValues(o, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(o.c.modID, ordinal: ord)))
 		funcDecl(_) then break

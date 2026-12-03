@@ -274,9 +274,9 @@ end 'bodyDeclares'
 // or of the others: such a target names a typealias that the body of Owner's declaration or another extension declares, which
 // bindMemberRefs binds once the others are filed, and the extension is refused (E2015) as an extension of any typealias.
 export function declareExtensionAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, memberTargets bool, mutates errs diag.ErrorList)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
-		if p.modules[c.modIdx].decls[i].isExtension() 'extension'
-			match p.modules[c.modIdx].decls[i].clone() 'k'
+	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'each'
+		if p.moduleAt(c.modIdx).decls[i].isExtension() 'extension'
+			match p.moduleAt(c.modIdx).decls[i].clone() 'k'
 				extensionDecl(xd) then declareAliasesOfTarget(c, p: p, ms: ms, xd: xd, memberTargets: memberTargets, errs: errs)
 				funcDecl(_) then panic("the extension at ordinal {i} is a function")
 				constDecl(_) then panic("the extension at ordinal {i} is a constant")
@@ -306,7 +306,7 @@ function declareAliasesOfExtension(mutates c Checker, p ast.Project, mutates ms 
 	end 'extended'
 	let owner = ast.extensionOwnerName(ms.tree(), xd: xd)
 	for i in 0 upto xd.statics.count() 'statics'
-		let ord = try p.modules[c.modIdx].names.get(ast.nestedAliasName(owner, name: xd.statics.get(i).name)) otherwise panic("the static let '{xd.statics.get(i).name}' of an extension of '{owner}' is not among the declarations of its module")
+		let ord = try p.moduleAt(c.modIdx).names.get(ast.nestedAliasName(owner, name: xd.statics.get(i).name)) otherwise panic("the static let '{xd.statics.get(i).name}' of an extension of '{owner}' is not among the declarations of its module")
 		ms.tables.pushExtAlias(ast.ExtAlias.make(key, name: xd.statics.get(i).name.clone(), ordinal: ord, extended: nt, isStatic: true))
 	end 'statics'
 	if nt != ast.noType and (ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.enumTy or ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.unionTy) 'cases'
@@ -315,7 +315,7 @@ function declareAliasesOfExtension(mutates c Checker, p ast.Project, mutates ms 
 		key = ast.noType
 	end 'cases'
 	for i in 0 upto xd.aliases.count() 'aliases'
-		let ord = try p.modules[c.modIdx].names.get(ast.nestedAliasName(owner, name: xd.aliases.get(i).name)) otherwise panic("the typealias '{xd.aliases.get(i).name}' of an extension of '{owner}' is not among the declarations of its module")
+		let ord = try p.moduleAt(c.modIdx).names.get(ast.nestedAliasName(owner, name: xd.aliases.get(i).name)) otherwise panic("the typealias '{xd.aliases.get(i).name}' of an extension of '{owner}' is not among the declarations of its module")
 		fileExtensionAlias(c, p: p, ms: ms, a: xd.aliases.get(i).clone(), ord: ord, key: key, nt: nt, errs: errs)
 	end 'aliases'
 end 'declareAliasesOfExtension'

@@ -298,7 +298,7 @@ end 'nestedOwnerLength'
 // extension of it, declares: an extension writes the module before the type's name.
 export function nestedIn(p Project, module diag.ModuleID, ordinal DeclOrdinal, owner String) returns bool
 	if module == diag.stdlibID then return nestedAmong(p.stdlib.nested, ordinal: ordinal, owner: owner)
-	return nestedAmong(p.modules[modIndex(module)].nested, ordinal: ordinal, owner: owner)
+	return nestedAmong(p.moduleAt(modIndex(module)).nested, ordinal: ordinal, owner: owner)
 end 'nestedIn'
 
 function nestedAmong(nested NestedAliasList, ordinal DeclOrdinal, owner String) returns bool
@@ -327,7 +327,7 @@ export function nestedMembers(p Project, declaring diag.ModuleID, owner String, 
 		addNestedMembers(p, declaring: declaring, nested: p.stdlib.nested, owner: owner, from: from, out: out)
 		return
 	end 'std'
-	addNestedMembers(p, declaring: declaring, nested: p.modules[modIndex(declaring)].nested, owner: owner, from: from, out: out)
+	addNestedMembers(p, declaring: declaring, nested: p.moduleAt(modIndex(declaring)).nested, owner: owner, from: from, out: out)
 end 'nestedMembers'
 
 function addNestedMembers(p Project, declaring diag.ModuleID, nested NestedAliasList, owner String, from diag.ModuleID, mutates out DeclRefIndex)

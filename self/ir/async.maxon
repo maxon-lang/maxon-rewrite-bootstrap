@@ -7,7 +7,7 @@
 // address where the parameter takes its argument's place, and by value otherwise; what a consumes parameter takes moves
 // into the coroutine, which owns it from here on.
 function visitAsyncExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let node = ast.asyncExprCall(p.modules[l.mi].tree, id: e)
+	let node = ast.asyncExprCall(p.moduleAt(l.mi).tree, id: e)
 	let c = callSite(l, p: p, node: node)
 	let target = callee(l, p: p, ms: ms, node: node, info: c.info, receiver: 0 as ast.NodeID)
 	let mark = l.pending.count()
@@ -33,7 +33,7 @@ end 'visitAsyncExpr'
 // visitAwaitExpr waits for the coroutine of a promise and gives what its function returned; a failure of the function
 // goes to the try around the await.
 function visitAwaitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
-	let operand = ast.awaitExprE(p.modules[l.mi].tree, id: e)
+	let operand = ast.awaitExprE(p.moduleAt(l.mi).tree, id: e)
 	let site = siteOf(l, p: p, node: e)
 	let mark = l.pending.count()
 	let promise = lowerExpr(l, p: p, ms: ms, e: operand)

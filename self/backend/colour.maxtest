@@ -45,13 +45,13 @@ function loopCost(fn MirFunction, depth Count, skip project.CountList) returns L
 	var cost = LoopCost.zero()
 	for pos in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(pos) as Count
-		if fn.blocks[b].loopDepth != depth or fn.blocks[b].likelihood == Likelihood.cold or skip.contains(b) 'other'
+		if fn.blockAt(b).loopDepth != depth or fn.blockAt(b).likelihood == Likelihood.cold or skip.contains(b) 'other'
 			continue 'blocks'
 		end 'other'
 		var next = b
 		if pos + 1 < fn.order.count() then next = fn.order.get(pos + 1) as Count
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
-			let x = fn.instrs[k].clone()
+		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
+			let x = fn.instrAt(k).clone()
 			if isX64Form(x, form: X64Form.jmpRel32) and x.ref == MRef.edge 'jump'
 				let edge = try x.aux as Count otherwise panic("an edge below 0")
 				if fn.edges[edge].target as Count == next then continue 'instrs'

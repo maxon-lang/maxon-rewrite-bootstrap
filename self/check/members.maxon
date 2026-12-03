@@ -205,7 +205,7 @@ end 'declareUnionMembers'
 // it binds their associated types to (parentEntry), before anything is declared over them. A parent that the module
 // declares is declared first, and one that extends the interface again is a cycle.
 export function declareParentInterfaces(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, after bool, mutates errs diag.ErrorList)
-	let count = p.modules[c.modIdx].decls.count()
+	let count = p.moduleAt(c.modIdx).decls.count()
 	var state = ByteArray.create(count)
 	for i in 0 upto count 'passed'
 		// The parents of an interface that waits for the module's typealiases are declared after them (waitingForAliases), and
@@ -230,7 +230,7 @@ function declareParentsOf(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if state[ord] != parentsUnseen then return
 	try state.set(ord, value: parentsDeclaring) otherwise panic("check: no element {ord} in state")
 	let ref = ast.DeclRef.make(c.modID, ordinal: try ord as ast.DeclOrdinal otherwise panic("too many declarations"))
-	match p.modules[c.modIdx].decls[ord].clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord].clone() 'k'
 		interfaceDecl(ifd) then declareParentsOfInterface(c, p: p, ms: ms, ifd: ifd, tid: declTypeOf(p, ms: ms, ref: ref), state: state, errs: errs)
 		funcDecl(_) then break
 		typeDecl(_) then break

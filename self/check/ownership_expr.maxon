@@ -16,7 +16,7 @@ function readRoot(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 		staleRead(o, p: p, ms: ms, l: l, site: site, fact: fact)
 		return saidOf(s, l: l)
 	end 'stale'
-	let name = o.c.typing.locals[l as Count].name.clone()
+	let name = o.c.typing.localAt(l as Count).name.clone()
 	if fact.kind == OwnFactKind.factMoved and promiseUsedAgain(o, p: p, site: site, fact: fact) 'awaited'
 		return without(s, l: l)
 	end 'awaited'
@@ -47,7 +47,7 @@ end 'readRoot'
 // records, now that l is read at site, after the change on some path: in a later iteration of a loop where the read comes
 // first in the source.
 function staleRead(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, l ast.LocalID, site diag.U32, fact OwnFact)
-	let holder = o.c.typing.locals[l as Count].name.clone()
+	let holder = o.c.typing.localAt(l as Count).name.clone()
 	let line = "{lineOf(o, p: p, ms: ms, site: site)}"
 	let advice = lentAdvice(o, p: p, ms: ms, holder: holder, bound: fact.moved)
 	let fix = lentFix(o, p: p, ms: ms, bound: fact.moved)
@@ -171,8 +171,8 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		return out
 	end 'frozen'
 	var visiting = ast.TypeIDList.create(0)
-	if isBorrowed(o.c.typing.locals[path.root as Count]) and holdsPromise(p, ms: ms, t: t, visiting: visiting) 'borrowedPromise'
-		let root = o.c.typing.locals[path.root as Count].clone()
+	if isBorrowed(o.c.typing.localAt(path.root as Count)) and holdsPromise(p, ms: ms, t: t, visiting: visiting) 'borrowedPromise'
+		let root = o.c.typing.localAt(path.root as Count).clone()
 		var fix = diag.Fix.none()
 		if root.isParam and not root.isSelf and root.conv == ast.Convention.convLet and path.steps.count() == 0 'whole'
 			fix = conventionFix(ms.tree(), param: root.definedAt, keyword: fixKindConsumes)
@@ -180,7 +180,7 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		failFixed(o, p: p, site: site, code: diag.errPromiseBorrowed, msg: "'{text}' is or holds a promise this function only borrows, so it cannot be moved into {dest.text()}: a promise has one owner, which awaits it; take the parameter 'consumes' to own the promise", fix: fix)
 		return out
 	end 'borrowedPromise'
-	if isBorrowed(o.c.typing.locals[path.root as Count]) 'borrowed'
+	if isBorrowed(o.c.typing.localAt(path.root as Count)) 'borrowed'
 		let advice = copyAdvice(o, p: p, ms: ms, t: t, ifCopyable: "use '{text}.clone()' to give it its own copy", fallback: "")
 		let fix = borrowedMoveFix(o, p: p, ms: ms, e: e, t: t, path: path)
 		failFixed(o, p: p, site: site, code: diag.errMoveOutOfBorrow, msg: "'{text}' is borrowed, not owned, so it cannot be moved into {dest.text()}; {advice}", fix: fix)
@@ -193,7 +193,7 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		return out
 	end 'element'
 	if path.steps.count() > 0 then return movePart(o, p: p, ms: ms, e: e, path: path, dest: dest, s: out)
-	if o.c.typing.locals[path.root as Count].isSelf and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).isDestructor and dest.kind != OwnDestKind.destDestructor and dest.kind != OwnDestKind.destMatch 'destructor'
+	if o.c.typing.localAt(path.root as Count).isSelf and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).isDestructor and dest.kind != OwnDestKind.destDestructor and dest.kind != OwnDestKind.destMatch 'destructor'
 		fail(o, p: p, site: site, code: diag.errDestructorMisuse, msg: "'self' is moved into {dest.text()}, but inside a destructor it may only be passed whole to another destructor of its type, which ends it there; move its fields out instead, or call a destructor")
 		return out
 	end 'destructor'
@@ -230,7 +230,7 @@ function moveOfProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	let name = projectionName(o, p: p, ms: ms, call: call)
 	let lent = lentPaths(o, p: p, ms: ms, e: e)
 	var code = diag.errMoveOutOfField
-	if lent.count() > 0 and isBorrowed(o.c.typing.locals[lent.get(0).root as Count]) then code = diag.errMoveOutOfBorrow
+	if lent.count() > 0 and isBorrowed(o.c.typing.localAt(lent.get(0).root as Count)) then code = diag.errMoveOutOfBorrow
 	let fix = cloneFixIf(o, p: p, ms: ms, e: e, t: t)
 	var what = "a place it borrows from its arguments"
 	var advice = ""
@@ -339,7 +339,7 @@ end 'mayChangeReceiver'
 function borrowedMoveFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, path AccessPath) returns diag.Fix
 	let lacking = lacksCap(o.c, p: p, ms: ms, wantCopy: true, t: t)
 	if not lacking.missing then return cloneFix(ms.tree(), e: e)
-	let root = o.c.typing.locals[path.root as Count].clone()
+	let root = o.c.typing.localAt(path.root as Count).clone()
 	let whole = root.isParam and not root.isSelf and root.conv == ast.Convention.convLet and path.steps.count() == 0
 	if whole and o.fn != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).extendedIface != ast.noType 'ofInterface'
 		return conventionFix(ms.tree(), param: root.definedAt, keyword: fixKindConsumes)
@@ -380,7 +380,7 @@ end 'requireRebindable'
 // requirement does not declare is the conformer's (E3210). Both are reported at the method.
 function refusesGuardedWrite(mutates o Ownership, p ast.Project, ms ast.ModuleState, path AccessPath) returns bool
 	if o.guarded == ast.noFunc then return false
-	let root = o.c.typing.locals[path.root as Count].clone()
+	let root = o.c.typing.localAt(path.root as Count).clone()
 	if isMutableLocal(root) then return false
 	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.guarded)
 	let comparison = isComparisonMethod(f)
@@ -441,7 +441,7 @@ end 'isComparisonMethod'
 // is a part of the element it borrows, so it is as mutable as that part of the collection. A call of a value whose type
 // call mutates its captures changes the value, so it is refused where a change is, saying so.
 function requireMutable(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, path AccessPath, call ast.TypeID) returns bool
-	let root = o.c.typing.locals[path.root as Count].clone()
+	let root = o.c.typing.localAt(path.root as Count).clone()
 	let text = pathText(o, p: p, ms: ms, path: path)
 	if not parallelAllows(o, place: path) 'parallel'
 		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: diag.Fix.none(), code: diag.errParallelWrite, msg: parallelWriteText(text))
@@ -621,7 +621,7 @@ end 'forMutatesFix'
 // placeIsMutable is whether the function may change the place at path: its root is a var or a parameter it may change, and
 // each field on the way is a var.
 function placeIsMutable(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPath) returns bool
-	if not isMutableLocal(o.c.typing.locals[path.root as Count]) then return false
+	if not isMutableLocal(o.c.typing.localAt(path.root as Count)) then return false
 	for step in path.steps 'steps'
 		if step.kind == StepKind.stepField and not fieldIsVar(p, ms: ms, step: step) then return false
 		if step.kind == StepKind.stepFrozen then return false
@@ -666,7 +666,7 @@ end 'requireNotProjectedBy'
 // which the call that holds self reads, and the store that holds the field overwrites, after it: maxon's order, where a read
 // that runs after the write sees the new value. A move is no change: what a move takes out is gone, so it is refused still.
 function keepsItsPlace(o Ownership, pr OwnProjection) returns bool
-	if not pr.subject.isPlace() or not o.c.typing.locals[pr.subject.root as Count].isSelf then return false
+	if not pr.subject.isPlace() or not o.c.typing.localAt(pr.subject.root as Count).isSelf then return false
 	if pr.kind == OwnProjectionKind.projectArgument then return pr.subject.steps.count() == 0
 	if pr.kind != OwnProjectionKind.projectTarget or pr.subject.steps.count() != 1 then return false
 	return pr.subject.steps.get(0).kind == StepKind.stepField
@@ -684,7 +684,7 @@ function lentChanged(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		let local = stale.get(next)
 		let why = heldWhy(o, p: p, ms: ms, local: local)
 		if why != "" 'held'
-			let holder = o.c.typing.locals[local as Count].name.clone()
+			let holder = o.c.typing.localAt(local as Count).name.clone()
 			let advice = lentAdvice(o, p: p, ms: ms, holder: holder.clone(), bound: pr.bound)
 			let fix = lentFix(o, p: p, ms: ms, bound: pr.bound)
 			failFixed(o, p: p, site: site, code: diag.errExclusivity, msg: diag.lentHeldHere(lender.clone(), holder: holder, why: why, advice: advice), fix: fix)
@@ -713,7 +713,7 @@ end 'lendsOn'
 // collection of a loop, an operand, a part of a string, a capture, a value that holds a borrow), a closure passed to an
 // enclosing call that captured it, or a function value or a value holding a borrow bound to a local whose roots hold it.
 function heldWhy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID) returns String
-	let name = o.c.typing.locals[local as Count].name.clone()
+	let name = o.c.typing.localAt(local as Count).name.clone()
 	let at = AccessPath.at(local)
 	for j in 0 upto o.projections.count() 'each'
 		if o.projections[j].lender != ast.noLocal then continue 'each'
@@ -723,7 +723,7 @@ function heldWhy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	end 'each'
 	for h in 0 upto o.holders.count() 'holders'
 		if o.holders.get(h).borrows.roots.contains(local) 'holder'
-			return "'{name}' is borrowed by '{o.c.typing.locals[o.holders.get(h).local as Count].name}', which lives until its scope ends"
+			return "'{name}' is borrowed by '{o.c.typing.localAt(o.holders.get(h).local as Count).name}', which lives until its scope ends"
 		end 'holder'
 	end 'holders'
 	return ""
@@ -780,7 +780,7 @@ function applyStale(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	var out = s
 	for i in mark upto o.stale.count() 'each'
 		let st = o.stale[i].clone()
-		let holder = o.c.typing.locals[st.local as Count].name.clone()
+		let holder = o.c.typing.localAt(st.local as Count).name.clone()
 		var why = ""
 		if passesLent(o, p: p, ms: ms, args: args, local: st.local) 'passed'
 			why = "'{holder}' is passed to this call as well"
@@ -1089,7 +1089,7 @@ function nameExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		if o.lazyArgs > 0 then o.lazyReads.push(local)
 		requireNotMutablyHeld(o, p: p, local: local, site: site)
 		requireUnlentRead(o, p: p, ms: ms, root: local, site: site, s: s)
-		if o.c.typing.locals[local as Count].isLazy then return lazyRead(o, p: p, ms: ms, l: local, site: site, s: s)
+		if o.c.typing.localAt(local as Count).isLazy then return lazyRead(o, p: p, ms: ms, l: local, site: site, s: s)
 		return readRoot(o, p: p, ms: ms, l: local, site: site, s: s)
 	end 'local'
 	if kind == ast.NameKind.nameSelfField 'selfField'
@@ -1331,7 +1331,7 @@ function lazyRead(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	if s.dead then return s
 	if s.has(l) and s.factOf(l).kind == OwnFactKind.factMoved 'again'
 		if s.factOf(l).said then return s
-		let name = o.c.typing.locals[l as Count].name.clone()
+		let name = o.c.typing.localAt(l as Count).name.clone()
 		fail(o, p: p, site: site, code: diag.errLazyReadTwice, msg: "the lazy parameter '{name}' is read again here, which would run the caller's argument a second time; read it once, as 'let m = {name}.clone()', and use 'm'")
 		return saidOf(s, l: l)
 	end 'again'
@@ -1376,7 +1376,7 @@ function requireNotReceiver(mutates o Ownership, p ast.Project, ms ast.ModuleSta
 		receiver = ownName(o, node: arg).local
 	end 'captured'
 	if receiver == ast.noLocal then return
-	if isMutableLocal(o.c.typing.locals[receiver as Count]) 'mutable'
+	if isMutableLocal(o.c.typing.localAt(receiver as Count)) 'mutable'
 		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: arg), code: diag.errAssignToImmutable, msg: "'self' cannot be passed to the 'mutates' parameter '{param}', which could replace the whole value; pass a field of it, or call a method on it")
 	end 'mutable'
 end 'requireNotReceiver'
@@ -1384,7 +1384,7 @@ end 'requireNotReceiver'
 // isCapturedReceiver is whether a name is the receiver that a mutating closure captured to change.
 function isCapturedReceiver(o Ownership, e ast.NodeID) returns bool
 	let name = ownName(o, node: e)
-	return name.kind == ast.NameKind.nameLocal and o.c.typing.locals[name.local as Count].isSelf
+	return name.kind == ast.NameKind.nameLocal and o.c.typing.localAt(name.local as Count).isSelf
 end 'isCapturedReceiver'
 
 // hold keeps the place that an expression has evaluated to a borrow borrowed until release, for an expression that uses
@@ -1535,7 +1535,7 @@ function initialise(mutates o Ownership, p ast.Project, ms ast.ModuleState, e as
 		let name = ownName(o, node: e)
 		if name.kind == ast.NameKind.nameLocal then local = name.local
 	end 'name'
-	if local == ast.noLocal or not isMutableLocal(o.c.typing.locals[local as Count]) 'notVariable'
+	if local == ast.noLocal or not isMutableLocal(o.c.typing.localAt(local as Count)) 'notVariable'
 		fail(o, p: p, site: site, code: diag.errSetArgument, msg: "the 'sets' parameter '{dest.name}' initialises its argument, so pass a variable declared without a value: 'var x as T'")
 		return s
 	end 'notVariable'
@@ -1613,7 +1613,7 @@ function requireApartFromClosure(mutates o Ownership, p ast.Project, ms ast.Modu
 				continue 'earlier'
 			end 'apart'
 			let text = pathText(o, p: p, ms: ms, path: a.path)
-			let name = o.c.typing.locals[b.roots.get(r) as Count].name.clone()
+			let name = o.c.typing.localAt(b.roots.get(r) as Count).name.clone()
 			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errExclusivity, msg: "'{text}' is passed {a.conv.keyword()} to this call, and the closure passed after it borrows '{name}', which overlaps it, so the callee would reach one place through two names; pass separate values")
 		end 'earlier'
 	end 'roots'

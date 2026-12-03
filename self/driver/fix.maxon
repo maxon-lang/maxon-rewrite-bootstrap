@@ -404,7 +404,7 @@ function checkFixingFor(prog FixProgram, libraries FixLibraries, target ast.Targ
 	let first = p.modules.count()
 	if prog.inRuntime 'runtime'
 		project.discoverRuntime(p)
-		p.modules[ast.modIndex(p.rootModule)].filePaths.push(prog.files[0].path.clone())
+		p.moduleAt(ast.modIndex(p.rootModule)).filePaths.push(prog.files[0].path.clone())
 		_ = compileDiscovered(p, memory: prog.files, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
 	end 'runtime' else 'program'
 		loadFixing(p, prog: prog, errs: errs)

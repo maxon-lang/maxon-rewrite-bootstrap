@@ -14,11 +14,11 @@ function checkRuntimeFunctions(p ast.Project, first Count, mutates errs diag.Err
 end 'checkRuntimeFunctions'
 
 function checkRuntimeFunction(p ast.Project, module Count, want ir.RtFunction, mutates errs diag.ErrorList)
-	let m = p.modules[module].id
-	let ord = p.modules[module].names.getOr(want.name, fallback: noDeclaration)
+	let m = p.moduleAt(module).id
+	let ord = p.moduleAt(module).names.getOr(want.name, fallback: noDeclaration)
 	let fid = runtimeFunctionID(p, module: m, ord: ord)
 	if fid == ast.noFunc 'missing'
-		diag.pushLocatedError(errs, code: diag.errUnknownFunction, message: "the runtime declares no function '{want.name}', which the compiler calls for {ir.rtText(want.entry)}; declare it as '{runtimeSignature(p, want: want)}'", file: p.modules[module].dir.clone(), line: 1, col: 1)
+		diag.pushLocatedError(errs, code: diag.errUnknownFunction, message: "the runtime declares no function '{want.name}', which the compiler calls for {ir.rtText(want.entry)}; declare it as '{runtimeSignature(p, want: want)}'", file: p.moduleAt(module).dir.clone(), line: 1, col: 1)
 		return
 	end 'missing'
 	let symbol = ast.funcLinkName(p, fid: fid)
@@ -26,7 +26,7 @@ function checkRuntimeFunction(p ast.Project, module Count, want ir.RtFunction, m
 		panic("driver: the runtime's '{want.name}' links as {symbol}, where the compiler calls {ir.rtSymbol(want.entry)}")
 	end 'linked'
 	if not matchesSignature(p, fid: fid, want: want) 'differs'
-		let off = p.modules[module].decls[ord as Count].offset(p.modules[module].tree)
+		let off = p.moduleAt(module).decls[ord as Count].offset(p.moduleAt(module).tree)
 		diag.pushSiteError(errs, code: diag.errTypeMismatch, message: "the compiler calls '{want.name}' for {ir.rtText(want.entry)} as '{runtimeSignature(p, want: want)}', which throws nothing; declare it with that signature", module: m, offset: off)
 	end 'differs'
 end 'checkRuntimeFunction'

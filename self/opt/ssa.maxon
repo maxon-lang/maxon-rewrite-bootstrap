@@ -185,8 +185,8 @@ export type Ssa
 			end 'intoEntry'
 		end 'fails'
 		let moved = ir.blockOf(f.blocks.count())
-		let first = f.blocks[0].first
-		let old = exchange(f.blocks[0], value: ir.Block.make(first, endAt: first, params: 0, paramCount: 0, term: ir.newJump(moved)))
+		let first = f.blockAt(0).first
+		let old = exchange(f.blockAt(0), value: ir.Block.make(first, endAt: first, params: 0, paramCount: 0, term: ir.newJump(moved)))
 		f.blocks.push(old)
 		retargetFrom = 0 as ir.BlockID
 		retargetTo = moved
@@ -394,7 +394,7 @@ export type Ssa
 			self.instr(f, k: k)
 		end 'instrs'
 		if not analysis.flow.endsInFailure(s) 'term'
-			ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: repl)
+			ir.renameTermReads((try f.blocks.get(b) otherwise panic("IrFunction.blocks: an index past the end")).term, args: f.args, cases: f.cases, names: repl)
 			if self.passesToParams(f, b: b) then self.rebuildTerm(f, b: b)
 		end 'term'
 	end 'enter'
@@ -485,7 +485,7 @@ export type Ssa
 	// passesToParams is whether an edge of the terminator of block b goes to a block that was given parameters.
 	function passesToParams(mutates self, f ir.IrFunction, b Count) returns bool
 		successors.clear()
-		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
+		ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 		for e in 0 upto successors.out.count() 'edges'
 			if self.placedAt(ir.blockIndex(successors.out.get(e))) > 0 then return true
 		end 'edges'
@@ -499,30 +499,30 @@ export type Ssa
 	// rebuildTerm makes the terminator of block b again with the targets and the arguments that retargetFrom, retargetTo
 	// and extending say.
 	function rebuildTerm(mutates self, mutates f ir.IrFunction, b Count)
-		let kind = f.blocks[b].term.kind
+		let kind = f.blockAt(b).term.kind
 		if kind == ir.TermKind.termJump 'jump'
-			let target = self.targetOf(ir.jumpTarget(f.blocks[b].term))
-			self.edge(f, start: ir.jumpArgsStart(f.blocks[b].term), count: ir.jumpArgsCount(f.blocks[b].term), target: target)
-			f.blocks[b].term = ir.newJumpWith(target, argsStart: edgeStart, argsCount: edgeCount)
+			let target = self.targetOf(ir.jumpTarget(f.blockAt(b).term))
+			self.edge(f, start: ir.jumpArgsStart(f.blockAt(b).term), count: ir.jumpArgsCount(f.blockAt(b).term), target: target)
+			f.blockAt(b).term = ir.newJumpWith(target, argsStart: edgeStart, argsCount: edgeCount)
 		end 'jump' else if kind == ir.TermKind.termBranch 'branch'
-			let cond = ir.branchCond(f.blocks[b].term)
-			let yes = self.targetOf(ir.branchIfTrue(f.blocks[b].term))
-			let no = self.targetOf(ir.branchIfFalse(f.blocks[b].term))
-			let falseStart = ir.branchFalseArgsStart(f.blocks[b].term)
-			let falseCount = ir.branchFalseArgsCount(f.blocks[b].term)
+			let cond = ir.branchCond(f.blockAt(b).term)
+			let yes = self.targetOf(ir.branchIfTrue(f.blockAt(b).term))
+			let no = self.targetOf(ir.branchIfFalse(f.blockAt(b).term))
+			let falseStart = ir.branchFalseArgsStart(f.blockAt(b).term)
+			let falseCount = ir.branchFalseArgsCount(f.blockAt(b).term)
 			// The false edge's arguments come right after the true edge's, so both are copied when either changes.
-			self.edgeAlways(f, start: ir.branchTrueArgsStart(f.blocks[b].term), count: ir.branchTrueArgsCount(f.blocks[b].term), target: yes)
+			self.edgeAlways(f, start: ir.branchTrueArgsStart(f.blockAt(b).term), count: ir.branchTrueArgsCount(f.blockAt(b).term), target: yes)
 			let trueStart = edgeStart
 			let trueCount = edgeCount
 			self.edgeAlways(f, start: falseStart, count: falseCount, target: no)
-			f.blocks[b].term = ir.newBranchWith(cond, ifTrue: yes, trueArgsStart: trueStart, trueArgsCount: trueCount, ifFalse: no, falseArgsCount: edgeCount)
+			f.blockAt(b).term = ir.newBranchWith(cond, ifTrue: yes, trueArgsStart: trueStart, trueArgsCount: trueCount, ifFalse: no, falseArgsCount: edgeCount)
 		end 'branch' else if kind == ir.TermKind.termSwitch 'switch'
-			let value = ir.switchValue(f.blocks[b].term)
-			let first = ir.switchCasesStart(f.blocks[b].term)
-			let count = ir.switchCasesCount(f.blocks[b].term)
-			let fallback = self.targetOf(ir.switchFallback(f.blocks[b].term))
-			let fallbackStart = ir.switchFallbackArgsStart(f.blocks[b].term)
-			let fallbackCount = ir.switchFallbackArgsCount(f.blocks[b].term)
+			let value = ir.switchValue(f.blockAt(b).term)
+			let first = ir.switchCasesStart(f.blockAt(b).term)
+			let count = ir.switchCasesCount(f.blockAt(b).term)
+			let fallback = self.targetOf(ir.switchFallback(f.blockAt(b).term))
+			let fallbackStart = ir.switchFallbackArgsStart(f.blockAt(b).term)
+			let fallbackCount = ir.switchFallbackArgsCount(f.blockAt(b).term)
 			let cases = f.cases.count()
 			for i in 0 upto count 'cases'
 				let at = try first + i otherwise panic("opt: a case list is out of range")
@@ -532,7 +532,7 @@ export type Ssa
 				f.cases.push(ir.SwitchCase.make(caseValue, target: target, args: edgeStart, argCount: edgeCount))
 			end 'cases'
 			self.edge(f, start: fallbackStart, count: fallbackCount, target: fallback)
-			f.blocks[b].term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: value, casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: fallback, fallbackArgsStart: edgeStart, fallbackArgsCount: edgeCount)
+			f.blockAt(b).term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: value, casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: fallback, fallbackArgsStart: edgeStart, fallbackArgsCount: edgeCount)
 		end 'switch' else if kind == ir.TermKind.termRet or kind == ir.TermKind.termTrap or kind == ir.TermKind.termThrow 'exits'
 			return
 		end 'exits' else 'none'
@@ -560,7 +560,7 @@ export type Ssa
 	function edgeAlways(mutates self, mutates f ir.IrFunction, start Count, count Count, target ir.BlockID)
 		let at = f.args.count()
 		for i in 0 upto count 'old'
-			let r = f.args[try start + i otherwise panic("opt: an edge's arguments are out of range")]
+			let r = f.argAt(try start + i otherwise panic("opt: an edge's arguments are out of range"))
 			f.args.push(r)
 		end 'old'
 		if extending 'params'
@@ -591,23 +591,23 @@ export type Ssa
 				if zeroManaged != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroManaged)
 				if zeroString != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroString)
 			end 'entry'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				if keep[k] 'kept'
 					order.push(k)
 					ir.keepSpan(spans, f: f, k: k)
 				end 'kept'
 			end 'instrs'
 			let firstParam = blockParams.count()
-			for i in 0 upto f.blocks[b].paramCount 'old'
+			for i in 0 upto f.blockAt(b).paramCount 'old'
 				blockParams.push(f.blockParam(b, i: i))
 			end 'old'
 			for e in paramStart[b] upto paramStart[plusOne(b)] 'placed'
 				blockParams.push(paramReg[paramAt[e]])
 			end 'placed'
-			f.blocks[b].first = first
-			f.blocks[b].endAt = order.count()
-			f.blocks[b].params = firstParam
-			f.blocks[b].paramCount = blockParams.count() - firstParam
+			f.blockAt(b).first = first
+			f.blockAt(b).endAt = order.count()
+			f.blockAt(b).params = firstParam
+			f.blockAt(b).paramCount = blockParams.count() - firstParam
 		end 'blocks'
 		table.arrange(f.instrs, source: order, taken: listed)
 		if f.keepsSpans 'spans'

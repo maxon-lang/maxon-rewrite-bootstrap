@@ -55,11 +55,11 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 		lay.encodingPos = pos
 		var next = noNextBlock
 		if pos + 1 < lay.order.count() then next = lay.order.get(pos + 1) as ir.Index
-		var k = fn.blocks[b as Count].first
-		while k < fn.blocks[b as Count].endAt 'instrs'
+		var k = fn.blockAt(b as Count).first
+		while k < fn.blockAt(b as Count).endAt 'instrs'
 			let at = u.asm.pos()
 			let encoded = k
-			k = arm64EncodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blocks[b as Count].endAt, next: next)
+			k = arm64EncodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blockAt(b as Count).endAt, next: next)
 			if fn.keepsSpans then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
 		if fn.keepsSpans then lay.codeEnd[b as Count] = u.asm.pos()
@@ -71,15 +71,15 @@ end 'arm64EncodeBlocks'
 // becomes one branch the other way, and two loads or two stores of adjacent words are one ldp or stp (arm64Pairs).
 function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
-	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
+	if isEdgeJump(fn.instrAt(k)) and lay.goesTo(fn, edge: refIndex(fn.instrAt(k)), b: next) then return after
 	let x = fn.instrAt(k)
 	if isArm64Form(x, form: Arm64Form.tableEntry) 'entry'
 		lay.tableEntries.push(lay.label(fn, edge: refIndex(x)) as LabelID)
 		return after
 	end 'entry'
-	if not arm64IsEdgeBranch(fn.instrs[k]) 'other'
-		if after < stop and arm64Pairs(fn.instrs[k], next: fn.instrs[after]) and arm64PairForwards(lay, first: fn.instrAt(k), next: fn.instrAt(after), at: k) 'pair'
-			arm64EncodePair(u, first: fn.instrs[k], next: fn.instrs[after])
+	if not arm64IsEdgeBranch(fn.instrAt(k)) 'other'
+		if after < stop and arm64Pairs(fn.instrAt(k), next: fn.instrAt(after)) and arm64PairForwards(lay, first: fn.instrAt(k), next: fn.instrAt(after), at: k) 'pair'
+			arm64EncodePair(u, first: fn.instrAt(k), next: fn.instrAt(after))
 			return nextCount(after)
 		end 'pair'
 		arm64EncodeInstr(u, fn: fn, lay: lay, x: x)
@@ -89,13 +89,13 @@ function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayo
 		end 'table'
 		return after
 	end 'other'
-	if after < stop and isEdgeJump(fn.instrs[after]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) 'overJump'
-		var other = arm64Inverted(fn.instrs[k])
-		other.aux = fn.instrs[after].aux
+	if after < stop and isEdgeJump(fn.instrAt(after)) and lay.goesTo(fn, edge: refIndex(fn.instrAt(k)), b: next) 'overJump'
+		var other = arm64Inverted(fn.instrAt(k))
+		other.aux = fn.instrAt(after).aux
 		arm64EncodeEdgeBranch(u, fn: fn, lay: lay, x: other)
 		return nextCount(after)
 	end 'overJump'
-	arm64EncodeEdgeBranch(u, fn: fn, lay: lay, x: fn.instrs[k])
+	arm64EncodeEdgeBranch(u, fn: fn, lay: lay, x: fn.instrAt(k))
 	return after
 end 'arm64EncodeAt'
 

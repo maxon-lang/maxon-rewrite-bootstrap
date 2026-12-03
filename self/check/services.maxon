@@ -336,7 +336,7 @@ function postedMessageType(p ast.Project, ms ast.ModuleState) returns ast.TypeID
 	let found = ast.libraryModuleNamed(p, name: ast.libraryServiceModule)
 	if not found.isSome() then return ast.noType
 	let library = found.unwrap()
-	let o = try p.modules[ast.modIndex(library)].names.get(ast.libraryPostedName) otherwise return ast.noType
+	let o = try p.moduleAt(ast.modIndex(library)).names.get(ast.libraryPostedName) otherwise return ast.noType
 	return match consumes ast.declType(p, ms: ms, ref: ast.DeclRef.make(library, ordinal: o)) 'type'
 		some(t) gives t
 		none gives ast.noType

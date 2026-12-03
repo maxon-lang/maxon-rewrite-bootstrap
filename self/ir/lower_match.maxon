@@ -1,6 +1,6 @@
 // lowerMatch lowers a match, as a statement when resultType is none and as an expression of that type otherwise.
 function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, core ast.NodeID, resultType ast.TypeID) returns Reg
-	let subjectNode = ast.matchCoreSubject(p.modules[l.mi].tree, id: core)
+	let subjectNode = ast.matchCoreSubject(p.moduleAt(l.mi).tree, id: core)
 	let applied = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: subjectNode))
 	let st = ast.contentType(ms.types, reads: p.types, t: applied)
 	let mark = l.pending.count()
@@ -15,13 +15,13 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		hasResult = true
 		result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: resultType))
 	end 'valued'
-	let takesApart = ast.matchCoreConsumes(p.modules[l.mi].tree, id: core)
-	let armsRef = ast.matchCoreArmsRef(p.modules[l.mi].tree, id: core)
+	let takesApart = ast.matchCoreConsumes(p.moduleAt(l.mi).tree, id: core)
+	let armsRef = ast.matchCoreArmsRef(p.moduleAt(l.mi).tree, id: core)
 	// carried is the body of the next arm, once the arm before it falls through into it.
 	var carried = noBlock
-	for a in 0 upto p.modules[l.mi].tree.listLen(armsRef) 'arms'
-		let arm = p.modules[l.mi].tree.listAt(armsRef, index: a) as ast.NodeID
-		let patternsRef = ast.matchArmPatternsRef(p.modules[l.mi].tree, id: arm)
+	for a in 0 upto p.moduleAt(l.mi).tree.listLen(armsRef) 'arms'
+		let arm = p.moduleAt(l.mi).tree.listAt(armsRef, index: a) as ast.NodeID
+		let patternsRef = ast.matchArmPatternsRef(p.moduleAt(l.mi).tree, id: arm)
 		var body = carried
 		let fallen = carried != noBlock
 		if body == noBlock then body = l.b.newBlock()
@@ -31,12 +31,12 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		var entry = body
 		if fallen and takesApart then entry = l.b.newBlock()
 		let next = l.b.newBlock()
-		let last = a + 1 == p.modules[l.mi].tree.listLen(armsRef)
-		if ast.matchArmIsDefault(p.modules[l.mi].tree, id: arm) or (last and closedSubject(p, ms: ms, st: st)) 'default'
+		let last = a + 1 == p.moduleAt(l.mi).tree.listLen(armsRef)
+		if ast.matchArmIsDefault(p.moduleAt(l.mi).tree, id: arm) or (last and closedSubject(p, ms: ms, st: st)) 'default'
 			goTo(l, target: entry)
 		end 'default' else 'patterns'
-			for i in 0 upto p.modules[l.mi].tree.listLen(patternsRef) 'each'
-				testPattern(l, p: p, ms: ms, pat: p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID, st: st, subject: subject, body: entry)
+			for i in 0 upto p.moduleAt(l.mi).tree.listLen(patternsRef) 'each'
+				testPattern(l, p: p, ms: ms, pat: p.moduleAt(l.mi).tree.listAt(patternsRef, index: i) as ast.NodeID, st: st, subject: subject, body: entry)
 			end 'each'
 			goTo(l, target: next)
 		end 'patterns'
@@ -51,22 +51,22 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		end 'takeApart' else 'borrow'
 			borrowPayloads(l, p: p, ms: ms, arm: arm, subject: subject, st: st)
 		end 'borrow'
-		let form = ast.matchArmForm(p.modules[l.mi].tree, id: arm)
+		let form = ast.matchArmForm(p.moduleAt(l.mi).tree, id: arm)
 		if form == ast.ArmKind.armThen 'then'
-			lowerStmt(l, p: p, ms: ms, s: ast.matchArmAction(p.modules[l.mi].tree, id: arm))
+			lowerStmt(l, p: p, ms: ms, s: ast.matchArmAction(p.moduleAt(l.mi).tree, id: arm))
 		end 'then' else if form == ast.ArmKind.armGives 'gives'
 			pushScope(l, block: false)
-			storeConverted(l, p: p, ms: ms, slot: result, e: ast.matchArmValue(p.modules[l.mi].tree, id: arm), target: resultType)
+			storeConverted(l, p: p, ms: ms, slot: result, e: ast.matchArmValue(p.moduleAt(l.mi).tree, id: arm), target: resultType)
 			popScope(l, p: p, ms: ms)
 		end 'gives' else if form == ast.ArmKind.armPanic 'panics'
 			pushScope(l, block: false)
-			_ = lowerExpr(l, p: p, ms: ms, e: ast.matchArmValue(p.modules[l.mi].tree, id: arm))
+			_ = lowerExpr(l, p: p, ms: ms, e: ast.matchArmValue(p.moduleAt(l.mi).tree, id: arm))
 			popScope(l, p: p, ms: ms)
 		end 'panics' else 'other'
 			panic("lower: unhandled match arm kind")
 		end 'other'
 		if takesApart then popScope(l, p: p, ms: ms)
-		if ast.matchArmFalls(p.modules[l.mi].tree, id: arm) and a + 1 < p.modules[l.mi].tree.listLen(armsRef) 'falls'
+		if ast.matchArmFalls(p.moduleAt(l.mi).tree, id: arm) and a + 1 < p.moduleAt(l.mi).tree.listLen(armsRef) 'falls'
 			carried = l.b.newBlock()
 			goTo(l, target: carried)
 		end 'falls' else 'leaves'
@@ -102,9 +102,9 @@ end 'heldAsWord'
 
 // borrowPayloads binds the payload an arm names to a borrow of the subject's box.
 function borrowPayloads(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, arm ast.NodeID, subject Reg, st ast.TypeID)
-	let patternsRef = ast.matchArmPatternsRef(p.modules[l.mi].tree, id: arm)
-	for i in 0 upto p.modules[l.mi].tree.listLen(patternsRef) 'patterns'
-		let pat = p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID
+	let patternsRef = ast.matchArmPatternsRef(p.moduleAt(l.mi).tree, id: arm)
+	for i in 0 upto p.moduleAt(l.mi).tree.listLen(patternsRef) 'patterns'
+		let pat = p.moduleAt(l.mi).tree.listAt(patternsRef, index: i) as ast.NodeID
 		let info = patternInfoAt(p, module: l.module, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
 			if info.bindings.get(j) != ast.noLocal 'named'
@@ -122,11 +122,11 @@ end 'borrowPayloads'
 // into a local that owns it, which leaves the field empty, and then the box is dropped, which skips the empty fields and
 // drops the payloads the arm does not name.
 function takeApart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, arm ast.NodeID, subject Reg, st ast.TypeID)
-	let patternsRef = ast.matchArmPatternsRef(p.modules[l.mi].tree, id: arm)
+	let patternsRef = ast.matchArmPatternsRef(p.moduleAt(l.mi).tree, id: arm)
 	// A union held as its payload's address is that payload, which a binding takes whole, leaving nothing to drop.
 	var taken = false
-	for i in 0 upto p.modules[l.mi].tree.listLen(patternsRef) 'patterns'
-		let pat = p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID
+	for i in 0 upto p.moduleAt(l.mi).tree.listLen(patternsRef) 'patterns'
+		let pat = p.moduleAt(l.mi).tree.listAt(patternsRef, index: i) as ast.NodeID
 		let info = patternInfoAt(p, module: l.module, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
 			if info.bindings.get(j) != ast.noLocal 'named'
@@ -158,7 +158,7 @@ end 'takeApart'
 function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, pat ast.NodeID, st ast.TypeID, subject Reg, body BlockID)
 	let unsigned = ast.isUnsignedInt(ms.types, reads: p.types, t: st)
 	let fail = l.b.newBlock()
-	let form = ast.patternForm(p.modules[l.mi].tree, id: pat)
+	let form = ast.patternForm(p.moduleAt(l.mi).tree, id: pat)
 	if form == ast.PatternKind.patCase 'case'
 		var scrutinee = subject
 		if ast.typeKind(ms.types, reads: p.types, t: st) == ast.TypeKind.unionTy 'union'
@@ -169,30 +169,30 @@ function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 		l.b.terminate(l.cur, t: newBranch(cmp, ifTrue: body, ifFalse: fail))
 	end 'case' else if form == ast.PatternKind.patLiteral and st == p.builtins.stringTy 'string'
 		let testBlock = l.cur
-		let lit = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.modules[l.mi].tree, id: pat))
+		let lit = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.moduleAt(l.mi).tree, id: pat))
 		let eq = runtime(l, symbol: Rt.rtStreq, kind: IrKind.kindScalar, args: argsOf2(subject, b: lit))
 		l.b.terminate(testBlock, t: newBranch(eq, ifTrue: body, ifFalse: fail))
 	end 'string' else if form == ast.PatternKind.patLiteral and st == p.builtins.characterTy 'character'
 		let testBlock = l.cur
-		let lit = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.modules[l.mi].tree, id: pat))
+		let lit = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.moduleAt(l.mi).tree, id: pat))
 		let eq = characterEquals(l, left: subject, right: lit)
 		l.b.terminate(testBlock, t: newBranch(eq, ifTrue: body, ifFalse: fail))
 	end 'character' else if form == ast.PatternKind.patRange and st == p.builtins.characterTy 'characters'
-		let lo = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.modules[l.mi].tree, id: pat))
+		let lo = lowerExpr(l, p: p, ms: ms, e: ast.patternValue(p.moduleAt(l.mi).tree, id: pat))
 		let atLeast = characterOrder(l, op: CmpOp.cmpGe, left: subject, right: lo)
 		let upper = l.b.newBlock()
 		l.b.terminate(l.cur, t: newBranch(atLeast, ifTrue: upper, ifFalse: fail))
 		l.cur = upper
-		let hi = lowerExpr(l, p: p, ms: ms, e: ast.patternHigh(p.modules[l.mi].tree, id: pat))
+		let hi = lowerExpr(l, p: p, ms: ms, e: ast.patternHigh(p.moduleAt(l.mi).tree, id: pat))
 		var below = CmpOp.cmpLt
-		if ast.patternInclusive(p.modules[l.mi].tree, id: pat) then below = CmpOp.cmpLe
+		if ast.patternInclusive(p.moduleAt(l.mi).tree, id: pat) then below = CmpOp.cmpLe
 		let atMost = characterOrder(l, op: below, left: subject, right: hi)
 		l.b.terminate(l.cur, t: newBranch(atMost, ifTrue: body, ifFalse: fail))
 	end 'characters' else if form == ast.PatternKind.patLiteral 'literal'
-		let valueNode = ast.patternValue(p.modules[l.mi].tree, id: pat)
+		let valueNode = ast.patternValue(p.moduleAt(l.mi).tree, id: pat)
 		var value = 0 as Word
-		if p.modules[l.mi].tree.kindOf(valueNode) == ast.NodeKind.boolLit 'bool'
-			if ast.boolLitValue(p.modules[l.mi].tree, id: valueNode) then value = 1
+		if p.moduleAt(l.mi).tree.kindOf(valueNode) == ast.NodeKind.boolLit 'bool'
+			if ast.boolLitValue(p.moduleAt(l.mi).tree, id: valueNode) then value = 1
 		end 'bool' else 'int'
 			value = constBits(p, ms: ms, t: exprType(p, module: l.module, node: valueNode))
 		end 'int'
@@ -200,9 +200,9 @@ function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 		let cmp = compare(l, op: CmpOp.cmpEq, a: subject, b: c, unsigned: unsigned)
 		l.b.terminate(l.cur, t: newBranch(cmp, ifTrue: body, ifFalse: fail))
 	end 'literal' else if form == ast.PatternKind.patRange 'range'
-		let lo = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternValue(p.modules[l.mi].tree, id: pat)))
-		var hi = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternHigh(p.modules[l.mi].tree, id: pat)))
-		if not ast.patternInclusive(p.modules[l.mi].tree, id: pat) then hi = hi.sub(ast.I128.one())
+		let lo = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternValue(p.moduleAt(l.mi).tree, id: pat)))
+		var hi = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternHigh(p.moduleAt(l.mi).tree, id: pat)))
+		if not ast.patternInclusive(p.moduleAt(l.mi).tree, id: pat) then hi = hi.sub(ast.I128.one())
 		if lo.gt(hi) 'empty'
 			// An empty range (`0 upto i64.min`) matches nothing, so its arm is never entered.
 			l.b.terminate(l.cur, t: newJump(fail))

@@ -151,7 +151,7 @@ type Verifier
 				let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callCallee(f, x: f.instrs.get(k)))
 				self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 0, of: "its callee's declaration")
 			end 'call' else if op == Opcode.opCallValue 'value'
-				let made = flow.defs.instr[regIndex(f.args[callValueArgsStart(f.instrs.get(k)) as Count])]
+				let made = flow.defs.instr[regIndex(f.argAt(callValueArgsStart(f.instrs.get(k)) as Count))]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrAt(at).op == Opcode.opClosure 'closure'
@@ -163,7 +163,7 @@ type Verifier
 					end 'named'
 				end 'shown'
 			end 'value' else if op == Opcode.opCallWitness 'witness'
-				let made = flow.defs.instr[regIndex(f.args[callWitnessArgsStart(f.instrs.get(k)) as Count])]
+				let made = flow.defs.instr[regIndex(f.argAt(callWitnessArgsStart(f.instrs.get(k)) as Count))]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrAt(at).op == Opcode.opBox 'box'
@@ -202,7 +202,7 @@ type Verifier
 	function checkShape(mutates self, f IrFunction) returns bool
 		var ok = true
 		let n = f.blocks.count()
-		if f.blocks[0].paramCount > 0 'entryParams'
+		if f.blockAt(0).paramCount > 0 'entryParams'
 			self.problem("the entry b0 has parameters, which no edge sets")
 			ok = false
 		end 'entryParams'
@@ -270,7 +270,7 @@ type Verifier
 
 	// edgeArgsOk checks the arguments that an edge from block source passes to target: one of each parameter's kind.
 	function edgeArgsOk(mutates self, f IrFunction, source Count, target Count, start Count, count Count) returns bool
-		let params = f.blocks[target].paramCount
+		let params = f.blockAt(target).paramCount
 		if count != params 'arity'
 			self.problem("b{source} passes {count} arguments to b{target}, which has {params} parameters")
 			return false
@@ -282,7 +282,7 @@ type Verifier
 		end 'pool'
 		var ok = true
 		for i in 0 upto count 'each'
-			let arg = f.args[try start + i otherwise panic("ir: an edge's arguments past memory")]
+			let arg = f.argAt(try start + i otherwise panic("ir: an edge's arguments past memory"))
 			let param = f.blockParam(target, i: i)
 			if not self.regOk(f, r: arg, block: source) 'bad'
 				ok = false
@@ -338,10 +338,10 @@ type Verifier
 			end 'instrs'
 			if not flow.endsInFailure(s) 'term'
 				scratch.clear()
-				termReads(f, t: f.blocks[b].term, out: scratch)
+				termReads(f, t: f.blockAt(b).term, out: scratch)
 				for r in 0 upto scratch.count() 'reads'
 					let read = scratch[r]
-					self.checkRead(read, seg: s, key: plusOne(f.blocks[b].endAt), block: b)
+					self.checkRead(read, seg: s, key: plusOne(f.blockAt(b).endAt), block: b)
 				end 'reads'
 			end 'term'
 		end 'segs'
