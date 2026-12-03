@@ -1013,7 +1013,7 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (a segment has no `close()` and is released by its drop, see "The OS"), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and `TestScratch` and `TestScratchError`, which `minimaxon test` gives its directories to, and has none of `__TestReport` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's writes its protocol itself; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (a segment has no `close()` and is released by its drop, see "The OS"), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
   `Debuggee.maxon` (`system/debuggee`) and `Sampler.maxon` (`system/sampler`) graduated last, so every file of the listing
   has: `Debuggee.maxon` is maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
@@ -7803,7 +7803,12 @@ whose frames and count disagree fails with maxon's count report, and processes l
 passed are traced as a leak is, by running each test alone. Every launch is given the run's hash pins too, `MAXON_HASH_SEED` (the
 one the runner's environment pins, or 16 hexadecimal digits drawn for the run) and `MAXON_HASH_TIER` (the one it names, or `aes`
 where the processor has AES and else `software`), which the executable honours (`--hash-env`), and each failure's report ends with
-them, as maxon's does (`HashPins`; in `--json`, `hashSeed` and `hashTier`). A panic is uncatchable, so a test that panics is CRASHED, not FAIL: of the 83 files of tests there were when the runner came, 82 use
+them, as maxon's does (`HashPins`; in `--json`, `hashSeed` and `hashTier`). Each launch has two scratch directories, empty when it
+starts, which the library's `TestScratch` names from `MAXON_TEST_SCRATCH` (`outsideCheckout()`, in the system's temporary area) and
+`MAXON_TEST_PROJECT_SCRATCH` (`insideProject()`, in the build directory), and which the runner removes when it ends
+(`Directory.removeTree`, with the bounded wait for a busy file of the staging): a process whose tests passed and that left an entry
+there is traced as a leak is, and its test fails with maxon's report, a line `left MAXON_TEST_SCRATCH/<name>` for each entry. A run
+removes first the scratch directories that runs whose runner has ended left (maxon's `EndedRunDirectories`). A panic is uncatchable, so a test that panics is CRASHED, not FAIL: of the 83 files of tests there were when the runner came, 82 use
 `panic` (63 of `self/`, 1 of `convert/`, 14 of `gen/` and 4 of `tests/modules`), as minimaxon wrote them before `Expect`. An executable of tests
 finds no standard library, runtime or compiler source beside it, wherever it is built (`project.nearestDirectory` returns none for
 an executable named `maxon-test`): a test that compiles with a library names the one it means (`project.addLibraryFrom`,
@@ -7824,7 +7829,10 @@ their rule).
   been printed, as maxon's ordered report, so the output is the same at any width. A process that crashed is run again within its
   file's turn. A file of tests with a line `// runs: alone`, the corpus's spelling, runs after the others, one process at a time, for
   a test that needs the machine to itself. There is no `--workers`, as maxon has none; `--bail` is judged as each process is about to
-  start, and the timeout stays per process. `selftest` takes 11 s where one process for all the tests took 16.
+  start, and the timeout stays per process. `selftest` takes 11 s where one process for all the tests took 16. A run's scratch
+  directories are maxon's, named by the runner's process id (`<temporary area>/maxon-test-<pid>`, `<build directory>/scratch-<pid>`),
+  so that a later run removes those of a run that has ended, and since processes run at once each launch has a numbered directory
+  of its own in each, which the variables name and which alone its leftovers are read from and removed with.
 - **The library's `aesHardwareAvailable` is public.** `test` names the hash tier a failure ran under, `aes` where the processor
   has AES, and the runner, a Maxon program, asks the library (`stdlib/crypto/aes`), where maxon's compiler reaches its helper
   internally.
