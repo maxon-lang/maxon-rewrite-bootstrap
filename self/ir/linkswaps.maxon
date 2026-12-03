@@ -61,6 +61,14 @@ export function hashEnvironmentSwaps() returns LinkSwapList
 	return swaps
 end 'hashEnvironmentSwaps'
 
+// fastPreemptionSwaps are the runtime's functions that a build given --fast-preemption replaces: the monitor's slice is then
+// a hundredth of Go's, a debugging aid that shows in minutes what a stop of a green thread between two instructions breaks.
+export function fastPreemptionSwaps() returns LinkSwapList
+	var swaps = LinkSwapList.create(0)
+	swaps.push(LinkSwap.make(Rt.rtPreemptSlice, alone: rtSymbol(Rt.rtPreemptSliceFast)))
+	return swaps
+end 'fastPreemptionSwaps'
+
 // reportBoundsAtExitSymbol writes the count of the bounds tests run, as rt.reportBoundsTests does, and gives back the exit
 // code: the stub defines it only in a build given --count-bounds-tests.
 export let reportBoundsAtExitSymbol = "rt.reportBoundsAtExit"
@@ -124,6 +132,9 @@ export function isLinkReplaced(symbol String) returns bool
 	for swap in boundsTestsSwaps() 'boundsTests'
 		if rtSymbol(swap.replaced) == symbol then return true
 	end 'boundsTests'
+	for swap in fastPreemptionSwaps() 'fastPreemption'
+		if rtSymbol(swap.replaced) == symbol then return true
+	end 'fastPreemption'
 	var options = linkOptions()
 	options.push(hashStartOption())
 	for option in options 'options'

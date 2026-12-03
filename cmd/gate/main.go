@@ -74,6 +74,8 @@ const usage = `usage:
                                      regenerate stdlib/ from maxon's library; --check fails when that differs from what is committed
   gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/
   gate compiler                      build bin/minimaxon from the seed unless it is built from the sources as they are
+  gate preempt [--runs=<n>]          the stress of fast preemption, run by hand: the compiler built with --fast-preemption builds
+                                     self/ n times (30 by default), uncached, three at once, and each build that fails is named
   gate generate                      run every generator: the Go ones of internal/ and gen/, built by bin/minimaxon (README, "Generated code")
 `
 
@@ -196,6 +198,8 @@ func gate() {
 		_, err = currentCompiler(h)
 	case "generate":
 		err = regenerateGenerated(h)
+	case preemptCommand:
+		err = preemptMain(h, args)
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

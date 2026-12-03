@@ -29,8 +29,9 @@ let exitSetSymbol = "g.exitSet"
 // routines that other code names are in their single-thread form. The other is rt.schedCounter: Scheduler.counters() reads
 // the scheduler's counts, so asking installs the scheduler, as maxon's does, and what main does after it, a print's bracket
 // among it, is counted. A build that does not honour the hash environment (--hash-env) settles the swaps that make the
-// program read neither MAXON_HASH_SEED nor MAXON_HASH_TIER (ir.hashEnvironmentSwaps).
-export function schedulerChoice(honoursHashEnvironment bool, countsBoundsTests bool) returns SchedulerChoice
+// program read neither MAXON_HASH_SEED nor MAXON_HASH_TIER (ir.hashEnvironmentSwaps), and a build given --fast-preemption
+// those that shorten the monitor's slice (ir.fastPreemptionSwaps).
+export function schedulerChoice(honoursHashEnvironment bool, countsBoundsTests bool, preemptsFast bool) returns SchedulerChoice
 	var substitutes = SubstituteList.create(0)
 	substitutes.push(Substitute.make(runMainSymbol, alone: mainAloneSymbol))
 	for swap in ir.schedulerSwaps() 'swaps'
@@ -50,6 +51,11 @@ export function schedulerChoice(honoursHashEnvironment bool, countsBoundsTests b
 			settled.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
 		end 'swaps'
 	end 'boundsTests'
+	if preemptsFast 'fastPreemption'
+		for swap in ir.fastPreemptionSwaps() 'swaps'
+			settled.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
+		end 'swaps'
+	end 'fastPreemption'
 	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: linkOptions(honoursHashEnvironment), settled: settled)
 end 'schedulerChoice'
 

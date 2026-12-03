@@ -1750,7 +1750,7 @@ function stageSpecTest(shared SharedRuntime, host SharedRuntime, job SpecJob, fi
 	let sections = splitSections(source)
 	var errs = diag.ErrorList.create(0)
 	let interprets = options.interprets and interpretsAsWritten(job.test)
-	let compiled = compileSpecSource(shared, exe: exe, test: job.test, source: source, sections: sections, verifies: options.verifiesIr, keepsLowered: interprets, errs: errs)
+	let compiled = compileSpecSource(shared, exe: exe, test: job.test, source: source, sections: sections, verifies: options.verifiesIr, preemptsFast: options.preemptsFast, keepsLowered: interprets, errs: errs)
 	let checked = checkSpecTest(job.test, text: file.text, stem: file.stem, errs: errs, sections: sections)
 	if options.compilesOnly 'compiledOnly'
 		if buildsDebugInfo(job.test) and errs.count() == 0 then discardSidecar(exe)
@@ -1792,7 +1792,7 @@ function compiledOnlyFailure(host SharedRuntime, test SpecTest, file SpecFile, e
 		return doneBuilt(TestResult.unsupported(hostFailsReason), exe: exe, built: built)
 	end 'host'
 	var errs = diag.ErrorList.create(0)
-	_ = compileSpecSource(host, exe: exe, test: test, source: source, sections: sections, verifies: false, keepsLowered: false, errs: errs)
+	_ = compileSpecSource(host, exe: exe, test: test, source: source, sections: sections, verifies: false, preemptsFast: false, keepsLowered: false, errs: errs)
 	let hostBuilt = errs.count() == 0
 	if buildsDebugInfo(test) and hostBuilt then discardSidecar(exe)
 	let checked = checkSpecTest(test, text: file.text, stem: file.stem, errs: errs, sections: sections)
@@ -1808,9 +1808,10 @@ let hostFailsReason = "does not compile as its blocks say for the host either"
 // compileSpecSource compiles the maxon block of a test, split into sections, as the runner does: a fragment under maxon's
 // header line, or the files of a multi-file block. An executable is made at exe when there is no error; verifies checks
 // the IR and the allocation of every function (--verify-ir).
-function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, source String, sections SourceSections, verifies bool, keepsLowered bool, mutates errs diag.ErrorList) returns CompiledProgram
+function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, source String, sections SourceSections, verifies bool, preemptsFast bool, keepsLowered bool, mutates errs diag.ErrorList) returns CompiledProgram
 	var options = testOptions()
 	options.verifyIr = verifies
+	options.preemptsFast = preemptsFast
 	options.stagesInLibrary = stagedInLibrary(test)
 	options.stagedModule = stagedModule(test)
 	options.debugInfo = buildsDebugInfo(test)

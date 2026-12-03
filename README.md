@@ -276,7 +276,16 @@ builds an executable that counts the bounds tests it runs, those of an access by
 standard error once main returns or `Process.exit` ends the process: each such access adds one to a word of the stub's
 (`g.boundsTests`, an atomic add before its test), and main's green thread passes the word to the runtime's `reportBoundsTests`,
 as the stub's `rt.reportBoundsAtExit` does where the link settles `Process.exit`'s `rt.boundsTestsAtExit` as it. A build without it emits none of this, so its executable is the same,
-and the flag is part of the cache's key. `--reverse-modules` (development only) runs the modules of each stage
+and the flag is part of the cache's key. `--fast-preemption` (a debugging aid that usage does not list, on `build`, `execute`,
+`run`, `corpus` and `spec-test`, the last two building every program with it) builds an executable whose monitor stops a green
+thread after 100 µs rather than Go's 10 ms (`runtime/monitor.maxon`): the link settles the monitor's `rt.preemptSlice` as
+`rt.preemptSliceFast` (`ir.fastPreemptionSwaps`), so a build without it differs from one before the aid only by that call, made
+once when the monitor starts. A value that a stop between two instructions breaks (a lent place in a frame that has ended, which
+`rt.asyncPreempt`'s saving of the registers below the stack pointer overwrites) then shows in minutes rather than in hundreds of
+builds. `go run ./cmd/gate preempt [--runs=<n>]`, run by hand when the lowering of places, the register allocator or the
+runtime's stop moved, builds the compiler with it and has that compiler build `self/` n times (30 by default), uncached, three
+at once, naming each build that fails; it is no step of the gate, a round taking minutes. `minimaxon corpus --behaviours
+--fast-preemption` runs the programs that schedule behaviours under it. `--reverse-modules` (development only) runs the modules of each stage
 in another order that still puts each after the modules it names: the modules that name nothing of each other in the
 reverse of their usual order. The executable must be byte for byte the one a plain build makes, since nothing a module
 makes depends on when it runs. `--verify-reads` (development only) names the task, in the internal error, that reads a type or

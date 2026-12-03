@@ -32,6 +32,8 @@ type Options
 	// honoursHashEnvironment makes the executable, or the interpreter's run, read MAXON_HASH_SEED and MAXON_HASH_TIER
 	// (--hash-env, which the runners imply); without it the program draws its hash seed and takes the processor's tier.
 	var honoursHashEnvironment as bool
+	// preemptsFast makes the executable's monitor stop its green threads a hundred times as often (--fast-preemption).
+	var preemptsFast as bool
 	// debugInfo writes the executable's debug info beside it, as <output>.mxdbg (README, "Debug info").
 	var debugInfo as bool
 	// timings prints the time of each stage and of the slowest modules on standard error when the compile ends.
@@ -101,7 +103,7 @@ type Options
 	var defines as projectfile.Defines
 
 	static function new() returns Options
-		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
+		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -153,7 +155,9 @@ export function run(args Array with String) returns ExitCode
 				options.countsBoundsTests = true
 			end 'countBounds' else if arg == commandline.hashEnvironmentFlag 'hashEnvironment'
 				options.honoursHashEnvironment = true
-			end 'hashEnvironment' else if arg == commandline.debugInfoFlag 'debugInfo'
+			end 'hashEnvironment' else if arg == commandline.fastPreemptionFlag 'fastPreemption'
+				options.preemptsFast = true
+			end 'fastPreemption' else if arg == commandline.debugInfoFlag 'debugInfo'
 				options.debugInfo = true
 			end 'debugInfo' else if arg == commandline.noDebugInfoFlag 'noDebugInfo'
 				options.debugInfo = false

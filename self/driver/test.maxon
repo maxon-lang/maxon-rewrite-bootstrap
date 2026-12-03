@@ -488,6 +488,8 @@ type CorpusOptions
 	var runner as TargetRunner
 	// verifiesIr compiles every program with --verify-ir.
 	var verifiesIr as bool
+	// preemptsFast builds every program with --fast-preemption.
+	var preemptsFast as bool
 	// compilesOnly makes every program one that is only compiled.
 	var compilesOnly as bool
 	// interprets has each spec test that passes run under the interpreter too, as the corpus's programs always are.
@@ -503,7 +505,7 @@ type CorpusOptions
 	var includesNetwork as bool
 
 	static function new() returns CorpusOptions
-		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory, includesNetwork: false}
+		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, preemptsFast: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory, includesNetwork: false}
 	end 'new'
 end 'CorpusOptions'
 
@@ -684,6 +686,7 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 		if runner.isSome() then corpus.runner = runner.unwrap()
 		corpus.target = given.target.clone()
 		corpus.verifiesIr = given.verifyIr
+		corpus.preemptsFast = given.preemptsFast
 		return runSpecs(path, options: options, compiling: corpus, width: width)
 	end 'specs'
 	if corpus.interprets 'interpretCorpus'
@@ -697,6 +700,7 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	corpus.verbose = options.verbose
 	corpus.target = given.target.clone()
 	corpus.verifiesIr = given.verifyIr
+	corpus.preemptsFast = given.preemptsFast
 	if not runner.isSome() and not corpus.compilesOnly 'noRunner'
 		printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}\n")
 		return usageExitCode
@@ -864,9 +868,10 @@ end 'interpretedTestOptions'
 // compileForTest makes the executable of file at output, as the driver does for every test, so that a test that expects
 // an error the generate stage raises gets it. What it lowered is kept for the interpreter, which runs it as the executable
 // is made from it.
-function compileForTest(shared SharedRuntime, file String, output String, inLibrary bool, verifies bool, keepsIr bool, mutates errs diag.ErrorList) returns CompiledProgram
+function compileForTest(shared SharedRuntime, file String, output String, inLibrary bool, verifies bool, preemptsFast bool, keepsIr bool, mutates errs diag.ErrorList) returns CompiledProgram
 	var options = interpretedTestOptions()
 	options.verifyIr = verifies
+	options.preemptsFast = preemptsFast
 	options.keepsIrText = keepsIr
 	options.stagesInLibrary = inLibrary
 	let compiled = compileProjectWith(shared, path: file, output: output, options: options, errs: errs)
@@ -926,7 +931,7 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 		compiled = compileRuntimeTest(job.file, output: exe, options: runtimeOptions, errs: errs)
 		diag.sortErrors(errs)
 	end 'runtimeTier' else 'program'
-		compiled = compileForTest(shared, file: job.file, output: exe, inLibrary: job.expect.libraryTier, verifies: options.verifiesIr, keepsIr: job.expect.irTier, errs: errs)
+		compiled = compileForTest(shared, file: job.file, output: exe, inLibrary: job.expect.libraryTier, verifies: options.verifiesIr, preemptsFast: options.preemptsFast, keepsIr: job.expect.irTier, errs: errs)
 	end 'program'
 	return checkTest(job.expect, file: job.file, compiled: compiled, errs: errs, index: index, exe: exe, options: options)
 end 'stageProgram'
