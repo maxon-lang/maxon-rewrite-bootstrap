@@ -23,7 +23,6 @@ is where the promises' own strand drops them.
 ## Tests
 
 <!-- test: a-map-upserted-promise-is-reclaimed-at-scope-exit -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -37,7 +36,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let held = PromiseMap.create()
+	var held = PromiseMap.create()
 	held.upsert("a", value: async work(1))
 	return 0
 end 'main'
@@ -47,7 +46,6 @@ end 'main'
 ```
 
 <!-- test: a-map-literal-promise-is-reclaimed-at-scope-exit -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -69,7 +67,6 @@ end 'main'
 ```
 
 <!-- test: a-map-literal-bound-promise-is-reclaimed-at-scope-exit -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -210,7 +207,6 @@ end 'main'
 ```
 
 <!-- test: a-local-map-of-promises-reclaims-a-removed-entry -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 <!-- process: own -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -225,7 +221,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let shelf = PromiseMap.create()
+	var shelf = PromiseMap.create()
 	shelf.upsert("a", value: async work(1))
 	if shelf.remove("a") 'removed'
 		return 0

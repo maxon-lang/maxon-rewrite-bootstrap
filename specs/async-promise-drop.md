@@ -958,7 +958,7 @@ error E3005: <fragment>:11:2: cannot assign a value of type 'int' to variable 'p
 ```
 
 <!-- test: async-promise-drop.branch-store-into-a-container-on-both-arms -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 ⭐ **STORING THE SPAWN IS A CONSUMING MOVE ON *EVERY* ARM THAT DOES IT, INCLUDING THE SECOND ONE THE PARSER
 READS.** A dispatcher arms a slot through two doors — `push` the first time a slot exists, `set` every time
 after — so ONE `async` spawn reaches a merge having been given to the container on both paths, and the merge
@@ -1026,7 +1026,7 @@ end 'main'
 ```
 
 <!-- test: async-promise-drop.branch-store-into-a-container-reads-the-doors-in-either-order -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 The mirror of the case above, and a second case rather than a second assertion because what it pins is
 ORDER-DEPENDENT: every store door consumes the thread it stores, whichever door the parser reads first. So the
 arms are written the other way round here, `set` first and `push` second, which makes `push` the door that is
@@ -1571,7 +1571,7 @@ error E3141: <fragment>:38:21: a promise cannot be borrowed through 'firstOf': i
 ```
 
 <!-- test: async-promise-drop.error.a-promise-element-handed-out-by-a-static-through-a-map -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 <!-- positions: moved -->
 A map whose values are the generic type's element holds the thread just as an array does.
 ```maxon
@@ -2564,7 +2564,6 @@ error E3141: <fragment>:15:6: a promise cannot be borrowed through 'current': it
 ```
 
 <!-- test: async-promise-drop.error.a-map-iterator-over-promise-values -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 <!-- positions: moved -->
 A `Map`'s iterator hands each entry back as a `(key, value)` pair while the map keeps the value, and a map has
 no index a slot could name — so a promise value read through it is refused.
@@ -2585,9 +2584,9 @@ function main() returns ExitCode
 	m.upsert("a", value: async plain(9))
 	var total = 0 as Integer
 	for (_, v) in m 'each'
-		total = total + (await v)
+		total = try total + (await v) otherwise panic("out of range")
 	end 'each'
-	return total as ExitCode
+	return try total as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

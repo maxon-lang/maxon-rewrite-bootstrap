@@ -6179,9 +6179,10 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   slots, each holding one `T` or none, at indexes that never move, over a slot array as a `Cell`'s one slot is, so it holds a
   value of any type with no `Copyable` bound. `create(count)` makes `count` empty slots and `count()` says how many there are;
   `Slots.from(values)` makes a slot for each value of an array, every one filled, with no bound, which is how slots of values
-  that cannot be dropped (promises) are filled. `isEmpty(at)` is whether a slot holds nothing, as a slot past the last
+  that cannot be dropped are filled. `isEmpty(at)` is whether a slot holds nothing, as a slot past the last
   does. `put(at, value: v)` fills an empty slot and refuses a full one (`full`), dropping `v` where it refuses, so it is
-  `where T implements Droppable`: a Slots of promises has no `put`, and a slot whose promise was taken stays empty.
+  `where T implements Droppable`, which a promise meets as a type argument (its drop cancels it): a Slots of promises has
+  `put`, a refused promise is cancelled, and a slot whose promise was taken stays empty.
   `awaitAny()` (`where T implements Awaitable`) waits until a slot's promise has finished and gives that slot's index, as an
   array's `awaitAny` does, through the same `rt.async.awaitAny` (`__SlotArray.awaitAny`): it consumes none, and skips an
   empty slot, so a loop takes the slots in the order their promises finish. `take(at)` moves a value out and leaves its slot
@@ -6816,9 +6817,12 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 - **The interpreter** runs coroutines, sleeps and yields as the runtime does ("The interpreter", `self/interp/strands.maxon`):
   a coroutine is a thread that runs only while it holds its strand, and a sleep parks its thread on a timer of the
   interpreter's clock.
-- **Promises in containers and fields.** A promise held by an array, a record, a tuple or a union's payload is dropped
-  with its holder, which cancels it (`partLacks`: a promise part is `Droppable`, a promise of its own in a local is
-  must-use); a store into a promise field drops what the field held. A promise leaves an array only by a door that removes
+- **Promises in containers and fields.** A promise held by an array, a map, a record, a tuple or a union's payload is
+  dropped with its holder, which cancels it (`partLacks`: a promise part is `Droppable`, a promise of its own in a local is
+  must-use); a store into a promise field drops what the field held. A type argument is judged at its parameter's
+  `Droppable` bound as such a part, as maxon judges it, so a `Map with (K, Promise with T)` holds promises as values: its
+  drop and its `remove(key)` cancel what they drop, and a read of one out of it lends it, so an await of what `get(key)`
+  gives is `E3141`. A promise leaves an array only by a door that removes
   it, `pop`, `remove(at)`, `swapRemove(at)` or `drain()`, or is kept in a `Slots` and taken with `take(at)`: an await of
   `ps.get(i)` or of the variable of a `for` over the array moves out of an element, which is refused (`E3901`, `E3900` for a
   borrowed array) with that advice, and no slot of an array of promises is ever empty. A

@@ -974,7 +974,6 @@ end 'main'
 ```
 
 <!-- test: async-await.a-promise-a-helper-returned-can-be-stored-in-a-map -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 A map keeps the promises it is given and drops the ones nobody took out. A map has no slot a read could name, so the promise stays in it and the run is leak-free.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -993,7 +992,7 @@ function ask() returns IntPromise
 end 'ask'
 
 function main() returns ExitCode
-	let m = PromiseMap.create()
+	var m = PromiseMap.create()
 	m.upsert("a", value: ask())
 	m.upsert("b", value: async work())
 	print("{m.count()}\n")
@@ -1008,7 +1007,6 @@ end 'main'
 ```
 
 <!-- test: async-await.error.a-promise-stored-in-a-map-cannot-be-read-back-out -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 <!-- positions: moved -->
 A map has no slot a read could name, so reading a promise value out of it would leave two owners and is refused.
 ```maxon
@@ -1690,7 +1688,6 @@ end 'main'
 ```
 
 <!-- test: async-await.a-promise-parameter-can-be-stored-in-a-map -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 A map takes a promise parameter through `upsert`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1704,12 +1701,12 @@ function w() returns Integer
 	return 7
 end 'w'
 
-function park(m PromiseMap, p IntPromise)
+function park(mutates m PromiseMap, consumes p IntPromise)
 	m.upsert("k", value: p)
 end 'park'
 
 function main() returns ExitCode
-	let m = PromiseMap.create()
+	var m = PromiseMap.create()
 	park(m, p: async w())
 	print("{m.count()}\n")
 	return 0
@@ -1792,7 +1789,6 @@ error E3098: <fragment>:16:38: a promise of 'Integer' throwing 'TaskError' canno
 ```
 
 <!-- test: async-await.error.a-throwing-promise-given-to-a-map-of-plain-promises-is-refused -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 <!-- positions: moved -->
 A map's `upsert` is an ordinary call, so the value's promise type is compared with the map's by the call's argument check, and a disagreement is the same E3098 a store reports: two promise types are one type only when their result and error are the same.
 ```maxon

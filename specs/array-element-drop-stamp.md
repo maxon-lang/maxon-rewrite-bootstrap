@@ -24,7 +24,6 @@ still runs, which is where the promises' own strand drops them.
 ## Tests
 
 <!-- test: a-local-array-of-promises-reclaims-an-unawaited-element -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -38,7 +37,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let held = IntPromiseArray.create(0)
+	var held = IntPromiseArray.create(0)
 	held.push(async work(1))
 	held.clear()
 	return 0
@@ -49,7 +48,6 @@ end 'main'
 ```
 
 <!-- test: a-local-array-of-throwing-promises-reclaims-an-unawaited-element -->
-<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -70,7 +68,7 @@ function work(n Integer) returns Integer throws WorkError
 end 'work'
 
 function main() returns ExitCode
-	let held = CheckedPromiseArray.create(0)
+	var held = CheckedPromiseArray.create(0)
 	held.push(async work(1))
 	held.clear()
 	return 0

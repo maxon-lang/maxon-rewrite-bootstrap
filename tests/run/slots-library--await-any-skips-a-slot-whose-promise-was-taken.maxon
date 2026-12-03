@@ -1,4 +1,4 @@
-// Slots of promises are made full from an array (Slots.from), since put takes no value that cannot be dropped. awaitAny
+// Slots of promises are made full from an array (Slots.from), as they may be by put. awaitAny
 // gives the index of a slot whose promise has finished, consuming none, and skips a slot whose promise was taken, which
 // stays empty: the slots are drained in the order their promises finish.
 //> order=1,2,0

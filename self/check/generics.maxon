@@ -626,7 +626,9 @@ function requireConforms(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return
 	end 'awaitable'
 	if p.builtins.isCapability(iface) and iface != p.builtins.awaitableTy 'structural'
-		let lacking = lacksCap(c, p: p, ms: ms, wantCopy: iface == p.builtins.copyableTy, t: arg)
+		// A type argument is judged as a part of the values of the generic type, as maxon judges it: a promise is Droppable
+		// there, since the drop of what holds it cancels it (partLacks), where a promise of its own in a local is must-use.
+		let lacking = partLacks(c, p: p, ms: ms, wantCopy: iface == p.builtins.copyableTy, t: arg)
 		if lacking.missing 'lacks'
 			let why = lackWhyText(ms.types, reads: p.types, info: lacking, capName: ifaceName)
 			let fix = lackFixText(ms.types, reads: p.types, info: lacking, capName: ifaceName)
