@@ -1212,11 +1212,12 @@ function parseUsesClause(mutates p Parser) returns ast.TypeParamList throws Synt
 	try p.pass(TokenKind.kw_uses, what: "'uses'")
 	let v1 = try parseTypeParam(p)
 	p.lists.ptr_TypeParam.push(v1)
-	while p.at(TokenKind.comma) 'b1'
+	while p.at(TokenKind.comma) and p.peekIs(TokenKind.name) 'b1'
 		try p.pass(TokenKind.comma, what: "','")
 		let v2 = try parseTypeParam(p)
 		p.lists.ptr_TypeParam.push(v2)
 	end 'b1'
+	if p.at(TokenKind.comma) then try p.pass(TokenKind.comma, what: "','")
 	let v3 = p.lists.ptr_TypeParam.take(mark_params)
 	params = v3
 	return params

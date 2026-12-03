@@ -284,8 +284,9 @@ typeCount
 	Value I128
 }
 
+// A comma may close the list, as maxon's reading of `uses` stops at the first word that is no name: `uses T, returns T`.
 usesClause returns [[]*TypeParam params]
-    : 'uses' params+=typeParam (',' params+=typeParam)*
+    : 'uses' params+=typeParam (',' params+=typeParam)* ','?
     ;
 
 typeParam

@@ -1060,10 +1060,9 @@ b 3
 ```
 
 <!-- test: a-trailing-comma-after-uses-is-accepted -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got 'returns' -->
 ```maxon
-function pick(a T) uses T, returns T
-	return a
+function pick(a T) uses T, returns T where T implements Copyable
+	return a.clone()
 end 'pick'
 
 function main() returns ExitCode

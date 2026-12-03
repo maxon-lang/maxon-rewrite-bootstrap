@@ -3708,6 +3708,7 @@ generic-functions.md: a-generic-static-method
 generic-functions.md: a-private-generic-is-bound-past-another-directorys-exported-generic-of-one-name
 generic-functions.md: a-record-argument-is-its-callers-own-type
 generic-functions.md: a-root-generic-owns-the-bare-name-beside-a-subdirectorys-exported-generic-of-one-name
+generic-functions.md: a-trailing-comma-after-uses-is-accepted @arm64-macos
 generic-functions.md: an-enum-argument-is-its-callers-own-type
 generic-functions.md: an-exported-generic-and-another-directorys-exported-non-generic-of-one-name-both-stand
 generic-functions.md: an-exported-generic-function-is-called-from-another-file
