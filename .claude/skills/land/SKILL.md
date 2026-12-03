@@ -165,7 +165,7 @@ called for them, then each step's time, then `gate time: total X min; slowest: .
 the cross-target lanes and compiles, fuzz and the cache. CI runs them. The
 self-build comparison (`gate selfab`) is not a step either: run it by hand when a layout, a lock or a hot path of the back end,
 the IR or the runtime moved.
-Main's last finished CI run is printed as a NOTE when it is red, which does not stop the landing.
+Main's last decided CI run (the newest of ci.yml's runs of main that succeeded or failed: a cancelled run was replaced by a newer push and says nothing) is printed as a NOTE when it is red, which does not stop the landing.
 
 **One spec run per landing.** The regeneration runs every spec test and saves the results, and the spec step then replays
 them with `--require-passed` instead of running every test again (record mode does not fail a listed test that stopped

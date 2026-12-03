@@ -354,3 +354,14 @@ func TestFocusedRunsTheRealGitTestsForAChangeOfTheGitCommands(t *testing.T) {
 		}
 	}
 }
+
+// A cancelled run of main says nothing about main: the reading passes over it to the newest run that succeeded or failed.
+func TestLastDecidedRunSkipsCancelled(t *testing.T) {
+	runs := []ciRun{{Conclusion: "cancelled", HeadSha: "c"}, {Conclusion: "failure", HeadSha: "f"}, {Conclusion: "success", HeadSha: "s"}}
+	if r, found := lastDecidedRun(runs); !found || r.HeadSha != "f" {
+		t.Errorf("lastDecidedRun = %v, %v; want the failed run", r, found)
+	}
+	if _, found := lastDecidedRun([]ciRun{{Conclusion: "cancelled"}}); found {
+		t.Error("lastDecidedRun found a decided run among cancelled ones")
+	}
+}

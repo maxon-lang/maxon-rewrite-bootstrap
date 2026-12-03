@@ -432,7 +432,7 @@ a directory of their own and compiled for each other target with `--compile-only
 out of a target's compile the programs that list it; a change of such a program adds it too), since a front end change that stops a program compiling
 for Linux or macOS would otherwise show on CI only. The run prints the steps it chose and the paths that called for each, names the steps it leaves out in one line (the
 other targets' lanes and compiles, fuzz and the cache: CI runs them), prints each step's time, ends with
-`gate time: total X min; slowest: ...` and the time of every step, prints main's last finished CI run as a NOTE when it is red (a red main with a known owner
+`gate time: total X min; slowest: ...` and the time of every step, prints main's last decided CI run (the newest that succeeded or failed; a cancelled one is passed over) as a NOTE when it is red (a red main with a known owner
 does not stop a landing), and exits 1 at the first step that fails.
 
 `land` (`go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]`)

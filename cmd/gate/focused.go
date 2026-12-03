@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -416,39 +416,58 @@ func changedPaths(since string) (string, []string, error) {
 	return since, paths, nil
 }
 
-// mainCINote says what main's last finished CI run ended as, and for a red one that it is a note and not a stop: the owner's
+// ciRun is a finished run of main's CI as `gh run list` describes it.
+type ciRun struct {
+	Conclusion   string `json:"conclusion"`
+	HeadSha      string `json:"headSha"`
+	WorkflowName string `json:"workflowName"`
+	URL          string `json:"url"`
+}
+
+// ciRunsRead is how many of main's latest finished runs are looked through for one that decided anything: CI batches pushes,
+// so a run of main is cancelled whenever a newer push replaces it while it waits.
+const ciRunsRead = 100
+
+// lastDecidedRun is the newest run (runs come newest first) that ended in success or failure. A cancelled run says nothing
+// about main (a newer push replaced it, or a job got no runner), which is the rule of the workflow's main-status job too.
+func lastDecidedRun(runs []ciRun) (ciRun, bool) {
+	for _, r := range runs {
+		if r.Conclusion == "success" || r.Conclusion == "failure" {
+			return r, true
+		}
+	}
+	return ciRun{}, false
+}
+
+// mainCINote says what main's last decided CI run ended as, and for a red one that it is a note and not a stop: the owner's
 // rule is that a landing goes ahead on a red main whose red has a known cause and an owner. A failure to ask is a note too.
 func mainCINote() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "gh", "run", "list", "--branch", "main", "--status", "completed", "--limit", "1", "--json", "conclusion,headSha,workflowName,url")
+	cmd := exec.CommandContext(ctx, "gh", "run", "list", "--workflow", "ci.yml", "--branch", "main", "--event", "push", "--status", "completed",
+		"--limit", strconv.Itoa(ciRunsRead), "--json", "conclusion,headSha,workflowName,url")
 	text, err := cmd.Output()
-	var runs []struct {
-		Conclusion   string `json:"conclusion"`
-		HeadSha      string `json:"headSha"`
-		WorkflowName string `json:"workflowName"`
-		URL          string `json:"url"`
-	}
+	var runs []ciRun
 	if err == nil {
 		err = json.Unmarshal(text, &runs)
 	}
-	if err == nil && len(runs) == 0 {
-		err = errors.New("no finished run")
+	r, found := lastDecidedRun(runs)
+	if err == nil && !found {
+		err = fmt.Errorf("none of the last %d finished runs ended in success or failure", len(runs))
 	}
 	if err != nil {
-		fmt.Printf("NOTE: main's last finished CI run is not known (gh run list: %v): look it up before the report\n", err)
+		fmt.Printf("NOTE: main's last decided CI run is not known (gh run list: %v): look it up before the report\n", err)
 		return
 	}
-	r := runs[0]
 	short := r.HeadSha
 	if len(short) > 8 {
 		short = short[:8]
 	}
 	if r.Conclusion == "success" {
-		fmt.Printf("main's last finished CI run: %s %s (%s)\n", short, r.Conclusion, r.WorkflowName)
+		fmt.Printf("main's last decided CI run: %s %s (%s)\n", short, r.Conclusion, r.WorkflowName)
 		return
 	}
-	fmt.Printf("NOTE: main is red: its last finished CI run is %s %s (%s, %s); a red main with a known owner does not stop a landing: name what is red and who has it in the report, and hold only if nobody owns it or this change touches what fails\n", short, r.Conclusion, r.WorkflowName, r.URL)
+	fmt.Printf("NOTE: main is red: its last decided CI run is %s %s (%s, %s); a red main with a known owner does not stop a landing: name what is red and who has it in the report, and hold only if nobody owns it or this change touches what fails\n", short, r.Conclusion, r.WorkflowName, r.URL)
 }
 
 // focusedGate is `check --focused`: it chooses the steps from the paths that changed, runs them and says how long each took.
