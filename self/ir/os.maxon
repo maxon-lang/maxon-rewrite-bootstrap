@@ -421,6 +421,25 @@ function lowerManagedFileOpenAppend(mutates l Lowerer, p ast.Project, ms ast.Mod
 	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileOpenAppend)
 end 'lowerManagedFileOpenAppend'
 
+function lowerManagedFileOpenLock(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileOpenLock)
+end 'lowerManagedFileOpenLock'
+
+// lowerManagedFileLock is the runtime's lock of the handle whose word is the call's first argument, exclusive or shared by the
+// second and waiting or not by the third, which the library's __ManagedFile.lock gives: whether the lock was taken.
+function lowerManagedFileLock(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let handle = try args.get(0) otherwise panic("a lock of a file takes its handle's word, which the checker has seen")
+	let exclusive = try args.get(1) otherwise panic("a lock of a file takes whether it is exclusive, which the checker has seen")
+	let wait = try args.get(2) otherwise panic("a lock of a file takes whether it waits, which the checker has seen")
+	let dst = newReg(l, kind: IrKind.kindScalar)
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtFileLock, args: argsOf3(handle, b: exclusive, c: wait))
+end 'lowerManagedFileLock'
+
+// lowerManagedFileUnlock is the runtime's unlock of the handle whose word is the call's one argument, the handle left open.
+function lowerManagedFileUnlock(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerManagedFileHandleEntry(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileUnlock)
+end 'lowerManagedFileUnlock'
+
 // lowerWriteStandard writes the bytes of the call's second argument to the standard stream its first names, by the runtime's
 // entry, which gives nothing back.
 function lowerWriteStandard(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

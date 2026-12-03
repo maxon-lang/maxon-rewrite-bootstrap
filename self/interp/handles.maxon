@@ -134,6 +134,18 @@ function entryFileSync(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltHandleRow(vm, row: "__Builtins.fileSync")
 end 'entryFileSync'
 
+function entryFileOpenLock(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltHandleRow(vm, row: "__Builtins.fileOpenLock")
+end 'entryFileOpenLock'
+
+function entryFileLock(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltHandleRow(vm, row: "__Builtins.fileLock")
+end 'entryFileLock'
+
+function entryFileUnlock(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltHandleRow(vm, row: "__Builtins.fileUnlock")
+end 'entryFileUnlock'
+
 // entryFileClose ends the handle: what it wrote is in the file already, so there is nothing to report.
 function entryFileSize(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltHandleRow(vm, row: "__Builtins.fileSize")

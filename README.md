@@ -9869,6 +9869,23 @@ their rule).
   close, which `FileWriter.sync` throws as `FileWriteError.failed`, and the file stays open whether or not it throws. A handle
   that the system refuses to sync, as Go's does, fails the same way and is not made to succeed: a pipe or a FIFO gives the
   system's error (`EINVAL` on Linux), and on Windows a handle that was not opened to write, or a console, gives Windows' own.
+- **A file can be locked, which maxon's library cannot.** `FileLock` (`stdlib/system/filelock`) is an advisory lock of a whole
+  file that every process sees, Go's `cmd/go/internal/lockedfile` and `filelock` in Maxon's terms: `FileLock.acquire(path, kind:)`
+  waits for a lock another holds, `FileLock.tryAcquire(path, kind:)` gives `FileLockAttempt.acquired(lock)` or `heldByAnother` at
+  once, and `release()` (`destructs self`), its one destructor, gives the lock up and closes the file, so a lock is a linear
+  value that every path releases or moves on (`E3919`); each throws `FileWriteError`. A `FileLockKind` is `exclusive` or `shared`.
+  The file is made where it is not there and never emptied (`O_RDWR|O_CREAT`, as Go's lockedfile opens one, shared for reading
+  and writing on Windows), and the lock is its open handle's: on Windows `LockFileEx` of every byte from offset 0 (Windows has no
+  lock of a file itself, and `UnlockFileEx` gives up only the range a lock took), on Linux and macOS `flock`, the lock of the open
+  file description, which no close of another descriptor of the file gives up as a POSIX record lock of `fcntl` would, made again
+  after `EINTR`. A try is `LOCKFILE_FAIL_IMMEDIATELY` or `LOCK_NB`, whose `ERROR_LOCK_VIOLATION` or `EWOULDBLOCK` is
+  `heldByAnother`; a wait is in the blocking bracket, so the processor's other green threads run meanwhile. A second lock of the
+  same file in one process is kept out as another process's is, and the system gives a lock up when its handle is closed,
+  however the process ends, so a killed holder leaves no stale lock, which is why it is a lock of a file and not a named mutex.
+  It holds a `__ManagedFileLock` (`managedFileLock.maxon` beside it, of the library tiers), over the rows
+  `__Builtins.fileOpenLock`, `fileLock` and `fileUnlock` (`rt.file.openLock`, `rt.file.lock`, `rt.file.unlock`), a module of its
+  own so that a program that locks nothing compiles none of it; the interpreter stops at the rows, so a program that locks a
+  file is native-only.
   A program that must know its bytes are on the device asks for it, as it asks for the bytes to reach the file by its close. The
   interpreter stops at the sync as at every row of an open file but those of a file that a program makes and writes ("The interpreter").
 - **There is no `SharedValue`.** maxon's `SharedValue with T` is a cell that every thread reads and writes, and no atomic

@@ -25,8 +25,9 @@ let fileBoxBytes = 24 as Count
 
 // The ways an open opens a file, which each system's openFileBytes maps to its own flags: to read; to write, made where it is
 // not there and emptied where it is; the same, a file it makes getting the executable mode where the system has modes; and to
-// write a file that must not be there, made in the same step; and to append, made where it is not there and written at its end,
-// as Go's os.OpenFile(O_WRONLY|O_CREATE|O_APPEND) opens it.
+// write a file that must not be there, made in the same step; to append, made where it is not there and written at its end,
+// as Go's os.OpenFile(O_WRONLY|O_CREATE|O_APPEND) opens it; and to lock, read and written, made where it is not there and never
+// emptied, as Go's lockedfile opens a file (O_RDWR|O_CREATE), its handle shared for reading and writing on Windows.
 let openToRead = 0 as Count
 
 let openToWrite = 1 as Count
@@ -36,6 +37,8 @@ let openToWriteExecutable = 2 as Count
 let openToCreate = 3 as Count
 
 let openToAppend = 4 as Count
+
+let openToLock = 5 as Count
 
 // The cases of __ManagedFileError that an open fails with, by their position in the enum.
 let managedFileNotFound = 0
@@ -75,6 +78,10 @@ end 'fileOpenCreateNew'
 function fileOpenAppend(path Count, errorAddress Count) returns Count
 	return fileOpen(path, how: openToAppend, errorAddress: errorAddress)
 end 'fileOpenAppend'
+
+function fileOpenLock(path Count, errorAddress Count) returns Count
+	return fileOpen(path, how: openToLock, errorAddress: errorAddress)
+end 'fileOpenLock'
 
 // fileOpen opens the file that the bytes of a byte array name in a way, and gives the box of its handle, or sets the error word
 // and gives 0. Every handle it opens is one a child does not inherit: close on exec on Linux and macOS, not inheritable on
@@ -201,6 +208,34 @@ function filePosition(handle Count, errorAddress Count) returns Count
 	endWithError(errorAddress, osError: osError, table: fileReadFailures())
 	return position
 end 'filePosition'
+
+// fileLock takes the advisory lock of the whole file whose box is the handle's word, as Go's cmd/go/internal/filelock takes
+// one: exclusive (nonzero) keeps every other lock out, and a shared one keeps only an exclusive one out. Where wait is nonzero it
+// waits for a lock that another holds, in the blocking bracket, so the green threads of other processors run meanwhile; where it
+// is zero it gives 0 at once when another holds a lock that keeps this one out. It gives 1 when the lock is taken, and sets the
+// error word with writeFailed with what else the system reports (lockFileHandle). The lock is the handle's (Windows' LockFileEx
+// of every byte, Linux's and macOS's flock of the open file description), so a second handle of the same file in this process is
+// kept out as another process is, and the system gives it up when the handle is closed, the process's end among the ways.
+function fileLock(handle Count, exclusive Count, wait Count, errorAddress Count) returns Count
+	let osError = lockFileHandle(__Raw.loadWord(handle, offset: fileHandleOffset), exclusive: exclusive != 0, wait: wait != 0)
+	if osError == 0 'taken'
+		succeed(errorAddress)
+		return 1
+	end 'taken'
+	if wait == 0 and lockHeldByAnother(osError) 'held'
+		succeed(errorAddress)
+		return 0
+	end 'held'
+	endWithError(errorAddress, osError: osError, table: fileWriteFailures())
+	return 0
+end 'fileLock'
+
+// fileUnlock gives up the lock of the file whose box is the handle's word (unlockFileHandle), and sets the error word with
+// writeFailed with what the system reports. The handle stays open, and its close would give the lock up all the same.
+function fileUnlock(handle Count, errorAddress Count)
+	let osError = unlockFileHandle(__Raw.loadWord(handle, offset: fileHandleOffset))
+	endWithError(errorAddress, osError: osError, table: fileWriteFailures())
+end 'fileUnlock'
 
 // closeFailures is the table of a close: whatever the system's close reports, the bytes written may not be in the file.
 function closeFailures() returns Count

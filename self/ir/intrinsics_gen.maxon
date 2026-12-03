@@ -1136,6 +1136,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrManagedFileOpenAppend 'intrManagedFileOpenAppend'
 		return lowerManagedFileOpenAppend(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedFileOpenAppend'
+	if op == ast.Intrinsic.intrManagedFileOpenLock 'intrManagedFileOpenLock'
+		return lowerManagedFileOpenLock(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrManagedFileOpenLock'
 	if op == ast.Intrinsic.intrManagedFileReadAppending 'intrManagedFileReadAppending'
 		return lowerManagedFileReadAppending(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedFileReadAppending'
@@ -1154,6 +1157,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrManagedFileClose 'intrManagedFileClose'
 		return lowerManagedFileClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedFileClose'
+	if op == ast.Intrinsic.intrManagedFileLock 'intrManagedFileLock'
+		return lowerManagedFileLock(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrManagedFileLock'
+	if op == ast.Intrinsic.intrManagedFileUnlock 'intrManagedFileUnlock'
+		return lowerManagedFileUnlock(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrManagedFileUnlock'
 	if op == ast.Intrinsic.intrWriteStandard 'intrWriteStandard'
 		return lowerWriteStandard(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrWriteStandard'
@@ -2060,12 +2069,15 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrManagedFileOpenWriteExecutable then return false
 	if op == ast.Intrinsic.intrManagedFileOpenCreateNew then return false
 	if op == ast.Intrinsic.intrManagedFileOpenAppend then return false
+	if op == ast.Intrinsic.intrManagedFileOpenLock then return false
 	if op == ast.Intrinsic.intrManagedFileReadAppending then return false
 	if op == ast.Intrinsic.intrManagedFileWrite then return false
 	if op == ast.Intrinsic.intrManagedFileSync then return false
 	if op == ast.Intrinsic.intrManagedFileSize then return false
 	if op == ast.Intrinsic.intrManagedFilePosition then return false
 	if op == ast.Intrinsic.intrManagedFileClose then return false
+	if op == ast.Intrinsic.intrManagedFileLock then return false
+	if op == ast.Intrinsic.intrManagedFileUnlock then return false
 	if op == ast.Intrinsic.intrWriteStandard then return false
 	if op == ast.Intrinsic.intrLogStream then return false
 	if op == ast.Intrinsic.intrLogOpenFile then return false

@@ -1279,6 +1279,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryFileOpenAppend(vm, f: f, x: x)
 		return
 	end 'rtFileOpenAppend'
+	if symbol == ir.Rt.rtFileOpenLock 'rtFileOpenLock'
+		try entryFileOpenLock(vm, f: f, x: x)
+		return
+	end 'rtFileOpenLock'
 	if symbol == ir.Rt.rtDirectoryResolve 'rtDirectoryResolve'
 		try entryDirectoryResolve(vm, f: f, x: x)
 		return
@@ -1303,6 +1307,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryFilePosition(vm, f: f, x: x)
 		return
 	end 'rtFilePosition'
+	if symbol == ir.Rt.rtFileLock 'rtFileLock'
+		try entryFileLock(vm, f: f, x: x)
+		return
+	end 'rtFileLock'
+	if symbol == ir.Rt.rtFileUnlock 'rtFileUnlock'
+		try entryFileUnlock(vm, f: f, x: x)
+		return
+	end 'rtFileUnlock'
 	if symbol == ir.Rt.rtFileClose 'rtFileClose'
 		try entryFileClose(vm, f: f, x: x)
 		return

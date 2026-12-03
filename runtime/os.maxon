@@ -45,6 +45,9 @@ let osBytesDataOffset = 16 as Count
 	// STANDARD_RIGHTS_WRITE | SYNCHRONIZE, GENERIC_WRITE's rights but FILE_WRITE_DATA, so the system writes each write at the end.
 	let appendAccess = 0x120114
 
+	// lockAccess is GENERIC_READ | GENERIC_WRITE, the access of Go's O_RDWR open, which LockFileEx asks of a handle it locks.
+	let lockAccess = 0xC0000000
+
 	let fileAttributeNormal = 0x80
 
 	let fileAttributeDirectory = 0x10
@@ -1112,7 +1115,11 @@ let nanosPerFileTimeStep = 100 as Count
 			access = appendAccess
 			share = fileShareReadWrite
 			disposition = openAlways
-		end 'append'
+		end 'append' else if how == openToLock 'lock'
+			access = lockAccess
+			share = fileShareReadWrite
+			disposition = openAlways
+		end 'lock'
 		// A named pipe is opened overlapped, so that its reads and writes wait on the completion port (fileEntryOf).
 		let flags = fileFlagOverlapped if isPipePath(path, length: length) else fileAttributeNormal
 		let file = openWide(widePathOfBytes(path, length: length), access: access, share: share, disposition: disposition, flags: flags, win32Address: osErrorAddress)
@@ -1248,6 +1255,54 @@ let nanosPerFileTimeStep = 100 as Count
 		exitBlocking()
 		return win32
 	end 'positionOfFileHandle'
+
+	// The flags of LockFileEx: LOCKFILE_EXCLUSIVE_LOCK, a lock that keeps every other one out (a shared one has neither), and
+	// LOCKFILE_FAIL_IMMEDIATELY, a lock that another holds failing with ERROR_LOCK_VIOLATION rather than waiting.
+	let lockfileExclusiveLock = 2 as Count
+
+	let lockfileFailImmediately = 1 as Count
+
+	let errorLockViolation = 33 as Count
+
+	// lockEveryByte is the low and the high DWORD of the length of a lock of every byte of a file, from its offset 0, as Go's
+	// filelock locks a whole file: a range, since Windows has no lock of the file itself, and the same one at every lock and
+	// unlock, since UnlockFileEx gives up only a range that a lock took.
+	let lockEveryByte = 0xFFFFFFFF as Count
+
+	// lockFileHandle is LockFileEx of every byte of an open file's HANDLE, as Go's filelock takes the lock: exclusive or shared,
+	// waiting for a lock that another holds or failing at once, in the blocking bracket, since a wait may be long. Its OVERLAPPED,
+	// zeroed, holds the range's offset, 0; the handle is never one that completes on the port, so the call ends when the lock is
+	// taken or refused. It gives the Win32 error, read before exitBlocking, or 0.
+	function lockFileHandle(file Count, exclusive bool, wait bool) returns Count
+		var flags = 0 as Count
+		if exclusive then flags = flags or lockfileExclusiveLock
+		if not wait then flags = flags or lockfileFailImmediately
+		let overlapped = alloc(overlappedBytes)
+		zeroRange(overlapped, from: 0, count: overlappedBytes as ZeroedBytes)
+		var win32 = 0 as Count
+		enterBlocking()
+		if dword(__Raw.callImport6("LockFileEx", arg1: file, arg2: flags, arg3: 0, arg4: lockEveryByte, arg5: lockEveryByte, arg6: overlapped)) == 0 then win32 = win32Error()
+		exitBlocking()
+		free(overlapped)
+		return win32
+	end 'lockFileHandle'
+
+	// lockHeldByAnother is whether a lock's Win32 error says that another handle holds a lock that keeps it out.
+	function lockHeldByAnother(win32 Count) returns bool
+		return win32 == errorLockViolation
+	end 'lockHeldByAnother'
+
+	// unlockFileHandle is UnlockFileEx of the range lockFileHandle locks, as Go's filelock gives the lock up: its Win32 error or 0.
+	function unlockFileHandle(file Count) returns Count
+		let overlapped = alloc(overlappedBytes)
+		zeroRange(overlapped, from: 0, count: overlappedBytes as ZeroedBytes)
+		var win32 = 0 as Count
+		enterBlocking()
+		if dword(__Raw.callImport5("UnlockFileEx", arg1: file, arg2: 0, arg3: lockEveryByte, arg4: lockEveryByte, arg5: overlapped)) == 0 then win32 = win32Error()
+		exitBlocking()
+		free(overlapped)
+		return win32
+	end 'unlockFileHandle'
 
 	// openWide is openFile of a zero-terminated UTF-16 path, which it frees.
 	function openWide(widePath Count, access Count, share Count, disposition Count, flags Count, win32Address Count) returns Count

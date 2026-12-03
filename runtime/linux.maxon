@@ -511,6 +511,7 @@
 			var flags = linuxOpenReplace
 			if how == openToCreate then flags = linuxOpenCreateNew
 			if how == openToAppend then flags = linuxOpenAppend
+			if how == openToLock then flags = linuxOpenLock
 			fd = openWriterBytes(path, length: length, flags: flags, mode: linuxExecutableFileMode if how == openToWriteExecutable else linuxFileMode)
 		end 'write'
 		if failed(fd) 'refused'
@@ -685,6 +686,36 @@
 		if not failed(result) then __Raw.storeWord(positionAddress, offset: 0, value: result)
 		return osErrorOf(result)
 	end 'positionOfFileHandle'
+
+	// lockFileHandle is flock of an open file's fd, as Go's filelock takes the lock: exclusive or shared, waiting for a lock that
+	// another holds or failing at once with EWOULDBLOCK (LOCK_NB), in the blocking bracket, since a wait may be long, made again
+	// after a signal: the errno that it fails with, or 0. The lock is the open file description's, so it is never given up by the
+	// close of another fd of the file, as a POSIX record lock of fcntl would be.
+	function lockFileHandle(fd Count, exclusive bool, wait bool) returns Count
+		var operation = flockExclusive if exclusive else flockShared
+		if not wait then operation = operation or flockNonblocking
+		enterBlocking()
+		var result = __Raw.syscall2(linuxSysFlock, arg1: fd, arg2: operation)
+		while failed(result) and errnoOf(result) == linuxEintr 'again'
+			result = __Raw.syscall2(linuxSysFlock, arg1: fd, arg2: operation)
+		end 'again'
+		exitBlocking()
+		return osErrorOf(result)
+	end 'lockFileHandle'
+
+	// lockHeldByAnother is whether a lock's errno says that another open file description holds a lock that keeps it out.
+	function lockHeldByAnother(errno Count) returns bool
+		return errno == linuxEagain
+	end 'lockHeldByAnother'
+
+	// unlockFileHandle is flock's LOCK_UN of an open file's fd, made again after a signal: the errno or 0.
+	function unlockFileHandle(fd Count) returns Count
+		var result = __Raw.syscall2(linuxSysFlock, arg1: fd, arg2: flockUnlock)
+		while failed(result) and errnoOf(result) == linuxEintr 'again'
+			result = __Raw.syscall2(linuxSysFlock, arg1: fd, arg2: flockUnlock)
+		end 'again'
+		return osErrorOf(result)
+	end 'unlockFileHandle'
 
 	// statPath fills a struct stat of the file a path names and gives 0, or gives -errno, as statCString does for a
 	// zero-terminated path.
