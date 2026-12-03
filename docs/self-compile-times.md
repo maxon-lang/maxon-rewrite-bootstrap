@@ -493,6 +493,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | a810bfd1 | A fault beside the stack pointer is a stack overflow only when the stack pointer is beside the guard of a known stack | 204135 | 1681 | 1655 | 1659 | 8120068 | 808.0 | — | joyces-macbook-pro.local arm64-macos |  | 1092 |
 | 2026-12-02 | 3a0061b2 | The ten largest tables of self/ are read through one accessor each and written with a checked set, not a subscript | 204159 | 2655 | 2649 | 2604 | 8378037 | 797.1 | 825.3 | desky x64-windows |  | 1790 |
 | 2026-12-02 | 1b6e648f | A module that holds no table pays nothing for the rules of tables | 204218 | 1686 | 1692 | 1650 | 8163204 | 808.7 | — | joyces-macbook-pro.local arm64-macos |  | 1093 |
+| 2026-12-02 | 332032d6 | MachinePin, maxon's pin of a green thread to its machine held as a value, and never sent to a service (E3217) | 204328 | 3417 | 3384 | 3345 | 8382325 | 788.2 | 814.7 | eric-pc x64-windows | C2 +6.3%, ms per 1000 lines +3.4%, Cached +4.8% | 2316 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
