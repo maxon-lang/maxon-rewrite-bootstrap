@@ -1,5 +1,5 @@
 // The words are those of the Arm Architecture Reference Manual's encodings and of the Go toolchain's arm64 assembler,
-// which internal/arm64gen keeps and checks the table against.
+// which golden.maxtest checks every form against (testdata/arm64.golden and arm64.literal).
 test 'arm64 encoder'
 	let x0 = Arm64Register.x0
 	let x1 = Arm64Register.x1

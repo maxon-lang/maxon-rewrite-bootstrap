@@ -1,4 +1,4 @@
-// The check that refuses a table with no encoding, in the order and the words of the Go's, which internal/x64gen/x64table keeps.
+// The check that refuses a table with no encoding, in the order and the words of the Go's of internal/x64gen.
 
 // conditionNames are the conditions of the machine IR, the cases of MCond in order.
 let conditionNames = ["overflow", "noOverflow", "below", "aboveEqual", "equal", "notEqual", "belowEqual", "above", "sign", "noSign", "parity", "noParity", "less", "greaterEqual", "lessEqual", "greater"]

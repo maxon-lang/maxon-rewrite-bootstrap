@@ -30,7 +30,7 @@ let decimalBase = 10 as FullRangeInt
 
 let arm64WordLength = 4 as FullRangeInt
 
-// GoldenLine is a line of a golden file: its kind (form, choice, sequence, branch, self), its name, its values (a branch's
+// GoldenLine is a line of a golden file: its kind (form, choice, sequence, branch), its name, its values (a branch's
 // pad and condition), and the bytes in hex.
 type GoldenLine
 	var kind as String
@@ -122,13 +122,13 @@ function goldenLines(path String) returns GoldenLines
 		if line.byteLength() == 0 then continue 'lines'
 		let words = line.split(" ")
 		let n = words.count()
-		if n < 4 or goldenWord(words, at: n - 2, line: line) != "=" then panic("{path}: {line} is not a key, \" = \" and bytes")
+		if n < 5 or goldenWord(words, at: n - 2, line: line) != "=" then panic("{path}: {line} is not a key, \" = \" and bytes")
 		let kind = goldenWord(words, at: 0, line: line)
 		var vals = GoldenValues.create(0)
 		if kind == "branch" 'branch'
 			vals.push(goldenNumber(goldenWord(words, at: 3, line: line)))
 			vals.push(goldenNumber(goldenWord(words, at: 5, line: line)))
-		end 'branch' else if kind != "self" 'values'
+		end 'branch' else 'values'
 			for i in 2 upto n - 2 'words'
 				var word = goldenWord(words, at: i, line: line)
 				if word.startsWith("[") then word = word.sliceBytes(1, endPos: word.byteLength()).clone()
@@ -200,7 +200,6 @@ function x64CheckLines(path String, mutates tested StringArray) returns Count
 	let sequences = x64GoldenSequences()
 	var n = 0 as Count
 	for line in goldenLines(path) 'lines'
-		if line.kind == "self" then continue 'lines'
 		n = try n + 1 otherwise panic("golden: lines past a count")
 		if line.kind == "form" 'form'
 			if goldenKinds(forms, name: line.name).count() != line.vals.count() then panic("{path}: {line.text}: {line.name} takes other values")

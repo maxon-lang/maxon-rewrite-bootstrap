@@ -107,7 +107,8 @@ function expectEncoded(code ByteArray, expected String, label String)
 	if got != expected then panic("{label}: expected {expected}, got {got}")
 end 'expectEncoded'
 
-// The bytes are those the Go compiler's assembler wrote for the same instructions, which internal/x64gen keeps and checks.
+// The bytes are those the Go compiler's assembler wrote for the same instructions, which testdata/x64.golden keeps and
+// golden.maxtest checks every form against.
 test 'x 64 encoder'
 	let rax = X64Register.rax
 	let rcx = X64Register.rcx
@@ -208,7 +209,7 @@ test 'x 64 encoder'
 	patchRel32(c, at: forward, target: c.count())
 	expectEncoded(c, expected: "e90a00000000000000000000000000", label: "jmpRel32 forward")
 	// The atomic forms and the read of the thread's context came after the assembler, so their bytes are the Intel
-	// manual's, which internal/x64gen's literal rows also hold.
+	// manual's, which testdata/x64.literal also holds.
 	c = ByteArray.create(0)
 	encodeLockXaddBaseDispReg(c, base: r12, disp: 8, src: r9)
 	expectEncoded(c, expected: "f04d0fc14c2408", label: "lockXaddBaseDispReg")
@@ -233,8 +234,8 @@ test 'x 64 encoder'
 	c = ByteArray.create(0)
 	encodeXgetbv(c)
 	expectEncoded(c, expected: "0f01d0", label: "xgetbv")
-	// The VEX forms came after the assembler too: their bytes are those of LLVM's assembler, which internal/x64gen's literal
-	// rows also hold. The prefix is the three-byte form for the maps 0F38 and 0F3A, and the two-byte form for the map 0F where
+	// The VEX forms came after the assembler too: their bytes are those of LLVM's assembler, which testdata/x64.literal
+	// also holds. The prefix is the three-byte form for the maps 0F38 and 0F3A, and the two-byte form for the map 0F where
 	// no register is r8 or above in the r/m field, the index or the base.
 	c = ByteArray.create(0)
 	encodeRorxRegRegImm8(c, dest: r9, src: r12, imm: 63)

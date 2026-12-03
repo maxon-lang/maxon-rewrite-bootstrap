@@ -11,8 +11,8 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `ir/` | the port of `internal/irgen`: the table of IR operations, `self/ir/ops.tsv`, to `self/ir/ir_gen.maxon` (the records, constructors, accessors, printer, visitors and the queries of passes) and `self/ir/evaluate_gen.maxon` (what each operation computes) |
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
 | `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and are `machine/`'s: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
-| `x64/` | the port of `internal/x64gen`: the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction); the VEX twins and their 256-bit counterparts are derived from the legacy rows, as the Go derived them |
-| `arm64/` | the port of `internal/arm64gen`: the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction); the helpers and the ladder are text, as the Go's were |
+| `x64/` | the port of `internal/x64gen`: the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction) and `self/backend/x64_golden_gen.maxtest` (what the golden test asks of the table: the encoder of a name, the forms with the kinds of their parameters, the twins, the 256-bit forms, the choices and the sequences); the VEX twins and their 256-bit counterparts are derived from the legacy rows, as the Go derived them |
+| `arm64/` | the port of `internal/arm64gen`: the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction) and `self/backend/arm64_golden_gen.maxtest` (the encoder of a name and the forms with the kinds of their parameters, for the golden test); the helpers and the ladder are text, as the Go's were |
 | `machine/` | the port of `internal/machinegen`: the instruction sets that `x64/` and `arm64/` read and check from their tables (`instructionSet`, as `isa/` describes one) and the register files of `self/backend/targets.tsv` to `self/backend/machine_gen.maxon` (what the machine IR asks of every form by FormID, and each architecture's register file and named forms) |
 | `rule/` | the port of `internal/rulegen`: the rewrite rules (`self/opt/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`self/backend/x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
 | `isa/` | an instruction set as `machine/` and `rule/` see it, the port of `internal/isa`: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
@@ -94,20 +94,18 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   addFitsUnsigned addFitsSigned`, `holds less equal`), and what each form computes is code, `gen/ir/eval.maxon`.
 - **The x64 table** is `self/backend/x64.tsv`, of the kinds `const`, `cond`, `form`, `operand`, `twins`, `wide`, `choice`,
   `sequence` and `step` (its header describes each). What is derived from rows stays code: the VEX twins of the legacy xmm
-  forms and their 256-bit counterparts (`x64/forms.maxon`), placed where the `twins` row is. `internal/x64gen/x64table` reads the
-  same TSV for its golden tests, until they move to a `self/backend` `.maxtest`.
+  forms and their 256-bit counterparts (`x64/forms.maxon`), placed where the `twins` row is. The table refuses a `legacyOnly` form that
+  is no SHA form, a SHA form with a twin, and a `wide` row whose form has no twin or reads the read-only data.
 - **The arm64 table** is `self/backend/arm64.tsv`, of the kinds `const`, `pattern` (a constant written as 64 bits), `cond`, `form`
   and `operand` (its header describes each); an operand row gives its field's bit and width, its access and its attributes
   (`vector`, `stack`, `signed`, `invert`), so the Go's constructors of operands (`threeReg`, `load`, the widths' loops) are rows.
   The helpers every encoder is written with and the ladder stay code, text functions of `arm64/helpers.maxon`.
-  `internal/arm64gen/arm64table` reads the same TSV for its golden test, until it moves to a `self/backend` `.maxtest`.
+- **The golden test** of both encoders is `self/backend/golden.maxtest`, which holds the shipped encoders to the bytes of
+  real assemblers and manuals (README, "The x64 encoder"); what it asks of a table is generated beside the encoder
+  (`*_golden_gen.maxtest`), so the test itself knows no form.
 - **The named forms** of an instruction set, those the target-neutral passes write or recognize (`jumpForm`, `isExclusiveOr`),
   are `named` rows of its table (`named jump JmpRel32`), which the Go's `Named()` methods held as literals and, for x64's
   exclusive or of vectors, derived from the twins: the row names the derived form.
-- **A Go reader of a ported table** reads the same TSV while Go still needs it: `internal/target` reads
-  `self/backend/targets.tsv` (only the targets and their register files) for `internal/x64gen/x64table` and
-  `internal/arm64gen/arm64table`, whose golden tests check the instruction tables against the Go assembler's and LLVM's bytes.
-  The TSV is the one source; `gen/target` checks it, and the Go reader panics on a row it cannot read.
 
 - **The rule generator's commutative cases**, the cases of the IR's operations whose two register operands can be swapped (a Go map
   literal), are `self/ir/commutative.tsv`, beside the IR table they describe: `commutes <operation> <cases>`. The rule
