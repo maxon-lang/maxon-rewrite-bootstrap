@@ -578,6 +578,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | caa3e64f | A layout rule that a refused source breaks is a consequence of the refusal | 210012 | 2890 | 2904 | 2829 | 8898421 | 825.8 | 858.6 | desky x64-windows | C2 +9.6%, ms per 1000 lines +9.4%, Cached +6.1% | 1902 |
 | 2026-12-03 | 960ae63b | A listing of the processes is one enumeration of the host: the runtime remembers the room each call needed, and answers a capacity of 0 with it | 210012 | 3700 | 3549 | 3539 | 8898421 | 815.8 | — | eric-pc x64-windows |  | 2465 |
 | 2026-12-03 | d13d1e6f | The runtime's own records go through the heap's uncounted doors wherever they are, so no thread's late free lands in another's window of the process totals | 210012 | 2798 | 2710 | 2746 | 8898421 | 827.1 | — | desky x64-windows | C2 +4.2%, ms per 1000 lines +4.1% | 1846 |
+| 2026-12-03 | 71298904 | Revert "The end of main's drain is decided once, under the scheduler's lock, and is final" | 210012 | 3622 | 3581 | 3559 | 8897909 | 821.9 | — | eric-pc x64-windows |  | 2469 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
