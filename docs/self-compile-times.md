@@ -505,6 +505,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | c9a14f01 | The IR verifier refuses an address of the function's own frame that leaves it with the return | 205009 | 2574 | 2553 | 2532 | 8420085 | 780.8 | 813.8 | desky x64-windows |  | 1766 |
 | 2026-12-02 | 8e1ad297 | Port internal/irgen to Maxon as gen/ir, its table a TSV | 205009 | 1734 | 1671 | 1644 | 8206212 | 779.1 | — | joyces-macbook-pro.local arm64-macos |  | 1101 |
 | 2026-12-02 | 365ee2d7 | Delete the Go internal/irgen now that gen/ir writes its files | 205009 | 1766 | 1745 | 1666 | 8206212 | 777.2 | — | joyces-macbook-pro.local arm64-macos |  | 1110 |
+| 2026-12-02 | 46d99e97 | --fast-preemption: a build whose monitor stops green threads after 100 us, and gate preempt, its self-build stress | 205065 | 2561 | 2491 | 2463 | 8422133 | 787.0 | 819.2 | desky x64-windows |  | 1746 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
