@@ -2217,9 +2217,11 @@ where each local is, `debug --symbolize` and `--dump-info`, which read it, and t
   parameter taken by value, `mutates`, `sets` and `consumes` and a result hold. The values are asserted, so a change of how a
   holder keeps a value that the debug info does not follow fails the step. The debugger drives x64 Windows alone; the sidecar
   of the other three targets is held by the dump alone. The sidecar is the only debug info any target writes (no PDB or
-  CodeView, no DWARF); a closure's capture, and the locals and parameters of an inlined callee, are not described. Not yet:
-  the locals of a function copied into its caller, at the copy (a function every call of which was copied has no locals of
-  its own in the sidecar), and a record whose box became a slot per field, which is optimized out. A local the optimizer
+  CodeView, no DWARF); a closure's capture, and the locals and parameters of an inlined callee, are not described. The
+  locals of a function copied into its caller, at the copy (a function every call of which was copied has no locals of its
+  own in the sidecar), and a record whose box became a slot per field, which is optimized out, are described after the
+  cutover ("After the cutover: debug info for an inlined callee's locals and a box split into slots" in "Where it differs
+  from Maxon"). A local the optimizer
   takes out of memory has no location, as any local promoted to registers: a box made a slot per field, a frame area made
   a slot per word (a tuple or a record that a copied factory fills in place), and a slot whose address only a copied
   `mutates` helper read and wrote.
@@ -6843,10 +6845,10 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   finished, and else waits, registered as the waiter of every one through one selector, as
   Go's select shares one sudog among its cases (`rt.async.awaitAny`); it consumes none. It is a wait on another party
   (`E3221` in a message or a factory), as maxon has it; on an array of anything else it is `E3004`.
-- Not yet: `get(i)`, `first()` and `last()` of an array of promises as reads of a slot (maxon's), which want `T`
-  `Copyable` here (`E3017`), an async call of a static built-in of a generic type (`Array.create`, `FixedArray.create`),
-  whose function would be generic too and which stays `E2015`, the deadlock exit 92 (off for now),
-  and I/O on the event queue.
+- `get(i)`, `first()` and `last()` of an array of promises lend the element, as every element read does ("A read of an
+  element lends it" in "Where it differs from Maxon"), and a promise leaves the array only by a door that removes it ("A
+  promise leaves an array only by a door that removes it"), where maxon takes it out of its slot at run time.
+- Not yet: the deadlock exit 92 (off for now), and I/O on the event queue.
 
 ### The parallel loop
 
@@ -7038,7 +7040,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
     `DropOldest`, `Latest`, `PerClientFair` and a program's own all may drop a message), and its service does not implement `StopsNow`
     (`E3969`, naming the kind: an ordinary end drains the queue);
   - no posted message names it (`E3968`, beside `E3955`, at the post: a source of posted messages cancels or outlives them);
-  - a send of it through an `I.handle` is not yet supported, so the service's handle does not become the interface's (`E3177`).
+  - it is sent through its service's own handle, so a service that has one does not become an `I.handle` (`E3177`; "After the
+    cutover: a send of a kind that holds a value that cannot be dropped through an `I.handle`" in "Where it differs from Maxon").
 
   Its send is not dropped when it fails but handed back: **the send's error** is a union the compiler makes for the kind, named as
   maxon's is, `Sink.take.sendError`, with one case `serviceStopped(token, label)` whose payload is every argument the send was given,
@@ -7193,7 +7196,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   by a coin of its own stream, one in four, so every `admit` and `shed` runs in ordinary programs; a view's messages are
   boxes whose cells hold the behaviour's arguments until it is closed; its oracles count a shed message as delivered once, in
   its sender's order. `fuzz --services` sends walks as kinds of the library's `PerClientFair` and of a program's policy that
-  reads their hops in admit and shed. Not yet: `age(i)`.
+  reads their hops in admit and shed. `age(i)` comes after the cutover ("After the cutover: a `PendingView`'s `age(i)`" in "Where
+  it differs from Maxon").
 - **Fed from outside** (`verifyFirstHops` in `self/check/policies.maxon`): a kind that a post names,
   `h.post(Conn.Message.readable())` or `h.post(Sup.Message.childStopped(id))`, is fed by a source that cannot be slowed, the
   event queue or the end of a child, so the work its handler passes on must say what becomes of it while its receiver is
@@ -7336,7 +7340,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   `rt.service.shedStart`, which answers the stop too), a load of the gate, whose stopped-at-once flag beside `serviceClosed`
   it reads. The interpreter models both stops, and its oracles count a message dropped at a stop as delivered once and hold
   every reply a sender keeps to one answer; `fuzz --services` stops a service by its shutdown or at once from its own
-  message, with replies of a kept and of a shed kind pending. Not yet: naming the error of such an await in a type, so a
+  message, with replies of a kept and of a shed kind pending. Naming the error of such an await in a type comes after the
+  cutover ("After the cutover: naming a message's compiler-made error in a type" in "Where it differs from Maxon"), so a
   program keeps an array of such replies only as `[first]` and `push` infer it.
 - **Deferred replies** (`self/check/replies.maxon`, `lowerReplyLater` and `lowerReplyAnswer` in `self/ir/services.maxon`,
   "Deferred reply" in `runtime/service.maxon`, `stdlib/services/Reply.maxon`), maxon's (`specs/deferred-reply.md`): written as
@@ -7395,7 +7400,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   send may reach. A kind without a reply keeps its policy, and its send through the interface handle runs its type's admit.
   `stopped()`, `mostQueued()`, `notifyStopped(m)`, `clone()` and `shutdown()` are every handle's; `stopNow()` is `E3952`, since no
   requirement fails with `serviceStopped`, and `post(m)` is `E3954`, since a posted message is a value of the message union of
-  the service's own type. A message that takes a value that cannot be dropped is not met by a service whose handle becomes an `I.handle` (`E3177`, not yet: its
+  the service's own type. A message that takes a value that cannot be dropped is not met by a service whose handle becomes an `I.handle` (`E3177`, "After the
+  cutover: a send of a kind that holds a value that cannot be dropped through an `I.handle`" in "Where it differs from Maxon": its
   send fails with an error of its own that holds the arguments, which no requirement declares). A posted kind's handler that sends through an `I.handle` is `E3957`: the handle does not name the
   policy of each service behind it. An interface handle is an interface value (see "Interface values in the IR"): one word, the
   box of the table of the type's handle as `I.handle` and the type's handle, made where the handle becomes one (in the frame,
@@ -9189,6 +9195,18 @@ their rule).
   success alone, is not in the grammar until after the cutover. Its spec tests are skipped with this reason.
 - **After the cutover: a swap as a match's subject.** `match swap x with y 'm'`, which matches the value a swap took out, is not
   read until after the cutover; the program swaps first and matches the value it took. Its spec test is skipped with this reason.
+- **After the cutover: a send of a kind that holds a value that cannot be dropped through an `I.handle`.** Such a kind (a
+  message whose parameter takes a value that cannot be dropped `consumes`, see "Services") is sent through its service's own
+  handle until after the cutover: a service that has one does not become an `I.handle` (`E3177`), since a failed send gives
+  the arguments back in an error of the kind's own (`Sink.take.sendError`), which no requirement of an interface declares.
+- **After the cutover: a `PendingView`'s `age(i)`.** A shedding policy reads a waiting message's place, size and hops
+  through its `PendingView`; how long the message has waited, `age(i)`, is not provided until after the cutover.
+- **After the cutover: naming a message's compiler-made error in a type.** The error of an await of a message that may be
+  shed or stopped is an enum the compiler makes (`Worker.work.Error`); a program cannot name it in a type until after the
+  cutover, so it keeps an array of such replies only as `[first]` and `push` infer its type.
+- **After the cutover: debug info for an inlined callee's locals and a box split into slots.** The debug sidecar does not
+  describe the locals of a function copied into its caller, at the copy, nor a record whose box the optimizer made a slot
+  per field, which reads as optimized out, until after the cutover (see "Debug info").
 - **A directive stands at the indent of the code around it, and every branch parses.** maxon writes `#if`, `#else` and
   `#endif` at the first column whatever the depth of the code they stand among, and reads nothing of a branch the target
   leaves out; here the layout of a directive is part of the language ("Conditional compilation, tests and annotations"), so
