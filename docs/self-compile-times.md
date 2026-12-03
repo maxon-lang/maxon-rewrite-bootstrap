@@ -532,6 +532,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | a7f19517 | Delete the Go text generator now that gen/unicode writes the Unicode tables | 206815 | 1719 | 1717 | 1694 | 8442500 | 803.6 | — | joyces-macbook-pro.local arm64-macos |  | 1127 |
 | 2026-12-03 | c7ec04f6 | A refused cast in a function keeps its type, and a message that names two same-spelled types tells them apart | 206867 | 3466 | 3463 | 3460 | 8692981 | 796.3 | 823.7 | eric-pc x64-windows | C2 +3.5% | 2413 |
 | 2026-12-03 | 7e50992d | __Builtins.schedIdleProcessorCount, schedGtRecordsCarved and schedProcessorCount, as maxon has them | 206905 | 1726 | 1749 | 1708 | 8446980 | 803.0 | — | joyces-macbook-pro.local arm64-macos |  | 1134 |
+| 2026-12-03 | 784c48bd | Delete builtingen's copies of the runtime's files and its checks of the type rows, now that gen/builtin makes them | 206905 | 2624 | 2688 | 2622 | 8694453 | 809.5 | 841.0 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.3% | 1823 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
