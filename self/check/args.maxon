@@ -304,11 +304,22 @@ function argumentWant(spec ast.ParamSpec) returns ast.TypeID
 	return spec.ty
 end 'argumentWant'
 
+// builtinsOperand is whether callee, as a call names it, is an intrinsic of __Builtins.
+function builtinsOperand(callee String) returns bool
+	return callee.startsWith("__Builtins.")
+end 'builtinsOperand'
+
 // coerceArg checks an argument against its parameter, which a 'mutates' or 'sets' parameter takes exactly, and a let
 // parameter takes the contents of a frozen value for. Any other parameter is given a copy of them, which fix writes,
 // where they can be copied.
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
+	// maxon refuses a float operand of an intrinsic of __Builtins by one sentence for the whole surface, at its name (E3005),
+	// where any other function's integer parameter refuses a float as a lossy conversion (E3009).
+	if builtinsOperand(callee) and t != ast.noType and ast.isFloatType(ms.types, reads: p.types, t: t) and ast.isIntType(ms.types, reads: p.types, t: spec.ty) 'builtinFloat'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'{callee}' requires an integer, but its argument is float", errs: errs)
+		return false
+	end 'builtinFloat'
 	// An array, and a view of one, which carries its array's brand (callBrand), is held to the brand of its parameter
 	// before the shortcuts below, which a built-in's ByteArray parameter takes (ByteBuffer, takesView): a fixed array there
 	// carries no brand and stays exempt.

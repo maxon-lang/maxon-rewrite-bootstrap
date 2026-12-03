@@ -15,7 +15,8 @@ function functionValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return ast.noType
 	end 'refused'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics.count() > 0 or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).intrinsic != ast.Intrinsic.intrNone 'generic'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "'{name}' is generic or built in, so it is not a value of one function type; pass a closure that calls it: 'function(x T) gives {name}(x)'", errs: errs)
+		// maxon finds no value of the name, as for a name that declares nothing (E2004).
+		failAt(c, p: p, ms: ms, node: e, code: diag.errExpressionError, msg: "{diag.undefinedVariable(name)}: '{name}' is generic or built in, so it is not a value of one function type; pass a closure that calls it: 'function(x T) gives {name}(x)'", errs: errs)
 		return ast.noType
 	end 'generic'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).result != ast.ResultConv.resultOwned 'borrowed'

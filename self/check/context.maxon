@@ -870,6 +870,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		checkFail(c.modID, off: at, code: diag.errReplyDeferralRefused, msg: replyWideningText(wrong.wideningWords(iface, fn: fnName), iface: iface), errs: errs)
 		return false
 	end 'reply'
+	if target != p.builtins.voidTy and refuseVoidOperand(c, p: p, ms: ms, operand: node, t: src, errs: errs) then return false
 	if assignable(p, ms: ms, src: src, dst: target) 'fits'
 		if dk == ast.TypeKind.intRange then admitWide(c, p: p, ms: ms, e: node, t: src)
 		return true
@@ -921,7 +922,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		floatMismatch(c, p: p, ms: ms, node: node, at: at, src: src, target: target, wrong: wrong, errs: errs)
 		return false
 	end 'float'
-	if dk == ast.TypeKind.intRange and ast.isFloatType(ms.types, reads: p.types, t: src) 'lossy'
+	if dk == ast.TypeKind.intRange and ast.isFloatType(ms.types, reads: p.types, t: src) and not typeIsNamedFloat(ms.types, reads: p.types, t: src) 'lossy'
 		let lossy = diag.lossyFloatConversion(ast.typeName(ms.types, reads: p.types, t: target))
 		let msg = match wrong 'where'
 			argument(label, _) gives "argument {label}: {lossy}"

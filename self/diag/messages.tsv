@@ -149,6 +149,7 @@ nonIntegralOperands	ErrTypeMismatch	operator '{op}' requires integer operands, b
 operandAliasMismatch	ErrTypeMismatch	operator '{op}' requires both operands to be the same type: '{left}' and '{right}' are different typealiases — cast one side with 'as'
 nonNumericOperands	ErrExpressionError	Cannot operate on {left} and {right}
 operandReturnsNoValue	ErrExpressionError	Function '{callee}' does not return a value
+nonNumericNegation	ErrExpressionError	Cannot negate {operand}
 giveTypeMismatch	ErrTypeMismatch	match arms give incompatible types: '{got}' vs '{expected}'
 ternaryValueTypeMismatch	ErrMatchTypeMismatch	ternary expression type mismatch: true branch is '{trueType}' but false branch is '{falseType}'
 ternaryNonBoolCondition	ErrMatchTypeMismatch	ternary expression requires a bool condition, got '{got}'

@@ -303,7 +303,6 @@ error E2004: <fragment>:9:12: Cannot operate on int and Status
 ```
 
 <!-- test: error.a-float-backed-union-value-is-not-an-operand -->
-<!-- skip: differing error code: operand types -->
 The refusal is the same for a float-backed union, whose value is not a float either.
 ```maxon
 union Weight

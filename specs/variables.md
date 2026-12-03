@@ -103,7 +103,6 @@ error E2004: <fragment>:3:10: A var cannot start from a bare number: write 'var 
 ```
 
 <!-- test: error.a-local-var-bound-to-a-bare-float -->
-<!-- skip: differing error code: operand types -->
 A local `var` initialized with a bare float literal is refused at the literal.
 ```maxon
 function main() returns ExitCode

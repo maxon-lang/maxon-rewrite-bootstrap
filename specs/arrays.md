@@ -1316,7 +1316,6 @@ end 'main'
 ```
 
 <!-- test: error.appendMemory-is-not-a-value -->
-<!-- skip: differing error code: operand types -->
 <!-- tier: stdlib -->
 ### It is VOID, like every other `Array` mutator
 ```maxon
@@ -4364,7 +4363,7 @@ end 'main'
 ```
 
 <!-- test: error.a-merge-of-a-negative-and-an-unsigned-value-has-no-known-range -->
-<!-- skip: differing error code: operand types -->
+<!-- skip: language difference: a merge of a value that may be negative and one past i64.max has no 64-bit word to be computed in, which is E3005 where the two meet, where maxon refuses the let that starts from it (E2004) (README, Where it differs from Maxon: A full-range integer and a `Count` have no common word) -->
 A merge needing both a negative value and a value above `i64.max` has no common interval, so the `let` is refused as it is for any value of unknown range.
 ```maxon
 function main() returns ExitCode

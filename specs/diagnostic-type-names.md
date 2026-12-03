@@ -130,7 +130,6 @@ error E3005: <fragment>:14:12: operator '+' is not defined for type 'Point'
 ```
 
 <!-- test: error.a-struct-shifted-names-the-struct -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 typealias Coord = int(0 to 1000)
 
@@ -175,7 +174,6 @@ error E3005: <fragment>:14:12: operator 'and' requires integer operands, but thi
 ```
 
 <!-- test: error.a-negated-struct-names-the-struct -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 typealias Coord = int(0 to 1000)
 
@@ -388,7 +386,6 @@ error E3005: <fragment>:11:8: type mismatch: 'cannot compare Ys with int'
 ```
 
 <!-- test: error.a-negated-branded-instance-names-the-alias-the-value-wears -->
-<!-- skip: differing error code: operand types -->
 <!-- positions: moved -->
 ```maxon
 typealias Count = int(0 to 1000)
@@ -667,7 +664,6 @@ error E3005: <fragment>:11:12: operator '+' is not defined for type 'Shape'
 ```
 
 <!-- test: error.a-union-shifted-names-the-union -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 typealias Coord = int(0 to 1000)
 
@@ -706,7 +702,6 @@ error E3005: <fragment>:11:12: operator 'and' requires integer operands, but thi
 ```
 
 <!-- test: error.a-negated-union-names-the-union -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 typealias Coord = int(0 to 1000)
 
@@ -1271,7 +1266,6 @@ error E3005: <fragment>:7:3: cannot assign a value of type 'bool' to variable 'r
 ```
 
 <!-- test: error.a-ratio-value-at-a-digit-argument-is-a-mismatch -->
-<!-- skip: differing error code: operand types -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1294,7 +1288,6 @@ error E3005: <fragment>:11:10: argument type mismatch for 'n': expected 'Digit',
 ```
 
 <!-- test: error.a-ratio-value-assigned-to-a-digit-variable-is-a-mismatch -->
-<!-- skip: differing error code: operand types -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1603,7 +1596,6 @@ error E3005: <fragment>:6:2: Cannot return 'Digit' from function declared to ret
 ```
 
 <!-- test: error.a-ratio-and-a-bool-on-an-operator-names-the-alias -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 typealias Ratio = float(0.0 to 1.0)
 
@@ -1723,7 +1715,6 @@ error E2004: <fragment>:6:12: Cannot operate on Coord and bool
 ```
 
 <!-- test: error.an-interface-held-operand-names-the-interface -->
-<!-- skip: differing error code: operand types -->
 A value held at an interface type is named by that interface, as a record is named by its type.
 ```maxon
 interface Named

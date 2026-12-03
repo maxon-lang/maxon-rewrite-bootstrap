@@ -93,7 +93,6 @@ end 'main'
 ```
 
 <!-- test: builtins-sleep.value-position-rejected -->
-<!-- skip: differing error code: operand types -->
 <!-- tier: stdlib -->
 `sleep` returns nothing, so reading its result is reading a value that is not there — the same
 rejection a void user-call gets, quoting the QUALIFIED name the user wrote.
@@ -122,7 +121,6 @@ error E3036: <fragment>:3:13: '__Builtins.sleep' takes exactly 1 argument, but 0
 ```
 
 <!-- test: builtins-sleep.float-arg-rejected -->
-<!-- skip: differing error code: operand types -->
 <!-- tier: stdlib -->
 The duration is an integer count of milliseconds; a float is refused, by the SAME operand rule the
 bare `sleep(1.5)` is refused by (`async-sleep.float-arg-rejected`) — one emit, so the two spellings

@@ -4495,7 +4495,7 @@ holds every double, the infinities and NaN among them. A float is an IEEE-754 do
   double, and an integer beside a float in `+ - * /` or a comparison converts; two different float aliases are `E3005`.
 - Any other float operation gives `FullRangeFloat`, which fits any alias of the whole range; a narrower alias takes it
   through `as`, which fails with `overflow` where the value may lie outside (`try x as Ratio otherwise 0.0`), and so does a
-  `return` that converts. A float never becomes an integer implicitly (`E3009`) or by `as` (`E3009`): `trunc` does.
+  `return` that converts. A float never becomes an integer implicitly (`E3009`) or by `as` (`E3009`): `trunc` does. As in maxon, a value of a float alias where an integer goes, and a float operand of a `__Builtins` intrinsic, are a mismatch (`E3005`) rather than a lossy conversion.
 - `/` is IEEE-754's and never fails, so it needs no `try`: `x / 0.0` is an infinity of the sign of x and of the zero, and
   `0.0 / 0.0` is NaN, as constants fold and as the hardware computes. `inf` and NaN are ordinary values, and a comparison
   with a NaN holds only for `!=`. `-x` flips the sign bit. There is no float `mod`.

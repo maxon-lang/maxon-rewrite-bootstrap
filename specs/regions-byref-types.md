@@ -747,7 +747,7 @@ error E3011: <fragment>:4:35: Unknown type 'T'
 ```
 
 <!-- test: a-generic-function-is-not-a-function-value -->
-<!-- skip: differing error code: operand types -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body before the use of the function as a value (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 A generic function has no single formal for a function value to carry, so it cannot be passed where a `mutable Wide` function is expected.
 

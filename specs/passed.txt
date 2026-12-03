@@ -391,6 +391,7 @@ arrays.md: error.append-narrower-element-array
 arrays.md: error.append-narrower-element-array-through-the-buffer-surface
 arrays.md: error.append-reads-the-element-alias-name-not-the-value-set
 arrays.md: error.append-wider-element-array-refuses-a-narrower-one
+arrays.md: error.appendMemory-is-not-a-value @arm64-macos
 arrays.md: error.appendMemory-names-its-own-parameter
 arrays.md: error.appendMemory-wider-element-array-refuses-a-narrower-one
 arrays.md: error.byte-array-create-without-a-capacity-is-refused
@@ -1004,6 +1005,7 @@ bool-int-type-discipline.md: bool-into-an-int-map-value
 bool-int-type-discipline.md: bool-map-value-column
 bool-int-type-discipline.md: bool-minus-int
 bool-int-type-discipline.md: bool-plus-bool
+bool-int-type-discipline.md: bool-shl-int @arm64-macos
 bool-int-type-discipline.md: int-as-if-condition
 bool-int-type-discipline.md: int-as-while-condition
 bool-int-type-discipline.md: int-expression-as-condition
@@ -1011,11 +1013,13 @@ bool-int-type-discipline.md: int-into-a-bool-map-value
 bool-int-type-discipline.md: int-less-than-bool
 bool-int-type-discipline.md: int-plus-bool
 bool-int-type-discipline.md: int-returned-as-exitcode
+bool-int-type-discipline.md: int-shr-bool @arm64-macos
 bool-int-type-discipline.md: int-times-bool
 bool-int-type-discipline.md: laundered-bool-into-arithmetic
 bool-int-type-discipline.md: laundered-bool-into-int-param
 bool-int-type-discipline.md: laundered-bool-through-loop-phi
 bool-int-type-discipline.md: laundered-int-into-condition
+bool-int-type-discipline.md: negate-bool @arm64-macos
 bool-int-type-discipline.md: reassign-within-class
 bool-int-type-discipline.md: return-bool-from-int-function
 bool-int-type-discipline.md: return-int-from-bool-function
@@ -1217,8 +1221,10 @@ builtins-mm-counters.md: builtins-mm-counters.thread-alloc-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.thread-free-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.total-is-monotonic-and-moves
 builtins-sleep.md: builtins-sleep.arity-rejected
+builtins-sleep.md: builtins-sleep.float-arg-rejected @arm64-macos
 builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
+builtins-sleep.md: builtins-sleep.value-position-rejected @arm64-macos
 builtins-type.md: builtins-type.bits-to-float
 builtins-type.md: builtins-type.bits-to-float-round-trip
 builtins-type.md: builtins-type.command-line-arg-out-of-bounds
@@ -1226,6 +1232,7 @@ builtins-type.md: builtins-type.command-line-count
 builtins-type.md: builtins-type.direct-write-stdout
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
+builtins-type.md: builtins-type.error.bits-to-float-float-arg @arm64-macos
 builtins-type.md: builtins-type.error.bits-to-float-managed-arg
 builtins-type.md: builtins-type.error.float-to-bits-int-arg
 builtins-type.md: builtins-type.float-to-bits
@@ -2173,9 +2180,13 @@ diagnostic-type-names.md: error.a-generic-type-parameter-instantiated-with-an-al
 diagnostic-type-names.md: error.a-match-over-a-branded-instance-names-the-alias-the-value-wears
 diagnostic-type-names.md: error.a-match-over-a-struct-names-the-struct
 diagnostic-type-names.md: error.a-named-function-value-called-indirectly
+diagnostic-type-names.md: error.a-negated-branded-instance-names-the-alias-the-value-wears @arm64-macos
+diagnostic-type-names.md: error.a-negated-struct-names-the-struct @arm64-macos
+diagnostic-type-names.md: error.a-negated-union-names-the-union @arm64-macos
 diagnostic-type-names.md: error.a-payload-free-union-case-added-to-an-int-names-the-union
 diagnostic-type-names.md: error.a-ranged-alias-and-a-bool-on-an-operator-names-the-alias
 diagnostic-type-names.md: error.a-ranged-alias-as-a-condition-names-the-alias
+diagnostic-type-names.md: error.a-ratio-and-a-bool-on-an-operator-names-the-alias @arm64-macos
 diagnostic-type-names.md: error.a-ratio-field-assigned-in-a-method
 diagnostic-type-names.md: error.a-ratio-local-after-a-loop-then-a-bool
 diagnostic-type-names.md: error.a-ratio-local-after-an-if-then-a-bool
@@ -2186,10 +2197,13 @@ diagnostic-type-names.md: error.a-ratio-local-inside-a-loop-then-a-bool
 diagnostic-type-names.md: error.a-ratio-local-rebound-from-a-literal-then-a-bool
 diagnostic-type-names.md: error.a-ratio-parameter-reassigned-a-bool
 diagnostic-type-names.md: error.a-ratio-value-assigned-to-a-bool-variable
+diagnostic-type-names.md: error.a-ratio-value-assigned-to-a-digit-variable-is-a-mismatch @arm64-macos
 diagnostic-type-names.md: error.a-ratio-value-at-a-bool-argument-names-the-alias
+diagnostic-type-names.md: error.a-ratio-value-at-a-digit-argument-is-a-mismatch @arm64-macos
 diagnostic-type-names.md: error.a-string-assigned-to-a-ranged-float-alias-field-names-the-alias
 diagnostic-type-names.md: error.a-struct-and-an-int-on-an-operator-name-the-struct
 diagnostic-type-names.md: error.a-struct-on-a-word-operator-names-the-struct
+diagnostic-type-names.md: error.a-struct-shifted-names-the-struct @arm64-macos
 diagnostic-type-names.md: error.a-union-and-an-int-on-an-operator-names-the-union
 diagnostic-type-names.md: error.a-union-as-a-condition-names-the-union
 diagnostic-type-names.md: error.a-union-as-a-range-bound-names-the-union
@@ -2197,6 +2211,7 @@ diagnostic-type-names.md: error.a-union-as-an-array-index-names-the-union
 diagnostic-type-names.md: error.a-union-cast-to-a-ranged-alias-is-refused
 diagnostic-type-names.md: error.a-union-constructor-and-an-int-on-an-operator-names-the-union
 diagnostic-type-names.md: error.a-union-on-a-word-operator-names-the-union
+diagnostic-type-names.md: error.a-union-shifted-names-the-union @arm64-macos
 diagnostic-type-names.md: error.an-enum-and-a-bool-on-an-operator-names-the-enum
 diagnostic-type-names.md: error.an-enum-as-a-condition-names-the-enum
 diagnostic-type-names.md: error.an-equals-returning-a-struct-names-the-struct
@@ -2205,6 +2220,7 @@ diagnostic-type-names.md: error.an-instance-over-a-float-range-names-the-range-i
 diagnostic-type-names.md: error.an-int-and-a-struct-on-an-operator-name-the-struct
 diagnostic-type-names.md: error.an-int-and-a-union-on-an-operator-names-the-union
 diagnostic-type-names.md: error.an-int-at-a-bool-parameter-names-the-primitive
+diagnostic-type-names.md: error.an-interface-held-operand-names-the-interface @arm64-macos
 diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct
 diagnostic-type-names.md: error.comparing-a-ranged-alias-with-a-bool-names-the-alias
 diagnostic-type-names.md: error.comparing-a-struct-with-no-equals-names-the-struct
@@ -9079,6 +9095,7 @@ stdlib-array.md: array-literal
 stdlib-array.md: build-sorted-with-inserts
 stdlib-array.md: clear-array
 stdlib-array.md: empty-array
+stdlib-array.md: error.push-self-assignment-binds-a-void-result @arm64-macos
 stdlib-array.md: every-growing-door-grows-by-one-policy
 stdlib-array.md: first-last
 stdlib-array.md: for-in-double-iteration
@@ -9137,6 +9154,7 @@ stdlib-loading.md: stdlib-loading.clock-from-stdlib
 stdlib-loading.md: stdlib-loading.declining-the-single-byte-shortcut-agrees-with-taking-it
 stdlib-loading.md: stdlib-loading.elapsed-through-a-sibling
 stdlib-loading.md: stdlib-loading.error.print-arity-comes-from-the-stdlib-declaration
+stdlib-loading.md: stdlib-loading.error.print-void-result-comes-from-the-stdlib-declaration @arm64-macos
 stdlib-loading.md: stdlib-loading.json-has-child-answers-for-an-object-member-only
 stdlib-loading.md: stdlib-loading.json-negative-zero-round-trips
 stdlib-loading.md: stdlib-loading.json-parse-and-read-from-stdlib
@@ -10287,6 +10305,7 @@ tuples.md: error.a-destructured-tuple-element-keeps-its-brand
 tuples.md: error.a-destructuring-declaration-of-a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-let-tuple-field-outside-a-narrower-alias
 tuples.md: error.a-let-tuple-field-write-is-refused
+tuples.md: error.a-negated-tuple-names-the-tuple-type @arm64-macos
 tuples.md: error.a-returned-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-signed-value-into-an-unsigned-column-is-refused
 tuples.md: error.a-tuple-assigned-to-a-scalar-variable-names-the-tuple-type
@@ -10306,6 +10325,7 @@ tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-passed-at-a-tuple-parameter-is-undefined-at-that-call
 tuples.md: error.a-tuple-literal-of-another-brand-is-refused-at-a-tuple-parameter
 tuples.md: error.a-tuple-of-one-alias-does-not-pass-as-another
+tuples.md: error.a-tuple-operand-of-a-shift-names-the-tuple-type @arm64-macos
 tuples.md: error.a-tuple-operand-of-an-arithmetic-operator-names-the-tuple-type
 tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
 tuples.md: error.a-tuple-pushed-into-an-array-of-words-names-the-tuple-type
@@ -10726,6 +10746,7 @@ union-managed-payload.md: union-struct-payload-ranged-alias
 union-managed-payload.md: union-struct-payload-ranged-alias-match
 union-managed-payload.md: var-container-reassigned-while-a-retained-payload-is-live
 union-managed-payload.md: var-reassign-after-partial-move
+union-scalar-backing.md: error.a-float-backed-union-value-is-not-an-operand @arm64-macos
 union-scalar-backing.md: error.an-int-backed-union-value-is-not-an-operand
 union-scalar-backing.md: error.unknown-union-case
 union-scalar-backing.md: float-backed-union-rawvalue-takes-every-float-operator
@@ -10912,6 +10933,7 @@ variables.md: a-local-var-map-of-typed-numbers-is-accepted
 variables.md: a-local-var-tuple-of-typed-numbers-is-accepted
 variables.md: a-var-rebound-from-a-literal-keeps-its-alias
 variables.md: error.a-let-constant-outside-a-slots-range
+variables.md: error.a-local-var-bound-to-a-bare-float @arm64-macos
 variables.md: error.a-local-var-bound-to-a-bare-integer
 variables.md: error.a-local-var-bound-to-a-map-literal-of-bare-numbers
 variables.md: error.a-local-var-bound-to-a-map-literal-with-a-bare-key
@@ -10937,15 +10959,28 @@ view-binding.md: view-binding.error.a-view-field-is-refused
 view-binding.md: view-binding.error.a-view-in-an-extension-body-is-refused
 view-binding.md: view-binding.error.reassigning-a-let-is-refused
 view-binding.md: view-binding.view-is-an-ordinary-name-elsewhere
+void-call-result.md: cross-file-void-result @arm64-macos
+void-call-result.md: error.array-append-in-value-position @arm64-macos
+void-call-result.md: error.array-clear-in-value-position @arm64-macos
+void-call-result.md: error.array-insert-in-value-position @arm64-macos
+void-call-result.md: error.array-reserve-in-value-position @arm64-macos
+void-call-result.md: error.array-resize-in-value-position @arm64-macos
 void-call-result.md: error.array-set-in-value-position
+void-call-result.md: error.array-void-mutator-in-value-position @arm64-macos
+void-call-result.md: error.bare-array-set-in-value-position @arm64-macos
 void-call-result.md: error.buffer-only-method-on-an-array-in-value-position
+void-call-result.md: error.set-void-mutator-in-value-position @arm64-macos
 void-call-result.md: error.unknown-array-method-in-value-position
 void-call-result.md: error.unknown-set-method-in-value-position
 void-call-result.md: error.user-method-void-try-in-value-position
 void-call-result.md: error.user-void-try-in-value-position
 void-call-result.md: value-call-result-may-still-be-discarded
 void-call-result.md: void-call-statement-is-legal
+void-call-result.md: void-result-as-argument @arm64-macos
 void-call-result.md: void-result-in-arithmetic
+void-call-result.md: void-result-in-binding @arm64-macos
+void-call-result.md: void-result-in-condition @arm64-macos
+void-call-result.md: void-result-returned @arm64-macos
 where-clause-associated-binding.md: associated-binding.a-conformance-reading-its-layout-through-a-blind-edge-is-served-per-instance
 where-clause-associated-binding.md: associated-binding.a-constraint-argument-written-as-a-typealias-gets-its-own-table
 where-clause-associated-binding.md: associated-binding.a-constraint-binding-a-generic-alias-is-met-by-a-conformer-binding-that-alias

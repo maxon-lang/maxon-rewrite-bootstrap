@@ -715,6 +715,11 @@ export function operandReturnsNoValue(callee String) returns String
 	return "Function '{callee}' does not return a value"
 end 'operandReturnsNoValue'
 
+// The text of errExpressionError for: Cannot negate {operand}
+export function nonNumericNegation(operand String) returns String
+	return "Cannot negate {operand}"
+end 'nonNumericNegation'
+
 // The text of errTypeMismatch for: match arms give incompatible types: '{got}' vs '{expected}'
 export function giveTypeMismatch(got String, expected String) returns String
 	return "match arms give incompatible types: '{got}' vs '{expected}'"

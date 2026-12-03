@@ -565,8 +565,8 @@ function checkBinary(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	return checkOperator(c, p: p, ms: ms, e: e, checkedL: l, want: want, errs: errs)
 end 'checkBinary'
 
-// refuseVoidOperand refuses an operand that is a call of a function that returns nothing, at the name it calls as maxon
-// does, and tells whether it did.
+// refuseVoidOperand refuses an operand, or any value where one is needed (a binding, an argument, a return, a condition), that
+// is a call of a function that returns nothing, at the name it calls as maxon does (E2004), and tells whether it did.
 function refuseVoidOperand(c Checker, p ast.Project, ms ast.ModuleState, operand ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns bool
 	if t != p.builtins.voidTy or ms.tree().kindOf(operand) != ast.NodeKind.callExpr then return false
 	failAt(c, p: p, ms: ms, node: operand, code: diag.errExpressionError, msg: diag.operandReturnsNoValue(calleeText(ms.tree(), call: operand)), errs: errs)
@@ -751,9 +751,10 @@ function codepointTyped(mutates c Checker, p ast.Project, ms ast.ModuleState, e 
 	return p.builtins.codepointTy
 end 'codepointTyped'
 
-// isWordOp is whether an operator works on the bits of its operands, which must then be two bools or two integers.
+// isWordOp is whether an operator works on the bits of its operands, which must then be two bools or two integers. A shift is
+// not one: as maxon's (wordOperator), it takes two numbers, so a bool beside it is a non-numeric operand.
 function isWordOp(op String) returns bool
-	return isLogicalOp(op) or op == "shl" or op == "shr"
+	return isLogicalOp(op)
 end 'isWordOp'
 
 // refuseOperands reports operands that the operator has no meaning for, in the words maxon gives each kind of operator.
@@ -764,7 +765,7 @@ function refuseOperands(mutates c Checker, p ast.Project, ms ast.ModuleState, of
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.operandTypeMismatch(op), errs: errs)
 		return ast.noType
 	end 'mixed'
-	if isWordOp(op) 'word'
+	if isWordOp(op) or (isNumberType(p, ms: ms, t: l) and isNumberType(p, ms: ms, t: r)) 'word'
 		var offending = lName
 		if ast.isIntType(ms.types, reads: p.types, t: l) then offending = rName
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.nonIntegralOperands(op, operand: offending), errs: errs)
@@ -1009,6 +1010,10 @@ function checkUnary(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.intRange) 'range'
 		return checkNegation(c, p: p, ms: ms, off: off, t: t, want: want, errs: errs)
 	end 'range'
+	if not isNumberType(p, ms: ms, t: t) 'notNumber'
+		checkFail(c.modID, off: off, code: diag.errExpressionError, msg: diag.nonNumericNegation(gotName(p, ms: ms, t: t)), errs: errs)
+		return ast.noType
+	end 'notNumber'
 	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "'-' needs an integer, found {nameOfType(p, ms: ms, t: t)}", errs: errs)
 	return ast.noType
 end 'checkUnary'
@@ -1057,7 +1062,7 @@ end 'checkNegation'
 
 function requireBool(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, keyword String, mutates errs diag.ErrorList) returns bool
 	let t = checkExpr(c, p: p, ms: ms, e: e, errs: errs)
-	if t == ast.noType then return false
+	if t == ast.noType or refuseVoidOperand(c, p: p, ms: ms, operand: e, t: t, errs: errs) then return false
 	if t != p.builtins.boolTy 'notBool'
 		checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: e), code: diag.errTypeMismatch, msg: diag.nonBoolCondition(keyword, got: gotName(p, ms: ms, t: t)), errs: errs)
 		return false

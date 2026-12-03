@@ -3899,7 +3899,6 @@ error E2004: <fragment>:3:17: Cannot operate on (int, int) and int
 ```
 
 <!-- test: error.a-tuple-operand-of-a-shift-names-the-tuple-type -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 function main() returns ExitCode
 	let t = (1, 2)
@@ -3949,7 +3948,6 @@ error E2004: <fragment>:5:12: Cannot operate on (int, int) and (int, String)
 ```
 
 <!-- test: error.a-negated-tuple-names-the-tuple-type -->
-<!-- skip: differing error code: operand types -->
 ```maxon
 function main() returns ExitCode
 	let t = (1, 2)
