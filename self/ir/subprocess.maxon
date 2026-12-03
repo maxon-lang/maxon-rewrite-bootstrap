@@ -105,6 +105,14 @@ function lowerSubprocessExitSignal(mutates l Lowerer, p ast.Project, ms ast.Modu
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSubprocessExitSignal, kind: IrKind.kindScalar, args: args)
 end 'lowerSubprocessExitSignal'
 
+function lowerSubprocessResultUsage(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSubprocessResultUsage, kind: IrKind.kindScalar, args: args)
+end 'lowerSubprocessResultUsage'
+
+function lowerSubprocessChildUsage(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSubprocessChildUsage, kind: IrKind.kindScalar, args: args)
+end 'lowerSubprocessChildUsage'
+
 // lowerSubprocessReadAvailable is a fresh byte array of the bytes that were read: the box of an array of bytes.
 function lowerSubprocessReadAvailable(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSubprocessReadAvailable, kind: IrKind.kindManaged, args: args)

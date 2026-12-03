@@ -342,6 +342,15 @@ let windowsContextControl = 1048577 as Count
 // windowsComputerNamePhysicalDnsHostname is ComputerNamePhysicalDnsHostname: the DNS host name of the machine itself, which a cluster's name does not replace, as Go's os.Hostname asks for it.
 let windowsComputerNamePhysicalDnsHostname = 5 as Count
 
+// windowsFiletimeNanos is the nanoseconds of a FILETIME's tick: the times GetProcessTimes gives are counts of 100 ns.
+let windowsFiletimeNanos = 100 as Count
+
+// windowsProcessMemoryCountersBytes is the size of a PROCESS_MEMORY_COUNTERS: two 32-bit words, cb and PageFaultCount, then eight SIZE_Ts; its cb is set to it.
+let windowsProcessMemoryCountersBytes = 72 as Count
+
+// windowsProcessMemoryCountersPeakWorkingSetOffset is where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
+let windowsProcessMemoryCountersPeakWorkingSetOffset = 8 as Count
+
 // schedCounterSteals is the count of stolen work.
 let schedCounterSteals = 0 as Count
 
@@ -1368,6 +1377,24 @@ let linuxUtsnameBytes = 390 as Count
 // linuxUtsnameNodenameOffset is where a struct new_utsname holds nodename, the machine's name, zero-terminated, after sysname.
 let linuxUtsnameNodenameOffset = 65 as Count
 
+// linuxRusageBytes is the size of a struct rusage: the two times, then fourteen longs.
+let linuxRusageBytes = 144 as Count
+
+// linuxRusageUserOffset is where a struct rusage holds ru_utime, the user CPU time, whose first word is its seconds.
+let linuxRusageUserOffset = 0 as Count
+
+// linuxRusageSystemOffset is where a struct rusage holds ru_stime, the system CPU time, whose first word is its seconds.
+let linuxRusageSystemOffset = 16 as Count
+
+// linuxRusageMaxRssOffset is where a struct rusage holds ru_maxrss, the largest resident set the child had, in KiB.
+let linuxRusageMaxRssOffset = 32 as Count
+
+// linuxRusageMaxRssUnitBytes is the bytes in a unit of ru_maxrss.
+let linuxRusageMaxRssUnitBytes = 1024 as Count
+
+// linuxTimevalMicrosOffset is where a struct timeval holds tv_usec, after tv_sec, 64 bits.
+let linuxTimevalMicrosOffset = 8 as Count
+
 // linuxEperm is EPERM.
 let linuxEperm = 1 as Count
 
@@ -1619,6 +1646,21 @@ let macosRenameExclusive = 4 as Count
 
 // macosDirentNameOffset is where a struct dirent that readdir gives holds its name, zero-terminated, after d_ino, d_seekoff, d_reclen, d_namlen and d_type.
 let macosDirentNameOffset = 21 as Count
+
+// macosRusageBytes is the size of a struct rusage: the two times, then fourteen longs.
+let macosRusageBytes = 144 as Count
+
+// macosRusageUserOffset is where a struct rusage holds ru_utime, the user CPU time, whose first word is its seconds.
+let macosRusageUserOffset = 0 as Count
+
+// macosRusageSystemOffset is where a struct rusage holds ru_stime, the system CPU time, whose first word is its seconds.
+let macosRusageSystemOffset = 16 as Count
+
+// macosRusageMaxRssOffset is where a struct rusage holds ru_maxrss, the largest resident set the child had, in bytes.
+let macosRusageMaxRssOffset = 32 as Count
+
+// macosTimevalMicrosOffset is where a struct timeval holds tv_usec, 32 bits, after tv_sec.
+let macosTimevalMicrosOffset = 8 as Count
 
 // macosEperm is EPERM.
 let macosEperm = 1 as Count

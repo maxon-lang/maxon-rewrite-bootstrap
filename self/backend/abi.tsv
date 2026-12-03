@@ -226,6 +226,11 @@ const	windowsContextControl	0x100001	plain	runtime	-	CONTEXT_AMD64 | CONTEXT_CON
 # The machine's name (<sysinfoapi.h>): the COMPUTER_NAME_FORMAT that GetComputerNameExW is asked for.
 const	windowsComputerNamePhysicalDnsHostname	5	plain	runtime	-	ComputerNamePhysicalDnsHostname: the DNS host name of the machine itself, which a cluster's name does not replace, as Go's os.Hostname asks for it.
 
+# What GetProcessTimes and GetProcessMemoryInfo (K32GetProcessMemoryInfo, which kernel32 exports) tell of a process that has exited.
+const	windowsFiletimeNanos	100	plain	runtime	-	the nanoseconds of a FILETIME's tick: the times GetProcessTimes gives are counts of 100 ns.
+const	windowsProcessMemoryCountersBytes	72	plain	runtime	-	the size of a PROCESS_MEMORY_COUNTERS: two 32-bit words, cb and PageFaultCount, then eight SIZE_Ts; its cb is set to it.
+const	windowsProcessMemoryCountersPeakWorkingSetOffset	8	plain	runtime	-	where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
+
 # The counts that rt.schedCounter answers, one for each field of Scheduler.counters()'s SchedulerCounters, which the
 # lowering of the call passes to it.
 const	schedCounterSteals	0	plain	runtime ir	-	the count of stolen work.
@@ -768,6 +773,15 @@ const	linuxUtsnameLengthMost	64	plain	runtime	-	__NEW_UTS_LEN: the most bytes a 
 const	linuxUtsnameBytes	390	plain	runtime	-	the size of a struct new_utsname: sysname, nodename, release, version, machine and domainname, each linuxUtsnameLengthMost + 1 bytes.
 const	linuxUtsnameNodenameOffset	65	plain	runtime	-	where a struct new_utsname holds nodename, the machine's name, zero-terminated, after sysname.
 
+# struct rusage (<linux/resource.h>), which wait4 fills for the child it reaps, the same on x64 and arm64: two struct timevals, then
+# ru_maxrss, which Linux counts in KiB (macOS in bytes). A struct timeval holds its seconds and its microseconds in 64 bits each.
+const	linuxRusageBytes	144	plain	runtime	-	the size of a struct rusage: the two times, then fourteen longs.
+const	linuxRusageUserOffset	0	plain	runtime	-	where a struct rusage holds ru_utime, the user CPU time, whose first word is its seconds.
+const	linuxRusageSystemOffset	16	plain	runtime	-	where a struct rusage holds ru_stime, the system CPU time, whose first word is its seconds.
+const	linuxRusageMaxRssOffset	32	plain	runtime	-	where a struct rusage holds ru_maxrss, the largest resident set the child had, in KiB.
+const	linuxRusageMaxRssUnitBytes	1024	plain	runtime	-	the bytes in a unit of ru_maxrss.
+const	linuxTimevalMicrosOffset	8	plain	runtime	-	where a struct timeval holds tv_usec, after tv_sec, 64 bits.
+
 # The errors told apart, and the signals.
 const	linuxEperm	1	plain	runtime	-	EPERM.
 const	linuxEnoent	2	plain	runtime	-	ENOENT.
@@ -870,6 +884,14 @@ const	macosFcntlFullFsync	51	plain	runtime	-	F_FULLFSYNC: the file's data writte
 const	macosFcntlGetPath	50	plain	runtime	-	F_GETPATH: the path an fd names, written into a buffer of MAXPATHLEN bytes.
 const	macosRenameExclusive	4	plain	runtime	-	RENAME_EXCL: a renamex_np that fails with EEXIST where the destination is there.
 const	macosDirentNameOffset	21	plain	runtime	-	where a struct dirent that readdir gives holds its name, zero-terminated, after d_ino, d_seekoff, d_reclen, d_namlen and d_type.
+
+# struct rusage (<sys/resource.h>), which wait4 fills for the child it reaps: two struct timevals, then ru_maxrss, which macOS counts in
+# bytes (Linux in KiB). A struct timeval holds its seconds in 64 bits and its microseconds in 32, with 4 bytes of padding after.
+const	macosRusageBytes	144	plain	runtime	-	the size of a struct rusage: the two times, then fourteen longs.
+const	macosRusageUserOffset	0	plain	runtime	-	where a struct rusage holds ru_utime, the user CPU time, whose first word is its seconds.
+const	macosRusageSystemOffset	16	plain	runtime	-	where a struct rusage holds ru_stime, the system CPU time, whose first word is its seconds.
+const	macosRusageMaxRssOffset	32	plain	runtime	-	where a struct rusage holds ru_maxrss, the largest resident set the child had, in bytes.
+const	macosTimevalMicrosOffset	8	plain	runtime	-	where a struct timeval holds tv_usec, 32 bits, after tv_sec.
 
 # The errors told apart, which a call that fails leaves in errno.
 const	macosEperm	1	plain	runtime	-	EPERM.
@@ -1072,6 +1094,7 @@ import	kevent	-
 import	poll	-
 import	pipe	-
 import	waitpid	-
+import	wait4	-
 import	kill	-
 import	posix_spawn	-
 import	posix_spawn_file_actions_init	-

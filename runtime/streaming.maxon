@@ -462,6 +462,16 @@ function subprocessExitSignal(handle Count) returns Count
 	return answer
 end 'subprocessExitSignal'
 
+// subprocessChildUsage is a figure of the usage that the reap of a streaming child measured (usageFigure), which is none known until
+// something has taken the child's exit; 0 for a word that names no live streaming child.
+function subprocessChildUsage(handle Count, figure Count) returns Count
+	let child = streamingHold(handle)
+	if child == 0 then return 0
+	let answer = usageFigure(fieldAt(childWait(child), offset: waitUsageOffset), figure: figure)
+	childDrop(child)
+	return answer
+end 'subprocessChildUsage'
+
 // evictEntryOf ends the waits on the event entry that a record holds, where it holds one.
 function evictEntryOf(record Count)
 	let entry = wordAt(record, offset: endEntryOffset)

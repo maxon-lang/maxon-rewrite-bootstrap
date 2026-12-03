@@ -485,6 +485,7 @@ entry	SubprocessResultStatusCode	rt.subprocess.resultStatusCode	Os	call	change	(
 entry	SubprocessResultStdout	rt.subprocess.resultStdout	Os	call	change	(result) -> ByteArray: a fresh copy of what the child wrote to its standard output, empty for a stream that was not collected or a word that names no result
 entry	SubprocessResultStderr	rt.subprocess.resultStderr	Os	call	change	(result) -> ByteArray: a fresh copy of what the child wrote to its standard error, empty for a stream that was not collected or a word that names no result
 entry	SubprocessResultDurationMs	rt.subprocess.resultDurationMs	Os	call	change	(result) -> milliseconds from the spawn to the end of the wait; 0 for a word that names no result
+entry	SubprocessResultUsage	rt.subprocess.resultUsage	Os	call	change	(result, figure) -> a figure of what the reap of the child measured: figure 0 is which of the others the system gave (bit 0 the peak memory, bit 1 the CPU times), 1 the peak memory in bytes, 2 the user CPU time and 3 the system CPU time in nanoseconds; 0 for another figure and for a word that names no result
 entry	SubprocessResultRelease	rt.subprocess.resultRelease	Os	call	change	(result): gives back the result and the output it holds; a word that names no result is skipped
 entry	SubprocessReleaseHandle	rt.subprocess.releaseHandle	Os	call	change	(handle): gives back the child's slot and what it still holds; a word that names no live child is skipped
 entry	SubprocessEndTree	rt.subprocess.endTree	Os	call	change	(handle) -> 0 when the child and every process it started are gone, -3 when part of the tree is still running after the kill, -1 for a word that names no child that no wait has taken or a kill the system refused
@@ -501,6 +502,7 @@ entry	SubprocessCloseStdin	rt.subprocess.closeStdin	Os	call	change	(handle): clo
 entry	SubprocessWaitExit	rt.subprocess.waitExit	Os	call	change	(handle, ms) -> the child's exit code (a POSIX child that a signal ended gives 128 plus the signal), parking until it has exited or until ms milliseconds (0 for none) have passed, which ends the child's tree: -2 for a deadline that ended it, -3 for one after which part of the tree still ran, -1 for a word that names no live streaming child or a wait that another is parked in
 entry	SubprocessPollExit	rt.subprocess.pollExit	Os	call	change	(handle) -> the child's exit code once it has exited, -1 while it runs, -5 for a word that names no live streaming child; never waits and never ends the child
 entry	SubprocessExitSignal	rt.subprocess.exitSignal	Os	call	change	(handle) -> the number of the signal that ended the child (0 for one that exited, always on Windows) once it has exited, -1 while it runs, -5 for a word that names no live streaming child
+entry	SubprocessChildUsage	rt.subprocess.childUsage	Os	call	change	(handle, figure) -> a figure of what the reap of the streaming child measured, as rt.subprocess.resultUsage gives them: none is known until something has taken the child's exit; 0 for a word that names no live streaming child
 entry	SubprocessLastErrorCode	rt.subprocess.lastErrorCode	Os	call	change	() -> the failed step of the last spawn above 32 bits and the Win32 code of its failure in them (a POSIX errno mapped to 2, 3, 5 or 31), 0 when nothing has failed
 entry	SubprocessLastErrorMessage	rt.subprocess.lastErrorMessage	Os	call	change	() -> ByteArray: 'os error N' for the code of the last failure, empty when nothing has failed
 entry	SubprocessResolveOnPath	rt.subprocess.resolveOnPath	Os	call	change	(name cstring) -> ByteArray: the path of the program that the name asks for, searched for as the system's own lookup does (PATH and PATHEXT on Windows, PATH on POSIX), or the name itself where none is found
@@ -926,6 +928,7 @@ function	SubprocessResultStatusCode	subprocessResultStatusCode(result Count) Cou
 function	SubprocessResultStdout	subprocessResultStdout(result Count) Count
 function	SubprocessResultStderr	subprocessResultStderr(result Count) Count
 function	SubprocessResultDurationMs	subprocessResultDurationMs(result Count) Count
+function	SubprocessResultUsage	subprocessResultUsage(result Count, figure Count) Count
 function	SubprocessResultRelease	subprocessResultRelease(result Count)
 function	SubprocessReleaseHandle	subprocessReleaseHandle(handle Count)
 function	SubprocessEndTree	subprocessEndTree(handle Count) Count
@@ -942,6 +945,7 @@ function	SubprocessCloseStdin	subprocessCloseStdin(handle Count)
 function	SubprocessWaitExit	subprocessWaitExit(handle Count, ms Count) Count
 function	SubprocessPollExit	subprocessPollExit(handle Count) Count
 function	SubprocessExitSignal	subprocessExitSignal(handle Count) Count
+function	SubprocessChildUsage	subprocessChildUsage(handle Count, figure Count) Count
 function	SubprocessLastErrorCode	subprocessLastErrorCode() Count
 function	SubprocessLastErrorMessage	subprocessLastErrorMessage() Count
 function	SubprocessResolveOnPath	subprocessResolveOnPath(name String) Count

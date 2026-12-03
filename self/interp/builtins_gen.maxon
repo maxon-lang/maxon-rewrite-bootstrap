@@ -1495,6 +1495,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entrySubprocessResultDurationMs(vm, f: f, x: x)
 		return
 	end 'rtSubprocessResultDurationMs'
+	if symbol == ir.Rt.rtSubprocessResultUsage 'rtSubprocessResultUsage'
+		try entrySubprocessResultUsage(vm, f: f, x: x)
+		return
+	end 'rtSubprocessResultUsage'
 	if symbol == ir.Rt.rtSubprocessResultRelease 'rtSubprocessResultRelease'
 		try entrySubprocessResultRelease(vm, f: f, x: x)
 		return
@@ -1559,6 +1563,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entrySubprocessExitSignal(vm, f: f, x: x)
 		return
 	end 'rtSubprocessExitSignal'
+	if symbol == ir.Rt.rtSubprocessChildUsage 'rtSubprocessChildUsage'
+		try entrySubprocessChildUsage(vm, f: f, x: x)
+		return
+	end 'rtSubprocessChildUsage'
 	if symbol == ir.Rt.rtSubprocessLastErrorCode 'rtSubprocessLastErrorCode'
 		try entrySubprocessLastErrorCode(vm, f: f, x: x)
 		return

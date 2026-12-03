@@ -9376,6 +9376,13 @@ their rule).
   push was blocked; nothing is written before a push, and no green thread holds the payload. A child is the same record for both spawns, so
   `subprocessEndTree`, `subprocessGetPid` and `subprocessReleaseHandle` serve either. The interpreter halts at each row
   (`// native-only`). maxon's `Subprocess.maxon` is converted over them (`stdlib/system/subprocess`, next bullet).
+  `subprocessResultUsage` (a collected run's result) and `subprocessChildUsage` (a streaming child) are minimaxon's, an addition
+  beyond maxon: what the reap of the child measured of it, one figure by number (0 which of the others the system gave, 1 the peak
+  memory in bytes, 2 the user and 3 the system CPU time in nanoseconds), 0 where it is not known. Every reap of a child that has a wait
+  takes them in one place of each system (`wait4`, whose `struct rusage` gives `ru_maxrss` in KiB on Linux and in bytes on macOS and
+  the times as `struct timeval`s; on Windows `GetProcessTimes`, in ticks of 100 ns, and `K32GetProcessMemoryInfo`'s
+  `PeakWorkingSetSize`, asked of the child's handle before it is closed), converted to bytes and nanoseconds before they are kept in
+  the wait; a child that nothing waits for (a detached one) has none known. The layouts are rows of `self/backend/abi.tsv`.
 - **A Windows argument is quoted as maxon's runtime decides it, but its backslashes are written as the C runtime reads them back.**
   An argument is in quotes when it is empty or has a space, a tab or a quote (it was in quotes for a space or a tab alone, a bare
   quote written as `\"`), and a quote is written `\"`; the backslashes before a quote and before the closing quote are doubled,

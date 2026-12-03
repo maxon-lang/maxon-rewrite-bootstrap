@@ -150,8 +150,8 @@ end 'wordAt'
 // child (its pid, or its process handle on Windows) for killChild, the run's deadline (eventNoDeadline for none) as the event
 // queue's clock reads it, whether the deadline ended a wait, what the child ended with (its wait status, or on Windows its
 // exit code), the child's process id and when it started (the event queue's clock, in nanoseconds), whether the tree of the child
-// was ended, whether part of it was still running after that, whether a POSIX child has been waited for (its status kept), and a
-// record for each of the two output streams and for the input.
+// was ended, whether part of it was still running after that, whether a POSIX child has been waited for (its status kept), what the
+// reap that took the child's status measured of it (a usage), and a record for each of the two output streams and for the input.
 let waitProcessOffset = 0
 
 let waitChildOffset = 8
@@ -172,13 +172,90 @@ let waitSurvivedOffset = 64
 
 let waitReapedOffset = 72
 
-let waitOutputOffset = 80
+let waitUsageOffset = 80
+
+let waitOutputOffset = waitUsageOffset + usageBytes
 
 let waitErrorOffset = waitOutputOffset + streamBytes
 
 let waitInputOffset = waitErrorOffset + streamBytes
 
 let waitBytes = waitInputOffset + inputRecordBytes
+
+// A usage is what the reap of a child measured of it, four words: which of its figures the system gave (the bits of usageHasMemory
+// and usageHasTimes), then the child's peak memory in bytes, its user CPU time and its system CPU time in nanoseconds. A figure the
+// system did not give is no 0: its bit is clear. The reap of a child notes it in the child's wait (noteUsage's callers: every system's
+// one way of taking a child's status), and the result of a run copies it.
+let usageKnownOffset = 0 as Count
+
+let usagePeakMemoryOffset = 8 as Count
+
+let usageUserNanosOffset = 16 as Count
+
+let usageSystemNanosOffset = 24 as Count
+
+let usageBytes = 32 as Count
+
+let usageHasMemory = 1 as Count
+
+let usageHasTimes = 2 as Count
+
+// The figures of a usage that a reader asks for by number: which of them are known, and then each.
+let usageFigureKnown = 0 as Count
+
+let usageFigurePeakMemory = 1 as Count
+
+let usageFigureUserNanos = 2 as Count
+
+let usageFigureSystemNanos = 3 as Count
+
+// usageFigure is a figure of a usage, or 0 for a number that names none.
+function usageFigure(usage Count, figure Count) returns Count
+	if figure == usageFigureKnown then return wordAt(usage, offset: usageKnownOffset)
+	if figure == usageFigurePeakMemory then return wordAt(usage, offset: usagePeakMemoryOffset)
+	if figure == usageFigureUserNanos then return wordAt(usage, offset: usageUserNanosOffset)
+	if figure == usageFigureSystemNanos then return wordAt(usage, offset: usageSystemNanosOffset)
+	return 0
+end 'usageFigure'
+
+// noteUsageMemory records a child's peak memory in bytes in a usage, where it is not negative (a size past a signed word is absent).
+function noteUsageMemory(usage Count, bytes Count)
+	if bytes < 0 then return
+	__Raw.storeWord(usage, offset: usagePeakMemoryOffset, value: bytes)
+	__Raw.storeWord(usage, offset: usageKnownOffset, value: wordAt(usage, offset: usageKnownOffset) or usageHasMemory)
+end 'noteUsageMemory'
+
+// noteUsageTimes records the nanoseconds of a child's user and system CPU time in a usage.
+function noteUsageTimes(usage Count, userNanos Count, systemNanos Count)
+	__Raw.storeWord(usage, offset: usageUserNanosOffset, value: userNanos)
+	__Raw.storeWord(usage, offset: usageSystemNanosOffset, value: systemNanos)
+	__Raw.storeWord(usage, offset: usageKnownOffset, value: wordAt(usage, offset: usageKnownOffset) or usageHasTimes)
+end 'noteUsageTimes'
+
+// What a system's figure may be for the conversion to a word of nanoseconds or bytes to fit: a figure past these is not a child's
+// measure but a system that gave nonsense, and it is absent (its bit stays clear), never a panic and never a wrapped figure.
+// A time of at most usageSecondsMost whole seconds and under a second more is under 2^63 nanoseconds; a count of 100 ns ticks of
+// at most usageTicksMost is, and a count of KiB of at most usageKibMost is under 2^63 bytes.
+let usageMicrosPerSecond = 1000000 as Count
+
+let usageSecondsMost = 9223372035 as Count
+
+let usageTicksMost = 92233720368547758 as Count
+
+let usageKibMost = 9007199254740991 as Count
+
+// noteUsageTimevals records the CPU times that the two struct timevals of a rusage hold, each as its seconds and its microseconds,
+// as nanoseconds, where both fit a word of them: a time that does not leaves the times absent.
+function noteUsageTimevals(usage Count, userSeconds Count, userMicros Count, systemSeconds Count, systemMicros Count)
+	if userSeconds < 0 or userSeconds > usageSecondsMost or userMicros < 0 or userMicros >= usageMicrosPerSecond then return
+	if systemSeconds < 0 or systemSeconds > usageSecondsMost or systemMicros < 0 or systemMicros >= usageMicrosPerSecond then return
+	noteUsageTimes(usage, userNanos: userSeconds * nanosPerSecond + userMicros * nanosPerMicro, systemNanos: systemSeconds * nanosPerSecond + systemMicros * nanosPerMicro)
+end 'noteUsageTimevals'
+
+// copyUsage gives a usage the figures of another, which is how a result keeps what its run's wait measured.
+function copyUsage(target Count, source Count)
+	copyBytes(source, target: target, count: usageBytes)
+end 'copyUsage'
 
 // A stream and the input each hold, first, the event entry of the end of its pipe that the run uses, noEntry for a stream that is
 // not collected, for the input of a run without and once the end is closed. A stream then holds the room of the string read so
@@ -918,6 +995,38 @@ end 'osRunCommandLine'
 	// The answer of WaitForSingleObject for a handle that is signalled.
 	let waitObjectSignalled = 0
 
+	// GetProcessTimes writes four FILETIMEs, a word of 100 ns ticks each, which noteChildUsage gives one block of: the process's
+	// creation and exit times, which it does not use, and then its kernel (system) and user times.
+	let processTimesKernelOffset = 16 as Count
+
+	let processTimesUserOffset = 24 as Count
+
+	let processTimesBytes = 32 as Count
+
+	// noteUsageTicks records the CPU times that two FILETIMEs hold, counts of 100 ns ticks, as nanoseconds, where both fit a word of
+	// them: a time that does not leaves the times absent.
+	function noteUsageTicks(usage Count, userTicks Count, systemTicks Count)
+		if userTicks < 0 or userTicks > usageTicksMost or systemTicks < 0 or systemTicks > usageTicksMost then return
+		noteUsageTimes(usage, userNanos: userTicks * windowsFiletimeNanos, systemNanos: systemTicks * windowsFiletimeNanos)
+	end 'noteUsageTicks'
+
+	// noteChildUsage keeps what Windows says of the exited process of a handle in a usage: its peak working set and its CPU times,
+	// each where the call that gives it did. The handle is open until the run is finished, which is when the process's figures are
+	// still to be had.
+	function noteChildUsage(usage Count, child Count)
+		let times = alloc(processTimesBytes)
+		if dword(__Raw.callImport5("GetProcessTimes", arg1: child, arg2: times, arg3: fieldAt(times, offset: wordBytes), arg4: fieldAt(times, offset: processTimesKernelOffset), arg5: fieldAt(times, offset: processTimesUserOffset))) != 0 'times'
+			noteUsageTicks(usage, userTicks: __Raw.loadWord(times, offset: processTimesUserOffset), systemTicks: __Raw.loadWord(times, offset: processTimesKernelOffset))
+		end 'times'
+		free(times)
+		let counters = alloc(windowsProcessMemoryCountersBytes)
+		__Raw.storeWord32(counters, offset: 0, value: windowsProcessMemoryCountersBytes)
+		if dword(__Raw.callImport3("K32GetProcessMemoryInfo", arg1: child, arg2: counters, arg3: windowsProcessMemoryCountersBytes)) != 0 'memory'
+			noteUsageMemory(usage, bytes: __Raw.loadWord(counters, offset: windowsProcessMemoryCountersPeakWorkingSetOffset))
+		end 'memory'
+		free(counters)
+	end 'noteChildUsage'
+
 	// childExited is whether the child has exited, which its handle says, and keeps its exit code in the wait then. The job reports
 	// the child's exit (processHasExited), or that it holds no process, a moment before the handle is signalled, and an entry may
 	// hold an event of its last owner: a handle that is not signalled and a job that has reported the child's exit or holds no
@@ -935,6 +1044,8 @@ end 'osRunCommandLine'
 		var exitCode = 0 as Count
 		_ = __Raw.callImport2("GetExitCodeProcess", arg1: child, arg2: __Raw.addressOf(exitCode))
 		__Raw.storeWord(wait, offset: waitStatusOffset, value: exitCode)
+		let usage = fieldAt(wait, offset: waitUsageOffset)
+		if wordAt(usage, offset: usageKnownOffset) == 0 then noteChildUsage(usage, child: child)
 		return true
 	end 'childExited'
 

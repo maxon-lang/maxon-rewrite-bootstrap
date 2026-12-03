@@ -210,6 +210,11 @@ function	Builtins	subprocessCloseStdin	static	_ FullRangeInt	-	-	SubprocessClose
 function	Builtins	subprocessWaitExit	static	_ FullRangeInt, _ Natural	FullRangeInt	-	SubprocessWaitExit	-	StreamingSubprocess
 function	Builtins	subprocessPollExit	static	_ FullRangeInt	FullRangeInt	-	SubprocessPollExit	-	StreamingSubprocess
 function	Builtins	subprocessExitSignal	static	_ FullRangeInt	FullRangeInt	-	SubprocessExitSignal	-	StreamingSubprocess
+# subprocessResultUsage and subprocessChildUsage are minimaxon's, an addition beyond maxon: a figure of what the reap of a child
+# measured of it, by number (0 which figures the system gave, 1 the peak memory in bytes, 2 the user and 3 the system CPU time in
+# nanoseconds), 0 for a figure that is not known.
+function	Builtins	subprocessResultUsage	static	_ FullRangeInt, _ FullRangeInt	FullRangeInt	-	SubprocessResultUsage	-	Subprocess.run or a Configuration's run()
+function	Builtins	subprocessChildUsage	static	_ FullRangeInt, _ FullRangeInt	FullRangeInt	-	SubprocessChildUsage	-	StreamingSubprocess
 function	Builtins	subprocessLastErrorCode	static	-	FullRangeInt	-	SubprocessLastErrorCode	-	Subprocess.run or a Configuration's run()
 function	Builtins	subprocessLastErrorMessage	static	-	ManagedMemory with Byte	-	SubprocessLastErrorMessage	-	Subprocess.run or a Configuration's run()
 function	Builtins	subprocessResolveOnPath	static	_ CString	ManagedMemory with Byte	-	SubprocessResolveOnPath	-	Subprocess.run or a Configuration's run()

@@ -107,6 +107,14 @@ function entrySubprocessExitSignal(mutates vm Vm, f ir.IrFunction, x ir.Instr) t
 	throw haltSubprocessRow(vm, row: "__Builtins.subprocessExitSignal")
 end 'entrySubprocessExitSignal'
 
+function entrySubprocessResultUsage(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSubprocessRow(vm, row: "__Builtins.subprocessResultUsage")
+end 'entrySubprocessResultUsage'
+
+function entrySubprocessChildUsage(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSubprocessRow(vm, row: "__Builtins.subprocessChildUsage")
+end 'entrySubprocessChildUsage'
+
 function entrySubprocessReadAvailable(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltSubprocessRow(vm, row: "__Builtins.subprocessReadAvailable")
 end 'entrySubprocessReadAvailable'

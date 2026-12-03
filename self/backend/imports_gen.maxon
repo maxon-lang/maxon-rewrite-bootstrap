@@ -68,6 +68,7 @@ export function macosImports() returns NameList
 	names.push("poll")
 	names.push("pipe")
 	names.push("waitpid")
+	names.push("wait4")
 	names.push("kill")
 	names.push("posix_spawn")
 	names.push("posix_spawn_file_actions_init")

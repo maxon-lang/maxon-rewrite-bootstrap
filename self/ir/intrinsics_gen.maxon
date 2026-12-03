@@ -974,6 +974,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSubprocessExitSignal 'intrSubprocessExitSignal'
 		return lowerSubprocessExitSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubprocessExitSignal'
+	if op == ast.Intrinsic.intrSubprocessResultUsage 'intrSubprocessResultUsage'
+		return lowerSubprocessResultUsage(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSubprocessResultUsage'
+	if op == ast.Intrinsic.intrSubprocessChildUsage 'intrSubprocessChildUsage'
+		return lowerSubprocessChildUsage(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSubprocessChildUsage'
 	if op == ast.Intrinsic.intrSubprocessLastErrorCode 'intrSubprocessLastErrorCode'
 		return lowerSubprocessLastErrorCode(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubprocessLastErrorCode'
@@ -1995,6 +2001,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrSubprocessWaitExit then return false
 	if op == ast.Intrinsic.intrSubprocessPollExit then return false
 	if op == ast.Intrinsic.intrSubprocessExitSignal then return false
+	if op == ast.Intrinsic.intrSubprocessResultUsage then return false
+	if op == ast.Intrinsic.intrSubprocessChildUsage then return false
 	if op == ast.Intrinsic.intrSubprocessLastErrorCode then return false
 	if op == ast.Intrinsic.intrSubprocessLastErrorMessage then return false
 	if op == ast.Intrinsic.intrSubprocessResolveOnPath then return false

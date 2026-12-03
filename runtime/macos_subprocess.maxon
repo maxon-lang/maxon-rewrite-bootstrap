@@ -81,12 +81,32 @@
 		return openRunPipes(fieldAt(run, offset: runWaitOffset), output: fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 	end 'openPipes'
 
+	// noteRusage keeps what the struct rusage that wait4 filled says of the child in a usage: its peak memory in bytes, which the
+	// struct counts in bytes, and its CPU times in nanoseconds. A figure that does not fit a word of bytes or nanoseconds is absent.
+	function noteRusage(usage Count, rusage Count)
+		noteUsageMemory(usage, bytes: __Raw.loadWord(rusage, offset: macosRusageMaxRssOffset))
+		let user = fieldAt(rusage, offset: macosRusageUserOffset)
+		let system = fieldAt(rusage, offset: macosRusageSystemOffset)
+		noteUsageTimevals(usage, userSeconds: __Raw.loadWord(user, offset: 0), userMicros: __Raw.loadWord32(user, offset: macosTimevalMicrosOffset), systemSeconds: __Raw.loadWord(system, offset: 0), systemMicros: __Raw.loadWord32(system, offset: macosTimevalMicrosOffset))
+	end 'noteRusage'
+
+	// waitMeasured is wait4 for a child of a run with the options, which keeps the child's wait status in the run's wait and, where
+	// it took the child, what the system measured of the child in the wait's usage: the one way a child that has a wait is waited
+	// for, so that every reap of it measures it. It gives the pid, 0 for a child that has not ended, or -errno.
+	function waitMeasured(pid Count, wait Count, options Count) returns Count
+		let rusage = alloc(macosRusageBytes)
+		let result = checkedInt(__Raw.callImport4("wait4", arg1: pid, arg2: fieldAt(wait, offset: waitStatusOffset), arg3: options, arg4: rusage))
+		if result == pid then noteRusage(fieldAt(wait, offset: waitUsageOffset), rusage: rusage)
+		free(rusage)
+		return result
+	end 'waitMeasured'
+
 	// reap waits for the child to end and gives its wait status.
 	function reap(run Count, pid Count) returns Count
-		let status = fieldAt(fieldAt(run, offset: runWaitOffset), offset: waitStatusOffset)
+		let wait = fieldAt(run, offset: runWaitOffset)
 		while true 'wait'
-			let result = waitChild(pid, status: status, options: noWaitOptions)
-			if not interrupted(result) then return __Raw.loadWord32(status, offset: 0)
+			let result = waitMeasured(pid, wait: wait, options: noWaitOptions)
+			if not interrupted(result) then return __Raw.loadWord32(fieldAt(wait, offset: waitStatusOffset), offset: 0)
 		end 'wait'
 		return 0
 	end 'reap'
@@ -136,9 +156,8 @@
 	// childWaited waits for the child with the options of waitpid, its wait status kept in the wait, and gives whether it had
 	// ended (and it is waited for then): a child that has not been waited for may always be.
 	function childWaited(wait Count, child Count, options Count) returns bool
-		let status = fieldAt(wait, offset: waitStatusOffset)
 		while true 'wait'
-			let result = waitChild(child, status: status, options: options)
+			let result = waitMeasured(child, wait: wait, options: options)
 			if interrupted(result) then continue 'wait'
 			if failed(result) then panic("cannot wait for a child that has not been waited for")
 			if result == child then markReaped(wait)

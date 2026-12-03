@@ -302,7 +302,10 @@ let resultErrorOffset = 56 as Count
 
 let resultErrorLengthOffset = 64 as Count
 
-let resultBytes = 72 as Count
+// The result also holds the usage that its run's wait measured of the child (a usage of subprocess.maxon), whole.
+let resultUsageOffset = 72 as Count
+
+let resultBytes = resultUsageOffset + usageBytes
 
 // The handle table: one per process, its record made with the first spawn and hung on the scheduler's, and kept for good. It holds
 // its lock, the slots (kept, and moved to a larger run when they are full), how many slots have been taken, the first free slot
@@ -753,6 +756,7 @@ function subprocessWaitCollect(handle Count, ms Count) returns Count
 	let started = wordAt(wait, offset: waitStartedOffset)
 	__Raw.storeWord(result, offset: resultDurationOffset, value: __Raw.wrappingSub(osClockNanos(), right: started) / nanosPerMilli)
 	__Raw.storeWord(result, offset: resultRawStatusOffset, value: status)
+	copyUsage(fieldAt(result, offset: resultUsageOffset), source: fieldAt(wait, offset: waitUsageOffset))
 	takeStream(result, offset: resultOutputOffset, stream: fieldAt(wait, offset: waitOutputOffset))
 	takeStream(result, offset: resultErrorOffset, stream: fieldAt(wait, offset: waitErrorOffset))
 	__Raw.storeWord(child, offset: childStateOffset, value: childCollected)
@@ -783,6 +787,14 @@ end 'subprocessResultStatusCode'
 function subprocessResultDurationMs(result Count) returns Count
 	return resultWord(result, offset: resultDurationOffset)
 end 'subprocessResultDurationMs'
+
+// subprocessResultUsage is a figure of the usage that the reap of a result's child measured (usageFigure); 0 for a word that names no
+// result.
+function subprocessResultUsage(result Count, figure Count) returns Count
+	let record = handleFind(result, kind: resultKind, remove: false)
+	if record == 0 then return 0
+	return usageFigure(fieldAt(record, offset: resultUsageOffset), figure: figure)
+end 'subprocessResultUsage'
 
 // resultText is a new byte array of the text a result holds at an offset, which is empty for a word that names no result.
 function resultText(result Count, offset Count) returns Count
