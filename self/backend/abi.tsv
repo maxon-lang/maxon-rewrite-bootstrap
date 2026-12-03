@@ -589,6 +589,7 @@ const	linuxSysDup3	292	plain	runtime	24	dup3(old fd, new fd, flags).
 const	linuxSysPipe2	293	plain	runtime	59	pipe2(fds, flags).
 const	linuxSysFcntl	72	plain	runtime	25	fcntl(fd, command, argument).
 const	linuxSysFsync	74	plain	runtime	82	fsync(fd): the file's data and metadata written to its device.
+const	linuxSysFlock	73	plain	runtime	32	flock(fd, operation): an advisory lock of the whole file that the fd's open file description holds, as Go's filelock takes one.
 const	linuxSysFtruncate	77	plain	runtime	46	ftruncate(fd, length): the file cut or grown to length, as a shared segment is sized.
 const	linuxSysLinkat	265	plain	runtime	37	linkat(old directory fd, old, new directory fd, new, flags): a second name for a file, which fails when new is there.
 const	linuxSysRenameat2	316	plain	runtime	276	renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new and with RENAME_NOREPLACE fails when new is there.
@@ -718,6 +719,7 @@ const	linuxOpenReadOnly	0x80000	plain	runtime	-	O_RDONLY | O_CLOEXEC.
 const	linuxOpenReplace	0x80241	plain	runtime	-	O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC.
 const	linuxOpenAppend	0x80441	plain	runtime	-	O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end.
 const	linuxOpenCreateNew	0x800C1	plain	runtime	-	O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
+const	linuxOpenLock	0x80042	plain	runtime	-	O_RDWR | O_CREAT | O_CLOEXEC: the open of a file to lock, made where it is not there and never emptied, as Go's lockedfile opens one.
 const	linuxOpenReadWrite	2	plain	runtime	-	O_RDWR, without O_CLOEXEC: an fd that an execve keeps, as a standard stream is.
 const	linuxOpenSharedSegment	0xC2	plain	runtime	-	O_RDWR | O_CREAT | O_EXCL: the open of a file of /dev/shm that publishes a shared section, maxon's LinuxShmCreateFlags.
 const	linuxSharedSegmentMode	0x180	plain	runtime	-	0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode.
@@ -818,6 +820,7 @@ const	macosOpenReadWrite	2	plain	runtime	-	O_RDWR, without O_CLOEXEC: an fd that
 const	macosOpenReplace	0x1000601	plain	runtime	-	O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC.
 const	macosOpenAppend	0x1000209	plain	runtime	-	O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end.
 const	macosOpenCreateNew	0x1000A01	plain	runtime	-	O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
+const	macosOpenLock	0x1000202	plain	runtime	-	O_RDWR | O_CREAT | O_CLOEXEC: the open of a file to lock, made where it is not there and never emptied, as Go's lockedfile opens one.
 const	macosOpenSharedSegment	0xA02	plain	runtime	-	O_RDWR | O_CREAT | O_EXCL: the shm_open that publishes a shared section, maxon's DarwinShmCreateFlags.
 const	macosSharedSegmentMode	0x180	plain	runtime	-	0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode.
 const	macosFileMode	0x1B6	plain	runtime	-	0666, which the umask narrows: the mode of a file the runtime makes.
@@ -875,6 +878,10 @@ const	macosEtxtbsy	26	plain	runtime	-	ETXTBSY.
 const	macosEagain	35	plain	runtime	-	EAGAIN.
 const	macosEnotempty	66	plain	runtime	-	ENOTEMPTY.
 const	macosEnotsup	45	plain	runtime	-	ENOTSUP: a file system that has no F_FULLFSYNC, whose sync is made by fsync.
+const	flockShared	1	plain	runtime	-	LOCK_SH of flock, the same on Linux and macOS: a lock that other shared ones share.
+const	flockExclusive	2	plain	runtime	-	LOCK_EX of flock, the same on Linux and macOS: a lock that keeps every other one out.
+const	flockNonblocking	4	plain	runtime	-	LOCK_NB of flock, the same on Linux and macOS: a lock that another holds fails with EWOULDBLOCK (EAGAIN) rather than waiting.
+const	flockUnlock	8	plain	runtime	-	LOCK_UN of flock, the same on Linux and macOS: the lock given up.
 
 const	macosEfault	14	plain	runtime	-	EFAULT: an address the kernel cannot reach, which accept refuses for good.
 const	macosEinval	22	plain	runtime	-	EINVAL: an accept of a socket that is not listening, refused for good.
@@ -1021,6 +1028,7 @@ import	__error	-
 import	rename	-
 import	renamex_np	-
 import	fsync	-
+import	flock	-
 import	unlink	-
 import	mkdir	-
 import	rmdir	-

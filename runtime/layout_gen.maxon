@@ -1248,6 +1248,9 @@ let linuxOpenAppend = 525377 as Count
 // linuxOpenCreateNew is O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
 let linuxOpenCreateNew = 524481 as Count
 
+// linuxOpenLock is O_RDWR | O_CREAT | O_CLOEXEC: the open of a file to lock, made where it is not there and never emptied, as Go's lockedfile opens one.
+let linuxOpenLock = 524354 as Count
+
 // linuxOpenReadWrite is O_RDWR, without O_CLOEXEC: an fd that an execve keeps, as a standard stream is.
 let linuxOpenReadWrite = 2 as Count
 
@@ -1482,6 +1485,9 @@ let macosOpenAppend = 16777737 as Count
 // macosOpenCreateNew is O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
 let macosOpenCreateNew = 16779777 as Count
 
+// macosOpenLock is O_RDWR | O_CREAT | O_CLOEXEC: the open of a file to lock, made where it is not there and never emptied, as Go's lockedfile opens one.
+let macosOpenLock = 16777730 as Count
+
 // macosOpenSharedSegment is O_RDWR | O_CREAT | O_EXCL: the shm_open that publishes a shared section, maxon's DarwinShmCreateFlags.
 let macosOpenSharedSegment = 2562 as Count
 
@@ -1646,6 +1652,18 @@ let macosEnotempty = 66 as Count
 
 // macosEnotsup is ENOTSUP: a file system that has no F_FULLFSYNC, whose sync is made by fsync.
 let macosEnotsup = 45 as Count
+
+// flockShared is LOCK_SH of flock, the same on Linux and macOS: a lock that other shared ones share.
+let flockShared = 1 as Count
+
+// flockExclusive is LOCK_EX of flock, the same on Linux and macOS: a lock that keeps every other one out.
+let flockExclusive = 2 as Count
+
+// flockNonblocking is LOCK_NB of flock, the same on Linux and macOS: a lock that another holds fails with EWOULDBLOCK (EAGAIN) rather than waiting.
+let flockNonblocking = 4 as Count
+
+// flockUnlock is LOCK_UN of flock, the same on Linux and macOS: the lock given up.
+let flockUnlock = 8 as Count
 
 // macosEfault is EFAULT: an address the kernel cannot reach, which accept refuses for good.
 let macosEfault = 14 as Count
@@ -2016,6 +2034,9 @@ let entryLinkOffset = 48 as Count
 	// linuxSysFsync is fsync(fd): the file's data and metadata written to its device.
 	let linuxSysFsync = 82 as Count
 
+	// linuxSysFlock is flock(fd, operation): an advisory lock of the whole file that the fd's open file description holds, as Go's filelock takes one.
+	let linuxSysFlock = 32 as Count
+
 	// linuxSysFtruncate is ftruncate(fd, length): the file cut or grown to length, as a shared segment is sized.
 	let linuxSysFtruncate = 46 as Count
 
@@ -2261,6 +2282,9 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysFsync is fsync(fd): the file's data and metadata written to its device.
 	let linuxSysFsync = 74 as Count
+
+	// linuxSysFlock is flock(fd, operation): an advisory lock of the whole file that the fd's open file description holds, as Go's filelock takes one.
+	let linuxSysFlock = 73 as Count
 
 	// linuxSysFtruncate is ftruncate(fd, length): the file cut or grown to length, as a shared segment is sized.
 	let linuxSysFtruncate = 77 as Count

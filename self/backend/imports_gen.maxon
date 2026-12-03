@@ -33,6 +33,7 @@ export function macosImports() returns NameList
 	names.push("rename")
 	names.push("renamex_np")
 	names.push("fsync")
+	names.push("flock")
 	names.push("unlink")
 	names.push("mkdir")
 	names.push("rmdir")
