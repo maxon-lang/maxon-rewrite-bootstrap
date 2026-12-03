@@ -121,7 +121,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
   outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
-  `internal/lineif` stays until the last Go generator that writes Maxon is ported: builtingen, cachegen
+  `internal/lineif` stays until the last Go generator that writes Maxon is ported: builtingen
   and textgen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers

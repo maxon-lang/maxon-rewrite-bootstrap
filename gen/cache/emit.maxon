@@ -173,7 +173,7 @@ export type Gen
 	end 'renderNamed'
 
 	function renderScalar(rt RType, home String) returns String
-		if rt.name == "" then panic("cachegen: a range with no name has no text")
+		if rt.name == "" then panic("cache: a range with no name has no text")
 		return "{qual(rt.module, home: home)}{rt.name}"
 	end 'renderScalar'
 
@@ -218,7 +218,7 @@ export type Gen
 			return h
 		end 'own'
 		if rt.kind == Kind.arrayKind or rt.kind == Kind.intMapKind or rt.kind == Kind.stringMapKind then return from.clone()
-		panic("cachegen: a type with no functions of its own")
+		panic("cache: a type with no functions of its own")
 	end 'host'
 
 	// partHost is the module a part of an instance belongs to, or none for a part every module may name.
@@ -338,7 +338,7 @@ export type Gen
 			if offset == 0 then return "{render(t, home: home)}.{recordLoadAt}(r, at: at)"
 			return "{render(t, home: home)}.{recordLoadAt}(r, at: try at + {offset} otherwise panic(\"cache: a place past memory\"))"
 		end 'record'
-		panic("cachegen: a value of no fixed size loaded at a place")
+		panic("cache: a value of no fixed size loaded at a place")
 	end 'loadAtExpr'
 
 	// substOf is what the type parameters of the declaration d of rt stand for.
@@ -367,7 +367,7 @@ export type Gen
 		if rt.kind == Kind.intMapKind or rt.kind == Kind.stringMapKind then return mapBody(rt, home: home, typeText: typeText, exp: exp, store: store, load: load, writer: writer, reader: reader)
 		if rt.kind == Kind.recordKind then return recordBody(t, home: home, typeText: typeText, exp: exp, store: store, load: load, writer: writer, reader: reader)
 		if rt.kind == Kind.unionKind then return unionBody(rt, home: home, typeText: typeText, exp: exp, store: store, load: load, writer: writer, reader: reader)
-		panic("cachegen: functions of a type that has none")
+		panic("cache: functions of a type that has none")
 	end 'body'
 
 	function arrayBody(mutates self, rt RType, home String, typeText String, exp String, store String, load String, writer String, reader String) returns String
