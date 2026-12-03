@@ -562,6 +562,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 52973af3 | The spec runner stages a test's library overlay and runtime file in a copy of that tier of its own | 209578 | 2595 | 2645 | 2547 | 8873397 | 810.1 | 845.5 | desky x64-windows |  | 1788 |
 | 2026-12-03 | 1aa6b91a | An async call of any built-in that maxon declares as a library function starts the core's function that makes the call | 209571 | 1764 | 1769 | 1724 | 8596228 | 821.1 | — | joyces-macbook-pro.local arm64-macos |  | 1143 |
 | 2026-12-03 | da28d685 | Process.isAlive on macOS reads the one process it asks about, as maxon's does | 209571 | 1757 | 1741 | 1744 | 8596228 | 823.8 | — | joyces-macbook-pro.local arm64-macos |  | 1140 |
+| 2026-12-03 | 1fce3098 | A `target` row of the skip table skips a spec test on the targets it names, and macOS skips the closed-stdin write under load | 209594 | 1789 | 1770 | 1766 | 8597508 | 823.6 | — | joyces-macbook-pro.local arm64-macos |  | 1139 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
