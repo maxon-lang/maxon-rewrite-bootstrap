@@ -526,6 +526,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 3043564b | The gate refuses a subscript in self/, runtime/, stdlib/, convert/ and gen/ | 206727 | 2611 | 2572 | 2553 | 8687349 | 791.8 | 823.7 | desky x64-windows |  | 1799 |
 | 2026-12-02 | fe56da92 | --fast-preemption leaves no trace in a default build: its lowering settles the monitor's slice, not the link | 206738 | 2863 | 2706 | 2572 | 8689717 | 799.9 | 832.9 | desky x64-windows |  | 1824 |
 | 2026-12-02 | 40185fb4 | Spilling's sweeps end by construction: no split moves a value within a run of reloads and constants | 206815 | 1738 | 1696 | 1714 | 8442500 | 795.3 | — | joyces-macbook-pro.local arm64-macos |  | 1136 |
+| 2026-12-02 | 215a24bd | Port internal/cachegen to Maxon as gen/cache, its roots and derived fields a TSV | 206815 | 1723 | 1746 | 1719 | 8442500 | 813.8 | — | joyces-macbook-pro.local arm64-macos |  | 1122 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
