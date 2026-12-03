@@ -239,6 +239,7 @@ export function run(args Array with String) returns ExitCode
 	if command == commandline.ircountCommandName then return irCountCommand(rest)
 	if command == commandline.cacheCommandName then return cacheCommand(rest)
 	if command == commandline.debugCommandName then return debugCommand(rest)
+	if command == commandline.monitorCommandName then return monitorCommand(rest)
 	if command == commandline.initCommandName then return projectfile.initCommand(positionals)
 	if command == commandline.helpCommandName then return commandline.helpCommand(positionals, targets: targetRoster())
 	if command == commandline.upgradeCommandName then return commandline.upgradeCommand()

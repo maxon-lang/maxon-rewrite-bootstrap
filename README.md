@@ -170,6 +170,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon debug --dump-info <exe> [header\|files\|functions\|types\|lines\|inline\|layout]...` | print the sidecar's sections, every one when none is named |
 | `minimaxon debug --batch --commands=<cmd;cmd;...\|@file> [--stop-timeout=<seconds>] <exe> [-- <args>...]` | debug an executable that `build --debug-info` made, on x64 Windows: launch it under the debugger, run the commands and write one JSON event per line, maxon's batch mode (see "Debug info") |
 | `minimaxon debug [--stop-timeout=<seconds>] <exe> [-- <args>...]` | debug it in a conversation, maxon's: the commands are read from standard input after maxon's prompt, `(maxon debug) `, and each is answered in maxon's text (see "Debug info") |
+| `minimaxon monitor [--filter=log\|mm\|sched\|all] <exe> [args...]` | run a program built with `--debugstream` under maxon's monitor: publish the debug stream's segment, print each event of the log family as `[+SSSS.mmm] <event>` and a summary on standard error, and exit with the program's code (see "The debug stream") |
 | `minimaxon cache [trim\|clear]` | say where the build cache is and how many files and bytes it holds; `trim` deletes what a trim would (the files unused for five days) whether one is due or not, `clear` every file the cache wrote (see "Build cache") |
 | `minimaxon rewrite --keyword=old=new <path>...` | rename a keyword by token in the `.maxon` files and the Markdown code under the paths (see "Changing the language") |
 | `minimaxon rewrite --services <path>...` | write `service` for the `type` of each type that a `spawn` in the programs under the paths starts (see "Changing the language") |
@@ -7747,9 +7748,21 @@ so a process the program starts, which inherits the variable, stays dark, and so
 `enabled()` is `false`. A log entry carries the green thread and the processor that wrote it. The names of the program's
 `nameId` calls travel in the executable, as maxon's do: the stub's data holds maxon's `MXDS_STRS` table
 (`ir.debugStreamNameBlob`), the empty name of id 0 first, which a monitor finds by its magic. Under the interpreter the
-producer is dark. Only the log family is written: the memory manager's and the scheduler's events are not. Not yet: `maxon
-monitor`, which reads the ring (it waits for seeds that compile the library's `SharedSegment`), so the spec tests that read a
-trace stay skipped.
+producer is dark. Only the log family is written: the memory manager's and the scheduler's events are not, so the spec tests
+that read their traces (`MmTrace`, `AsyncTrace`) stay skipped.
+`minimaxon monitor [--filter=log|mm|sched|all] <exe> [args...]` is maxon's `maxon monitor` (`self/driver/monitor.maxon`): it
+publishes the segment (`mds.<pid>.<serial>`) and seeds its header, the magic last, before it starts the program with
+`MAXON_DEBUGSTREAM` naming it and its standard streams the monitor's own; while the program runs it drains the ring's committed
+entries in order and gives the read cursor back, and prints each log event as maxon's decoder words it, `[+SSSS.mmm] <event>`
+on standard output (`log_phase_begin <name> gt=0x<green> P<processor> unit=<unit>`, `log_event <name> cat=.. lvl=.. ...
+a0=.. a1=..`, `log_text cat=.. lvl=.. ... <text>`), a name the table lacks as `name=<id>`; once the program has ended it
+steps over an entry its producer left uncommitted, counting it abandoned, prints maxon's summary on standard error
+(`[debugstream] <n> events, <d> dropped, peak buffer: ...`, nothing for a run that never attached) and exits with the
+program's code. Only the log family is decoded, so `mm` and `sched` print no event. The spec runner runs a test that reads the
+log family (`<!-- LogTrace -->`, a `log-trace` block) as maxon's capture mode does: built with `--debugstream`, run natively
+with a segment of its own that `cmd/envrun` names to the program (so it needs `--env-runner`, as a test that sets its
+environment does), and held to its block by maxon's normalization, the log lines alone without their stamp and their
+`gt=0x... P..` identity.
 
 ### Conditional compilation, tests and annotations
 

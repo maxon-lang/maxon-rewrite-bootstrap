@@ -42,6 +42,8 @@ export let initCommandName = "init"
 
 export let interpCommandName = "interp"
 
+export let monitorCommandName = "monitor"
+
 export let ircountCommandName = "ircount"
 
 export let qualifyCommandName = "qualify"
@@ -103,6 +105,7 @@ function commandEntries() returns CommandEntries
 	entries.push(CommandEntry.make(fuzzCommandName, arguments: "", summary: "Write random programs, check them and run them under the interpreter.", detail: "A program is a pure function of its seed, so a failure is reproduced by its seed alone.", forTheCompiler: true))
 	entries.push(CommandEntry.make(helpCommandName, arguments: "[<command>]", summary: "Print this reference: every command's options, or one command's.", detail: "`{programName}` with no arguments prints the short list instead.", forTheCompiler: false))
 	entries.push(CommandEntry.make(initCommandName, arguments: "[<directory>]", summary: "Scaffold a new project: `<directory>.maxproj` and `main.maxon`.", detail: "With no directory it initializes the working directory, and with one it creates that directory. The project is named after the directory: its `.maxproj` file takes that name, and its one target builds `.maxon/<name>`.{p}It never overwrites: if the directory already holds a `.maxproj` file or a `main.maxon`, NOTHING is written and the existing path is named.", forTheCompiler: false))
+	entries.push(CommandEntry.make(monitorCommandName, arguments: "[--filter=log] <exe> [args...]", summary: "Run a program built with --debugstream and print the events it writes to the debug stream.", detail: "It publishes the shared segment, starts the program with MAXON_DEBUGSTREAM naming it and its standard streams the monitor's own, prints each event of the log family as `[+SSSS.mmm] <event>` on stdout, a summary on stderr once the program has ended, and exits with the program's code.", forTheCompiler: false))
 	entries.push(CommandEntry.make(interpCommandName, arguments: "<file|directory>", summary: "Run a program under the tracking interpreter.", detail: "It runs frozen values, services and their messages, and reports a violation of the memory model.", forTheCompiler: true))
 	entries.push(CommandEntry.make(ircountCommandName, arguments: "<file.ir> (op=NAME|call=SYMBOL)...", summary: "Count the lines of an IR file that are an operation, or call a symbol.", detail: "The file is one that `build {emitIrFlag}` wrote.", forTheCompiler: true))
 	entries.push(CommandEntry.make(qualifyCommandName, arguments: "<directory>...", summary: "Write the module before each name of another module's declaration.", detail: "", forTheCompiler: true))
@@ -197,6 +200,7 @@ function optionEntries(targets String) returns OptionEntries
 	entries.push(OptionEntry.make(repeatFlag, value: "<n>", description: "Run each program <n> times, as the jobs `name#1`..`name#n` that share one compile.", commands: corpus))
 	entries.push(OptionEntry.make(networkFlag, value: "", description: "Also run the cases marked `<!-- network: live -->`, which open a socket to a REAL EXTERNAL HOST.", commands: specs))
 	entries.push(OptionEntry.make(filterFlag, value: "<pattern>", description: "Run only tests whose `<spec>/<test>` label contains <pattern> (case-sensitive). Repeatable: the run takes every test any pattern selects, and a pattern that selects nothing refuses the run.", commands: specs))
+	entries.push(OptionEntry.make(filterFlag, value: "log", description: "Print the events of one family of the debug stream: log, mm, sched or all (only log is decoded).", commands: [monitorCommandName]))
 	entries.push(OptionEntry.make(filterFlag, value: "P", description: "Run only tests whose NAME or FILE contains P (case-insensitive). Repeatable, and each value may hold comma-separated patterns: the run takes every test any pattern selects, and a pattern that selects nothing refuses the run.", commands: [testCommandName]))
 	entries.push(OptionEntry.make(testListFlag, value: "", description: "Print the tests that would run, and compile nothing unless {testBuildFlag} is given.", commands: [testCommandName]))
 	entries.push(OptionEntry.make(testBuildFlag, value: "", description: "With {testListFlag}, also build the test binary, and run nothing: {debugInfoFlag} writes its debug-info sidecar too.", commands: [testCommandName]))
@@ -294,7 +298,7 @@ end 'refusedExitCodeOf'
 // readsEveryWord is whether every word after the command is the command's, where for the others the words after the first
 // are a program's: an empty word among them is the program's to judge.
 function readsEveryWord(command String) returns bool
-	return command != executeCommandName and command != runCommandName and command != debugCommandName
+	return command != executeCommandName and command != runCommandName and command != debugCommandName and command != monitorCommandName
 end 'readsEveryWord'
 
 // refusesCommandLine says, in maxon's words, why the command line of the command is refused before the command runs, and is

@@ -315,6 +315,8 @@ end 'CompiledProgram'
 // the run shares, and keeps what it lowered.
 function compileProjectWith(shared SharedRuntime, path String, output String, options Options, mutates errs diag.ErrorList) returns CompiledProgram
 	var p = shared.projectForProgram(options)
+	// The shared runtime's project was made for no build in particular: a program's own flags that the lowering reads are its.
+	p.debugStream = options.debugStream
 	p.keepsSpans = options.debugInfo
 	let first = p.modules.count()
 	var generated = Generated.nothing()
@@ -328,6 +330,8 @@ end 'compileProjectWith'
 // compileFilesWith is compileProjectWith for a project whose files are held in memory, as the directory at path holds them.
 function compileFilesWith(shared SharedRuntime, path String, files project.SourceFiles, output String, options Options, mutates errs diag.ErrorList) returns CompiledProgram
 	var p = shared.projectForProgram(options)
+	// The shared runtime's project was made for no build in particular: a program's own flags that the lowering reads are its.
+	p.debugStream = options.debugStream
 	p.keepsSpans = options.debugInfo
 	let first = p.modules.count()
 	project.discoverFilesInto(p, rootPath: path, files: files, errs: errs)
@@ -338,6 +342,8 @@ end 'compileFilesWith'
 // compileSourceWith is compileProjectWith for a program that is the one file text, named path in the diagnostics.
 function compileSourceWith(shared SharedRuntime, path String, text String, output String, options Options, mutates errs diag.ErrorList) returns CompiledProgram
 	var p = shared.projectForProgram(options)
+	// The shared runtime's project was made for no build in particular: a program's own flags that the lowering reads are its.
+	p.debugStream = options.debugStream
 	p.keepsSpans = options.debugInfo
 	let first = p.modules.count()
 	let memory = project.discoverSourceInto(p, path: path, text: text, errs: errs)

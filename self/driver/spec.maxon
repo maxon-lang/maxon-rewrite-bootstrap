@@ -55,6 +55,12 @@ let proseFences = "text"
 
 let traceFences = "-trace"
 
+// A test that reads the debug stream's log family: the directive `<!-- LogTrace -->` or its result block, which the runner builds
+// with --debugstream and runs with a segment it publishes, holding the block to the decoded events (tracesLog).
+let logTraceDirective = "LogTrace"
+
+let logTraceFence = "log-trace"
+
 // A fence qualified for a target is written name:target, as Stdout:x64-windows.
 let targetSeparator = ":"
 
@@ -583,9 +589,11 @@ function directiveSkip(directive String, setsEnvironment bool, includesNetwork b
 		if includesNetwork then return Option.none
 		return Option.some("reaches a real external host (network: live), which a run includes only with {commandline.networkFlag}")
 	end 'network'
-	if key == "MmTrace" or key == "LogTrace" or key == "AsyncTrace" 'trace'
-		return Option.some("needs maxon's memory trace ({key})")
-	end 'trace'
+	if key == logTraceDirective 'logTrace'
+		if setsEnvironment then return Option.none
+		return Option.some("needs cmd/envrun to name the debug stream's segment to the program ({commandline.envRunnerFlag}) ({key})")
+	end 'logTrace'
+	if key == "MmTrace" or key == "AsyncTrace" then return Option.some("needs maxon's memory trace ({key})")
 	return Option.some("unknown directive {key}")
 end 'directiveSkip'
 
@@ -694,13 +702,13 @@ function fenceTarget(name String) returns borrowed String
 end 'fenceTarget'
 
 function isKnownFence(base String) returns bool
-	return base == exitFence or base == stdoutFence or base == stderrFence or base == compilerErrorFence
+	return base == exitFence or base == stdoutFence or base == stderrFence or base == compilerErrorFence or base == logTraceFence
 end 'isKnownFence'
 
 // fenceSkip is why a block of the test keeps this runner from running it, or nothing.
 function fenceSkip(fence SpecFence) returns Option with String
 	let base = fenceBase(fence.name)
-	if endsWith(base, suffix: traceFences) then return Option.some("needs maxon's memory trace ({base})")
+	if base != logTraceFence and endsWith(base, suffix: traceFences) then return Option.some("needs maxon's memory trace ({base})")
 	if not isKnownFence(base) then return Option.some("unknown result block {fence.name}")
 	return Option.none
 end 'fenceSkip'
@@ -1791,7 +1799,7 @@ end 'stageSpecTest'
 // processor count nor a preemption switch, so a test that sets either (environmentOf) is about the native scheduler's, and
 // runs natively only, as does a test with a native line (nativeKey), whose work the interpreter runs too slowly.
 function interpretsAsWritten(test SpecTest) returns bool
-	return environmentOf(test).count() == 0 and programArgumentsOf(test).count() == 0 and not stdinAnchorOf(test).isSome() and not test.native
+	return environmentOf(test).count() == 0 and programArgumentsOf(test).count() == 0 and not stdinAnchorOf(test).isSome() and not test.native and not tracesLog(test)
 end 'interpretsAsWritten'
 
 // compiledOnlyFailure is what a spec test that a compile-only run compiled for another target than the host, and that did not
@@ -1828,11 +1836,12 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	options.stagedModule = stagedModule(test)
 	options.debugInfo = buildsDebugInfo(test)
 	options.keepsLowered = keepsLowered
+	options.debugStream = tracesLog(test)
 	// A program is compiled on the run's library (SharedRuntime) when the library's modules are what every program has: none
 	// that stages a library or runtime of its own (the runner skips them, and sourceHasOverlay says it again), none that
 	// writes debug info, whose spans the library was not compiled with, and none whose IR is verified, which is of every
 	// module; one that the interpreter runs needs the library's IR as well (SharedRuntime.keepsLibraryFunctions).
-	let onLibrary = shared.sharesLibrary and not options.debugInfo and not verifies and not sourceHasOverlay(source) and (shared.keepsLibraryFunctions or not keepsLowered)
+	let onLibrary = shared.sharesLibrary and not options.debugInfo and not options.debugStream and not verifies and not sourceHasOverlay(source) and (shared.keepsLibraryFunctions or not keepsLowered)
 	if onLibrary 'shared'
 		options.sharesLibrary = true
 	end 'shared' else if not options.debugInfo and not keepsLowered 'cached'
@@ -1982,13 +1991,58 @@ end 'specRunDeadlineMs'
 // checkSpecRun runs the compiled program through the runner of the run's target, in the run's directory (specRunDirectory), with
 // the arguments, the standard input and the environment its directives give it (environmentOf) through the run's envRunner, and checks its exit code, when the test gives
 // one, and its output, which must be what the blocks of the run's target say or else nothing.
-function checkSpecRun(test SpecTest, text String, exe String, options CorpusOptions) returns TestResult
+function checkSpecRun(test SpecTest, text String, exe String, serial Count, options CorpusOptions) returns TestResult
+	if tracesLog(test) then return checkTracedRun(test, text: text, exe: exe, serial: serial, options: options)
 	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environmentOf(test), envRunner: options.envRunner, arguments: programArgumentsOf(test), input: specInput(test), deadlineMs: specRunDeadlineMs(test)) 'run'
 		ran(out) then return checkSpecOutput(test, text: text, out: out, target: options.target)
 		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
 		timedOut(report) then return TestResult.failed(report)
 	end 'run'
 end 'checkSpecRun'
+
+// tracesLog is whether a test reads the debug stream's log family: its LogTrace directive or its log-trace block.
+function tracesLog(test SpecTest) returns bool
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == logTraceDirective then return true
+	end 'directives'
+	for fence in test.fences 'fences'
+		if fenceBase(fence.name) == logTraceFence then return true
+	end 'fences'
+	return false
+end 'tracesLog'
+
+// checkTracedRun is checkSpecRun of a test that reads the debug stream, maxon's capture mode: the runner publishes a segment of
+// its own, named by serial (the test's place in the run), runs the program with MAXON_DEBUGSTREAM naming it, decodes the log
+// family's events the ring holds once the program has ended, and holds the log-trace block to them, both as maxon's runner
+// normalizes them (normalizedLogTrace); then the program's exit code and output as any run's.
+function checkTracedRun(test SpecTest, text String, exe String, serial Count, options CorpusOptions) returns TestResult
+	let name = traceSegmentName(serial)
+	var segment = try publishTraceSegment(name) otherwise (e) 'noRing'
+		return TestResult.failed("the debug stream's segment {name} could not be published ({e})")
+	end 'noRing'
+	var environment = environmentOf(test)
+	environment.push("{debugStreamVariable}={name}")
+	let names = traceNamesOf(exe)
+	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environment, envRunner: options.envRunner, arguments: programArgumentsOf(test), input: specInput(test), deadlineMs: specRunDeadlineMs(test)) 'run'
+		ran(out) then return checkTracedOutput(test, text: text, out: out, segment: segment, names: names, options: options)
+		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
+		timedOut(report) then return TestResult.failed(report)
+	end 'run'
+end 'checkTracedRun'
+
+// checkTracedOutput holds a traced run's log-trace block to the events the ring holds once the program has ended, then its exit
+// code and output as any run's.
+function checkTracedOutput(test SpecTest, text String, out CollectedOutput, mutates segment SharedSegment, names StringArray, options CorpusOptions) returns TestResult
+	let drain = try drainTrace(segment, names: names, ended: true) otherwise (e) 'unread'
+		return TestResult.failed("the debug stream's ring could not be read ({e})")
+	end 'unread'
+	let block = fenceText(test, text: text, base: logTraceFence, target: options.target)
+	var wanted = ""
+	if block.isSome() then wanted = normalizedLogTrace(block.unwrap())
+	let traced = compareStream(logTraceFence, wanted: wanted, actual: normalizedLogTrace(joinLines(drain.lines)))
+	if traced.outcome == TestOutcome.testFailed then return traced
+	return checkSpecOutput(test, text: text, out: out, target: options.target)
+end 'checkTracedOutput'
 
 // specInput is the standard input of the test's program: empty, or the line maxon's runner feeds after the anchor of its stdin
 // line.
