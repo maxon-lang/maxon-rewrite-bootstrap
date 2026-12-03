@@ -534,6 +534,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 7e50992d | __Builtins.schedIdleProcessorCount, schedGtRecordsCarved and schedProcessorCount, as maxon has them | 206905 | 1726 | 1749 | 1708 | 8446980 | 803.0 | — | joyces-macbook-pro.local arm64-macos |  | 1134 |
 | 2026-12-03 | 784c48bd | Delete builtingen's copies of the runtime's files and its checks of the type rows, now that gen/builtin makes them | 206905 | 2624 | 2688 | 2622 | 8694453 | 809.5 | 841.0 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.3% | 1823 |
 | 2026-12-03 | 67ba2c96 | A SharedSegment has no close: its drop unmaps the view, closes the handle and withdraws a published name | 206969 | 1700 | 1695 | 1717 | 8448900 | 811.9 | — | joyces-macbook-pro.local arm64-macos |  | 1132 |
+| 2026-12-03 | e987d45b | A guard on the count of an element read through get proves a later read of that element, with the seeds renewed for it | 206935 | 2548 | 2512 | 2469 | 8697333 | 799.2 | 832.3 | desky x64-windows |  | 1764 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
