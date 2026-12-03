@@ -83,10 +83,6 @@ export type FuncLocals
 	export static function new() returns Self
 		return Self{receiver: noLocal, params: LocalIDList.create(0)}
 	end 'new'
-
-	function paramAt(at Count) returns borrowed LocalID
-		return try params.get(at) otherwise panic("FuncLocals.params: an index past the end")
-	end 'paramAt'
 end 'FuncLocals'
 
 export typealias FuncLocalsList = Array with FuncLocals
@@ -191,8 +187,8 @@ export type ModuleTables
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
-			if i < part(k).declTypes.count() and part(k).declTypeAt(i) != noType 'hit'
-				return Option.some(part(k).declTypeAt(i))
+			if i < part(k).declTypes.count() and part(k).declTypes[i] != noType 'hit'
+				return Option.some(part(k).declTypes[i])
 			end 'hit'
 		end 'parts'
 		return Option.none
@@ -226,8 +222,8 @@ export type ModuleTables
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
-			if i < part(k).declFuncs.count() and part(k).declFuncAt(i) != noFunc 'hit'
-				return Option.some(part(k).declFuncAt(i))
+			if i < part(k).declFuncs.count() and part(k).declFuncs[i] != noFunc 'hit'
+				return Option.some(part(k).declFuncs[i])
 			end 'hit'
 		end 'parts'
 		return Option.none
@@ -347,7 +343,7 @@ export type ModuleTables
 	export function receiverLocal(f FuncID) returns LocalID
 		var at as Count
 		match localsPart(f, at: at) 'part'
-			some(k) then return part(k).funcLocalAt(at).receiver
+			some(k) then return part(k).funcLocals[at].receiver
 			none then return noLocal
 		end 'part'
 	end 'receiverLocal'
@@ -355,7 +351,7 @@ export type ModuleTables
 	export function paramLocal(f FuncID, index Count) returns LocalID
 		var at as Count
 		match localsPart(f, at: at) 'part'
-			some(k) then return part(k).funcLocalAt(at).paramAt(index)
+			some(k) then return part(k).funcLocals[at].params[index]
 			none then panic("a parameter is read of a function whose body has bound none")
 		end 'part'
 	end 'paramLocal'
@@ -363,13 +359,13 @@ export type ModuleTables
 	export function setReceiverLocal(mutates self, f FuncID, l LocalID)
 		let k = written()
 		let at = open[k].localsFor(f)
-		open[k].funcLocalAt(at).receiver = l
+		open[k].funcLocals[at].receiver = l
 	end 'setReceiverLocal'
 
 	export function pushParamLocal(mutates self, f FuncID, l LocalID)
 		let k = written()
 		let at = open[k].localsFor(f)
-		open[k].funcLocalAt(at).params.push(l)
+		open[k].funcLocals[at].params.push(l)
 	end 'pushParamLocal'
 
 	// memberDecl is the typealias that a check stage bound the type written Owner.member at node to, or the static let that an
@@ -455,19 +451,19 @@ export type ModuleTables
 	export function extMethod(i Count) returns borrowed ExtMethod
 		var at = i
 		let k = extPart(ExtList.methods, at: at)
-		return part(k).extMethodAt(at)
+		return part(k).extMethods[at]
 	end 'extMethod'
 
 	export function extAlias(i Count) returns borrowed ExtAlias
 		var at = i
 		let k = extPart(ExtList.aliases, at: at)
-		return part(k).extAliaseAt(at)
+		return part(k).extAliases[at]
 	end 'extAlias'
 
 	export function extConform(i Count) returns borrowed ExtConform
 		var at = i
 		let k = extPart(ExtList.conforms, at: at)
-		return part(k).extConformAt(at)
+		return part(k).extConforms[at]
 	end 'extConform'
 
 	function extCount(list ExtList) returns Count
@@ -585,30 +581,6 @@ type TablesPart
 			conforms gives extConforms.count()
 		end 'l'
 	end 'extLength'
-
-	function declFuncAt(at Count) returns borrowed FuncID
-		return try declFuncs.get(at) otherwise panic("TablesPart.declFuncs: an index past the end")
-	end 'declFuncAt'
-
-	function declTypeAt(at Count) returns borrowed TypeID
-		return try declTypes.get(at) otherwise panic("TablesPart.declTypes: an index past the end")
-	end 'declTypeAt'
-
-	function extAliaseAt(at Count) returns borrowed ExtAlias
-		return try extAliases.get(at) otherwise panic("TablesPart.extAliases: an index past the end")
-	end 'extAliaseAt'
-
-	function extConformAt(at Count) returns borrowed ExtConform
-		return try extConforms.get(at) otherwise panic("TablesPart.extConforms: an index past the end")
-	end 'extConformAt'
-
-	function extMethodAt(at Count) returns borrowed ExtMethod
-		return try extMethods.get(at) otherwise panic("TablesPart.extMethods: an index past the end")
-	end 'extMethodAt'
-
-	function funcLocalAt(at Count) returns borrowed FuncLocals
-		return try funcLocals.get(at) otherwise panic("TablesPart.funcLocals: an index past the end")
-	end 'funcLocalAt'
 end 'TablesPart'
 
 // The accessors of the module tables read the tables of the module that decides the entry: the standard library's in the
@@ -777,7 +749,7 @@ export function moduleReads(p Project, m Count, first Count) returns SlotList
 	pending.push(m)
 	while pending.count() > 0 'reach'
 		let at = pending.pop()
-		for dep in p.resolutionAt(at).deps 'deps'
+		for dep in p.resolutions[at].deps 'deps'
 			let d = modIndex(dep.module)
 			if not reached[d] 'new'
 				reached[d] = true
@@ -938,7 +910,7 @@ export type Project
 		var p = Project{root: root, target: Target.host(), entry: ProgramEntry.main(), checksStrings: false, countsBoundsTests: false, keepsSpans: false, rootModule: 0 as diag.ModuleID, library: Option.none, modules: ModuleList.create(0), stdlib: std, byPath: freeze(bp), types: tt, funcs: ft, builtins: freeze(bs), resolutions: Array.create(0), typings: Array.create(0)}
 		for i in 0 upto p.stdlib.decls.count() 'stdReg'
 			let ord = try i as DeclOrdinal otherwise 0 as DeclOrdinal
-			let name = p.stdlib.decls.get(i).name()
+			let name = p.stdlib.decls[i].name()
 			var tmSlot as Count
 			if p.builtins.stdlibTypeMap.find(name, slot: tmSlot) 'foundTm'
 				let tid = p.builtins.stdlibTypeMap.valueAt(tmSlot)
@@ -964,10 +936,6 @@ export type Project
 	export function typingAt(at Count) returns borrowed frozen with Typing
 		return try typings.get(at) otherwise panic("Project.typings: an index past the end")
 	end 'typingAt'
-
-	export function resolutionAt(at Count) returns borrowed frozen with Resolution
-		return try resolutions.get(at) otherwise panic("Project.resolutions: an index past the end")
-	end 'resolutionAt'
 end 'Project'
 
 // baseOf is what every task of a compile of the modules from first on reads of the work that ran before it, which nothing
@@ -983,7 +951,7 @@ export function baseOf(p Project, first Count) returns Project
 	typings = Array.create(0)
 	for a in 0 upto first 'earlier'
 		modules.push(p.moduleAt(a).viewOf(share(p.moduleAt(a).tree), parsed: true, viewTables: p.moduleAt(a).tables.viewOf(everySegment)))
-		resolutions.push(share(p.resolutionAt(a)))
+		resolutions.push(share(p.resolutions[a]))
 		typings.push(share(p.typingAt(a)))
 	end 'earlier'
 	let firstSlot = moduleSlot(try first as diag.ModuleID otherwise panic("a module past the handles"))
@@ -1029,7 +997,7 @@ export function takeBody(mutates p Project, module diag.ModuleID) returns Module
 	let tree = exchange(p.moduleAt(m).tree, value: freeze(Tree.new(module, text: "")))
 	let decls = exchange(p.moduleAt(m).decls, value: freeze(DeclList.create(0)))
 	let names = exchange(p.moduleAt(m).names, value: freeze(DeclIndex.new()))
-	let resolution = exchange(try p.resolutions.get(m) otherwise panic("Project.resolutions: an index past the end"), value: freeze(Resolution.new(module)))
+	let resolution = exchange(p.resolutions[m], value: freeze(Resolution.new(module)))
 	let typing = exchange(try p.typings.get(m) otherwise panic("Project.typings: an index past the end"), value: freeze(Typing.new(module)))
 	return ModuleBody.make(files, tree: tree, decls: decls, names: names, resolution: resolution, typing: typing)
 end 'takeBody'
@@ -1042,7 +1010,7 @@ export function putBody(mutates p Project, module diag.ModuleID, consumes body M
 	p.moduleAt(m).tree = exchange(held.tree, value: freeze(Tree.new(module, text: "")))
 	p.moduleAt(m).decls = exchange(held.decls, value: freeze(DeclList.create(0)))
 	p.moduleAt(m).names = exchange(held.names, value: freeze(DeclIndex.new()))
-	try p.resolutions.set(m, value: exchange(held.resolution, value: freeze(Resolution.new(module)))) otherwise panic("Project.resolutions: an index past the end")
+	p.resolutions[m] = exchange(held.resolution, value: freeze(Resolution.new(module)))
 	try p.typings.set(m, value: exchange(held.typing, value: freeze(Typing.new(module)))) otherwise panic("Project.typings: an index past the end")
 end 'putBody'
 
@@ -1112,14 +1080,14 @@ end 'stagedPath'
 
 // moduleDecl is a declaration, with everything in it, lent where it lies.
 export function moduleDecl(p Project, ref DeclRef) returns borrowed Decl
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count)
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count)
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count]
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count]
 end 'moduleDecl'
 
 // declKindOf is what kind of declaration ref is.
 export function declKindOf(p Project, ref DeclRef) returns DeclKind
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).kind()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).kind()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].kind()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].kind()
 end 'declKindOf'
 
 // declaresItself is whether the declaration of the type t is its own, whose body holds its members: not a type the compiler
@@ -1130,32 +1098,32 @@ export function declaresItself(p Project, tt TypeSlot, reads TypeTable, t TypeID
 end 'declaresItself'
 
 export function declName(p Project, ref DeclRef) returns String
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).name()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).name()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].name()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].name()
 end 'declName'
 
 // constValueNode is the expression that the constant ref is declared with.
 export function constValueNode(p Project, ref DeclRef) returns NodeID
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).constValue()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).constValue()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].constValue()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].constValue()
 end 'constValueNode'
 
 // declIsAlias is whether ref declares a typealias.
 export function declIsAlias(p Project, ref DeclRef) returns bool
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).keyword() == aliasKeyword
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).keyword() == aliasKeyword
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].keyword() == aliasKeyword
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].keyword() == aliasKeyword
 end 'declIsAlias'
 
 let aliasKeyword = "typealias"
 
 export function declLevel(p Project, ref DeclRef) returns Visibility
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).level()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).level()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].level()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].level()
 end 'declLevel'
 
 export function declNodeID(p Project, ref DeclRef) returns NodeID
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).nodeID()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).nodeID()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].nodeID()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].nodeID()
 end 'declNodeID'
 
 // declAbandoned is whether a syntax error abandoned the declaration ref, which stands by its name alone
@@ -1168,13 +1136,13 @@ export function declAbandoned(p Project, ms ModuleState, ref DeclRef) returns bo
 end 'declAbandoned'
 
 export function declIsType(p Project, ref DeclRef) returns bool
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).isType()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).isType()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isType()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].isType()
 end 'declIsType'
 
 export function declIsConst(p Project, ref DeclRef) returns bool
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).isConst()
-	return p.moduleAt(ref.module as Count).declAt(ref.ordinal as Count).isConst()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isConst()
+	return p.moduleAt(ref.module as Count).decls[ref.ordinal as Count].isConst()
 end 'declIsConst'
 
 // joinNames is the items with sep between each two.
@@ -1230,7 +1198,7 @@ function nominalLinkName(p Project, tt TypeSlot, reads TypeTable, t TypeID) retu
 	let base = "{moduleLinkPath(p, modID: declaring)}{linkSeparator}{typeEntry(tt, reads: reads, t: origin).name}"
 	if typeEntry(tt, reads: reads, t: t).typeArgs.count() == 0 then return base
 	if statesCount(tt, reads: reads, t: t) 'counted'
-		return countedSpelling(base, count: "{statedCount(tt, reads: reads, t: t)}", element: typeLinkNameIn(p, tt: tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(0)))
+		return countedSpelling(base, count: "{statedCount(tt, reads: reads, t: t)}", element: typeLinkNameIn(p, tt: tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0]))
 	end 'counted'
 	return instanceSpelling(base, args: typeLinkNamesIn(p, tt: tt, reads: reads, args: typeEntry(tt, reads: reads, t: t).typeArgs))
 end 'nominalLinkName'
@@ -1311,7 +1279,7 @@ export function methodOwnArgs(tt TypeSlot, reads TypeTable, ft FuncSlot, funcRea
 	let ofType = typeEntry(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).ownerTy).typeArgs.count()
 	var own = TypeIDList.create(0)
 	for i in ofType upto funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() 'each'
-		own.push(funcEntry(ft, funcReads: funcReads, f: fid).typeArgAt(i))
+		own.push(funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[i])
 	end 'each'
 	return own
 end 'methodOwnArgs'
@@ -1491,7 +1459,7 @@ end 'functionNamed'
 
 // declaredFunction is the function that a module's declaration at ord is, or noFunc when it is not a function.
 export function declaredFunction(p Project, ms ModuleState, module diag.ModuleID, ord DeclOrdinal) returns FuncID
-	let isFunction = match p.moduleAt(modIndex(module)).declAt(ord as Count) 'kind'
+	let isFunction = match p.moduleAt(modIndex(module)).decls[ord as Count] 'kind'
 		funcDecl(_) gives true
 		typeDecl(_) gives false
 		enumDecl(_) gives false

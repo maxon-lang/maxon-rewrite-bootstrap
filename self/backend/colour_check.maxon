@@ -60,17 +60,17 @@ type ColourCheck
 			phys[r] = token
 		end 'registers'
 		let site = "block {b}"
-		for i in lv.liveInStartAt(b) upto lv.liveInStartAt(nextCount(b)) 'live'
-			let v = lv.liveInAt(i)
+		for i in lv.liveInStart[b] upto lv.liveInStart[nextCount(b)] 'live'
+			let v = lv.liveIn[i]
 			let token = self.contentOf(v, site: site)
-			state[c.regAt(v)] = token
+			state[c.reg[v]] = token
 		end 'live'
-		for p in 0 upto c.origBlockAt(b).paramCount 'params'
-			let v = vregIndex(fn.blockParamAt(addCounts(c.origBlockAt(b).params, b: p)))
-			if c.colouredAt(v) 'held'
+		for p in 0 upto c.origBlocks[b].paramCount 'params'
+			let v = vregIndex(fn.blockParams[addCounts(c.origBlocks[b].params, b: p)])
+			if c.coloured[v] 'held'
 				let token = self.fresh()
 				self.setContent(v, token: token)
-				state[c.regAt(v)] = token
+				state[c.reg[v]] = token
 			end 'held'
 		end 'params'
 	end 'enterBlock'
@@ -112,10 +112,10 @@ type ColourCheck
 		var tokens = project.CountList.create(0)
 		let start = refIndex(x)
 		for i in 0 upto copyCount(x) 'read'
-			tokens.push(self.valueOf(fn.copyAt(addCounts(start, b: i)).src, site: site))
+			tokens.push(self.valueOf(fn.copies[addCounts(start, b: i)].src, site: site))
 		end 'read'
 		for i in 0 upto copyCount(x) 'write'
-			self.assign(fn.copyAt(addCounts(start, b: i)).dst, token: tokens[i])
+			self.assign(fn.copies[addCounts(start, b: i)].dst, token: tokens[i])
 		end 'write'
 	end 'parallelCopy'
 
@@ -150,18 +150,18 @@ type ColourCheck
 
 	// edge checks that an edge's target finds its live values and its parameters' arguments in their registers.
 	function edge(mutates self, fn MirFunction, c Colourer, lv Liveness, e Count, site String)
-		let target = c.origEdgeAt(e).target as Count
-		for i in lv.liveInStartAt(target) upto lv.liveInStartAt(nextCount(target)) 'live'
-			let v = lv.liveInAt(i)
+		let target = c.origEdges[e].target as Count
+		for i in lv.liveInStart[target] upto lv.liveInStart[nextCount(target)] 'live'
+			let v = lv.liveIn[i]
 			let token = self.contentOf(v, site: site)
-			self.expect(c.regAt(v), token: token, what: "virtual register {vregAt(v)} live into block {target}", site: site)
+			self.expect(c.reg[v], token: token, what: "virtual register {vregAt(v)} live into block {target}", site: site)
 		end 'live'
-		for i in 0 upto c.origEdgeAt(e).argCount 'args'
-			let param = vregIndex(fn.blockParamAt(addCounts(c.origBlockAt(target).params, b: i)))
-			if c.colouredAt(param) 'held'
-				let arg = fn.edgeArgAt(addCounts(c.origEdgeAt(e).args, b: i))
+		for i in 0 upto c.origEdges[e].argCount 'args'
+			let param = vregIndex(fn.blockParams[addCounts(c.origBlocks[target].params, b: i)])
+			if c.coloured[param] 'held'
+				let arg = fn.edgeArgs[addCounts(c.origEdges[e].args, b: i)]
 				let token = self.valueOf(arg, site: site)
-				self.expect(c.regAt(param), token: token, what: "the argument {arg} of parameter {vregAt(param)}", site: site)
+				self.expect(c.reg[param], token: token, what: "the argument {arg} of parameter {vregAt(param)}", site: site)
 			end 'held'
 		end 'args'
 	end 'edge'
@@ -227,16 +227,16 @@ export function checkColouring(fn MirFunction, s Spiller, c Colourer) returns Na
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
 		check.enterBlock(fn, c: c, lv: s.lv, b: b)
-		for k in c.origBlockAt(b).first upto c.origBlockAt(b).endAt 'instrs'
+		for k in c.origBlocks[b].first upto c.origBlocks[b].endAt 'instrs'
 			let site = "block {b}, instruction {k}"
-			for j in c.outStartAt(k) upto c.outEndAt(k) 'out'
-				if c.outSelfAt(k) == indexOfCount(j) 'self'
-					check.instruction(fn, c: c, lv: s.lv, convs: s.convs, x: c.origInstrAt(k), y: fn.instrAt(j), commuted: c.commutedAt(k), site: site)
+			for j in c.outStart[k] upto c.outEnd[k] 'out'
+				if c.outSelf[k] == indexOfCount(j) 'self'
+					check.instruction(fn, c: c, lv: s.lv, convs: s.convs, x: c.origInstrs[k], y: fn.instrAt(j), commuted: c.commuted[k], site: site)
 				end 'self' else 'inserted'
 					check.simulate(fn.instrAt(j), site: site)
 				end 'inserted'
 			end 'out'
-			if c.outSelfAt(k) == noDef then check.elided(fn, x: c.origInstrAt(k), site: site)
+			if c.outSelf[k] == noDef then check.elided(fn, x: c.origInstrs[k], site: site)
 		end 'instrs'
 	end 'blocks'
 	return check.problems

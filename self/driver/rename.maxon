@@ -271,14 +271,6 @@ type ModuleText
 		let file = ast.findFileIndex(spans, offset: try offset as diag.U32 otherwise panic("rename: an offset past U32"))
 		return Located.make(file, local: try offset - (spans[file].start as Count) otherwise panic("rename: an offset before its file"))
 	end 'at'
-
-	function spanAt(at Count) returns borrowed ast.FileSpan
-		return try spans.get(at) otherwise panic("ModuleText.spans: an index past the end")
-	end 'spanAt'
-
-	function textAt(at Count) returns borrowed String
-		return try texts.get(at) otherwise panic("ModuleText.texts: an index past the end")
-	end 'textAt'
 end 'ModuleText'
 
 // ArgSpan is where an argument's text is in a file.
@@ -587,16 +579,12 @@ type Scan
 	static function make(module Count, consumes text ModuleText, consumes rules RenameRules) returns Scan
 		return Scan{module: module, text: text, rules: rules}
 	end 'make'
-
-	function ruleAt(at Count) returns borrowed RenameRule
-		return try rules.get(at) otherwise panic("Scan.rules: an index past the end")
-	end 'ruleAt'
 end 'Scan'
 
 // miss is the site of a name that the rules would rename at the offset local of the file, which could not be placed.
 function missAt(s Scan, file Count, at Count, consumes name String) returns RenameSites
 	var sites = RenameSites.create(0)
-	sites.push(RenameSite.miss(s.text.spanAt(file).path.clone(), at: at, name: name))
+	sites.push(RenameSite.miss(s.text.spans[file].path.clone(), at: at, name: name))
 	return sites
 end 'missAt'
 
@@ -613,21 +601,21 @@ end 'nodeName'
 function typeName(p ast.Project, s Scan, id ast.NodeID, name String, qualifiers Count) returns RenameSites
 	for r in 0 upto s.rules.count() 'rules'
 		if not s.rules.get(r).isType or s.rules.get(r).old != name then continue 'rules'
-		let decl = p.resolutionAt(s.module).decls.copied(id as Count)
+		let decl = p.resolutions[s.module].decls.copied(id as Count)
 		if not decl.isSome() then return RenameSites.create(0)
 		if decl.unwrap().module != diag.stdlibID then return RenameSites.create(0)
 		let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 		var at = place.local
 		for _ in 0 upto qualifiers 'qualifiers'
-			let dot = indexOfText(s.text.textAt(place.file), needle: memberSeparator, from: at)
+			let dot = indexOfText(s.text.texts[place.file], needle: memberSeparator, from: at)
 			if not dot.isSome() then return missAt(s, file: place.file, at: at, name: name.clone())
 			at = increment(dot.unwrap())
 		end 'qualifiers'
-		if not hasName(s.text.textAt(place.file), at: at, name: name) 'moved'
+		if not hasName(s.text.texts[place.file], at: at, name: name) 'moved'
 			return missAt(s, file: place.file, at: at, name: name.clone())
 		end 'moved'
 		var sites = RenameSites.create(0)
-		sites.push(RenameSite.rename(s.text.spanAt(place.file).path.clone(), edit: RenameEdit.replace(at, until: try at + name.byteLength() otherwise panic("rename: a name past memory"), text: s.rules.get(r).newName.clone())))
+		sites.push(RenameSite.rename(s.text.spans[place.file].path.clone(), edit: RenameEdit.replace(at, until: try at + name.byteLength() otherwise panic("rename: a name past memory"), text: s.rules.get(r).newName.clone())))
 		return sites
 	end 'rules'
 	return RenameSites.create(0)
@@ -684,10 +672,10 @@ function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.Cal
 		if i >= info.ordered.count() then break 'specs'
 		for j in 0 upto written 'written'
 			let arg = p.moduleAt(s.module).tree.listAt(argsRef, index: j) as ast.NodeID
-			if ast.argValue(p.moduleAt(s.module).tree, id: arg) == info.ordered.get(i) 'value'
+			if ast.argValue(p.moduleAt(s.module).tree, id: arg) == info.ordered[i] 'value'
 				var first = args[j].begin
 				if ast.argLabel(p.moduleAt(s.module).tree, id: arg) != "" then first = labelEnd(src, at: first)
-				spans.insert(info.paramSpecs.get(i).name.clone(), value: ArgSpan.make(first, until: args[j].until))
+				spans.insert(info.paramSpecs[i].name.clone(), value: ArgSpan.make(first, until: args[j].until))
 			end 'value'
 		end 'written'
 	end 'specs'
@@ -711,7 +699,7 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	if candidates.count() == 0 'unruled'
 		if info.kind == ast.CallKind.callUnresolved 'unresolved'
 			for r in 0 upto s.rules.count() 'others'
-				if not s.rules.get(r).isType and not s.rules.get(r).free and s.rules.get(r).old == name 'named'
+				if not s.rules[r].isType and not s.rules[r].free and s.rules[r].old == name 'named'
 					let place = s.text.at(p.moduleAt(s.module).tree.startOf(id) as Count)
 					return missAt(s, file: place.file, at: place.local, name: "{memberSeparator}{name}")
 				end 'named'
@@ -723,70 +711,70 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	let place = s.text.at(p.moduleAt(s.module).tree.startOf(leaf.node) as Count)
 	let file = place.file
 	let start = place.local
-	if s.ruleAt(candidates[0]).newName == listRule 'list'
+	if s.rules[candidates[0]].newName == listRule 'list'
 		var lineEnd = start
-		while lineEnd < s.text.textAt(file).byteLength() and s.text.textAt(file).byteAt(lineEnd) != newlineByte 'line'
+		while lineEnd < s.text.texts[file].byteLength() and s.text.texts[file].byteAt(lineEnd) != newlineByte 'line'
 			lineEnd = increment(lineEnd)
 		end 'line'
-		return missAt(s, file: file, at: start, name: "list {name}: {s.text.textAt(file).sliceBytes(start, endPos: lineEnd)}")
+		return missAt(s, file: file, at: start, name: "list {name}: {s.text.texts[file].sliceBytes(start, endPos: lineEnd)}")
 	end 'list'
-	let names = chainNames(s.text.textAt(file), start: start)
+	let names = chainNames(s.text.texts[file], start: start)
 	var steps = leaf.steps
 	if p.moduleAt(s.module).tree.kindOf(leaf.node) == ast.NodeKind.nameExpr 'qualified'
 		let leafName = ast.nameExprName(p.moduleAt(s.module).tree, id: leaf.node)
-		if not hasName(s.text.textAt(file), at: start, name: leafName) 'moduleLeaf'
+		if not hasName(s.text.texts[file], at: start, name: leafName) 'moduleLeaf'
 			// Resolution made the leaf of a qualified name, 'module.Name', which starts at the module.
 			for j in 0 upto names.count() 'names'
-				if hasName(s.text.textAt(file), at: names[j], name: leafName) 'found'
+				if hasName(s.text.texts[file], at: names[j], name: leafName) 'found'
 					steps = try steps + j + 1 otherwise panic("rename: a chain past memory")
 					break 'names'
 				end 'found'
 			end 'names'
 		end 'moduleLeaf'
 	end 'qualified'
-	if steps >= names.count() or not hasName(s.text.textAt(file), at: names[steps], name: name) 'misplaced'
+	if steps >= names.count() or not hasName(s.text.texts[file], at: names[steps], name: name) 'misplaced'
 		return missAt(s, file: file, at: start, name: "{memberSeparator}{name}")
 	end 'misplaced'
 	let at = names[steps]
 	let nameEnd = try at + name.byteLength() otherwise panic("rename: a name past memory")
-	if nameEnd >= s.text.textAt(file).byteLength() or s.text.textAt(file).byteAt(nameEnd) != openParenByte 'noCall'
+	if nameEnd >= s.text.texts[file].byteLength() or s.text.texts[file].byteAt(nameEnd) != openParenByte 'noCall'
 		return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
 	end 'noCall'
-	let close = skipGroup(s.text.textAt(file), at: nameEnd)
+	let close = skipGroup(s.text.texts[file], at: nameEnd)
 	var chosen = s.rules.count()
 	for c in 0 upto candidates.count() 'choose'
-		if s.ruleAt(candidates[c]).suffix == "" or hasPrefixAt(s.text.textAt(file), at: close, prefix: suffixText(s.ruleAt(candidates[c]))) 'matches'
+		if s.rules[candidates[c]].suffix == "" or hasPrefixAt(s.text.texts[file], at: close, prefix: suffixText(s.rules[candidates[c]])) 'matches'
 			chosen = candidates[c]
 			break 'choose'
 		end 'matches'
 	end 'choose'
 	if chosen == s.rules.count() then return RenameSites.create(0)
 	var sites = RenameSites.create(0)
-	if s.ruleAt(chosen).template == "" 'plain'
-		sites.push(RenameSite.rename(s.text.spanAt(file).path.clone(), edit: RenameEdit.replace(at, until: nameEnd, text: s.ruleAt(chosen).newName.clone())))
+	if s.rules[chosen].template == "" 'plain'
+		sites.push(RenameSite.rename(s.text.spans[file].path.clone(), edit: RenameEdit.replace(at, until: nameEnd, text: s.rules[chosen].newName.clone())))
 		return sites
 	end 'plain'
-	let found = argTexts(p, s: s, src: s.text.textAt(file), id: id, info: info, open: nameEnd, close: close)
+	let found = argTexts(p, s: s, src: s.text.texts[file], id: id, info: info, open: nameEnd, close: close)
 	if not found.isSome() then return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
 	var spans = found.unwrap()
-	if s.ruleAt(chosen).template.contains(callPlaceholder) or s.ruleAt(chosen).template.contains(selfPlaceholder) 'whole'
+	if s.rules[chosen].template.contains(callPlaceholder) or s.rules[chosen].template.contains(selfPlaceholder) 'whole'
 		var spanEnd = close
-		if s.ruleAt(chosen).suffix != "" 'suffixed'
-			spanEnd = try close + suffixText(s.ruleAt(chosen)).byteLength() otherwise panic("rename: a call past memory")
+		if s.rules[chosen].suffix != "" 'suffixed'
+			spanEnd = try close + suffixText(s.rules[chosen]).byteLength() otherwise panic("rename: a call past memory")
 		end 'suffixed'
 		spans.insert(callPlaceholderName.clone(), value: ArgSpan.make(start, until: close))
 		// The receiver is what the chain writes before the '.' of the method.
 		spans.insert(selfPlaceholderName.clone(), value: ArgSpan.make(start, until: try at - 1 otherwise panic("rename: a method before its receiver")))
-		let whole = templateParts(s.ruleAt(chosen).template, args: spans)
+		let whole = templateParts(s.rules[chosen].template, args: spans)
 		if not whole.isSome() then return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
 		var parts = whole.unwrap()
-		if needsParens(s.text.textAt(file), begin: start, until: spanEnd) then parts = withParens(parts)
-		sites.push(RenameSite.rename(s.text.spanAt(file).path.clone(), edit: RenameEdit.write(start, until: spanEnd, parts: parts)))
+		if needsParens(s.text.texts[file], begin: start, until: spanEnd) then parts = withParens(parts)
+		sites.push(RenameSite.rename(s.text.spans[file].path.clone(), edit: RenameEdit.write(start, until: spanEnd, parts: parts)))
 		return sites
 	end 'whole'
-	let written = templateParts(s.ruleAt(chosen).template, args: spans)
+	let written = templateParts(s.rules[chosen].template, args: spans)
 	if not written.isSome() then return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
-	sites.push(RenameSite.rename(s.text.spanAt(file).path.clone(), edit: RenameEdit.write(at, until: close, parts: written.unwrap())))
+	sites.push(RenameSite.rename(s.text.spans[file].path.clone(), edit: RenameEdit.write(at, until: close, parts: written.unwrap())))
 	return sites
 end 'callSites'
 
@@ -814,18 +802,18 @@ function freeCallSites(p ast.Project, s Scan, id ast.NodeID, info ast.CallInfo, 
 		return RenameSites.create(0)
 	end 'notBuiltin'
 	let nameEnd = try at + name.byteLength() otherwise panic("rename: a name past memory")
-	if not hasName(s.text.textAt(file), at: at, name: name) or nameEnd >= s.text.textAt(file).byteLength() or s.text.textAt(file).byteAt(nameEnd) != openParenByte 'misplaced'
+	if not hasName(s.text.texts[file], at: at, name: name) or nameEnd >= s.text.texts[file].byteLength() or s.text.texts[file].byteAt(nameEnd) != openParenByte 'misplaced'
 		return missAt(s, file: file, at: at, name: "{name}{freeCallMark}")
 	end 'misplaced'
-	let close = skipGroup(s.text.textAt(file), at: nameEnd)
+	let close = skipGroup(s.text.texts[file], at: nameEnd)
 	for c in 0 upto candidates.count() 'candidates'
-		let rule = s.ruleAt(candidates.get(c)).clone()
+		let rule = s.rules[candidates.get(c)].clone()
 		var spanEnd = close
 		if rule.suffix != "" 'suffixed'
-			if not hasPrefixAt(s.text.textAt(file), at: close, prefix: suffixText(rule)) then continue 'candidates'
+			if not hasPrefixAt(s.text.texts[file], at: close, prefix: suffixText(rule)) then continue 'candidates'
 			spanEnd = try close + suffixText(rule).byteLength() otherwise panic("rename: a call past memory")
 		end 'suffixed'
-		let found = argTexts(p, s: s, src: s.text.textAt(file), id: id, info: info, open: nameEnd, close: close)
+		let found = argTexts(p, s: s, src: s.text.texts[file], id: id, info: info, open: nameEnd, close: close)
 		var parts = TemplateParts.create(0)
 		var placed = false
 		if found.isSome() 'args'
@@ -836,11 +824,11 @@ function freeCallSites(p ast.Project, s Scan, id ast.NodeID, info ast.CallInfo, 
 			end 'template'
 		end 'args'
 		if not placed then return missAt(s, file: file, at: at, name: "{name}{freeCallMark}")
-		if needsParens(s.text.textAt(file), begin: at, until: spanEnd) and not isPostfix(rule.template) 'parens'
+		if needsParens(s.text.texts[file], begin: at, until: spanEnd) and not isPostfix(rule.template) 'parens'
 			parts = withParens(parts)
 		end 'parens'
 		var sites = RenameSites.create(0)
-		sites.push(RenameSite.rename(s.text.spanAt(file).path.clone(), edit: RenameEdit.write(at, until: spanEnd, parts: parts)))
+		sites.push(RenameSite.rename(s.text.spans[file].path.clone(), edit: RenameEdit.write(at, until: spanEnd, parts: parts)))
 		return sites
 	end 'candidates'
 	return RenameSites.create(0)
@@ -856,7 +844,7 @@ function subscriptSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSite
 	let origin = ast.originOf(ast.TypeSlot.none(), reads: p.types, t: held)
 	let owner = ast.typeEntry(ast.TypeSlot.none(), reads: p.types, t: origin).name.clone()
 	for r in 0 upto s.rules.count() 'rules'
-		if s.rules.get(r).old != subscriptRule or s.rules.get(r).owner != owner or not ast.typeKind(ast.TypeSlot.none(), reads: p.types, t: origin).isBuiltin() 'other'
+		if s.rules[r].old != subscriptRule or s.rules[r].owner != owner or not ast.typeKind(ast.TypeSlot.none(), reads: p.types, t: origin).isBuiltin() 'other'
 			continue 'rules'
 		end 'other'
 		let whole = ast.exprExtent(p.moduleAt(s.module).tree, e: id)
@@ -874,12 +862,12 @@ function subscriptSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSite
 		var spans = ArgSpans.new()
 		spans.insert(selfPlaceholderName.clone(), value: ArgSpan.make(s.text.at(c.begin as Count).local, until: s.text.at(c.until as Count).local))
 		spans.insert(indexPlaceholderName.clone(), value: ArgSpan.make(s.text.at(x.begin as Count).local, until: s.text.at(x.until as Count).local))
-		let written = templateParts(s.rules.get(r).template, args: spans)
+		let written = templateParts(s.rules[r].template, args: spans)
 		if not written.isSome() then return missAt(s, file: place.file, at: place.local, name: subscriptRule.clone())
 		var parts = written.unwrap()
-		if needsParens(s.text.textAt(place.file), begin: begin, until: until) then parts = withParens(parts)
+		if needsParens(s.text.texts[place.file], begin: begin, until: until) then parts = withParens(parts)
 		var sites = RenameSites.create(0)
-		sites.push(RenameSite.rename(s.text.spanAt(place.file).path.clone(), edit: RenameEdit.write(begin, until: until, parts: parts)))
+		sites.push(RenameSite.rename(s.text.spans[place.file].path.clone(), edit: RenameEdit.write(begin, until: until, parts: parts)))
 		return sites
 	end 'rules'
 	return RenameSites.create(0)
@@ -953,10 +941,6 @@ type Renamer
 			edits[slot].push(edit.clone())
 		end 'first'
 	end 'store'
-
-	function editAt(at Count) returns borrowed RenameEdits
-		return try edits.get(at) otherwise panic("Renamer.edits: an index past the end")
-	end 'editAt'
 end 'Renamer'
 
 // report lists a place that was not renamed.
@@ -1239,7 +1223,7 @@ function renameCommand(rest StringArray) returns ExitCode
 	for i in 0 upto names.count() 'files'
 		let at = (try r.fileIndex.get(names.get(i)) otherwise panic("table: no value was recorded for the key"))
 		let text = readSourceText(names.get(i))
-		let out = renderEdits(text, edits: r.editAt(at))
+		let out = renderEdits(text, edits: r.edits[at])
 		if out != text 'differs'
 			ast.writeOutputText(names.get(i), content: out)
 			changed = increment(changed)

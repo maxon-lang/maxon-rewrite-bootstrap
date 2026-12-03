@@ -72,14 +72,14 @@ export function locateInFile(text String, files FileSpanList, file Count, offset
 	var hi = files[file].lineStarts.count()
 	while hi > lo and hi - lo > 1 'search'
 		let mid = lo + (hi - lo) / 2
-		if files[file].lineStartAt(mid) <= target 'atOrBefore'
+		if files[file].lineStarts[mid] <= target 'atOrBefore'
 			lo = mid
 		end 'atOrBefore' else 'after'
 			hi = mid
 		end 'after'
 	end 'search'
 	let line = try lo + 1 otherwise panic("positions: a line past memory")
-	let col = try (target - files[file].lineStartAt(lo)) + 1 otherwise panic("positions: an offset before its line")
+	let col = try (target - files[file].lineStarts[lo]) + 1 otherwise panic("positions: an offset before its line")
 	return ErrorLocation.make(files[file].path.clone(), line: line, col: col)
 end 'locateInFile'
 
@@ -326,14 +326,14 @@ end 'hiddenElsewhere'
 // find from where its visibility does not reach, so its bare name stays unknown there.
 function declaresConstant(module Module, name String) returns bool
 	var declaredSlot as Count
-	if module.names.find(name, slot: declaredSlot) then return module.declAt(module.names.valueAt(declaredSlot) as Count).isConst()
+	if module.names.find(name, slot: declaredSlot) then return module.decls[module.names.valueAt(declaredSlot) as Count].isConst()
 	return false
 end 'declaresConstant'
 
 // levelOf is the visibility of the declaration that the module declares under the name.
 function levelOf(module Module, name String) returns Visibility
 	let ordinal = try module.names.get(name) otherwise panic("positions: module '{module.path}' declares no '{name}'")
-	return module.declAt(ordinal as Count).level()
+	return module.decls[ordinal as Count].level()
 end 'levelOf'
 
 export function locateError(mods ModuleList, mutates e diag.CompileError)
@@ -365,8 +365,8 @@ function locateFix(mods ModuleList, mutates fix diag.Fix) returns bool
 		let m = module as Count
 		if mods[m].files.count() == 0 then return false
 		let file = findFileIndex(mods[m].files, offset: fix.edits.get(i).begin)
-		let start = mods[m].fileAt(file).start as Count
-		fix.edits.get(i).file = mods[m].fileAt(file).path.clone()
+		let start = mods[m].files[file].start as Count
+		fix.edits.get(i).file = mods[m].files[file].path.clone()
 		fix.edits.get(i).fileBegin = try (fix.edits.get(i).begin as Count) - start otherwise panic("positions: a fix before its file")
 		fix.edits.get(i).fileUntil = try (fix.edits.get(i).until as Count) - start otherwise panic("positions: a fix before its file")
 	end 'edits'

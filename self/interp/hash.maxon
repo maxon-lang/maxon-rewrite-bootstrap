@@ -99,10 +99,6 @@ type HashInput
 	static function make(consumes bytes ByteArray) returns HashInput
 		return HashInput{bytes: bytes}
 	end 'make'
-
-	function byteAt(at Count) returns borrowed Byte
-		return try bytes.get(at) otherwise panic("HashInput.bytes: an index past the end")
-	end 'byteAt'
 end 'HashInput'
 
 // hashMulHigh is the fold's high word of the 128-bit product of two words (hashfold_gen.maxon).
@@ -119,7 +115,7 @@ function hashLoadHalf(input HashInput, at Count) returns HashWord
 end 'hashLoadHalf'
 
 function hashLoadByte(input HashInput, at Count) returns HashWord
-	return input.byteAt(at) as HashWord
+	return input.bytes[at] as HashWord
 end 'hashLoadByte'
 
 // hashLoadBytes is the count bytes at a position, the first the least significant, as the machine loads them.
@@ -127,7 +123,7 @@ function hashLoadBytes(input HashInput, at Count, count Count) returns HashWord
 	var word = 0 as HashWord
 	var shift = 0 as HashWord
 	for i in 0 upto count 'bytes'
-		word = word or ((input.byteAt(try at + i otherwise panic("interp: a hashed span past memory")) as HashWord) shl shift)
+		word = word or ((input.bytes[try at + i otherwise panic("interp: a hashed span past memory")] as HashWord) shl shift)
 		shift = shift + hashBitsPerByte
 	end 'bytes'
 	return word
@@ -136,9 +132,9 @@ end 'hashLoadBytes'
 function entryRandomFill(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a fill of random bytes")
 	try makeHash(vm)
-	let length = vm.h.bufferAt(vm.h.oDataAt(b)).count()
+	let length = vm.h.buffers[vm.h.oDataAt(b)].count()
 	for at in 0 upto length 'bytes'
-		vm.h.bufferAt(vm.h.oDataAt(b))[at] = (vm.hash.rng.uint64() and 255) as Byte
+		vm.h.buffers[vm.h.oDataAt(b)][at] = (vm.hash.rng.uint64() and 255) as Byte
 	end 'bytes'
 	giveNum(vm, x: x, n: ir.wordOfBits(0 as Count))
 end 'entryRandomFill'
@@ -155,11 +151,11 @@ function entryHashBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
 	let seed = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 3)) as HashWord
 	try makeHash(vm)
-	let length = vm.h.bufferAt(vm.h.oDataAt(b)).count()
+	let length = vm.h.buffers[vm.h.oDataAt(b)].count()
 	if at > length or count > length - at 'outside'
 		throw trap(vm, message: "a hashed span reaches past the end of its array")
 	end 'outside'
-	let input = HashInput.make(copiedBytes(vm.h.bufferAt(vm.h.oDataAt(b)), start: at, stop: try at + count otherwise panic("interp: a hashed span past a count")))
+	let input = HashInput.make(copiedBytes(vm.h.buffers[vm.h.oDataAt(b)], start: at, stop: try at + count otherwise panic("interp: a hashed span past a count")))
 	giveNum(vm, x: x, n: ir.wordOfBits(hashSpan(input, count: count, seed: seed) as Count))
 end 'entryHashBytes'
 
@@ -171,8 +167,8 @@ function entryHashWords(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try makeHash(vm)
 	var bytes = ByteArray.create(0)
 	let data = vm.h.oDataAt(a)
-	for wordItem in vm.h.elementAt(data) 'words'
-		bytes.appendWord64(ir.bitsOfWord(vm.h.cellNAt(wordItem)) as Word64)
+	for wordItem in vm.h.elements[data] 'words'
+		bytes.appendWord64(ir.bitsOfWord(vm.h.cellN[wordItem]) as Word64)
 	end 'words'
 	let count = bytes.count()
 	giveNum(vm, x: x, n: ir.wordOfBits(hashSpan(HashInput.make(bytes), count: count, seed: seed) as Count))
@@ -186,7 +182,7 @@ function entryHashWidenedBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	try makeHash(vm)
 	var bytes = ByteArray.create(0)
 	let data = vm.h.oDataAt(b)
-	for byte in vm.h.bufferAt(data) 'bytes'
+	for byte in vm.h.buffers[data] 'bytes'
 		bytes.appendWord64(byte as Word64)
 	end 'bytes'
 	let count = bytes.count()
@@ -199,7 +195,7 @@ function entryHashStringBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
 	let seed = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 3)) as HashWord
 	try makeHash(vm)
-	let bytes = vm.h.textAt(vm.h.oDataAt(s)).toByteArray()
+	let bytes = vm.h.texts[vm.h.oDataAt(s)].toByteArray()
 	let length = bytes.count()
 	if at > length or count > length - at 'outside'
 		throw trap(vm, message: "a hashed span reaches past the end of its string")
@@ -231,7 +227,7 @@ function entryBytesReadWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	let at = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let width = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
 	let bigEndian = argNum(vm, f: f, x: x, i: 3) != 0
-	let length = vm.h.bufferAt(vm.h.oDataAt(b)).count()
+	let length = vm.h.buffers[vm.h.oDataAt(b)].count()
 	if at >= length or length - at < width 'outside'
 		try errorWord(vm, f: f, x: x, word: caseWord(ast.errorIndexOutOfBounds))
 		return
@@ -239,7 +235,7 @@ function entryBytesReadWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	try errorWord(vm, f: f, x: x, word: 0)
 	var word = 0 as HashWord
 	for i in 0 upto width 'bytes'
-		word = word or ((vm.h.bufferAt(vm.h.oDataAt(b))[try at + i otherwise panic("interp: an ordered word past memory")] as HashWord) shl orderedWordShift(i, width: width, bigEndian: bigEndian))
+		word = word or ((vm.h.buffers[vm.h.oDataAt(b)][try at + i otherwise panic("interp: an ordered word past memory")] as HashWord) shl orderedWordShift(i, width: width, bigEndian: bigEndian))
 	end 'bytes'
 	giveNum(vm, x: x, n: ir.wordOfBits(word as Count))
 end 'entryBytesReadWord'
@@ -252,6 +248,6 @@ function entryBytesAppendWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	let bigEndian = argNum(vm, f: f, x: x, i: 3) != 0
 	try restructure(vm, o: b)
 	for i in 0 upto width 'bytes'
-		vm.h.bufferAt(vm.h.oDataAt(b)).push(orderedWordByte(word, index: i, width: width, bigEndian: bigEndian))
+		vm.h.buffers[vm.h.oDataAt(b)].push(orderedWordByte(word, index: i, width: width, bigEndian: bigEndian))
 	end 'bytes'
 end 'entryBytesAppendWord'

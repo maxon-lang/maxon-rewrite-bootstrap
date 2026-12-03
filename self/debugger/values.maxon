@@ -481,16 +481,16 @@ export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, 
 	var at = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: parts.get(0))
 	for i in 1 upto parts.count() 'fields'
 		var found = false
-		let children = tree.nodeAt(at).children.clone()
+		let children = tree.nodes[at].children.clone()
 		for c in 0 upto children.count() 'children'
-			if not found and tree.nodeAt(children.get(c)).name == parts.get(i) 'match'
+			if not found and tree.nodes[children.get(c)].name == parts.get(i) 'match'
 				at = children.get(c)
 				found = true
 			end 'match'
 		end 'children'
 		if not found then return Option.none
 	end 'fields'
-	tree.nodeAt(at).name = path.clone()
+	tree.nodes[at].name = path.clone()
 	tree.roots.push(at)
 	return Option.some(tree)
 end 'renderPath'

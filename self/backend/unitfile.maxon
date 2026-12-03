@@ -30,8 +30,8 @@ export function writeUnit(u CodeUnit, mutates w table.ByteWriter)
 	w.count(u.data.pieces.count())
 	for i in 0 upto u.data.pieces.count() 'pieces'
 		w.count(u.data.pieces.get(i))
-		w.flag(u.data.readOnlyAt(i))
-		w.flag(u.data.wideAt(i))
+		w.flag(u.data.readOnly[i])
+		w.flag(u.data.wide[i])
 	end 'pieces'
 	w.count(u.data.pointers.count())
 	for i in 0 upto u.data.pointers.count() 'pointers'

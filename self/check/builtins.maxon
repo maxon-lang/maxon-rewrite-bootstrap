@@ -70,7 +70,7 @@ end 'isPlainStringLiteral'
 
 // callElement is the element type of the array that the call at node is a call on.
 function callElement(c Checker, call ast.NodeID) returns ast.TypeID
-	return c.typing.calls.expect(call as Count, what: "call").typeArgAt(0)
+	return c.typing.calls.expect(call as Count, what: "call").typeArgs[0]
 end 'callElement'
 
 // enumFillCause is the cause of a refused zero-filled create of the element t: an enum's first case is no zero value here.

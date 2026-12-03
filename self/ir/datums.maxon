@@ -77,14 +77,6 @@ export type Datum
 	export static function make(consumes symbol String) returns Datum
 		return Datum{symbol: symbol, root: 0, boxes: DatumBoxList.create(0), words: DatumWordList.create(0), texts: ast.StringList.create(0)}
 	end 'make'
-
-	export function textAt(at Count) returns borrowed String
-		return try texts.get(at) otherwise panic("Datum.texts: an index past the end")
-	end 'textAt'
-
-	export function wordAt(at Count) returns borrowed DatumWord
-		return try words.get(at) otherwise panic("Datum.words: an index past the end")
-	end 'wordAt'
 end 'Datum'
 
 export typealias DatumList = Array with Datum
@@ -99,10 +91,6 @@ type DatumBuild
 	static function make(consumes symbol String) returns DatumBuild
 		return DatumBuild{d: Datum.make(symbol), params: ast.LocalIDList.create(0), args: DatumWordList.create(0)}
 	end 'make'
-
-	function argAt(at Count) returns borrowed DatumWord
-		return try args.get(at) otherwise panic("DatumBuild.args: an index past the end")
-	end 'argAt'
 end 'DatumBuild'
 
 // constantSymbol is the name of the datum of a constant of a module: "const " and its module's link path and name.
@@ -113,7 +101,7 @@ end 'constantSymbol'
 // rawSymbol is the name of the datum of the raw value of a case of an enum or a union: "raw ", the type's link name and
 // the case.
 function rawSymbol(p ast.Project, ms ast.ModuleState, origin ast.TypeID, index Count) returns String
-	return "raw {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: origin)}.{ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(index).name}"
+	return "raw {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: origin)}.{ast.typeEntry(ms.types, reads: p.types, t: origin).cases[index].name}"
 end 'rawSymbol'
 
 // constantDatum is the datum of the constant a name stands for, or none when the constant is read as it is lowered: its
@@ -139,7 +127,7 @@ function rawDatums(p ast.Project, ms ast.ModuleState, origin ast.TypeID) returns
 	let module = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module
 	var out = DatumList.create(0)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'each'
-		let e = ExprRef.make(module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(i).rawExpr)
+		let e = ExprRef.make(module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].rawExpr)
 		if not pushFound(out, found: datumOf(p, ms: ms, symbol: rawSymbol(p, ms: ms, origin: origin, index: i), e: e)) 'unknown'
 			return Option.none
 		end 'unknown'
@@ -235,7 +223,7 @@ function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 			if lit.ordered.get(i) != 0 'given'
 				values.push(ExprRef.make(module, node: lit.ordered.get(i)))
 			end 'given' else 'default'
-				values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fieldAt(i).defaultExpr))
+				values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].defaultExpr))
 			end 'default'
 		end 'each'
 		return datumRecord(b, p: p, ms: ms, t: lit.ty, tag: noTag, module: module, values: values, w: w)
@@ -268,7 +256,7 @@ function datumName(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	if name.kind == ast.NameKind.nameLocal 'param'
 		for i in 0 upto b.params.count() 'each'
 			if b.params.get(i) == name.local 'bound'
-				w = b.argAt(i).clone()
+				w = b.args[i].clone()
 				return true
 			end 'bound'
 		end 'each'
@@ -334,7 +322,7 @@ function datumCall(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	for i in 0 upto info.ordered.count() 'each'
 		let arg = info.ordered.get(i)
 		if arg == 0 then return false
-		if ast.isFloatType(ms.types, reads: p.types, t: info.paramSpecAt(i).ty) and ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: module, node: arg)) 'converted'
+		if ast.isFloatType(ms.types, reads: p.types, t: info.paramSpecs[i].ty) and ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: module, node: arg)) 'converted'
 			return false
 		end 'converted'
 		var a = DatumWord.make(DatumPart.scalar, value: 0 as Word)
@@ -380,7 +368,7 @@ function datumRecord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, t 
 	end 'union' else if not tagged 'record'
 		// A record whose field's words are its own is built where it is read: the data lays a value out as a word or a box.
 		for i in 0 upto fieldsOf(ms.types, reads: p.types, owner: t) 'fields'
-			let field = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).fieldAt(i).ty
+			let field = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).fields[i].ty
 			match holding(ms.types, reads: p.types, b: p.builtins, t: field, holder: Holder.inField(t, index: i)) 'field'
 				heldInline(_) then return false
 				heldWord or
@@ -405,7 +393,7 @@ function datumRecord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, t 
 	while datumWordsOf(parts, first: 0, count: parts.count()) < words 'pad'
 		parts.push(DatumWord.make(DatumPart.scalar, value: 0 as Word))
 	end 'pad'
-	try b.d.boxes.set(at, value: DatumBox.make(DatumShape.words, first: b.d.words.count(), count: parts.count())) otherwise panic("Datum.boxes: an index past the end")
+	b.d.boxes[at] = DatumBox.make(DatumShape.words, first: b.d.words.count(), count: parts.count())
 	b.d.words.append(parts)
 	w = DatumWord.make(DatumPart.box, value: wordAt(at))
 	return true

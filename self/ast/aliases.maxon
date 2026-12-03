@@ -85,7 +85,7 @@ end 'isGenericOwned'
 
 function typeParamCountOf(m ParsedModule, name String) returns Count
 	let ord = try m.names.get(name) otherwise return 0
-	return typeParamCountOfDecl(m.declAt(ord as Count))
+	return typeParamCountOfDecl(m.decls[ord as Count])
 end 'typeParamCountOf'
 
 function typeParamCountOfDecl(d Decl) returns Count
@@ -372,7 +372,7 @@ function isFileScopeMember(m ParsedModule, nested NestedAlias) returns bool
 	if not m.names.find(nested.owner, slot: ownerSlot) then return false
 	var a as AliasDecl
 	var named = false
-	match m.declAt(nested.ordinal as Count).clone() 'alias'
+	match m.decls[nested.ordinal as Count].clone() 'alias'
 		aliasDecl(ad) then a = ad.clone()
 		funcDecl(_) then panic("'{nested.owner}' declares a function where a typealias was declared")
 		constDecl(_) then panic("'{nested.owner}' declares a constant where a typealias was declared")
@@ -382,7 +382,7 @@ function isFileScopeMember(m ParsedModule, nested NestedAlias) returns bool
 		interfaceDecl(_) then panic("'{nested.owner}' declares an interface where a typealias was declared")
 		extensionDecl(_) then panic("'{nested.owner}' declares an extension where a typealias was declared")
 	end 'alias'
-	match m.declAt(m.names.valueAt(ownerSlot) as Count).clone() 'owner'
+	match m.decls[m.names.valueAt(ownerSlot) as Count].clone() 'owner'
 		typeDecl(td) then named = td.typeParams.count() == 0 and bodyHasAlias(td.aliases, id: a.id)
 		interfaceDecl(_) then break
 		enumDecl(_) then break

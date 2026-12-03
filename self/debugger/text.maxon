@@ -87,7 +87,7 @@ function appendRoots(mutates lines StringArray, tree ValueTree, indent String)
 end 'appendRoots'
 
 function appendValue(mutates lines StringArray, tree ValueTree, index Count, indent String)
-	let node = tree.nodeAt(index).clone()
+	let node = tree.nodes[index].clone()
 	let shown = node.display.clone() if node.unavailable == "" else "<{node.unavailable}>"
 	lines.push("{indent}{node.name} : {node.typeName} = {shown}")
 	for i in 0 upto node.children.count() 'children'

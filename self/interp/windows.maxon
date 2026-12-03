@@ -40,7 +40,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrAt(k)) as Count) otherwise panic("interp: a call of a function that has no IR")
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
-				if ownsArgument(vm.prog.fnConvAt(callee)[i]) then continue 'args'
+				if ownsArgument(vm.prog.fnConvs[callee][i]) then continue 'args'
 				let arg = f.argAt(try argsStart + i otherwise panic("interp: an argument past the pool"))
 				let def = defOf[try arg as Count otherwise panic("interp: a register that does not exist")]
 				if def != 0 'defined'
@@ -51,10 +51,10 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 						info.blocks.push(bi)
 						info.next.push(0)
 						let link = entry + 1
-						if info.headAt(at) == 0 'first'
-							try info.head.set(at, value: link) otherwise panic("Info.head: an index past the end")
+						if info.head[at] == 0 'first'
+							info.head[at] = link
 						end 'first' else 'later'
-							try info.next.set(try tail[at] - 1 otherwise panic("interp: a chain without a tail"), value: link) otherwise panic("Info.next: an index past the end")
+							info.next[try tail[at] - 1 otherwise panic("interp: a chain without a tail")] = link
 						end 'later'
 						tail[at] = link
 					end 'borrows'
@@ -62,8 +62,8 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			end 'args'
 		end 'instrs'
 	end 'blocks'
-	try vm.prog.infos.set(fi, value: info) otherwise panic("Program.infos: an index past the end")
-	try vm.prog.infoBuilt.set(fi, value: true) otherwise panic("Program.infoBuilt: an index past the end")
+	vm.prog.infos[fi] = info
+	vm.prog.infoBuilt[fi] = true
 end 'buildInfo'
 
 // openWindow holds the borrow that the instruction at index k, which has just run in block def, gave to a call that is waiting for
@@ -71,17 +71,17 @@ end 'buildInfo'
 function openWindow(mutates vm Vm, f ir.IrFunction, k Count, call Count, callBlock Count, def Count)
 	let dst = f.instrAt(k).dst
 	let at = vm.regAt(dst)
-	let word = vm.regRAt(at)
+	let word = vm.regR[at]
 	// The receiver of the method that runs, whole, is no place a call can replace or move (the checker's keepsItsPlace): a call
 	// that changes it writes only what it holds, and the call waiting for it reads it after, as maxon's order has it.
-	if vm.prog.fnHasReceiverAt(vm.curFn) and word != 0 and word == vm.regRAt(vm.paramAt(0)) then return
+	if vm.prog.fnHasReceiver[vm.curFn] and word != 0 and word == vm.regR[vm.paramAt(0)] then return
 	var cell = 0 as Count
 	var obj = 0 as Count
 	if word < 0 'address'
 		cell = try (0 - word) as Count otherwise panic("interp: an address past a word")
 	end 'address' else if word > 0 'object'
 		let o = word as Count
-		if vm.h.oImmortalAt(o) or vm.h.isShared(o) then return
+		if vm.h.oImmortal[o] or vm.h.isShared(o) then return
 		obj = o
 	end 'object' else 'none'
 		return
@@ -154,7 +154,7 @@ end 'pathEnters'
 // closeWindows closes the windows of the call at index k of the frame that runs, which is about to run.
 function closeWindows(mutates vm Vm, call Count)
 	var n = vm.windows.count()
-	while n > 0 and vm.windowAt(n - 1).call == call and vm.windowAt(n - 1).frame == vm.top 'closing'
+	while n > 0 and vm.windows[n - 1].call == call and vm.windows[n - 1].frame == vm.top 'closing'
 		n = n - 1
 	end 'closing'
 	while vm.windows.count() > n 'drop'
@@ -167,14 +167,14 @@ end 'closeWindows'
 function changed(mutates vm Vm, c Count, o Count) throws Halt
 	if vm.tracking then try requireMutable(vm, c: c, o: o)
 	for i in 0 upto vm.windows.count() 'windows'
-		if vm.h.overlaps(vm.windowAt(i).cell, ao: vm.windowAt(i).obj, bc: c, bo: o) 'overlap'
-			let prefix = "{regionText(vm, c: vm.windowAt(i).cell, o: vm.windowAt(i).obj)} is borrowed by an argument (`"
-			let at = vm.windowAt(i).at
+		if vm.h.overlaps(vm.windows[i].cell, ao: vm.windows[i].obj, bc: c, bo: o) 'overlap'
+			let prefix = "{regionText(vm, c: vm.windows[i].cell, o: vm.windows[i].obj)} is borrowed by an argument (`"
+			let at = vm.windows[i].at
 			let tail = "` at {siteText(vm, site: at)}) that a call is still waiting to use, and this changes {regionText(vm, c: c, o: o)}"
 			let halt = violation(vm, kind: exclusivity, message: prefix)
 			let last = try vm.violations.count() - 1 otherwise panic("interp: a violation that was not recorded")
-			vm.violationAt(last).takenAt = at
-			vm.violationAt(last).tail = tail
+			vm.violations[last].takenAt = at
+			vm.violations[last].tail = tail
 			throw halt
 		end 'overlap'
 	end 'windows'

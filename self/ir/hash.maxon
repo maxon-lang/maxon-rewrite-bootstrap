@@ -36,7 +36,7 @@ end 'lowerElementsHashAsStorage'
 // __Builtins.hashArrayStorage(array).
 function lowerHashArrayStorage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let site = siteOf(l, p: p, node: c.node)
-	let a = arrayOf(l, p: p, ms: ms, site: site.clone(), t: exprType(p, module: l.module, node: c.orderedAt(0)))
+	let a = arrayOf(l, p: p, ms: ms, site: site.clone(), t: exprType(p, module: l.module, node: c.ordered[0]))
 	let seed = entry(l, p: p, site: site, symbol: Rt.rtHashSeed, kind: IrKind.kindScalar, args: RegList.create(0))
 	return storageFold(l, p: p, ms: ms, c: c, a: a, storage: args[0], seed: seed)
 end 'lowerHashArrayStorage'
@@ -100,7 +100,7 @@ end 'lowerAppendLittleEndian'
 // which every target reads little-endian and unaligned, a big-endian one with its bytes then reversed (orderedBytes), and
 // fails where they are not, with no call and no slot, so that the read is a leaf; the entry reads every other word.
 function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, bigEndian bool) returns Reg
-	let bytes = constantWordBytes(p, ms: ms, module: l.module, e: c.orderedAt(2))
+	let bytes = constantWordBytes(p, ms: ms, module: l.module, e: c.ordered[2])
 	if isViewArg(l, p: p, ms: ms, c: c, index: 0) then return readViewOrderedWord(l, p: p, ms: ms, c: c, args: args, bytes: bytes, bigEndian: bigEndian)
 	if bytes == 0 then return readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
 	let word = readWholeWord(l, p: p, ms: ms, src: argAt(args, index: 0), index: argAt(args, index: 1), bytes: bytes, of: Collection.collectionArray, errorCase: ast.errorIndexOutOfBounds)

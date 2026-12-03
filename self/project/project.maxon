@@ -14,18 +14,6 @@ type DiscoveredDir
 	static function make(consumes modPath String, consumes dir String) returns DiscoveredDir
 		return DiscoveredDir{modPath: modPath, dir: dir, filePaths: ast.StringList.create(0), projectFiles: ast.StringList.create(0), subNames: ast.StringList.create(0), children: CountList.create(0)}
 	end 'make'
-
-	function childrenAt(at Count) returns borrowed Count
-		return try children.get(at) otherwise panic("DiscoveredDir.children: an index past the end")
-	end 'childrenAt'
-
-	function projectFileAt(at Count) returns borrowed String
-		return try projectFiles.get(at) otherwise panic("DiscoveredDir.projectFiles: an index past the end")
-	end 'projectFileAt'
-
-	function subNameAt(at Count) returns borrowed String
-		return try subNames.get(at) otherwise panic("DiscoveredDir.subNames: an index past the end")
-	end 'subNameAt'
 end 'DiscoveredDir'
 
 export function endsWithMaxon(name String) returns bool
@@ -646,7 +634,7 @@ end 'reportNestedBelow'
 // the project of another project file: projects do not nest, whichever of the two is built.
 function reportNestedProject(nodes DiscDirList, mutates errs diag.ErrorList)
 	for i in 0 upto nodes.count() 'each'
-		if nodes.get(i).projectFiles.count() > 0 and reportNestedBelow(nodes.get(i).projectFileAt(0), dir: nodes.get(i).dir, errs: errs) 'reported'
+		if nodes.get(i).projectFiles.count() > 0 and reportNestedBelow(nodes.get(i).projectFiles[0], dir: nodes.get(i).dir, errs: errs) 'reported'
 			return
 		end 'reported'
 	end 'each'
@@ -660,8 +648,8 @@ function collectModuleTree(nodes DiscDirList, nodeIdx Count, mutates p ast.Proje
 	end 'fp'
 	let mid = ast.addModule(p, m: m)
 	for i in 0 upto nodes[nodeIdx].children.count() 'ch'
-		let subIdx = nodes[nodeIdx].childrenAt(i)
-		let subName = nodes[nodeIdx].subNameAt(i).clone()
+		let subIdx = nodes[nodeIdx].children[i]
+		let subName = nodes[nodeIdx].subNames[i].clone()
 		let childMid = collectModuleTree(nodes, nodeIdx: subIdx, p: p)
 		let mIdx = ast.modIndex(mid)
 		p.moduleAt(mIdx).childNames.push(subName)
@@ -676,20 +664,20 @@ function allocShellTypeParams(mutates ms ast.ModuleState, p ast.Project, modID d
 		let tpName = tps[i].name.clone()
 		let tpNode = tps[i].id
 		if seen.has(tpName) 'dup'
-			let off = ms.parsed.tree.recordAt(tpNode as Count).start
+			let off = ms.parsed.tree.records[tpNode as Count].start
 			diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: "'{tpName}' is already declared as a type parameter", module: modID, offset: off)
 			continue 'each'
 		end 'dup'
 		seen.insert(tpName.clone(), value: true)
 		let tpEntry = ast.TypeEntry.make(ast.TypeKind.typeParam, name: tpName)
 		let tpTid = ast.allocShell(ms.types, module: modID, e: tpEntry, completer: ast.Phase.declare)
-		ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].typeParams.push(tpTid)
+		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].typeParams.push(tpTid)
 	end 'each'
 end 'allocShellTypeParams'
 
 function createShellType(mutates ms ast.ModuleState, p ast.Project, modID diag.ModuleID, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	let ref = ast.DeclRef.make(modID, ordinal: ord)
-	let d = ms.parsed.declAt(ord as Count).clone()
+	let d = ms.parsed.decls[ord as Count].clone()
 	match d 'k'
 		typeDecl(td) then allocRecordShell(ms, p: p, ref: ref, td: td, errs: errs)
 		enumDecl(ed) then allocEnumShell(ms, p: p, ref: ref, ed: ed)
@@ -753,8 +741,8 @@ function buildModuleTable(mutates ms ast.ModuleState, p ast.Project, modID diag.
 	for i in 0 upto count 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many decls")
 		createShellType(ms, p: p, modID: modID, ord: ord, errs: errs)
-		let dName = ms.parsed.declAt(i).name()
-		let dOff = ms.parsed.declAt(i).offset(ms.parsed.tree)
+		let dName = ms.parsed.decls[i].name()
+		let dOff = ms.parsed.decls[i].offset(ms.parsed.tree)
 		match ms.parsed.indexDecl(ord) 'dup'
 			some(prevOrd) then refuseDuplicate(ms.parsed, dName: dName, dOff: dOff, ord: ord, prevOrd: prevOrd, modID: modID, owners: owners, errs: errs)
 			none then noteNestedAlias(ms.parsed, dName: dName, ord: ord)
@@ -778,7 +766,7 @@ end 'refuseOwner'
 
 function refuseDeclType(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef)
 	match ast.declType(p, ms: ms, ref: ref) 'type'
-		some(t) then ms.types.listAt(ast.typeList(ms.types, t: t))[ast.typeIndex(ms.types, t: t)].refused = true
+		some(t) then ms.types.lists[ast.typeList(ms.types, t: t)][ast.typeIndex(ms.types, t: t)].refused = true
 		none then break
 	end 'type'
 end 'refuseDeclType'
@@ -798,7 +786,7 @@ function refuseDuplicate(mutates m ast.ParsedModule, consumes dName String, dOff
 end 'refuseDuplicate'
 
 function abandonDecl(mutates m ast.ParsedModule, ord ast.DeclOrdinal)
-	match try m.decls.get(ord as Count) otherwise panic("ParsedModule.decls: an index past the end") 'decl'
+	match m.decls[ord as Count] 'decl'
 		funcDecl(f) then m.tree.abandoned.push(f.id)
 		constDecl(cd) then m.tree.abandoned.push(cd.id)
 		typeDecl(td) then m.tree.abandoned.push(td.id)
@@ -812,7 +800,7 @@ end 'abandonDecl'
 
 // noteNestedAlias files a typealias that a type's body or an extension declares under its owner.
 function noteNestedAlias(mutates m ast.ParsedModule, dName String, ord ast.DeclOrdinal)
-	if m.declAt(ord as Count).keyword() != "typealias" then return
+	if m.decls[ord as Count].keyword() != "typealias" then return
 	match consumes ast.nestedAliasOwner(dName) 'owner'
 		some(owner) then m.nested.push(ast.NestedAlias.make(owner, member: ast.nestedAliasMember(dName).clone(), ordinal: ord))
 		none then break
@@ -820,11 +808,11 @@ function noteNestedAlias(mutates m ast.ParsedModule, dName String, ord ast.DeclO
 end 'noteNestedAlias'
 
 function pushDuplicateDecl(m ast.ParsedModule, consumes dName String, dOff diag.U32, ord ast.DeclOrdinal, prevOrd ast.DeclOrdinal, modID diag.ModuleID, mutates errs diag.ErrorList)
-	let testName = m.declAt(ord as Count).testName()
+	let testName = m.decls[ord as Count].testName()
 	if testName != "" 'tests'
 		// Two tests that compile to one symbol are two names that differ only where a character is no letter, digit or underscore.
 		let at = try ((dOff as Count) + ast.testKeywordLength) as diag.U32 otherwise dOff
-		diag.pushSiteError(errs, code: diag.errDuplicateTestName, message: diag.duplicateTestName(m.declAt(prevOrd as Count).testName(), second: testName, symbol: dName), module: modID, offset: at)
+		diag.pushSiteError(errs, code: diag.errDuplicateTestName, message: diag.duplicateTestName(m.decls[prevOrd as Count].testName(), second: testName, symbol: dName), module: modID, offset: at)
 		return
 	end 'tests'
 	if ast.isNestedAlias(dName) 'nested'
@@ -832,14 +820,14 @@ function pushDuplicateDecl(m ast.ParsedModule, consumes dName String, dOff diag.
 		return
 	end 'nested'
 	let aliasKeyword = "typealias"
-	if m.declAt(ord as Count).keyword() == aliasKeyword and m.declAt(prevOrd as Count).keyword() == aliasKeyword 'aliases'
+	if m.decls[ord as Count].keyword() == aliasKeyword and m.decls[prevOrd as Count].keyword() == aliasKeyword 'aliases'
 		diag.pushSiteError(errs, code: diag.errDuplicateTypeAlias, message: diag.duplicateAlias(dName), module: modID, offset: dOff)
 		// Each file's typealias is its own type to the file's code (resolve's Resolver.fileAliases), so the check goes on.
-		let prevFile = ast.findFileIndex(m.files, offset: m.declAt(prevOrd as Count).offset(m.tree))
+		let prevFile = ast.findFileIndex(m.files, offset: m.decls[prevOrd as Count].offset(m.tree))
 		if ast.findFileIndex(m.files, offset: dOff) != prevFile then errs[try errs.count() - 1 otherwise panic("the typealias was reported")].recovered = true
 		return
 	end 'aliases'
-	diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: diag.duplicateDefinition(dName, keyword: m.declAt(prevOrd as Count).keyword()), module: modID, offset: dOff)
+	diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: diag.duplicateDefinition(dName, keyword: m.decls[prevOrd as Count].keyword()), module: modID, offset: dOff)
 end 'pushDuplicateDecl'
 
 // pushDuplicateNestedAlias reports a typealias that the body of its type, or an extension of it, declares a second time. A
@@ -856,12 +844,12 @@ function pushDuplicateMember(m ast.ParsedModule, owner String, dName String, dOf
 	let inBody = declaredByBody(m, owner: owner, ord: ord)
 	let prevInBody = declaredByBody(m, owner: owner, ord: prevOrd)
 	var at = dOff
-	var declaredBy = "by an `extension` in {fileNameAt(m, offset: m.declAt(prevOrd as Count).offset(m.tree))}"
+	var declaredBy = "by an `extension` in {fileNameAt(m, offset: m.decls[prevOrd as Count].offset(m.tree))}"
 	if inBody and prevInBody 'bodies'
 		declaredBy = "earlier in the body of `{owner}`"
 	end 'bodies' else if inBody or prevInBody 'mixed'
 		declaredBy = "in the body of `{owner}`"
-		if inBody then at = m.declAt(prevOrd as Count).offset(m.tree)
+		if inBody then at = m.decls[prevOrd as Count].offset(m.tree)
 	end 'mixed'
 	diag.pushSiteError(errs, code: diag.errDuplicateTypeAlias, message: diag.duplicateTypeAlias(ast.nestedAliasMember(dName), qualified: dName, declaredBy: declaredBy), module: modID, offset: at)
 end 'pushDuplicateMember'
@@ -870,7 +858,7 @@ end 'pushDuplicateMember'
 // extensions.
 function declaredByBody(m ast.ParsedModule, owner String, ord ast.DeclOrdinal) returns bool
 	var id = 0 as ast.NodeID
-	match m.declAt(ord as Count).clone() 'k'
+	match m.decls[ord as Count].clone() 'k'
 		aliasDecl(a) then id = a.id
 		funcDecl(_) then panic("'{owner}' declares a function where a typealias was declared")
 		constDecl(_) then panic("'{owner}' declares a constant where a typealias was declared")
@@ -881,7 +869,7 @@ function declaredByBody(m ast.ParsedModule, owner String, ord ast.DeclOrdinal) r
 		extensionDecl(_) then panic("'{owner}' declares an extension where a typealias was declared")
 	end 'k'
 	let typeOrd = try m.names.get(owner) otherwise return false
-	return ast.declaresAliasNode(m.declAt(typeOrd as Count), id: id)
+	return ast.declaresAliasNode(m.decls[typeOrd as Count], id: id)
 end 'declaredByBody'
 
 // fileNameAt is the name of the file of the module that holds the offset, without its directory.

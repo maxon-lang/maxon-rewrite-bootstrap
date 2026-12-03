@@ -267,9 +267,9 @@ export type ClassChoice
 		edges.clear()
 		ir.visitTerm(edges, f: f, t: f.blockAt(b).term)
 		for e in 0 upto edges.out.count() 'edges'
-			let target = ir.blockIndex(edges.outAt(e))
-			for i in 0 upto edges.argsCountAt(e) 'args'
-				let arg = f.argAt(try edges.argsStartAt(e) + i otherwise panic("backend: an edge's arguments past the pool"))
+			let target = ir.blockIndex(edges.out[e])
+			for i in 0 upto edges.argsCount[e] 'args'
+				let arg = f.argAt(try edges.argsStart[e] + i otherwise panic("backend: an edge's arguments past the pool"))
 				self.wantsXmm(arg)
 				self.join(f.blockParam(target, i: i), b: arg)
 			end 'args'
@@ -288,7 +288,7 @@ end 'passedWord'
 
 // classOfReg is the class of a register operand.
 function classOfReg(fn MirFunction, r MReg) returns RegClass
-	if isVirtual(r) then return fn.classAt(vregIndex(r))
+	if isVirtual(r) then return fn.classes[vregIndex(r)]
 	return classOfNumber(fn.arch, number: physicalNumber(r))
 end 'classOfReg'
 
@@ -313,7 +313,7 @@ function legalizeClasses(mutates fn MirFunction)
 	var oldSpans = ir.SpanList.create(0)
 	if fn.keepsSpans then oldSpans = exchange(fn.spans, value: ir.SpanList.create(0))
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.orderAt(o) as Count
+		let b = fn.order[o] as Count
 		let first = fn.blockAt(b).first
 		let endAt = fn.blockAt(b).endAt
 		fn.blockAt(b).first = fn.instrs.count()
@@ -356,10 +356,10 @@ function targetLegal(fn MirFunction, x MInstr) returns bool
 end 'targetLegal'
 
 function edgeLegal(fn MirFunction, edge Count) returns bool
-	let target = fn.edgeAt(edge).target as Count
-	for i in 0 upto fn.edgeAt(edge).argCount 'args'
-		let arg = fn.edgeArgAt(addCounts(fn.edgeAt(edge).args, b: i))
-		let param = fn.blockParamAt(addCounts(fn.blockAt(target).params, b: i))
+	let target = fn.edges[edge].target as Count
+	for i in 0 upto fn.edges[edge].argCount 'args'
+		let arg = fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)]
+		let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: i)]
 		if classOfReg(fn, r: arg) != classOfReg(fn, r: param) then return false
 	end 'args'
 	return true
@@ -432,15 +432,15 @@ function legalizeTarget(mutates fn MirFunction, consumes x MInstr)
 end 'legalizeTarget'
 
 function legalizeEdge(mutates fn MirFunction, edge Count)
-	let target = fn.edgeAt(edge).target as Count
-	for i in 0 upto fn.edgeAt(edge).argCount 'args'
-		let at = addCounts(fn.edgeAt(edge).args, b: i)
-		let arg = fn.edgeArgAt(at)
-		let want = classOfReg(fn, r: fn.blockParamAt(addCounts(fn.blockAt(target).params, b: i)))
+	let target = fn.edges[edge].target as Count
+	for i in 0 upto fn.edges[edge].argCount 'args'
+		let at = addCounts(fn.edges[edge].args, b: i)
+		let arg = fn.edgeArgs[at]
+		let want = classOfReg(fn, r: fn.blockParams[addCounts(fn.blockAt(target).params, b: i)])
 		if classOfReg(fn, r: arg) != want 'mixed'
 			let t = fn.newVReg(want)
 			fn.emit(conversion(fn, dst: t, src: arg))
-			try fn.edgeArgs.set(at, value: t) otherwise panic("MirFunction.edgeArgs: an index past the end")
+			fn.edgeArgs[at] = t
 		end 'mixed'
 	end 'args'
 end 'legalizeEdge'

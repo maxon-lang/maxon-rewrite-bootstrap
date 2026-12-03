@@ -328,7 +328,7 @@ function visitStructLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 		if lit.ordered.get(i) != 0 'given'
 			values.push(ExprRef.make(l.module, node: lit.ordered.get(i)))
 		end 'given' else 'default'
-			values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fieldAt(i).defaultExpr))
+			values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].defaultExpr))
 		end 'default'
 	end 'each'
 	return record(l, p: p, ms: ms, t: ty, tag: noTag, values: values)
@@ -403,8 +403,8 @@ end 'convertedTuple'
 // element types of the tuple type target.
 function convertElements(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, obj Reg, src ast.TypeID, target ast.TypeID, fails Byte, fail BlockID)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs.count() 'each'
-		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgAt(i)
-		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgAt(i)
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs[i]
 		let offset = recordFieldOffset(ms.types, reads: p.types, owner: src, index: i)
 		if ast.tupleConverts(ms.types, reads: p.types, src: a, target: b) 'nested'
 			let inner = newReg(l, kind: IrKind.kindScalar)
@@ -555,7 +555,7 @@ end 'refitMerge'
 function mergeCondSlot(l Lowerer, merge ast.NodeID) returns Count
 	var i = 0 as Count
 	while i < l.mergeConds.count() 'pairs'
-		if l.mergeConds.get(i) == merge as Count then return l.mergeCondAt(succ(i))
+		if l.mergeConds.get(i) == merge as Count then return l.mergeConds[succ(i)]
 		i = succ(succ(i))
 	end 'pairs'
 	panic("ir: a use builds again a merge whose let did not run first")
@@ -683,10 +683,6 @@ export type CallSite
 	export static function make(node ast.NodeID, consumes info ast.CallInfo, receiver ast.NodeID, consumes ordered ast.NodeIDList) returns CallSite
 		return CallSite{node: node, info: info, receiver: receiver, ordered: ordered}
 	end 'make'
-
-	function orderedAt(at Count) returns borrowed ast.NodeID
-		return try ordered.get(at) otherwise panic("CallSite.ordered: an index past the end")
-	end 'orderedAt'
 end 'CallSite'
 
 // callSite is the call a node is, with what its module's checker found out about it.
@@ -755,7 +751,7 @@ function operatorCallResult(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 		if ownsOperands(op) then panic("lower: the built-in {op.name} that a comparison calls lowers its own operands")
 		let mark = l.pending.count()
 		var args = RegList.create(0)
-		args.push(lowerExpr(l, p: p, ms: ms, e: c.orderedAt(0)))
+		args.push(lowerExpr(l, p: p, ms: ms, e: c.ordered[0]))
 		let result = intrinsicCall(l, p: p, ms: ms, op: op, c: c, recv: left, args: args)
 		popPending(l, n: mark)
 		return result
@@ -920,7 +916,7 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let c = callSite(l, p: p, node: node)
 	let kind = c.info.kind
 	if kind == ast.CallKind.callPrint or kind == ast.CallKind.callPrintError 'print'
-		let text = lowerExpr(l, p: p, ms: ms, e: c.orderedAt(0))
+		let text = lowerExpr(l, p: p, ms: ms, e: c.ordered[0])
 		let handle = newReg(l, kind: IrKind.kindScalar)
 		var symbol = Rt.rtStderr
 		if kind == ast.CallKind.callPrint then symbol = Rt.rtStdout
@@ -1034,17 +1030,17 @@ end 'callerLineReg'
 // argument's place, and by value, converted to the parameter's type, where it does not.
 function pushOrderedArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite)
 	for i in 0 upto c.ordered.count() 'each'
-		if c.info.paramSpecAt(i).has(ast.ParamFlag.lazy) 'lazy'
+		if c.info.paramSpecs[i].has(ast.ParamFlag.lazy) 'lazy'
 			let lazy = lazyArgument(l, p: p, ms: ms, c: c, index: i)
 			pushArg(l, v: lazy)
 			continue 'each'
 		end 'lazy'
 		if c.ordered.get(i) == 0 'defaulted'
-			let dv = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecAt(i))
+			let dv = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecs[i])
 			pushArg(l, v: dv)
 			continue 'each'
 		end 'defaulted'
-		if ast.isByAddress(c.info.paramSpecAt(i).conv) 'address'
+		if ast.isByAddress(c.info.paramSpecs[i].conv) 'address'
 			let addr = address(l, p: p, ms: ms, e: c.ordered.get(i))
 			pushArg(l, v: addr)
 		end 'address' else 'value'
@@ -1058,14 +1054,14 @@ end 'pushOrderedArgs'
 // parameter's type, and, where the parameter consumes it, a value held in place in a box of its own, since the callee owns
 // what it consumes past the caller's frame (a coroutine's, a behaviour's).
 function argValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, index Count) returns Reg
-	var v = lowerConverted(l, p: p, ms: ms, e: c.orderedAt(index), target: c.info.paramSpecAt(index).ty)
-	let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.orderedAt(index)))
+	var v = lowerConverted(l, p: p, ms: ms, e: c.ordered[index], target: c.info.paramSpecs[index].ty)
+	let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.ordered[index]))
 	if takesSelfThroughBound(p, ms: ms, c: c, index: index) 'contents'
 		// The method of the type a frozen value holds takes its contents where the requirement takes 'Self'.
 		let applied = applyType(l, p: p, ms: ms, t: t)
-		v = contentsLent(l, p: p, ms: ms, e: c.orderedAt(index), v: v, have: applied, want: ast.contentType(ms.types, reads: p.types, t: applied))
+		v = contentsLent(l, p: p, ms: ms, e: c.ordered[index], v: v, have: applied, want: ast.contentType(ms.types, reads: p.types, t: applied))
 	end 'contents'
-	if c.info.paramSpecAt(index).conv != ast.Convention.convConsumes then return v
+	if c.info.paramSpecs[index].conv != ast.Convention.convConsumes then return v
 	return match held(l, p: p, ms: ms, t: t) 'holding'
 		heldAddress(words) gives consumedBox(l, p: p, ms: ms, v: v, words: words, t: t)
 		heldWord gives v
@@ -1079,10 +1075,10 @@ end 'argValue'
 // takesSelfThroughBound is whether the argument at index of a call through a bound goes to a let parameter that the
 // requirement declares of the type 'Self', which the method of a frozen value's type takes the contents for, as its receiver.
 function takesSelfThroughBound(p ast.Project, ms ast.ModuleState, c CallSite, index Count) returns bool
-	if c.info.kind != ast.CallKind.callBound or c.info.paramSpecAt(index).conv != ast.Convention.convLet then return false
+	if c.info.kind != ast.CallKind.callBound or c.info.paramSpecs[index].conv != ast.Convention.convLet then return false
 	let sig = c.info.method
 	let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).ownerTy)).selfParam
-	return selfParam != ast.noType and index < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.count() and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).paramAt(index).ty == selfParam
+	return selfParam != ast.noType and index < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.count() and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params[index].ty == selfParam
 end 'takesSelfThroughBound'
 
 // consumedBox is a box of the words words at v, a value of the type t held in place that a callee consumes.
@@ -1417,7 +1413,7 @@ function lowerCaseRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let index = konst(l, value: try member.enumCase as Word otherwise panic("ir: a case index is out of range"))
 	if member.kind == ast.MemberKind.memberCaseName 'name'
 		let origin = ast.typeEntry(ms.types, reads: p.types, t: member.ownerTy).effectiveOrigin()
-		return strReg(l, value: ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(member.enumCase).name.clone())
+		return strReg(l, value: ast.typeEntry(ms.types, reads: p.types, t: origin).cases[member.enumCase].name.clone())
 	end 'name'
 	if member.kind == ast.MemberKind.memberCaseOrdinal then return index
 	if member.kind == ast.MemberKind.memberCaseRaw 'raw'
@@ -1509,7 +1505,7 @@ function rawValueOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	let sel = selectStart(l, kind: IrKind.kindScalar, index: index, count: count)
 	for i in 0 upto count 'each'
 		selectArm(l, s: sel, i: i)
-		let raw = konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(i).rawValue))
+		let raw = konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].rawValue))
 		selectStore(l, s: sel, v: raw)
 	end 'each'
 	return selectEnd(l, s: sel)
@@ -1525,7 +1521,7 @@ function builtRawValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		selectArm(l, s: sel, i: i)
 		pushScope(l, block: false)
 		let mark = l.pending.count()
-		let v = exprIn(l, p: p, ms: ms, e: ExprRef.make(module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(i).rawExpr))
+		let v = exprIn(l, p: p, ms: ms, e: ExprRef.make(module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].rawExpr))
 		emit(l, i: newStoreSlot(sel.result, src: v, borrow: false))
 		popPending(l, n: mark)
 		popScope(l, p: p, ms: ms)
@@ -1567,10 +1563,6 @@ export type Select
 	export static function make(result Count, join BlockID, consumes targets BlockIDList) returns Select
 		return Select{result: result, join: join, targets: targets}
 	end 'make'
-
-	function targetAt(at Count) returns borrowed BlockID
-		return try targets.get(at) otherwise panic("Select.targets: an index past the end")
-	end 'targetAt'
 end 'Select'
 
 // selectStart ends the block with the switch over index, which has an arm for each of count values.
@@ -1595,7 +1587,7 @@ end 'selectStart'
 
 // selectArm makes the block of an arm the one that is being lowered.
 function selectArm(mutates l Lowerer, s Select, i Count)
-	l.cur = s.targetAt(i)
+	l.cur = s.targets[i]
 end 'selectArm'
 
 // selectStore ends an arm with its value.

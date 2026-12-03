@@ -27,14 +27,14 @@ end 'convsOf'
 function addFunction(mutates prog Program, mutates paths CountLists, p ast.Project, f ir.IrFunction, path project.CountList, consumes convs project.CountList)
 	let fi = prog.symbols.count()
 	prog.add(ir.irSymbol(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f), slots: f.slots.count(), regs: f.regs.count(), frameBoxes: f.frameBoxes, convs: convs)
-	try prog.fnTakesClosure.set(fi, value: ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).isClosure) otherwise panic("Program.fnTakesClosure: an index past the end")
-	try prog.fnHasReceiver.set(fi, value: ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).hasReceiver) otherwise panic("Program.fnHasReceiver: an index past the end")
-	try prog.fnCaptureOwned.set(fi, value: f.captureOwned.clone()) otherwise panic("Program.fnCaptureOwned: an index past the end")
+	prog.fnTakesClosure[fi] = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).isClosure
+	prog.fnHasReceiver[fi] = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).hasReceiver
+	prog.fnCaptureOwned[fi] = f.captureOwned.clone()
 	paths.push(path.clone())
 	for b in 0 upto f.bodies.count() 'bodies'
 		var child = path.clone()
 		child.push(b)
-		prog.fnChildrenAt(fi).push(prog.symbols.count())
+		prog.fnChildren[fi].push(prog.symbols.count())
 		var bodyConvs = project.CountList.create(0)
 		if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.bodies.get(b).decl).isClosure 'closure'
 			bodyConvs = convsOf(p, decl: f.bodies.get(b).decl)
@@ -176,10 +176,6 @@ export type Outcome
 	static function new() returns Outcome
 		return Outcome{stdout: "", stderr: "", exitCode: 0, timedOut: false, unmodelled: false, deadlocked: false, uncheckedAccess: false, violations: ast.StringList.create(0), frees: ast.StringList.create(0), behaviours: 0, steps: 0, oracleFailures: ast.StringList.create(0)}
 	end 'new'
-
-	function freeAt(at Count) returns borrowed String
-		return try frees.get(at) otherwise panic("Outcome.frees: an index past the end")
-	end 'freeAt'
 end 'Outcome'
 
 // liveAtMainEnd is the end of a run whose main returned while what it started still had to run: queued messages, threads that
@@ -200,11 +196,11 @@ end 'liveAtMainEnd'
 function leaks(mutates vm Vm)
 	var count = 0 as Count
 	for o in 1 upto vm.h.oKind.count() 'objects'
-		if vm.h.oFreedFlagAt(o) or vm.h.oImmortalAt(o) then continue 'objects'
+		if vm.h.oFreed[o] or vm.h.oImmortal[o] then continue 'objects'
 		count = try count + 1 otherwise panic("interp: more leaks than memory")
 		if count <= maxLeaksReported 'reported'
 			var owner = "no owner holds it"
-			if vm.h.oOwnerAt(o) != 0 then owner = "owned by {cellText(vm, c: vm.h.oOwnerAt(o))}"
+			if vm.h.oOwner[o] != 0 then owner = "owned by {cellText(vm, c: vm.h.oOwner[o])}"
 			let message = "{objectText(vm, o: o)} is still live at the end of the program, and {owner}"
 			vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
 		end 'reported'
@@ -254,7 +250,7 @@ function violationText(p ast.Project, modules backend.FunctionLists, paths Count
 	var place = "the end of the program"
 	var code = ""
 	if v.fn != 0 'placed'
-		let name = vm.prog.symbolAt(v.fn).clone()
+		let name = vm.prog.symbols[v.fn].clone()
 		if v.instr < 0 'terminator'
 			place = "function {name}, block b{v.block}, terminator"
 		end 'terminator' else 'instruction'

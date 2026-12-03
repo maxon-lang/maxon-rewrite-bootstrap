@@ -17,7 +17,7 @@ end 'vectorReg'
 // vectorConstant is the constant the argument at index of the call writes, which is at least least and below limit: the
 // runtime's source writes a lane, a shift or a selection as a literal or a named constant, so any other is a compiler fault.
 function vectorConstant(p ast.Project, ms ast.ModuleState, l Lowerer, c CallSite, index Count, least Count, limit Count) returns Count
-	let v = vectorConstantValue(p, ms: ms, l: l, node: c.orderedAt(index))
+	let v = vectorConstantValue(p, ms: ms, l: l, node: c.ordered[index])
 	if v < least or v >= limit 'outside'
 		panic("lower: a lane, a shift or a selection of a vector intrinsic past what it may be")
 	end 'outside'

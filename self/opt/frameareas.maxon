@@ -142,9 +142,9 @@ export type FrameAreas
 		for k in 0 upto f.instrs.count() 'instrs'
 			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
-				self.useWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regAt(regIndex(x.dst)))
+				self.useWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regs[regIndex(x.dst)])
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
-				self.useWord(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x), kind: f.regAt(regIndex(ir.storeFieldSrc(x))))
+				self.useWord(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x), kind: f.regs[regIndex(ir.storeFieldSrc(x))])
 				self.keepRead(ir.storeFieldSrc(x))
 			end 'store' else 'other'
 				reads.clear()

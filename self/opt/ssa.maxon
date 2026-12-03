@@ -103,12 +103,12 @@ export type Ssa
 		if f.keepsSpans then ir.slotNames(f, names: names)
 		if f.blocks.count() == 0 or not self.classify(f) then return
 		analysis.dominance(f)
-		if analysis.flow.predStartAt(1) > 0 'entryEntered'
+		if analysis.flow.predStart[1] > 0 'entryEntered'
 			self.splitEntry(f)
 			analysis.dominance(f)
 		end 'entryEntered'
 		for b in 0 upto f.blocks.count() 'reached'
-			if not analysis.flow.reachedAt(analysis.blockSeg(b)) 'unreached'
+			if not analysis.flow.reached[analysis.blockSeg(b)] 'unreached'
 				panic("opt: block b{b} of {f.name} is not reached, which lowering never leaves")
 			end 'unreached'
 		end 'reached'
@@ -173,7 +173,7 @@ export type Ssa
 	// requireKind keeps the slot v in the frame when the register r that it is read into or stored from is of another kind,
 	// since a register in its place would then change kind.
 	function requireKind(mutates self, f ir.IrFunction, v Count, r ir.Reg)
-		if f.regAt(regIndex(r)) != f.slotAt(v) then promotable[v] = false
+		if f.regs[regIndex(r)] != f.slots[v] then promotable[v] = false
 	end 'requireKind'
 
 	// splitEntry gives a function whose entry is the target of an edge, a loop at its start, a new entry that only jumps to
@@ -206,7 +206,7 @@ export type Ssa
 		defFrom.clear()
 		defTo.clear()
 		for s in 0 upto analysis.flow.segCount() 'segs'
-			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				let op = f.instrAt(k).op
 				if op == ir.Opcode.opLoadSlot 'load'
 					self.noteUse(ir.loadSlotSlot(f.instrAt(k)), s: s)
@@ -284,9 +284,9 @@ export type Ssa
 		end 'uses'
 		while work.count() > 0 'walk'
 			let s = work.pop()
-			for e in analysis.flow.predStartAt(s) upto analysis.flow.predStartAt(plusOne(s)) 'preds'
-				let q = analysis.flow.predAt(e)
-				if analysis.flow.reachedAt(q) and liveMark[q] != stamp and defHere[q] != stamp 'through'
+			for e in analysis.flow.predStart[s] upto analysis.flow.predStart[plusOne(s)] 'preds'
+				let q = analysis.flow.pred[e]
+				if analysis.flow.reached[q] and liveMark[q] != stamp and defHere[q] != stamp 'through'
 					liveMark[q] = stamp
 					work.push(q)
 				end 'through'
@@ -306,14 +306,14 @@ export type Ssa
 		end 'defs'
 		while work.count() > 0 'walk'
 			let d = work.pop()
-			for e in analysis.frontStartAt(d) upto analysis.frontStartAt(plusOne(d)) 'front'
-				let join = analysis.frontAt(e)
+			for e in analysis.frontStart[d] upto analysis.frontStart[plusOne(d)] 'front'
+				let join = analysis.front[e]
 				if placed[join] == stamp or liveMark[join] != stamp then continue 'front'
 				placed[join] = stamp
-				let kind = f.slotAt(v)
+				let kind = f.slots[v]
 				let r = self.newReg(f, kind: kind)
 				paramOrder.push(paramReg.count())
-				paramBlock.push(analysis.flow.segBlockAt(join))
+				paramBlock.push(analysis.flow.segBlock[join])
 				paramSlot.push(v)
 				paramReg.push(r)
 				if queued[join] != stamp 'more'
@@ -358,9 +358,9 @@ export type Ssa
 			let top = stack.count() - 1
 			let s = stack.get(top)
 			let at = cursor[top]
-			if at < analysis.domStartAt(plusOne(s)) 'child'
+			if at < analysis.domStart[plusOne(s)] 'child'
 				cursor[top] = plusOne(at)
-				let child = analysis.domChildAt(at)
+				let child = analysis.domChild[at]
 				self.enter(f, s: child)
 			end 'child' else 'done'
 				let height = heights[top]
@@ -379,9 +379,9 @@ export type Ssa
 	// then the terminator, if the segment ends in it.
 	function enter(mutates self, mutates f ir.IrFunction, s Count)
 		stack.push(s)
-		cursor.push(analysis.domStartAt(s))
+		cursor.push(analysis.domStart[s])
 		heights.push(undoSlot.count())
-		let b = analysis.flow.segBlockAt(s)
+		let b = analysis.flow.segBlock[s]
 		if analysis.blockSeg(b) == s 'first'
 			for e in paramStart[b] upto paramStart[plusOne(b)] 'params'
 				let k = paramAt[e]
@@ -390,7 +390,7 @@ export type Ssa
 				self.set(v, r: r)
 			end 'params'
 		end 'first'
-		for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+		for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 			self.instr(f, k: k)
 		end 'instrs'
 		if not analysis.flow.endsInFailure(s) 'term'
@@ -461,14 +461,14 @@ export type Ssa
 	function valueOf(mutates self, mutates f ir.IrFunction, v Count) returns ir.Reg
 		let r = cur[v]
 		if r != knownEmpty then return r
-		if f.slotAt(v) == ir.IrKind.kindString 'string'
+		if f.slots[v] == ir.IrKind.kindString 'string'
 			if zeroString == ir.noReg 'make'
 				let r = self.newReg(f, kind: ir.IrKind.kindString)
 				zeroString = r
 			end 'make'
 			return zeroString
 		end 'string'
-		if ir.owning(f.slotAt(v)) 'managed'
+		if ir.owning(f.slots[v]) 'managed'
 			if zeroManaged == ir.noReg 'make'
 				let r = self.newReg(f, kind: ir.IrKind.kindManaged)
 				zeroManaged = r
@@ -526,9 +526,9 @@ export type Ssa
 			let cases = f.cases.count()
 			for i in 0 upto count 'cases'
 				let at = try first + i otherwise panic("opt: a case list is out of range")
-				let caseValue = f.caseAt(at).value
-				let target = self.targetOf(f.caseAt(at).target)
-				self.edge(f, start: f.caseAt(at).argsStart(), count: f.caseAt(at).argsCount(), target: target)
+				let caseValue = f.cases[at].value
+				let target = self.targetOf(f.cases[at].target)
+				self.edge(f, start: f.cases[at].argsStart(), count: f.cases[at].argsCount(), target: target)
 				f.cases.push(ir.SwitchCase.make(caseValue, target: target, args: edgeStart, argCount: edgeCount))
 			end 'cases'
 			self.edge(f, start: fallbackStart, count: fallbackCount, target: fallback)
@@ -620,7 +620,7 @@ export type Ssa
 		for v in 0 upto f.slots.count() 'slots'
 			if not promotable[v] 'stays'
 				let kind = f.slots.get(v)
-				try f.slots.set(stays, value: kind) otherwise panic("IrFunction.slots: an index past the end")
+				f.slots[stays] = kind
 				stays = plusOne(stays)
 			end 'stays'
 		end 'slots'

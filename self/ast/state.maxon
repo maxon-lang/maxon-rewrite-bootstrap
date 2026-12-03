@@ -142,9 +142,9 @@ export function takeHome(mutates p Project, module diag.ModuleID) returns Module
 	let slot = moduleSlot(module)
 	var record = exchange(p.moduleAt(m), value: Module.new(module, path: "", text: "", files: FileSpanList.create(0)))
 	let tables = exchange(record.tables, value: ModuleTables.lentOut())
-	let types = exchange(p.types.slotAt(slot), value: TypeSlot.none())
-	let funcs = exchange(p.funcs.slotAt(slot), value: FuncSlot.none())
-	let resolution = exchange(try p.resolutions.get(m) otherwise panic("Project.resolutions: an index past the end"), value: freeze(Resolution.new(module)))
+	let types = exchange(p.types.slots[slot], value: TypeSlot.none())
+	let funcs = exchange(p.funcs.slots[slot], value: FuncSlot.none())
+	let resolution = exchange(p.resolutions[m], value: freeze(Resolution.new(module)))
 	let typing = exchange(try p.typings.get(m) otherwise panic("Project.typings: an index past the end"), value: freeze(Typing.new(module)))
 	return ModuleHome.make(module, types: types, funcs: funcs, tables: tables, record: record, resolution: resolution, typing: typing)
 end 'takeHome'
@@ -157,9 +157,9 @@ export function putHome(mutates p Project, consumes home ModuleHome)
 	var record = exchange(held.record, value: Module.new(held.module, path: "", text: "", files: FileSpanList.create(0)))
 	record.tables = exchange(held.tables, value: ModuleTables.lentOut())
 	try p.modules.set(m, value: record) otherwise panic("Project.modules: an index past the end")
-	try p.types.slots.set(slot, value: exchange(held.types, value: TypeSlot.none())) otherwise panic("TypeTable.slots: an index past the end")
-	try p.funcs.slots.set(slot, value: exchange(held.funcs, value: FuncSlot.none())) otherwise panic("FuncTable.slots: an index past the end")
-	try p.resolutions.set(m, value: exchange(held.resolution, value: freeze(Resolution.new(held.module)))) otherwise panic("Project.resolutions: an index past the end")
+	p.types.slots[slot] = exchange(held.types, value: TypeSlot.none())
+	p.funcs.slots[slot] = exchange(held.funcs, value: FuncSlot.none())
+	p.resolutions[m] = exchange(held.resolution, value: freeze(Resolution.new(held.module)))
 	try p.typings.set(m, value: exchange(held.typing, value: freeze(Typing.new(held.module)))) otherwise panic("Project.typings: an index past the end")
 end 'putHome'
 
@@ -294,7 +294,7 @@ export function viewFrom(base Project, first Count, products Array with frozen w
 	typings = Array.create(0)
 	for a in 0 upto first 'earlier'
 		modules.push(base.moduleAt(a).clone())
-		resolutions.push(share(base.resolutionAt(a)))
+		resolutions.push(share(base.resolutions[a]))
 		typings.push(share(base.typingAt(a)))
 	end 'earlier'
 	for k in 0 upto products.count() 'compiled'
@@ -313,14 +313,14 @@ end 'viewFrom'
 // resolutionOf is the resolution of the module of ms, which its resolve made: a product every later stage of the module
 // reads in the project.
 export function resolutionOf(p Project, ms ModuleState) returns borrowed Resolution
-	return p.resolutionAt(modIndex(ms.module))
+	return p.resolutions[modIndex(ms.module)]
 end 'resolutionOf'
 
 // nodeDecl is the declaration that the name or the type written at node, in the module of ms, is bound to: by the resolve,
 // or, for a type written Owner.member, which the resolve leaves unbound, by the stage of the check that found the typealias
 // it names.
 export function nodeDecl(p Project, ms ModuleState, node Count) returns Option with DeclRef
-	let bound = p.resolutionAt(modIndex(ms.module)).decls.copied(node)
+	let bound = p.resolutions[modIndex(ms.module)].decls.copied(node)
 	if bound.isSome() then return bound
 	return ms.tables.memberDecl(node)
 end 'nodeDecl'

@@ -508,11 +508,11 @@ type RangeState
 	function keepThrough(mutates self, scans LoopScans, loop Count, mutable ByteArray, wide SpanList)
 		if dead then return
 		var opaque = false
-		for i in scans.loopAt(loop).first upto scans.loopAt(loop).past 'locals'
-			if scans.effectAt(i).opaque 'opaque'
+		for i in scans.loops[loop].first upto scans.loops[loop].past 'locals'
+			if scans.effects[i].opaque 'opaque'
 				opaque = true
-			end 'opaque' else if scans.effectAt(i).at.isLocal() 'written'
-				let slot = scans.effectAt(i).at.root
+			end 'opaque' else if scans.effects[i].at.isLocal() 'written'
+				let slot = scans.effects[i].at.root
 				try spans.set(slot, value: wide[slot].clone()) otherwise panic("ranges: no element {slot} in spans")
 			end 'written'
 		end 'locals'
@@ -579,18 +579,6 @@ type RangeState
 			if relations.get(i).lo.same(measure) then relations.get(i).gap = relations.get(i).gap.sub(by)
 		end 'relations'
 	end 'shiftCount'
-
-	function fieldAt(at Count) returns borrowed PlaceSpan
-		return try fields.get(at) otherwise panic("RangeState.fields: an index past the end")
-	end 'fieldAt'
-
-	function relationAt(at Count) returns borrowed Relation
-		return try relations.get(at) otherwise panic("RangeState.relations: an index past the end")
-	end 'relationAt'
-
-	function spanAt(at Count) returns borrowed Span
-		return try spans.get(at) otherwise panic("RangeState.spans: an index past the end")
-	end 'spanAt'
 end 'RangeState'
 
 // PlaceEffect is what the body of a loop may do to a place: the count effect of a call on the collection at the place,
@@ -724,14 +712,6 @@ type LoopScans
 		end 'effects'
 		return out
 	end 'effectOn'
-
-	function effectAt(at Count) returns borrowed PlaceEffect
-		return try effects.get(at) otherwise panic("LoopScans.effects: an index past the end")
-	end 'effectAt'
-
-	function loopAt(at Count) returns borrowed LoopScan
-		return try loops.get(at) otherwise panic("LoopScans.loops: an index past the end")
-	end 'loopAt'
 end 'LoopScans'
 
 // loopDirection is the way a count effect moves a count over any number of iterations: an exact step repeated is a move
@@ -930,38 +910,34 @@ type States
 		if bDead or a == b then return a
 		let out = self.state(list[a].spans.count())
 		for i in 0 upto list[a].spans.count() 'spans'
-			let both = list[a].spanAt(i).unionWith(list[b].spanAt(i))
+			let both = list[a].spans[i].unionWith(list[b].spans[i])
 			try (try list.get(out) otherwise panic("ranges: no element {out} in list")).spans.set(i, value: both) otherwise panic("ranges: no element {i} in spans")
 		end 'spans'
 		for i in 0 upto list[a].fields.count() 'fields'
-			match consumes list[b].at(list[a].fieldAt(i).at) 'other'
+			match consumes list[b].at(list[a].fields[i].at) 'other'
 				some(other) then joinField(list, out: out, a: a, i: i, other: other)
 				none then break
 			end 'other'
 		end 'fields'
 		for i in 0 upto list[a].relations.count() 'relations'
-			match consumes list[b].gap(list[a].relationAt(i).hi, lo: list[a].relationAt(i).lo) 'other'
+			match consumes list[b].gap(list[a].relations[i].hi, lo: list[a].relations[i].lo) 'other'
 				some(gap) then joinRelation(list, out: out, a: a, i: i, other: gap)
 				none then break
 			end 'other'
 		end 'relations'
 		return out
 	end 'joined'
-
-	function listAt(at Count) returns borrowed RangeState
-		return try list.get(at) otherwise panic("States.list: an index past the end")
-	end 'listAt'
 end 'States'
 
 // joinField gives the joined state out the field i of a, with the span both a and the other state know of it.
 function joinField(mutates list RangeStateList, out Count, a Count, i Count, other Span)
-	let both = PlaceSpan.make(list[a].fieldAt(i).at.clone(), span: list[a].fieldAt(i).span.unionWith(other))
+	let both = PlaceSpan.make(list[a].fields[i].at.clone(), span: list[a].fields[i].span.unionWith(other))
 	list[out].fields.push(both)
 end 'joinField'
 
 // joinRelation gives the joined state out the relation i of a, with the gap both a and the other state know of it.
 function joinRelation(mutates list RangeStateList, out Count, a Count, i Count, other ast.I128)
-	let both = Relation.make(list[a].relationAt(i).hi.clone(), lo: list[a].relationAt(i).lo.clone(), gap: ast.minI128(list[a].relationAt(i).gap, b: other))
+	let both = Relation.make(list[a].relations[i].hi.clone(), lo: list[a].relations[i].lo.clone(), gap: ast.minI128(list[a].relations[i].gap, b: other))
 	list[out].relations.push(both)
 end 'joinRelation'
 

@@ -215,7 +215,7 @@ export type FnBuilder
 	end 'loadString'
 
 	export function copyOf(mutates self, src Reg, ty ast.TypeID) returns Reg
-		let kind = f.regAt(regIndex(src))
+		let kind = f.regs[regIndex(src)]
 		let dst = self.regOf(kind)
 		let at = self.typeIndex(ty)
 		self.emit(newCopy(dst, src: src, ty: at))

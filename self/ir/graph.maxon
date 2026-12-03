@@ -21,34 +21,6 @@ export type GraphWalk
 	export static function new() returns GraphWalk
 		return GraphWalk{stack: Array.create(0), cursor: Array.create(0), open: Array.create(0), solved: Array.create(0), isHeader: Array.create(0), work: Array.create(0), stamp: Array.create(0), latchStart: Array.create(0), latch: Array.create(0)}
 	end 'new'
-
-	function cursorAt(at Count) returns borrowed Count
-		return try cursor.get(at) otherwise panic("GraphWalk.cursor: an index past the end")
-	end 'cursorAt'
-
-	function isHeaderAt(at Count) returns borrowed bool
-		return try isHeader.get(at) otherwise panic("GraphWalk.isHeader: an index past the end")
-	end 'isHeaderAt'
-
-	function latchAt(at Count) returns borrowed Count
-		return try latch.get(at) otherwise panic("GraphWalk.latch: an index past the end")
-	end 'latchAt'
-
-	function latchStartAt(at Count) returns borrowed Count
-		return try latchStart.get(at) otherwise panic("GraphWalk.latchStart: an index past the end")
-	end 'latchStartAt'
-
-	function openAt(at Count) returns borrowed bool
-		return try open.get(at) otherwise panic("GraphWalk.open: an index past the end")
-	end 'openAt'
-
-	function solvedAt(at Count) returns borrowed bool
-		return try solved.get(at) otherwise panic("GraphWalk.solved: an index past the end")
-	end 'solvedAt'
-
-	function stampAt(at Count) returns borrowed Count
-		return try stamp.get(at) otherwise panic("GraphWalk.stamp: an index past the end")
-	end 'stampAt'
 end 'GraphWalk'
 
 // graphReversePostorder numbers the nodes that the entry reaches, each before its successors but along a back edge, by a
@@ -68,26 +40,26 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	walk.stack.push(0)
 	walk.cursor.push(succStart[0])
 	reached[0] = true
-	try walk.open.set(0, value: true) otherwise panic("GraphWalk.open: an index past the end")
+	walk.open[0] = true
 	while walk.stack.count() > 0 'walk'
 		let top = walk.stack.count() - 1
 		let node = walk.stack.get(top)
-		let at = walk.cursorAt(top)
+		let at = walk.cursor[top]
 		if at < succStart[plusOne(node)] 'more'
-			try walk.cursor.set(top, value: plusOne(at)) otherwise panic("GraphWalk.cursor: an index past the end")
+			walk.cursor[top] = plusOne(at)
 			let target = succ[at]
 			if not reached[target] 'unseen'
 				reached[target] = true
-				try walk.open.set(target, value: true) otherwise panic("GraphWalk.open: an index past the end")
+				walk.open[target] = true
 				walk.stack.push(target)
 				walk.cursor.push(succStart[target])
-			end 'unseen' else if walk.openAt(target) 'retreating'
+			end 'unseen' else if walk.open[target] 'retreating'
 				retreatFrom.push(node)
 				retreatTo.push(target)
 			end 'retreating'
 		end 'more' else 'done'
 			order.push(node)
-			try walk.open.set(node, value: false) otherwise panic("GraphWalk.open: an index past the end")
+			walk.open[node] = false
 			_ = walk.stack.pop()
 			_ = try walk.cursor.pop() otherwise panic("ir: an empty walk")
 		end 'done'
@@ -109,7 +81,7 @@ end 'graphReversePostorder'
 export function graphDominators(predStart Array with Count, pred Array with Count, order Array with Count, rpo Array with Count, nodes Count, mutates idom Array with Count, mutates walk GraphWalk)
 	resetCounts(idom, n: nodes)
 	resetFlags(walk.solved, n: nodes)
-	try walk.solved.set(0, value: true) otherwise panic("GraphWalk.solved: an index past the end")
+	walk.solved[0] = true
 	var changed = true
 	while changed 'fixpoint'
 		changed = false
@@ -119,7 +91,7 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 			var best = 0 as Count
 			for e in predStart[s] upto predStart[plusOne(s)] 'preds'
 				let q = pred[e]
-				if not walk.solvedAt(q) then continue 'preds'
+				if not walk.solved[q] then continue 'preds'
 				if not found 'first'
 					best = q
 					found = true
@@ -127,9 +99,9 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 					best = graphCommonDominator(rpo, idom: idom, a: q, other: best)
 				end 'meet'
 			end 'preds'
-			if found and (not walk.solvedAt(s) or idom[s] != best) 'moved'
+			if found and (not walk.solved[s] or idom[s] != best) 'moved'
 				idom[s] = best
-				try walk.solved.set(s, value: true) otherwise panic("GraphWalk.solved: an index past the end")
+				walk.solved[s] = true
 				changed = true
 			end 'moved'
 		end 'each'
@@ -204,13 +176,13 @@ export type GraphLoops
 			if not graphDominates(rpo, idom: idom, a: head, b: tail) 'irreducible'
 				panic("ir: an edge back to node {head} from node {tail}, which it does not dominate: the control flow is irreducible")
 			end 'irreducible'
-			try walk.isHeader.set(head, value: true) otherwise panic("GraphWalk.isHeader: an index past the end")
+			walk.isHeader[head] = true
 		end 'check'
 		buildCsr(retreatTo, targets: retreatFrom, nodes: nodes, starts: walk.latchStart, list: walk.latch)
 		resetCounts(walk.stamp, n: nodes)
 		for i in 0 upto order.count() 'headers'
 			let head = order.get(i)
-			if not walk.isHeaderAt(head) then continue 'headers'
+			if not walk.isHeader[head] then continue 'headers'
 			let loop = header.count()
 			let mark = plusOne(loop)
 			header.push(head)
@@ -218,9 +190,9 @@ export type GraphLoops
 			let id = try loop as Index otherwise panic("ir: more loops than an index")
 			self.admit(head, mark: mark, loop: id, walk: walk)
 			walk.work.clear()
-			for e in walk.latchStartAt(head) upto walk.latchStartAt(plusOne(head)) 'latches'
-				let tail = walk.latchAt(e)
-				if walk.stampAt(tail) != mark 'new'
+			for e in walk.latchStart[head] upto walk.latchStart[plusOne(head)] 'latches'
+				let tail = walk.latch[e]
+				if walk.stamp[tail] != mark 'new'
 					self.admit(tail, mark: mark, loop: id, walk: walk)
 					walk.work.push(tail)
 				end 'new'
@@ -229,7 +201,7 @@ export type GraphLoops
 				let n = walk.work.pop()
 				for e in predStart[n] upto predStart[plusOne(n)] 'preds'
 					let q = pred[e]
-					if reached[q] and walk.stampAt(q) != mark 'new'
+					if reached[q] and walk.stamp[q] != mark 'new'
 						self.admit(q, mark: mark, loop: id, walk: walk)
 						walk.work.push(q)
 					end 'new'
@@ -239,7 +211,7 @@ export type GraphLoops
 	end 'find'
 
 	function admit(mutates self, n Count, mark Count, loop Index, mutates walk GraphWalk)
-		try walk.stamp.set(n, value: mark) otherwise panic("GraphWalk.stamp: an index past the end")
+		walk.stamp[n] = mark
 		loopOf[n] = loop
 		depth[n] = plusOne(depth[n])
 	end 'admit'
@@ -254,20 +226,4 @@ export type GraphLoops
 		end 'up'
 		return false
 	end 'holds'
-
-	export function depthAt(at Count) returns borrowed Count
-		return try depth.get(at) otherwise panic("GraphLoops.depth: an index past the end")
-	end 'depthAt'
-
-	export function headerAt(at Count) returns borrowed Count
-		return try header.get(at) otherwise panic("GraphLoops.header: an index past the end")
-	end 'headerAt'
-
-	export function loopOfAt(at Count) returns borrowed Index
-		return try loopOf.get(at) otherwise panic("GraphLoops.loopOf: an index past the end")
-	end 'loopOfAt'
-
-	export function parentAt(at Count) returns borrowed Index
-		return try parent.get(at) otherwise panic("GraphLoops.parent: an index past the end")
-	end 'parentAt'
 end 'GraphLoops'

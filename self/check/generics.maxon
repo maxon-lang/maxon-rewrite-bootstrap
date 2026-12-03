@@ -58,16 +58,16 @@ function reaches(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, tar
 	if kind == ast.TypeKind.record 'record'
 		for fi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).fields.count() 'fields'
 			let held = ast.fieldType(ms.types, reads: p.types, owner: from, index: fi)
-			let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
+			let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
 			if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, members: members, visited: visited, growing: growing) 'found'
 				return true
 			end 'found'
 		end 'fields'
 	end 'record' else if kind == ast.TypeKind.unionTy 'union'
 		for ci in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'cases'
-			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payload.count() 'payload'
+			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
 				let held = ast.payloadType(ms.types, reads: p.types, owner: from, caseIndex: ci, index: pi)
-				let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).name}.{ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payloadAt(pi).name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
+				let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].name}.{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
 				if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, members: members, visited: visited, growing: growing) 'found'
 					return true
 				end 'found'
@@ -217,7 +217,7 @@ function checkInterface(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
 	let ifaceOrig = ast.originOf(ms.types, reads: p.types, t: iface)
 	if ast.typeEntry(ms.types, reads: p.types, t: ifaceOrig).typeParams.count() > 0 and ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs.count() == 0 'unbound'
-		let associated = ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: ifaceOrig).typeParamAt(0)).name.clone()
+		let associated = ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: ifaceOrig).typeParams[0]).name.clone()
 		failAt(c, p: p, ms: ms, node: site, code: diag.errConformance, msg: diag.unboundAssociatedType(ast.typeEntry(ms.types, reads: p.types, t: orig).name, associated: associated, interfaceName: ast.typeEntry(ms.types, reads: p.types, t: ifaceOrig).name), errs: errs)
 		return
 	end 'unbound'
@@ -597,7 +597,7 @@ function conditionText(p ast.Project, ms ast.ModuleState, method ast.FuncID) ret
 	var parts = ast.StringList.create(0)
 	var param = ast.noType
 	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).conditionalBounds 'each'
-		let b = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).boundAt(i).clone()
+		let b = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[i].clone()
 		if b.paramTy == param 'same'
 			let last = try parts.count() - 1 otherwise panic("no condition before")
 			try parts.set(last, value: "{parts[last]} and {nameOfType(p, ms: ms, t: b.ifaceTy)}") otherwise panic("check: no element {last} in parts")
@@ -714,10 +714,10 @@ end 'failAmbiguousConformance'
 function failBindingDisagrees(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, arg ast.TypeID, declared ast.TypeID, iface ast.TypeID, param ast.TypeID, mutates errs diag.ErrorList)
 	let orig = ast.originOf(ms.types, reads: p.types, t: iface)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs.count() 'each'
-		let claimed = ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgAt(i)
-		let supplied = ast.typeEntry(ms.types, reads: p.types, t: declared).typeArgAt(i)
+		let claimed = ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs[i]
+		let supplied = ast.typeEntry(ms.types, reads: p.types, t: declared).typeArgs[i]
 		if claimed != supplied 'differs'
-			let associated = ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: orig).typeParamAt(i)).name.clone()
+			let associated = ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams[i]).name.clone()
 			let msg = diag.boundBindingDisagrees(ast.typeParamOwnerName(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, param: param), param: nameOfType(p, ms: ms, t: param), claimed: nameOfType(p, ms: ms, t: iface), argName: nameOfType(p, ms: ms, t: arg), interfaceName: ast.typeEntry(ms.types, reads: p.types, t: orig).name, associated: associated, supplied: nameOfType(p, ms: ms, t: supplied))
 			checkFail(c.modID, off: off, code: diag.errBoundBindingDisagrees, msg: msg, errs: errs)
 			return

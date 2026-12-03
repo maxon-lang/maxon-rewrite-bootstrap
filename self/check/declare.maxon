@@ -63,7 +63,7 @@ function boundedParamOf(c Checker, p ast.Project, ms ast.ModuleState, cs ast.Con
 	var slotSlot as Count
 	if ast.resolutionOf(p, ms: ms).typeParamSlots.find(cs.id as Count, slot: slotSlot) 'foundSlot'
 		let slot = ast.resolutionOf(p, ms: ms).typeParamSlots.valueAt(slotSlot)
-		return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParamAt(slot).id)
+		return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParams[slot].id)
 	end 'foundSlot'
 	panic("the constraint at node {cs.id} of module {c.modID} names no type parameter")
 end 'boundedParamOf'
@@ -102,7 +102,7 @@ end 'declareBounds'
 
 // declareParamBound gives the type parameter param the bound iface, and the bounds that iface implies.
 function declareParamBound(p ast.Project, mutates ms ast.ModuleState, param ast.TypeID, iface ast.TypeID)
-	ms.types.listAt(ast.typeList(ms.types, t: param))[ast.typeIndex(ms.types, t: param)].bounds.push(ast.ParamBound.make(param, ifaceTy: iface))
+	ms.types.lists[ast.typeList(ms.types, t: param)][ast.typeIndex(ms.types, t: param)].bounds.push(ast.ParamBound.make(param, ifaceTy: iface))
 	declareImpliedBounds(p, ms: ms, owner: param, iface: iface)
 end 'declareParamBound'
 
@@ -125,7 +125,7 @@ function declareImpliedBounds(p ast.Project, mutates ms ast.ModuleState, owner a
 		let stated = ast.typeEntry(ms.types, reads: p.types, t: associated.get(k)).bounds.clone()
 		for b in 0 upto stated.count() 'bounds'
 			let implied = ast.substituteType(ms.types, reads: p.types, t: stated.get(b).ifaceTy, params: params, args: args)
-			ms.types.listAt(ast.typeList(ms.types, t: held))[ast.typeIndex(ms.types, t: held)].bounds.push(ast.ParamBound.make(held, ifaceTy: implied))
+			ms.types.lists[ast.typeList(ms.types, t: held)][ast.typeIndex(ms.types, t: held)].bounds.push(ast.ParamBound.make(held, ifaceTy: implied))
 		end 'bounds'
 	end 'each'
 end 'declareImpliedBounds'
@@ -196,7 +196,7 @@ end 'waitingForAliases'
 
 // declWaits is whether the bounds or the parents of the declaration at ord name a type that waits (refWaits).
 function declWaits(c Checker, p ast.Project, ms ast.ModuleState, ord Count, waiting ByteArray) returns bool
-	return match p.moduleAt(c.modIdx).declAt(ord) 'k'
+	return match p.moduleAt(c.modIdx).decls[ord] 'k'
 		typeDecl(td) gives constraintsWait(c, p: p, ms: ms, constraints: td.whereList, waiting: waiting)
 		unionDecl(ud) gives constraintsWait(c, p: p, ms: ms, constraints: ud.whereList, waiting: waiting)
 		interfaceDecl(ifd) gives constraintsWait(c, p: p, ms: ms, constraints: ifd.whereList, waiting: waiting) or refsWait(c, p: p, ms: ms, refs: ifd.parents, waiting: waiting)
@@ -281,7 +281,7 @@ function declareConforms(mutates c Checker, p ast.Project, mutates ms ast.Module
 	if refusesUnknownInterface(c, p: p, ms: ms, interfaces: interfaces, nt: nt, decl: decl, errs: errs) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: nt)
 	let named = conformedInterfaces(c, p: p, ms: ms, interfaces: interfaces, capabilities: false, selfTy: selfTy, errs: errs)
-	ms.types.listAt(ast.typeList(ms.types, t: nt))[ast.typeIndex(ms.types, t: nt)].conforms.append(named)
+	ms.types.lists[ast.typeList(ms.types, t: nt)][ast.typeIndex(ms.types, t: nt)].conforms.append(named)
 end 'declareConforms'
 
 // conformedInterfaces are the interfaces a declaration or an extension names after 'implements', or an interface after
@@ -442,7 +442,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		end 'other'
 		// The built-in clone() of a Copyable type is the method, so the interface asks its conformers to be Copyable.
 		if not ast.reachesInterface(ms.types, reads: p.types, have: it, want: p.builtins.copyableTy) 'copyable'
-			ms.types.listAt(ast.typeList(ms.types, t: it))[ast.typeIndex(ms.types, t: it)].conforms.push(p.builtins.copyableTy)
+			ms.types.lists[ast.typeList(ms.types, t: it)][ast.typeIndex(ms.types, t: it)].conforms.push(p.builtins.copyableTy)
 		end 'copyable'
 		return
 	end 'clone'
@@ -472,7 +472,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if failedSince(errs, mark: mark) then return
 	fn.throwsUndeclared = m.throwsRef != 0 and fn.errTy == ast.noType
 	fn.result = ast.parseResultConv(m.resultMode)
-	ms.types.listAt(ast.typeList(ms.types, t: it))[ast.typeIndex(ms.types, t: it)].sigs.push(ast.allocFunc(ms.funcs, module: c.modID, f: fn))
+	ms.types.lists[ast.typeList(ms.types, t: it)][ast.typeIndex(ms.types, t: it)].sigs.push(ast.allocFunc(ms.funcs, module: c.modID, f: fn))
 end 'declareSignature'
 
 // requiresBuiltinClone is whether the requirement m of the interface it is `function clone() returns Self`, which the
@@ -593,16 +593,16 @@ function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.M
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: selfTy, calls: false)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).fields.count() 'each'
-		if ast.typeEntry(ms.types, reads: p.types, t: tid).fieldAt(i).hasDefault 'hasDefault'
+		if ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].hasDefault 'hasDefault'
 			let mark = errs.count()
-			let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fieldAt(i).defaultExpr
+			let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr
 			let t = defaultType(c, p: p, ms: ms, e: defaultExpr, selfTy: selfTy, errs: errs)
 			if not failedSince(errs, mark: mark) and kindOfType(p, ms: ms, t: t) == ast.TypeKind.typeParam 'opaque'
 				// A default of a field at a type parameter would be made once for every instance, where nothing makes a
 				// value of a type that each instance may bind otherwise. maxon reports it at the `=`, one space before the value.
 				let equalsOff = defaultEqualsOffset(c, p: p, ms: ms, defaultExpr: defaultExpr)
 				let typeName = ast.typeName(ms.types, reads: p.types, t: tid)
-				checkFail(c.modID, off: equalsOff, code: diag.errUnsupportedFeature, msg: diag.defaultOfOpaqueField(ast.typeEntry(ms.types, reads: p.types, t: tid).fieldAt(i).name, typeName: typeName, param: nameOfType(p, ms: ms, t: t)), errs: errs)
+				checkFail(c.modID, off: equalsOff, code: diag.errUnsupportedFeature, msg: diag.defaultOfOpaqueField(ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].name, typeName: typeName, param: nameOfType(p, ms: ms, t: t)), errs: errs)
 			end 'opaque'
 			if failedSince(errs, mark: mark) 'refused'
 				// The field has no type: its uses are judged against none, as any expression's that an error refused.
@@ -620,7 +620,7 @@ end 'declareFieldDefaults'
 function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, waits bool, mutates errs diag.ErrorList) returns bool
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
-	match p.moduleAt(c.modIdx).declAt(ord as Count).clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		typeDecl(td) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, waits: waits, errs: errs)
 		unionDecl(ud) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, waits: waits, errs: errs)
 		funcDecl(_) then break
@@ -651,7 +651,7 @@ end 'declareInterfaceParamsBefore'
 function declareDeclBoundsAfter(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
-	match p.moduleAt(c.modIdx).declAt(ord as Count).clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		typeDecl(td) then declareBounds(c, p: p, ms: ms, constraints: td.whereList, errs: errs)
 		unionDecl(ud) then declareBounds(c, p: p, ms: ms, constraints: ud.whereList, errs: errs)
 		interfaceDecl(ifd) then declareInterfaceTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), ifd: ifd, errs: errs)
@@ -668,7 +668,7 @@ end 'declareDeclBoundsAfter'
 // declared already, and paramsOk is whether they were declared without an error.
 function declareDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, paramsOk bool, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
-	match p.moduleAt(c.modIdx).declAt(ord as Count).clone() 'k'
+	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
 		funcDecl(f) then declareFunction(c, p: p, ms: ms, f: f, ref: ref, declared: declared, errs: errs)
 		typeDecl(td) then declareTypeDecl(c, p: p, ms: ms, td: td, tid: declTypeOf(p, ms: ms, ref: ref), paramsOk: paramsOk, declared: declared, errs: errs)
 		enumDecl(ed) then declareEnumDecl(c, p: p, ms: ms, ed: ed, tid: declTypeOf(p, ms: ms, ref: ref), declared: declared, errs: errs)

@@ -68,12 +68,12 @@ export type ElementSlots
 		if preheaderOf(f, l: l, analysis: analysis, facts: facts) == noPreheader then return false
 		ir.resetCounts(noMoves, n: analysis.flow.segCount())
 		let must = mustRunSeg(l, analysis: analysis, facts: facts, movedLoop: noMoves, movedFail: noMoves)
-		for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
-			let s = facts.memberAt(m)
-			let inner = facts.headerOfAt(s)
+		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+			let s = facts.member[m]
+			let inner = facts.headerOf[s]
 			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let runs = analysis.flow.dominates(s, b: must)
-			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				if ir.failTarget(f.instrAt(k)) != ir.noBlock then return false
 				let op = f.instrAt(k).op
 				if op == ir.Opcode.opElemAt 'read'
@@ -83,7 +83,7 @@ export type ElementSlots
 					continue 'instrs'
 				end 'read'
 				if op == ir.Opcode.opStoreAt and definingOp(f, defs: analysis.flow.defs, r: ir.storeAtAddr(f.instrAt(k))) == ir.Opcode.opElemAddrAt 'write'
-					let a = try analysis.flow.defs.instrAt(regIndex(ir.storeAtAddr(f.instrAt(k)))) as Count otherwise panic("opt: an address with no definition")
+					let a = try analysis.flow.defs.instr[regIndex(ir.storeAtAddr(f.instrAt(k)))] as Count otherwise panic("opt: an address with no definition")
 					if not self.access(f, k: k, at: ir.elemAddrAtData(f.instrAt(a)), i: ir.elemAddrAtIndex(f.instrAt(a)), sh: ir.elemAddrAtShift(f.instrAt(a)), disp: ir.elemAddrAtDisp(f.instrAt(a)), value: ir.storeAtSrc(f.instrAt(k)), store: true, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
 						return false
 					end 'other'
@@ -115,7 +115,7 @@ export type ElementSlots
 	// its constant index alone, so a displaced one is no element of the loop's.
 	function access(mutates self, f ir.IrFunction, k Count, at ir.Reg, i ir.Reg, sh Count, disp ir.Word, value ir.Reg, store bool, runs bool, l Count, analysis Analysis, facts LoopFacts) returns bool
 		if disp != ir.noDisplacement then return false
-		if facts.loops.holds(l, node: analysis.flow.defs.segAt(regIndex(at))) or definingOp(f, defs: analysis.flow.defs, r: i) != ir.Opcode.opConst or f.regAt(regIndex(value)) != ir.IrKind.kindScalar 'odd'
+		if facts.loops.holds(l, node: analysis.flow.defs.seg[regIndex(at)]) or definingOp(f, defs: analysis.flow.defs, r: i) != ir.Opcode.opConst or f.regs[regIndex(value)] != ir.IrKind.kindScalar 'odd'
 			return false
 		end 'odd'
 		if data == ir.noReg 'first'
@@ -124,7 +124,7 @@ export type ElementSlots
 		end 'first' else if data != at or shift != sh 'another'
 			return false
 		end 'another'
-		let def = try analysis.flow.defs.instrAt(regIndex(i)) as Count otherwise panic("opt: a constant with no definition")
+		let def = try analysis.flow.defs.instr[regIndex(i)] as Count otherwise panic("opt: a constant with no definition")
 		let n = ir.constValue(f.instrAt(def))
 		var e = index.count()
 		for j in 0 upto index.count() 'known'
@@ -150,14 +150,14 @@ export type ElementSlots
 	// preheaderOf is the block plus 1 that enters loop l of f, when one block alone does and only by a jump to its header,
 	// or noPreheader.
 	function preheaderOf(f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns Count
-		let head = facts.loops.headerAt(l)
+		let head = facts.loops.header[l]
 		var found = noPreheader
-		for e in analysis.flow.predStartAt(head) upto analysis.flow.predStartAt(plusOne(head)) 'preds'
-			let p = analysis.flow.predAt(e)
-			if analysis.flow.reachedAt(p) and not facts.loops.holds(l, node: p) 'entering'
+		for e in analysis.flow.predStart[head] upto analysis.flow.predStart[plusOne(head)] 'preds'
+			let p = analysis.flow.pred[e]
+			if analysis.flow.reached[p] and not facts.loops.holds(l, node: p) 'entering'
 				if found != noPreheader then return noPreheader
-				if f.blockAt(analysis.flow.segBlockAt(p)).term.kind != ir.TermKind.termJump then return noPreheader
-				found = plusOne(analysis.flow.segBlockAt(p))
+				if f.blockAt(analysis.flow.segBlock[p]).term.kind != ir.TermKind.termJump then return noPreheader
+				found = plusOne(analysis.flow.segBlock[p])
 			end 'entering'
 		end 'preds'
 		return found
@@ -186,10 +186,10 @@ export type ElementSlots
 				editor.replace(k, x: ir.newStoreSlot(slot[e], src: ir.storeAtSrc(x), borrow: false))
 			end 'write'
 		end 'accesses'
-		for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
-			let s = facts.memberAt(m)
-			let b = analysis.flow.segBlockAt(s)
-			if s != try analysis.flow.segBaseAt(plusOne(b)) - 1 otherwise panic("opt: a block with no segment") 'notLast'
+		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+			let s = facts.member[m]
+			let b = analysis.flow.segBlock[s]
+			if s != try analysis.flow.segBase[plusOne(b)] - 1 otherwise panic("opt: a block with no segment") 'notLast'
 				continue 'members'
 			end 'notLast'
 			self.writeBackOnExits(f, b: b, l: l, analysis: analysis, facts: facts)
@@ -203,10 +203,10 @@ export type ElementSlots
 		editor.loadEdges(f, b: b)
 		var any = false
 		for i in 0 upto editor.edges.out.count() 'edges'
-			let t = ir.blockIndex(editor.edges.outAt(i))
-			if facts.loops.holds(l, node: analysis.flow.segBaseAt(t)) then continue 'edges'
+			let t = ir.blockIndex(editor.edges.out[i])
+			if facts.loops.holds(l, node: analysis.flow.segBase[t]) then continue 'edges'
 			params.clear()
-			let out = editor.addBlock(f, before: t, params: params, start: 0, count: 0, t: ir.newJumpWith(editor.edges.outAt(i), argsStart: ir.indexOf(editor.edges.argsStartAt(i)), argsCount: ir.indexOf(editor.edges.argsCountAt(i))))
+			let out = editor.addBlock(f, before: t, params: params, start: 0, count: 0, t: ir.newJumpWith(editor.edges.out[i], argsStart: ir.indexOf(editor.edges.argsStart[i]), argsCount: ir.indexOf(editor.edges.argsCount[i])))
 			for e in 0 upto index.count() 'elements'
 				if written[e] 'written'
 					let at = f.newReg(ir.IrKind.kindScalar)
@@ -218,8 +218,8 @@ export type ElementSlots
 					editor.append(out, x: ir.newStoreAt(addr, src: v), span: ir.noSpan)
 				end 'written'
 			end 'elements'
-			try editor.edges.out.set(i, value: ir.blockOf(out)) otherwise panic("SuccessorVisitor.out: an index past the end")
-			try editor.edges.argsCount.set(i, value: 0) otherwise panic("SuccessorVisitor.argsCount: an index past the end")
+			editor.edges.out[i] = ir.blockOf(out)
+			editor.edges.argsCount[i] = 0
 			any = true
 		end 'edges'
 		if any then editor.storeEdges(f, b: b)

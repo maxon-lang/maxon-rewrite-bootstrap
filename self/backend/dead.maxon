@@ -46,7 +46,7 @@ export type DeadCode
 			var o = fn.order.count()
 			while o > 0 'blocks'
 				o = prevCount(o)
-				if self.sweepBlock(fn, b: fn.orderAt(o) as Count) then any = true
+				if self.sweepBlock(fn, b: fn.order[o] as Count) then any = true
 			end 'blocks'
 		end 'rounds'
 		if any then self.compact(fn)
@@ -65,7 +65,7 @@ export type DeadCode
 			if fn.instrs.get(k).kind == MKind.copy and isVirtual(fn.instrs.get(k).a) and isVirtual(fn.instrs.get(k).b) 'copy'
 				let target = vregIndex(fn.instrs.get(k).a)
 				let source = vregIndex(fn.instrs.get(k).b)
-				if fn.classAt(target) == fn.classAt(source) 'sameClass'
+				if fn.classes[target] == fn.classes[source] 'sameClass'
 					alias[target] = fn.instrs.get(k).b
 					any = true
 				end 'sameClass'
@@ -119,15 +119,15 @@ export type DeadCode
 			let first = refIndex(x)
 			let stop = try first + copyCount(x) otherwise panic("backend: copies past memory")
 			for i in first upto stop 'each'
-				self.countRead(fn.copyAt(i).src, adds: adds)
+				self.countRead(fn.copies[i].src, adds: adds)
 			end 'each'
 		end 'copies'
 		if x.ref == MRef.edge 'edge'
 			let e = refIndex(x)
-			let first = fn.edgeAt(e).args
-			let stop = try first + fn.edgeAt(e).argCount otherwise panic("backend: arguments past memory")
+			let first = fn.edges[e].args
+			let stop = try first + fn.edges[e].argCount otherwise panic("backend: arguments past memory")
 			for i in first upto stop 'args'
-				self.countRead(fn.edgeArgAt(i), adds: adds)
+				self.countRead(fn.edgeArgs[i], adds: adds)
 			end 'args'
 		end 'edge'
 	end 'countOperands'
@@ -280,7 +280,7 @@ end 'findFlagsLiveIn'
 // flagsLiveOut is whether a block that branches along its edges to blocks of which liveIn says so leaves the flags read.
 function flagsLiveOut(fn MirFunction, b Count, liveIn BoolList) returns bool
 	for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'successors'
-		if fn.instrAt(k).ref == MRef.edge and liveIn[fn.edgeAt(refIndex(fn.instrAt(k))).target as Count] then return true
+		if fn.instrAt(k).ref == MRef.edge and liveIn[fn.edges[refIndex(fn.instrAt(k))].target as Count] then return true
 	end 'successors'
 	return false
 end 'flagsLiveOut'

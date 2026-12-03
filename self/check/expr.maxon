@@ -189,7 +189,7 @@ function adoptsBytes(p ast.Project, ms ast.ModuleState, e ast.NodeID, want ast.T
 	if want == ast.noType or ast.typeKind(ms.types, reads: p.types, t: want) != ast.TypeKind.builtinArray or ast.originOf(ms.types, reads: p.types, t: want) != p.builtins.arrayOrigin 'notArray'
 		return false
 	end 'notArray'
-	let elem = ast.typeEntry(ms.types, reads: p.types, t: want).typeArgAt(0)
+	let elem = ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs[0]
 	if ast.typeKind(ms.types, reads: p.types, t: elem) != ast.TypeKind.intRange or not ast.packsByte(ms.types, reads: p.types, b: p.builtins, elem: elem) 'notBytes'
 		return false
 	end 'notBytes'
@@ -286,7 +286,7 @@ function shadowingType(c Checker, p ast.Project, ms ast.ModuleState, name String
 	if rt == ast.noType then return ast.noType
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt))
 	match entry.findField(name) 'field'
-		some(index) then return entry.fieldAt(index).ty
+		some(index) then return entry.fields[index].ty
 		none then return ast.noType
 	end 'field'
 end 'shadowingType'
@@ -689,10 +689,10 @@ function numberBehind(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) r
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.integer or ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() == 0 'notIntegers'
 		return ast.noType
 	end 'notIntegers'
-	var lo = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(0).rawValue.clone()
+	var lo = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[0].rawValue.clone()
 	var hi = lo.clone()
 	for i in 1 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'cases'
-		let v = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(i).rawValue.clone()
+		let v = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].rawValue.clone()
 		if v.lt(lo) then lo = v.clone()
 		if hi.lt(v) then hi = v.clone()
 	end 'cases'
@@ -728,7 +728,7 @@ function caseRawConstant(c Checker, p ast.Project, mutates ms ast.ModuleState, e
 	let orig = ast.originOf(ms.types, reads: p.types, t: owner)
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.integer then return ast.noType
 	let info = (try c.typing.members.get(e as Count) otherwise panic("table: no value was recorded for the key"))
-	return ast.internConstInt(ms.types, reads: p.types, val: ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(info.enumCase).rawValue.clone())
+	return ast.internConstInt(ms.types, reads: p.types, val: ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.enumCase].rawValue.clone())
 end 'caseRawConstant'
 
 // caseOwner is the enum or union that the case e names belongs to, where e names a case of that kind of type, and noType otherwise.
@@ -1214,8 +1214,8 @@ function checkTupleCast(c Checker, p ast.Project, ms ast.ModuleState, off diag.U
 		return false
 	end 'arity'
 	for i in 0 upto n 'each'
-		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgAt(i)
-		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgAt(i)
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs[i]
 		if retags(ms.types, reads: p.types, a: a, b: b) then continue
 		if ast.isTupleType(ms.types, reads: p.types, t: a) and ast.isTupleType(ms.types, reads: p.types, t: b) 'nested'
 			if not checkTupleCast(c, p: p, ms: ms, off: off, src: a, target: b, errs: errs) then return false

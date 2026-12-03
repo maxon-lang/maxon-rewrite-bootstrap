@@ -246,10 +246,6 @@ type TaskGraph
 		end 'waiters'
 		return waiting
 	end 'dependents'
-
-	function taskAt(at Count) returns borrowed Task
-		return try tasks.get(at) otherwise panic("TaskGraph.tasks: an index past the end")
-	end 'taskAt'
 end 'TaskGraph'
 
 // singleTask is a list of the one task id.
@@ -437,10 +433,6 @@ type Run
 		lowered.drivesOtherProcesses = drivesOtherProcesses
 		return lowered
 	end 'generated'
-
-	function workAt(at Count) returns borrowed ModuleWork
-		return try work.get(at) otherwise panic("Run.work: an index past the end")
-	end 'workAt'
 end 'Run'
 
 // lowersOrFinds is whether a compile goes on past the check to the instances.
@@ -496,7 +488,7 @@ end 'startGraph'
 function modulesOf(c Compile, order check.ModuleOrder, library bool) returns check.ModuleOrder
 	var kept = check.ModuleOrder.create(0)
 	for i in 0 upto order.count() 'modules'
-		if c.libraryLaterAt(c.slotOf(ast.modIndex(order.get(i)))) == library then kept.push(order.get(i))
+		if c.libraryLater[c.slotOf(ast.modIndex(order.get(i)))] == library then kept.push(order.get(i))
 	end 'modules'
 	return kept
 end 'modulesOf'
@@ -578,7 +570,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 			let started = clockIf(run.timings.enabled)
 			runTask(run, p: p, task: t, outcome: outcome, memory: memory, timing: timing, ready: ready, errs: taskErrors)
 			if run.timings.enabled 'timed'
-				chargeTask(run.timings, stage: stage, module: run.graph.taskAt(t).module, nanos: elapsedIf(true, started: started), timing: timing)
+				chargeTask(run.timings, stage: stage, module: run.graph.tasks[t].module, nanos: elapsedIf(true, started: started), timing: timing)
 			end 'timed'
 			state = outcome.ended(taskErrors, stage: stage)
 		end 'run'
@@ -592,9 +584,9 @@ end 'execute'
 // outcomeBefore is what a task's inputs, which ran before it, gave it, merged; for a task that waits on nothing, what the
 // start of the compile gives.
 function outcomeBefore(run Run, task Count) returns Outcome
-	if run.graph.taskAt(task).inputCount == 0 then return run.started.copy()
+	if run.graph.tasks[task].inputCount == 0 then return run.started.copy()
 	var outcome = Outcome.none()
-	for k in 0 upto run.graph.taskAt(task).inputCount 'inputs'
+	for k in 0 upto run.graph.tasks[task].inputCount 'inputs'
 		let input = run.graph.inputAt(task, k: k)
 		if input >= run.outcomes.count() then panic("driver: task {task} runs before its input {input}")
 		outcome.merge(run.outcomes.get(input))
@@ -604,11 +596,11 @@ end 'outcomeBefore'
 
 // runTask runs one task, whose inputs gave it outcome, which a task of a module adds its product to.
 function runTask(mutates run Run, mutates p ast.Project, task Count, mutates outcome Outcome, memory project.SourceFiles, mutates timing TaskTiming, ready frozen with backend.UnitList, mutates errs diag.ErrorList)
-	let stage = run.graph.taskAt(task).stage
-	let m = run.graph.taskAt(task).module
+	let stage = run.graph.tasks[task].stage
+	let m = run.graph.tasks[task].module
 	if isModuleStage(stage) 'ofModule'
 		let slot = run.compile.slotOf(m)
-		try outcome.known.set(slot, value: moduleTask(run.compile, work: try run.work.get(slot) otherwise panic("Run.work: an index past the end"), stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: memory, timing: timing, errs: errs)) otherwise panic("Outcome.known: an index past the end")
+		outcome.known[slot] = moduleTask(run.compile, work: run.work[slot], stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: memory, timing: timing, errs: errs)
 		return
 	end 'ofModule'
 	match stage 's'
@@ -646,7 +638,7 @@ function startChecks(mutates run Run, consumes ordered Ordered)
 	var held = ordered
 	run.entryPlan = held.plan.clone()
 	for slot in 0 upto run.work.count() 'modules'
-		let start = exchange(held.startAt(slot), value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole))
+		let start = exchange(held.starts[slot], value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole))
 		run.work.get(slot).startCheck(start)
 	end 'modules'
 	run.checksStarted = true

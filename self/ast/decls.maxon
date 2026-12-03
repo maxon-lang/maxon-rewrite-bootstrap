@@ -351,10 +351,6 @@ export type FileSpan
 		end 'bytes'
 		return FileSpan{path: path, start: start, endOff: endOff, lineStarts: lineStarts}
 	end 'make'
-
-	function lineStartAt(at Count) returns borrowed Count
-		return try lineStarts.get(at) otherwise panic("FileSpan.lineStarts: an index past the end")
-	end 'lineStartAt'
 end 'FileSpan'
 
 export typealias FileSpanList = Array with FileSpan
@@ -510,14 +506,6 @@ export type Module
 		fileScopeMembers = freeze(exchange(made.fileScopeMembers, value: DeclIndex.new()))
 		sourceDigest = made.sourceDigest.clone()
 	end 'takeParsed'
-
-	export function declAt(at Count) returns borrowed Decl
-		return try decls.get(at) otherwise panic("Module.decls: an index past the end")
-	end 'declAt'
-
-	export function fileAt(at Count) returns borrowed FileSpan
-		return try files.get(at) otherwise panic("Module.files: an index past the end")
-	end 'fileAt'
 end 'Module'
 
 // NameUse is a name that a module's code writes, by its place in the module's text.
@@ -578,10 +566,6 @@ export type ParsedModule
 		decls.push(d)
 		return true
 	end 'declare'
-
-	export function declAt(at Count) returns borrowed Decl
-		return try decls.get(at) otherwise panic("ParsedModule.decls: an index past the end")
-	end 'declAt'
 end 'ParsedModule'
 
 export typealias ModuleList = Array with Module

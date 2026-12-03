@@ -130,7 +130,7 @@ type Machine implements ir.InstrVisitor, ir.TermVisitor
 
 	// visitBodyAddress gives the function of a body, which rt.parallelRun runs for each chunk of its loop.
 	function visitBodyAddress(mutates self, f ir.IrFunction, x ir.Instr)
-		let body = vm.prog.fnChildrenAt(vm.curFn)[ir.bodyAddressBody(f, x: x)]
+		let body = vm.prog.fnChildren[vm.curFn][ir.bodyAddressBody(f, x: x)]
 		vm.setNum(x.dst, n: try body as ir.Word otherwise panic("interp: a function past a word"))
 	end 'visitBodyAddress'
 
@@ -475,8 +475,8 @@ type Machine implements ir.InstrVisitor, ir.TermVisitor
 		let start = ir.switchCasesStart(t)
 		for i in 0 upto ir.switchCasesCount(t) 'cases'
 			let at = try start + i otherwise panic("interp: a case past the pool")
-			if f.caseAt(at).value == v 'match'
-				takeEdge(vm, f: f, target: f.caseAt(at).target, start: f.caseAt(at).argsStart(), count: f.caseAt(at).argsCount())
+			if f.cases[at].value == v 'match'
+				takeEdge(vm, f: f, target: f.cases[at].target, start: f.cases[at].argsStart(), count: f.cases[at].argsCount())
 				return
 			end 'match'
 		end 'cases'
@@ -509,13 +509,13 @@ function takeEdge(mutates vm Vm, f ir.IrFunction, target ir.BlockID, start Count
 		var rs = ir.WordList.create(0)
 		for i in 0 upto count 'read'
 			let at = vm.regAt(f.argAt(try start + i otherwise panic("interp: an edge argument past the pool")))
-			ns.push(vm.regNAt(at))
-			rs.push(vm.regRAt(at))
+			ns.push(vm.regN[at])
+			rs.push(vm.regR[at])
 		end 'read'
 		for i in 0 upto count 'write'
 			let at = vm.regAt(f.blockParam(block, i: i))
-			try vm.regN.set(at, value: ns[i]) otherwise panic("Vm.regN: an index past the end")
-			try vm.regR.set(at, value: rs[i]) otherwise panic("Vm.regR: an index past the end")
+			vm.regN[at] = ns[i]
+			vm.regR[at] = rs[i]
 		end 'write'
 	end 'args'
 	// A borrow held for a call in a block this edge leaves behind, as the call of the branch a copied lazy function does not
@@ -530,7 +530,7 @@ function requireSlotsDropped(mutates vm Vm, f ir.IrFunction) throws Halt
 	for i in 0 upto f.slots.count() 'slots'
 		let c = slotCell(vm, slot: i)
 		let o = vm.h.refOf(c)
-		if o != 0 and not vm.h.oImmortalAt(o) and not vm.h.oFreedFlagAt(o) and vm.h.heldBy(o, c: c) 'owns'
+		if o != 0 and not vm.h.oImmortal[o] and not vm.h.oFreed[o] and vm.h.heldBy(o, c: c) 'owns'
 			let message = "slot s{i} still owns {objectText(vm, o: o)} when the function returns: no drop frees it"
 			throw violation(vm, kind: leak, message: message)
 		end 'owns'
@@ -550,8 +550,8 @@ function execRet(mutates vm Vm, f ir.IrFunction, t ir.Term) throws Halt
 	end 'managed'
 	try requireSlotsDropped(vm, f: f)
 	let at = vm.regAt(src)
-	let n = vm.regNAt(at)
-	let r = vm.regRAt(at)
+	let n = vm.regN[at]
+	let r = vm.regR[at]
 	leaveFrame(vm, n: n, r: r, err: 0, errRef: 0)
 end 'execRet'
 
@@ -563,8 +563,8 @@ function requireHandedOn(mutates vm Vm, src ir.Reg, verb String) throws Halt
 		throw violation(vm, kind: movedUse, message: "the function {verb} a value that was moved out or never assigned")
 	end 'moved'
 	try requireLive(vm, o: o, what: "handed on")
-	if not vm.h.oImmortalAt(o) and vm.h.oOwnerAt(o) != 0 'owned'
-		let message = "the function {verb} {objectText(vm, o: o)}, which {cellText(vm, c: vm.h.oOwnerAt(o))} still owns: a {verb} moves its value"
+	if not vm.h.oImmortal[o] and vm.h.oOwner[o] != 0 'owned'
+		let message = "the function {verb} {objectText(vm, o: o)}, which {cellText(vm, c: vm.h.oOwner[o])} still owns: a {verb} moves its value"
 		throw violation(vm, kind: ownership, message: message)
 	end 'owned'
 end 'requireHandedOn'
@@ -577,7 +577,7 @@ function requireLent(mutates vm Vm, src ir.Reg) throws Halt
 		throw violation(vm, kind: movedUse, message: "the function lends a value that was moved out or never assigned")
 	end 'moved'
 	try requireLive(vm, o: o, what: "lent")
-	if not vm.h.oImmortalAt(o) and not vm.h.oFrameAreaAt(o) and vm.h.oOwnerAt(o) == 0 'unowned'
+	if not vm.h.oImmortal[o] and not vm.h.oFrameArea[o] and vm.h.oOwner[o] == 0 'unowned'
 		throw violation(vm, kind: ownership, message: "the function lends {objectText(vm, o: o)}, which nothing owns, so nothing would drop it: a lent result is a place of the caller's")
 	end 'unowned'
 end 'requireLent'
@@ -596,7 +596,7 @@ function execThrow(mutates vm Vm, f ir.IrFunction, t ir.Term) throws Halt
 		err = managedErrorMark
 	end 'managed'
 	try requireSlotsDropped(vm, f: f)
-	let errRef = vm.regRAt(vm.regAt(src))
+	let errRef = vm.regR[vm.regAt(src)]
 	leaveFrame(vm, n: 0, r: 0, err: err, errRef: errRef)
 end 'execThrow'
 
@@ -608,13 +608,13 @@ function enterFrame(mutates vm Vm, fn Count, dst ir.Word, err ir.Word) throws Ha
 		throw exitWith(vm, code: stackOverflowExitCode)
 	end 'deep'
 	if vm.top != 0 'caller'
-		try vm.fr.block.set(vm.top, value: vm.curBlock) otherwise panic("Frames.block: an index past the end")
-		try vm.fr.pc.set(vm.top, value: vm.curPc) otherwise panic("Frames.pc: an index past the end")
-		try vm.fr.idx.set(vm.top, value: vm.curIdx) otherwise panic("Frames.idx: an index past the end")
-		try vm.fr.post.set(vm.top, value: vm.post) otherwise panic("Frames.post: an index past the end")
+		vm.fr.block[vm.top] = vm.curBlock
+		vm.fr.pc[vm.top] = vm.curPc
+		vm.fr.idx[vm.top] = vm.curIdx
+		vm.fr.post[vm.top] = vm.post
 	end 'caller'
 	let params = vm.argN.count()
-	let regs = vm.prog.fnRegAt(fn)
+	let regs = vm.prog.fnRegs[fn]
 	let base = vm.stackTop
 	let first = try base + params otherwise panic("interp: a frame past memory")
 	let top = try first + regs otherwise panic("interp: a frame past memory")
@@ -624,24 +624,24 @@ function enterFrame(mutates vm Vm, fn Count, dst ir.Word, err ir.Word) throws Ha
 	end 'grow'
 	for i in 0 upto params 'params'
 		let at = try base + i otherwise panic("interp: a parameter past memory")
-		try vm.regN.set(at, value: vm.argN.get(i)) otherwise panic("Vm.regN: an index past the end")
-		try vm.regR.set(at, value: try vm.argR.get(i) otherwise panic("Vm.argR: an index past the end")) otherwise panic("Vm.regR: an index past the end")
+		vm.regN[at] = vm.argN.get(i)
+		vm.regR[at] = vm.argR[i]
 	end 'params'
 	for i in 0 upto regs 'regs'
 		let at = try first + i otherwise panic("interp: a register past memory")
-		try vm.regN.set(at, value: 0) otherwise panic("Vm.regN: an index past the end")
-		try vm.regR.set(at, value: 0) otherwise panic("Vm.regR: an index past the end")
+		vm.regN[at] = 0
+		vm.regR[at] = 0
 	end 'regs'
 	vm.calls = try vm.calls + 1 otherwise panic("interp: more calls than memory")
 	let slots = takeSlots(vm, fn: fn)
-	let serial = vm.fr.push(fn, onThread: vm.cur, params: base, regs: first, slots: slots, frameBoxes: vm.prog.fnFrameBoxAt(fn), dst: dst, err: err, call: vm.calls)
-	for i in 0 upto vm.prog.fnSlotAt(fn) 'slots'
+	let serial = vm.fr.push(fn, onThread: vm.cur, params: base, regs: first, slots: slots, frameBoxes: vm.prog.fnFrameBoxes[fn], dst: dst, err: err, call: vm.calls)
+	for i in 0 upto vm.prog.fnSlots[fn] 'slots'
 		let c = try slots + i otherwise panic("interp: a slot past memory")
-		try vm.h.cellN.set(c, value: 0) otherwise panic("Heap.cellN: an index past the end")
-		try vm.h.cellR.set(c, value: 0) otherwise panic("Heap.cellR: an index past the end")
-		try vm.h.cellLent.set(c, value: false) otherwise panic("Heap.cellLent: an index past the end")
-		try vm.h.cellFrame.set(c, value: serial) otherwise panic("Heap.cellFrame: an index past the end")
-		try vm.h.cellIndex.set(c, value: i) otherwise panic("Heap.cellIndex: an index past the end")
+		vm.h.cellN[c] = 0
+		vm.h.cellR[c] = 0
+		vm.h.cellLent[c] = false
+		vm.h.cellFrame[c] = serial
+		vm.h.cellIndex[c] = i
 		raceFresh(vm, c: c)
 	end 'slots'
 	vm.stackTop = top
@@ -663,15 +663,15 @@ let returnedSlot = 1099511627776 as Count
 
 // slotFrame is the frame that the slot c belongs to, or 0 once that frame has returned.
 function slotFrame(vm Vm, c Count) returns Count
-	if vm.h.cellFrameAt(c) >= returnedSlot then return 0
-	return vm.h.cellFrameAt(c)
+	if vm.h.cellFrame[c] >= returnedSlot then return 0
+	return vm.h.cellFrame[c]
 end 'slotFrame'
 
 // slotFunction is the function whose slot c is.
 function slotFunction(vm Vm, c Count) returns Count
-	let frame = vm.h.cellFrameAt(c)
+	let frame = vm.h.cellFrame[c]
 	if frame >= returnedSlot then return frame - returnedSlot
-	return vm.fr.fnAt(frame)
+	return vm.fr.fn[frame]
 end 'slotFunction'
 
 // takeSlots is the first cell of a block of the slots of a frame of the function fn: one that a frame of the function that
@@ -684,7 +684,7 @@ function takeSlots(mutates vm Vm, fn Count) returns Count
 		return try vm.slotBlocks.get(fn).pop() otherwise panic("interp: no block of slots")
 	end 'given'
 	let first = vm.h.cellN.count()
-	for _ in 0 upto vm.prog.fnSlotAt(fn) 'cells'
+	for _ in 0 upto vm.prog.fnSlots[fn] 'cells'
 		_ = vm.h.newCell(0)
 	end 'cells'
 	return first
@@ -694,36 +694,36 @@ end 'takeSlots'
 // function and no frame from here on, so an address of one taken in this frame is stale, and the next frame's epoch tells its
 // own addresses from this frame's.
 function giveSlotsBack(mutates vm Vm, serial Count)
-	let fn = vm.fr.fnAt(serial)
-	let first = vm.fr.slotBaseAt(serial)
+	let fn = vm.fr.fn[serial]
+	let first = vm.fr.slotBase[serial]
 	let returned = try returnedSlot + fn otherwise panic("interp: a function past the mark of a returned slot")
-	for i in 0 upto vm.prog.fnSlotAt(fn) 'slots'
-		try vm.h.cellFrame.set(try first + i otherwise panic("interp: a slot past memory"), value: returned) otherwise panic("Heap.cellFrame: an index past the end")
+	for i in 0 upto vm.prog.fnSlots[fn] 'slots'
+		vm.h.cellFrame[try first + i otherwise panic("interp: a slot past memory")] = returned
 	end 'slots'
-	if vm.prog.fnSlotAt(fn) > 0 then vm.slotBlockAt(fn).push(first)
+	if vm.prog.fnSlots[fn] > 0 then vm.slotBlocks[fn].push(first)
 end 'giveSlotsBack'
 
 // loadTop makes the frame at the top of the thread's stack the one that runs.
 function loadTop(mutates vm Vm)
 	let top = vm.top
-	vm.curFn = vm.fr.fnAt(top)
-	vm.curBlock = vm.fr.blockAt(top)
-	vm.curPc = vm.fr.pcAt(top)
-	vm.curIdx = vm.fr.idxAt(top)
-	vm.paramBase = vm.fr.paramBaseAt(top)
-	vm.regBase = vm.fr.regBaseAt(top)
-	vm.slotBase = vm.fr.slotBaseAt(top)
-	vm.post = vm.fr.postAt(top)
+	vm.curFn = vm.fr.fn[top]
+	vm.curBlock = vm.fr.block[top]
+	vm.curPc = vm.fr.pc[top]
+	vm.curIdx = vm.fr.idx[top]
+	vm.paramBase = vm.fr.paramBase[top]
+	vm.regBase = vm.fr.regBase[top]
+	vm.slotBase = vm.fr.slotBase[top]
+	vm.post = vm.fr.post[top]
 end 'loadTop'
 
 // leaveFrame ends the frame that runs, giving the value n and r to its caller, and the error: its number err and, for an
 // error union, the box errRef.
 function leaveFrame(mutates vm Vm, n ir.Word, r ir.Word, err ir.Word, errRef ir.Word)
 	let serial = vm.top
-	let dst = vm.fr.retDstAt(serial)
-	let errReg = vm.fr.retErrAt(serial)
+	let dst = vm.fr.retDst[serial]
+	let errReg = vm.fr.retErr[serial]
 	endFrameBoxes(vm, serial: serial)
-	vm.stackTop = vm.fr.paramBaseAt(serial)
+	vm.stackTop = vm.fr.paramBase[serial]
 	giveSlotsBack(vm, serial: serial)
 	vm.fr.returned(serial)
 	try vm.frames.pop() otherwise ignore
@@ -740,13 +740,13 @@ function leaveFrame(mutates vm Vm, n ir.Word, r ir.Word, err ir.Word, errRef ir.
 	loadTop(vm)
 	if dst >= 0 'gives'
 		let at = try vm.regBase + (dst as Count) otherwise panic("interp: a register past memory")
-		try vm.regN.set(at, value: n) otherwise panic("Vm.regN: an index past the end")
-		try vm.regR.set(at, value: r) otherwise panic("Vm.regR: an index past the end")
+		vm.regN[at] = n
+		vm.regR[at] = r
 	end 'gives'
 	if errReg >= 0 'throws'
 		let at = try vm.regBase + (errReg as Count) otherwise panic("interp: a register past memory")
-		try vm.regN.set(at, value: err) otherwise panic("Vm.regN: an index past the end")
-		try vm.regR.set(at, value: errRef) otherwise panic("Vm.regR: an index past the end")
+		vm.regN[at] = err
+		vm.regR[at] = errRef
 	end 'throws'
 end 'leaveFrame'
 
@@ -779,15 +779,15 @@ function finishInstruction(mutates m Machine, info Count, f ir.IrFunction)
 		try runEndings(m.vm) otherwise ignore
 		return
 	end 'endings'
-	var link = m.vm.prog.infoAt(info).headAt(m.vm.curIdx)
+	var link = m.vm.prog.infos[info].head[m.vm.curIdx]
 	while link != 0 'windows'
 		let entry = link - 1
-		let call = m.vm.prog.infoAt(info).callAt(entry)
-		let callBlock = m.vm.prog.infoAt(info).blockAt(entry)
+		let call = m.vm.prog.infos[info].calls[entry]
+		let callBlock = m.vm.prog.infos[info].blocks[entry]
 		let idx = m.vm.curIdx
 		let def = m.vm.curBlock
 		openWindow(m.vm, f: f, k: idx, call: call, callBlock: callBlock, def: def)
-		link = m.vm.prog.infoAt(info).nextAt(entry)
+		link = m.vm.prog.infos[info].next[entry]
 	end 'windows'
 	m.vm.post = false
 	m.vm.curPc = try m.vm.curPc + 1 otherwise panic("interp: an instruction past a word")
@@ -798,7 +798,7 @@ end 'finishInstruction'
 // the thread gives the turn back when its burst is used.
 function runFrame(mutates m Machine, f ir.IrFunction)
 	let fi = m.vm.curFn
-	if not m.vm.prog.infoBuiltAt(fi) then buildInfo(m.vm, f: f, fi: fi)
+	if not m.vm.prog.infoBuilt[fi] then buildInfo(m.vm, f: f, fi: fi)
 	m.vm.switched = false
 	var block = m.vm.curBlock
 	var first = f.blockAt(block).first
@@ -855,7 +855,7 @@ function runFrame(mutates m Machine, f ir.IrFunction)
 			m.vm.curPc = 0
 			continue 'run'
 		end 'failed'
-		if m.vm.endingFn.count() == 0 and m.vm.dropWaits.count() == 0 and m.vm.prog.infoAt(fi).headAt(idx) == 0 'plain'
+		if m.vm.endingFn.count() == 0 and m.vm.dropWaits.count() == 0 and m.vm.prog.infos[fi].head[idx] == 0 'plain'
 			m.vm.curPc = try m.vm.curPc + 1 otherwise panic("interp: an instruction past a word")
 		end 'plain' else 'followed'
 			m.vm.post = true

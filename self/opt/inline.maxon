@@ -511,7 +511,7 @@ export type Inliner
 			writing = b
 			writingFirst = head.count()
 			for k in start upto stop 'instrs'
-				if plan.copyAt(k) 'copy'
+				if plan.copies[k] 'copy'
 					let call = f.instrAt(k).clone()
 					let span = ir.spanAt(f, k: k)
 					var fromOwn as bool
@@ -586,13 +586,13 @@ export type Inliner
 		// The value a throw passes for the result, and the error a return passes, which no path reads.
 		var noValue = ir.noReg
 		if anyThrow and dst != ir.noReg 'noValue'
-			let kind = f.regAt(regIndex(dst))
+			let kind = f.regs[regIndex(dst)]
 			noValue = f.newReg(kind)
 			self.push(ir.newConst(noValue, value: 0), span: span)
 		end 'noValue'
 		var noError = ir.noReg
 		if anyRet and err != ir.noReg 'noError'
-			let errKind = f.regAt(regIndex(err))
+			let errKind = f.regs[regIndex(err)]
 			noError = f.newReg(errKind)
 			self.push(ir.newConst(noError, value: 0), span: span)
 		end 'noError'
@@ -773,50 +773,6 @@ export type InlinePlan
 	export static function new() returns InlinePlan
 		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, decided: 0, forwardable: false, argKnown: Marks.create(0), argValue: ir.WordList.create(0), seen: Marks.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0), loopFree: false, callerHead: Array.create(0), callerNext: Array.create(0), callerOf: Array.create(0), analyzed: Marks.create(0), queried: Leaves.empty(), calledFromLoop: Leaves.empty(), callersFound: false}
 	end 'new'
-
-	function addrObjAt(at Count) returns borrowed Count
-		return try addrObj.get(at) otherwise panic("InlinePlan.addrObj: an index past the end")
-	end 'addrObjAt'
-
-	function constAtAt(at Count) returns borrowed Count
-		return try constAt.get(at) otherwise panic("InlinePlan.constAt: an index past the end")
-	end 'constAtAt'
-
-	function copyAt(at Count) returns borrowed bool
-		return try copies.get(at) otherwise panic("InlinePlan.copies: an index past the end")
-	end 'copyAt'
-
-	function flattenAt(at Count) returns borrowed bool
-		return try flattens.get(at) otherwise panic("InlinePlan.flattens: an index past the end")
-	end 'flattenAt'
-
-	function knownAt(at Count) returns borrowed bool
-		return try known.get(at) otherwise panic("InlinePlan.known: an index past the end")
-	end 'knownAt'
-
-	function loopOfAt(at Count) returns borrowed ir.Index
-		return try loopOf.get(at) otherwise panic("InlinePlan.loopOf: an index past the end")
-	end 'loopOfAt'
-
-	function loopOpAt(at Count) returns borrowed Count
-		return try loopOps.get(at) otherwise panic("InlinePlan.loopOps: an index past the end")
-	end 'loopOpAt'
-
-	function reachedAt(at Count) returns borrowed bool
-		return try reached.get(at) otherwise panic("InlinePlan.reached: an index past the end")
-	end 'reachedAt'
-
-	function readStateAt(at Count) returns borrowed Count
-		return try readState.get(at) otherwise panic("InlinePlan.readState: an index past the end")
-	end 'readStateAt'
-
-	function scratchAt(at Count) returns borrowed ir.Reg
-		return try scratch.get(at) otherwise panic("InlinePlan.scratch: an index past the end")
-	end 'scratchAt'
-
-	function valueAt(at Count) returns borrowed ir.Word
-		return try values.get(at) otherwise panic("InlinePlan.values: an index past the end")
-	end 'valueAt'
 end 'InlinePlan'
 
 // planInlining makes o.plan the copies into f in the round of that number: every call of a leaf outside a cold block, and
@@ -840,7 +796,7 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 			var place as Count
 			let kind = findInlinee(f.instrAt(k), f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
 			if kind == InlineKind.leaf 'leaf'
-				try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+				o.plan.copies[k] = true
 				any = true
 			end 'leaf' else if kind == InlineKind.body 'body'
 				bodyCalls = true
@@ -852,9 +808,9 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 	findPlanFacts(o, f: f, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth)
 	for b in 0 upto f.blocks.count() 'bodies'
 		if isColdBlock(f, b: b) then continue 'bodies'
-		let l = o.plan.loopOfAt(b)
+		let l = o.plan.loopOf[b]
 		let looped = l != ir.noLoop
-		let flattened = l != ir.noLoop and o.plan.flattenAt(l as Count)
+		let flattened = l != ir.noLoop and o.plan.flattens[l as Count]
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			var fromOwn as bool
 			var list as Count
@@ -895,7 +851,7 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	if flattened 'flattened'
 		if sum(copied, b: full) > maxCopiedOps then return false
 		copied = sum(copied, b: full)
-		try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+		o.plan.copies[k] = true
 		o.plan.copiesCalls = o.plan.copiesCalls or calls
 		return true
 	end 'flattened'
@@ -903,7 +859,7 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 		let cost = prunedCost(o.plan, f: f, call: f.instrAt(k), callee: callee)
 		if cost > siteOps or sum(copied, b: cost) > maxCopiedOps then return false
 		copied = sum(copied, b: cost)
-		try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+		o.plan.copies[k] = true
 		o.plan.copiesCalls = o.plan.copiesCalls or calls
 		return true
 	end 'unboxes'
@@ -911,7 +867,7 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 		let lentCost = prunedCost(o.plan, f: f, call: f.instrAt(k), callee: callee)
 		if isLeafSize(lentCost, cold: cold, calls: o.plan.prunedCalls) and sum(copied, b: lentCost) <= maxCopiedOps 'leaf'
 			copied = sum(copied, b: lentCost)
-			try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+			o.plan.copies[k] = true
 			o.plan.copiesCalls = o.plan.copiesCalls or o.plan.prunedCalls
 			return true
 		end 'leaf'
@@ -923,7 +879,7 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	if not decided 'thin'
 		if not isThin(o.plan, callee: callee, hot: full, cold: cold) or sum(copied, b: full) > maxCopiedOps then return false
 		copied = sum(copied, b: full)
-		try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+		o.plan.copies[k] = true
 		o.plan.copiesCalls = o.plan.copiesCalls or (calls and (looped or passesAnyConstant(o.plan, f: f, call: call)))
 		return true
 	end 'thin'
@@ -933,7 +889,7 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	let budget = maxDispatchOps if dispatches else siteOps
 	if cost > budget or not shrinks or sum(copied, b: cost) > maxCopiedOps then return false
 	copied = sum(copied, b: cost)
-	try o.plan.copies.set(k, value: true) otherwise panic("InlinePlan.copies: an index past the end")
+	o.plan.copies[k] = true
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
 	return true
 end 'chooseBody'
@@ -1060,7 +1016,7 @@ function unboxesResult(mutates plan InlinePlan, f ir.IrFunction, k Count, callee
 	end 'rets'
 	if not returned then return false
 	if not plan.readsFound then findResultReads(plan, f: f)
-	let state = plan.readStateAt(regIndex(result))
+	let state = plan.readState[regIndex(result)]
 	if state == readByCopy then plan.unboxesNext = true
 	if state != readAsBox then return false
 	return true
@@ -1090,7 +1046,7 @@ function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
 	end 'regs'
 	for j in 0 upto f.instrs.count() 'addresses'
 		if f.instrs.get(j).op == ir.Opcode.opFieldAddr 'field'
-			try plan.addrObj.set(regIndex(f.instrs.get(j).dst), value: plusOne(regIndex(ir.fieldAddrObj(f.instrs.get(j))))) otherwise panic("InlinePlan.addrObj: an index past the end")
+			plan.addrObj[regIndex(f.instrs.get(j).dst)] = plusOne(regIndex(ir.fieldAddrObj(f.instrs.get(j))))
 		end 'field'
 	end 'addresses'
 	for j in 0 upto f.instrs.count() 'instrs'
@@ -1098,28 +1054,28 @@ function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
 		if x.op == ir.Opcode.opLoadField or x.op == ir.Opcode.opDrop or x.op == ir.Opcode.opFieldAddr 'box'
 			continue 'instrs'
 		end 'box'
-		if x.op == ir.Opcode.opMoveAt and plan.addrObjAt(regIndex(ir.moveAtAddr(x))) != noAddr then continue 'instrs'
+		if x.op == ir.Opcode.opMoveAt and plan.addrObj[regIndex(ir.moveAtAddr(x))] != noAddr then continue 'instrs'
 		plan.scratch.clear()
 		ir.instrReads(f, x: x, out: plan.scratch)
-		let how = readByCopy if plan.copyAt(j) else readOtherwise
+		let how = readByCopy if plan.copies[j] else readOtherwise
 		for i in 0 upto plan.scratch.count() 'reads'
-			readAs(plan, r: regIndex(plan.scratchAt(i)), how: how)
+			readAs(plan, r: regIndex(plan.scratch[i]), how: how)
 		end 'reads'
 	end 'instrs'
 	for b in 0 upto f.blocks.count() 'terms'
 		plan.scratch.clear()
 		ir.termReads(f, t: f.blocks.get(b).term, out: plan.scratch)
 		for i in 0 upto plan.scratch.count() 'reads'
-			readAs(plan, r: regIndex(plan.scratchAt(i)), how: readOtherwise)
+			readAs(plan, r: regIndex(plan.scratch[i]), how: readOtherwise)
 		end 'reads'
 	end 'terms'
 end 'findResultReads'
 
 // readAs records that the register r is read as how, and so is the box whose field's address it is.
 function readAs(mutates plan InlinePlan, r Count, how Count)
-	if plan.readStateAt(r) < how then try plan.readState.set(r, value: how) otherwise panic("InlinePlan.readState: an index past the end")
-	let obj = plan.addrObjAt(r)
-	if obj != noAddr and plan.readStateAt(obj - 1) < how then try plan.readState.set(obj - 1, value: how) otherwise panic("InlinePlan.readState: an index past the end")
+	if plan.readState[r] < how then plan.readState[r] = how
+	let obj = plan.addrObj[r]
+	if obj != noAddr and plan.readState[obj - 1] < how then plan.readState[obj - 1] = how
 end 'readAs'
 
 // allocates is whether the register r of f is the box of an allocation of f.
@@ -1139,15 +1095,15 @@ function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, cal
 	for k in 0 upto callee.instrs.count() 'constants'
 		if callee.instrs.get(k).op == ir.Opcode.opLoadParam 'param'
 			let arg = regIndex(regAt(f.args, i: try argsStart + ir.loadParamParam(callee.instrs.get(k)) otherwise panic("opt: an argument past memory")))
-			let at = plan.constAtAt(arg)
+			let at = plan.constAt[arg]
 			if boolAt(plan.areaAt, i: arg) then setFlag(plan.inFrame, i: regIndex(callee.instrs.get(k).dst), v: true)
 			if at != noPlace 'constant'
-				try plan.known.set(regIndex(callee.instrs.get(k).dst), value: true) otherwise panic("InlinePlan.known: an index past the end")
-				try plan.values.set(regIndex(callee.instrs.get(k).dst), value: ir.constValue(f.instrAt(linkIndex(at)))) otherwise panic("InlinePlan.values: an index past the end")
+				plan.known[regIndex(callee.instrs.get(k).dst)] = true
+				plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(f.instrAt(linkIndex(at)))
 			end 'constant'
 		end 'param' else if callee.instrs.get(k).op == ir.Opcode.opConst 'const'
-			try plan.known.set(regIndex(callee.instrs.get(k).dst), value: true) otherwise panic("InlinePlan.known: an index past the end")
-			try plan.values.set(regIndex(callee.instrs.get(k).dst), value: ir.constValue(callee.instrs.get(k))) otherwise panic("InlinePlan.values: an index past the end")
+			plan.known[regIndex(callee.instrs.get(k).dst)] = true
+			plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(callee.instrs.get(k))
 		end 'const'
 	end 'constants'
 	return prunedWalk(plan, callee: callee)
@@ -1215,12 +1171,12 @@ function prunedWalk(mutates plan InlinePlan, callee ir.IrFunction) returns Count
 		var ops = 1 as Count
 		for k in callee.blockAt(b).first upto callee.blockAt(b).endAt 'instrs'
 			if callee.instrAt(k).op == ir.Opcode.opLoadParam then continue 'instrs'
-			if callee.instrAt(k).op == ir.Opcode.opCmp and plan.knownAt(regIndex(ir.cmpLeft(callee.instrAt(k)))) and plan.knownAt(regIndex(ir.cmpRight(callee.instrAt(k)))) 'decided'
-				try plan.known.set(regIndex(callee.instrAt(k).dst), value: true) otherwise panic("InlinePlan.known: an index past the end")
-				try plan.values.set(regIndex(callee.instrAt(k).dst), value: truth(ir.evalCmp(ir.cmpOp(callee.instrAt(k)), a: plan.valueAt(regIndex(ir.cmpLeft(callee.instrAt(k)))), b: plan.valueAt(regIndex(ir.cmpRight(callee.instrAt(k)))), unsigned: ir.cmpUnsigned(callee.instrAt(k))))) otherwise panic("InlinePlan.values: an index past the end")
+			if callee.instrAt(k).op == ir.Opcode.opCmp and plan.known[regIndex(ir.cmpLeft(callee.instrAt(k)))] and plan.known[regIndex(ir.cmpRight(callee.instrAt(k)))] 'decided'
+				plan.known[regIndex(callee.instrAt(k).dst)] = true
+				plan.values[regIndex(callee.instrAt(k).dst)] = truth(ir.evalCmp(ir.cmpOp(callee.instrAt(k)), a: plan.values[regIndex(ir.cmpLeft(callee.instrAt(k)))], b: plan.values[regIndex(ir.cmpRight(callee.instrAt(k)))], unsigned: ir.cmpUnsigned(callee.instrAt(k))))
 			end 'decided' else if callee.instrAt(k).op == ir.Opcode.opCmp and frameTest(plan, x: callee.instrAt(k)).isSome() 'frame'
-				try plan.known.set(regIndex(callee.instrAt(k).dst), value: true) otherwise panic("InlinePlan.known: an index past the end")
-				try plan.values.set(regIndex(callee.instrAt(k).dst), value: frameTest(plan, x: callee.instrAt(k)).unwrap()) otherwise panic("InlinePlan.values: an index past the end")
+				plan.known[regIndex(callee.instrAt(k).dst)] = true
+				plan.values[regIndex(callee.instrAt(k).dst)] = frameTest(plan, x: callee.instrAt(k)).unwrap()
 			end 'frame'
 			if callsOut(callee.instrAt(k)) 'call'
 				ops = sum(ops, b: callOps)
@@ -1266,8 +1222,8 @@ end 'reachTargets'
 function reachBranch(mutates plan InlinePlan, t ir.Term)
 	let c = regIndex(ir.branchCond(t))
 	if boolAt(plan.known, i: c) then plan.decided = sum(plan.decided, b: 1)
-	if not plan.knownAt(c) or plan.valueAt(c) != 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfTrue(t)))
-	if not plan.knownAt(c) or plan.valueAt(c) == 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfFalse(t)))
+	if not plan.known[c] or plan.values[c] != 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfTrue(t)))
+	if not plan.known[c] or plan.values[c] == 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfFalse(t)))
 end 'reachBranch'
 
 // reachSwitch reaches the case of the switch t that its value takes where plan knows it, and every case otherwise.
@@ -1277,10 +1233,10 @@ function reachSwitch(mutates plan InlinePlan, callee ir.IrFunction, t ir.Term)
 	let start = ir.switchCasesStart(t)
 	var matched = false
 	for i in 0 upto ir.switchCasesCount(t) 'cases'
-		let c = callee.caseAt(try start + i otherwise panic("opt: a case past memory")).clone()
-		if not plan.knownAt(v) or plan.valueAt(v) == c.value 'case'
+		let c = callee.cases[try start + i otherwise panic("opt: a case past memory")].clone()
+		if not plan.known[v] or plan.values[v] == c.value 'case'
 			reachBlock(plan, b: ir.blockIndex(c.target))
-			matched = matched or plan.knownAt(v)
+			matched = matched or plan.known[v]
 		end 'case'
 	end 'cases'
 	if not matched then reachBlock(plan, b: ir.blockIndex(ir.switchFallback(t)))
@@ -1288,8 +1244,8 @@ end 'reachSwitch'
 
 // reachBlock marks block b of the walk of prunedCost reached, and walks it once.
 function reachBlock(mutates plan InlinePlan, b Count)
-	if not plan.reachedAt(b) 'new'
-		try plan.reached.set(b, value: true) otherwise panic("InlinePlan.reached: an index past the end")
+	if not plan.reached[b] 'new'
+		plan.reached[b] = true
 		plan.work.push(b)
 	end 'new'
 end 'reachBlock'
@@ -1323,21 +1279,21 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		o.plan.loopOps.push(0)
 	end 'loops'
 	for b in 0 upto f.blocks.count() 'flatten'
-		let l = o.plan.loopOfAt(b)
+		let l = o.plan.loopOf[b]
 		if l == ir.noLoop or isColdBlock(f, b: b) then continue 'flatten'
 		let at = l as Count
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-			if not o.plan.flattenAt(at) then continue 'flatten'
+			if not o.plan.flattens[at] then continue 'flatten'
 			if not callsOut(f.instrAt(k)) or f.instrAt(k).op == ir.Opcode.opAlloc 'noCall'
-				try o.plan.flattens.set(at, value: not callsRuntime(f.instrAt(k))) otherwise panic("InlinePlan.flattens: an index past the end")
+				o.plan.flattens[at] = not callsRuntime(f.instrAt(k))
 				continue 'instrs'
 			end 'noCall'
 			var cost as Count
 			if not copiedCost(f.instrAt(k), f: f, current: f.decl, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost) 'kept'
-				try o.plan.flattens.set(at, value: false) otherwise panic("InlinePlan.flattens: an index past the end")
+				o.plan.flattens[at] = false
 			end 'kept' else 'copied'
-				o.plan.loopOps[at] = sum(o.plan.loopOpAt(at), b: cost)
-				try o.plan.flattens.set(at, value: o.plan.loopOpAt(at) <= maxLoopOps) otherwise panic("InlinePlan.flattens: an index past the end")
+				o.plan.loopOps[at] = sum(o.plan.loopOps[at], b: cost)
+				o.plan.flattens[at] = o.plan.loopOps[at] <= maxLoopOps
 			end 'copied'
 		end 'instrs'
 	end 'flatten'
@@ -1348,7 +1304,7 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		o.plan.areaAt.push(false)
 	end 'regs'
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs.get(k).op == ir.Opcode.opConst then try o.plan.constAt.set(regIndex(f.instrs.get(k).dst), value: plusOne(k)) otherwise panic("InlinePlan.constAt: an index past the end")
+		if f.instrs.get(k).op == ir.Opcode.opConst then o.plan.constAt[regIndex(f.instrs.get(k).dst)] = plusOne(k)
 		if f.instrs.get(k).op == ir.Opcode.opFrameArea then setFlag(o.plan.areaAt, i: regIndex(f.instrs.get(k).dst), v: true)
 	end 'instrs'
 end 'findPlanFacts'
@@ -1418,7 +1374,7 @@ function passesConstant(plan InlinePlan, f ir.IrFunction, call ir.Instr, callee 
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
-			if plan.constAtAt(regIndex(f.argAt(try argsStart + p otherwise panic("opt: an argument past memory")))) != noPlace 'constant'
+			if plan.constAt[regIndex(f.argAt(try argsStart + p otherwise panic("opt: an argument past memory")))] != noPlace 'constant'
 				if decides(callee, r: callee.instrs.get(k).dst) then return true
 			end 'constant'
 		end 'param'
@@ -1820,7 +1776,7 @@ function switchGoesBack(f ir.IrFunction, t ir.Term, b Count) returns bool
 	if ir.blockIndex(ir.switchFallback(t)) <= b then return true
 	let start = ir.switchCasesStart(t)
 	for i in 0 upto ir.switchCasesCount(t) 'cases'
-		if ir.blockIndex(f.caseAt(try start + i otherwise panic("opt: a case past memory")).target) <= b then return true
+		if ir.blockIndex(f.cases[try start + i otherwise panic("opt: a case past memory")].target) <= b then return true
 	end 'cases'
 	return false
 end 'switchGoesBack'

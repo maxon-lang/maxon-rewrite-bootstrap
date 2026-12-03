@@ -116,7 +116,7 @@ function addCallBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState, 
 	if receiver != 0 then addArgumentBorrows(o, p: p, ms: ms, arg: receiver, conv: call.selfConv, out: out)
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered.get(i) != 0 'given'
-			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecAt(i).conv, out: out)
+			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecs[i].conv, out: out)
 		end 'given'
 	end 'args'
 end 'addCallBorrows'
@@ -257,7 +257,7 @@ function requireAbsorbedBorrows(mutates o Ownership, p ast.Project, mutates ms a
 		requireAbsorbedBy(o, p: p, ms: ms, site: site, call: call, receiver: receiver, target: receiver)
 	end 'receiver'
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered.get(i) != 0 and ast.isByAddress(call.paramSpecAt(i).conv) 'written'
+		if call.ordered.get(i) != 0 and ast.isByAddress(call.paramSpecs[i].conv) 'written'
 			requireAbsorbedBy(o, p: p, ms: ms, site: site, call: call, receiver: receiver, target: call.ordered.get(i))
 		end 'written'
 	end 'args'
@@ -273,7 +273,7 @@ function requireAbsorbedBy(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 	end 'receiver'
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered.get(i) != 0 and call.ordered.get(i) != target 'other'
-			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecAt(i).conv, out: b)
+			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecs[i].conv, out: b)
 		end 'other'
 	end 'args'
 	if b.roots.count() == 0 and b.inherits.count() == 0 and not b.untracked then return

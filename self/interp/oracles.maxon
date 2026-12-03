@@ -106,18 +106,6 @@ type Deliveries
 		end 'pairs'
 		return out
 	end 'receiversOf'
-
-	function handledAt(at Count) returns borrowed Count
-		return try handled.get(at) otherwise panic("Deliveries.handled: an index past the end")
-	end 'handledAt'
-
-	function receiverAt(at Count) returns borrowed Count
-		return try receiver.get(at) otherwise panic("Deliveries.receiver: an index past the end")
-	end 'receiverAt'
-
-	function senderAt(at Count) returns borrowed Count
-		return try sender.get(at) otherwise panic("Deliveries.sender: an index past the end")
-	end 'senderAt'
 end 'Deliveries'
 
 function isTaskSender(key Count) returns bool
@@ -206,8 +194,8 @@ function noteMessage(mutates vm Vm, b Count, svc Count)
 	let svc = messageOf(vm, t: vm.cur)
 	if svc != 0 then from = serviceSender(svc)
 	let pair = vm.deliveries.pairOf(from, to: to)
-	try vm.behaviours.pair.set(b, value: pair) otherwise panic("Behaviours.pair: an index past the end")
-	try vm.behaviours.pairSeq.set(b, value: vm.deliveries.send(pair, from: (try vm.threads.get(vm.cur) otherwise panic("Vm.threads: an index past the end")).behaviour)) otherwise panic("Behaviours.pairSeq: an index past the end")
+	vm.behaviours.pair[b] = pair
+	vm.behaviours.pairSeq[b] = vm.deliveries.send(pair, from: (try vm.threads.get(vm.cur) otherwise panic("Vm.threads: an index past the end")).behaviour)
 end 'noteMessage'
 
 // noteHandled counts the message that behaviour b is as its handler starts: handled once, and in its sender's order.
@@ -228,16 +216,16 @@ function noteStopped(mutates vm Vm, b Count)
 end 'noteStopped'
 
 function noteDelivered(mutates vm Vm, b Count, verb String)
-	let pair = vm.behaviours.pairAt(b)
+	let pair = vm.behaviours.pair[b]
 	if pair == 0 then return
-	vm.behaviours.handled[b] = try vm.behaviours.handledAt(b) + 1 otherwise panic("interp: a count past a word")
-	let what = "message {vm.behaviours.pairSeqAt(b)} of {senderText(vm, key: vm.deliveries.senderAt(pair))} to {objectText(vm, o: vm.deliveries.receiverAt(pair))} (behaviour #{vm.behaviours.seqAt(b)})"
-	if vm.behaviours.handledAt(b) > 1 'again'
+	vm.behaviours.handled[b] = try vm.behaviours.handled[b] + 1 otherwise panic("interp: a count past a word")
+	let what = "message {vm.behaviours.pairSeq[b]} of {senderText(vm, key: vm.deliveries.sender[pair])} to {objectText(vm, o: vm.deliveries.receiver[pair])} (behaviour #{vm.behaviours.seq[b]})"
+	if vm.behaviours.handled[b] > 1 'again'
 		oracleFails(vm, oracle: oracleOnce, found: "{what} is {verb} after it was handled or dropped")
 		return
 	end 'again'
-	let last = vm.deliveries.handledAt(pair)
-	if not vm.deliveries.handle(pair, seq: vm.behaviours.pairSeqAt(b)) 'order'
+	let last = vm.deliveries.handled[pair]
+	if not vm.deliveries.handle(pair, seq: vm.behaviours.pairSeq[b]) 'order'
 		oracleFails(vm, oracle: oracleOrder, found: "{what} is {verb} after message {last} of that sender")
 	end 'order'
 end 'noteDelivered'
@@ -246,19 +234,19 @@ end 'noteDelivered'
 // its bound.
 function checkEnded(mutates vm Vm)
 	for row in 1 upto vm.promises.thread.count() 'replies'
-		if vm.promises.threadAt(row) == 0 and vm.promises.watchAt(row) == 0 and not vm.promises.finishedAt(row) 'unanswered'
+		if vm.promises.thread[row] == 0 and vm.promises.watches[row] == 0 and not vm.promises.finished[row] 'unanswered'
 			oracleFails(vm, oracle: oracleOnce, found: "a reply (promise row {row}) was never answered")
 		end 'unanswered'
 	end 'replies'
 	for b in 1 upto vm.behaviours.pair.count() 'behaviours'
-		let pair = vm.behaviours.pairAt(b)
-		if pair != 0 and vm.behaviours.handledAt(b) == 0 'lost'
-			oracleFails(vm, oracle: oracleOnce, found: "message {vm.behaviours.pairSeqAt(b)} of {senderText(vm, key: vm.deliveries.senderAt(pair))} to {objectText(vm, o: vm.deliveries.receiverAt(pair))} (behaviour #{vm.behaviours.seqAt(b)}) was never handled")
+		let pair = vm.behaviours.pair[b]
+		if pair != 0 and vm.behaviours.handled[b] == 0 'lost'
+			oracleFails(vm, oracle: oracleOnce, found: "message {vm.behaviours.pairSeq[b]} of {senderText(vm, key: vm.deliveries.sender[pair])} to {objectText(vm, o: vm.deliveries.receiver[pair])} (behaviour #{vm.behaviours.seq[b]}) was never handled")
 		end 'lost'
 	end 'behaviours'
 	var seen = project.CountList.create(0)
 	for i in 1 upto vm.deliveries.receiver.count() 'pairs'
-		let svc = vm.deliveries.receiverAt(i)
+		let svc = vm.deliveries.receiver[i]
 		if seen.contains(svc) then continue 'pairs'
 		seen.push(svc)
 		// A pending word holds one message at most, whose behaviour its sends queue without being slowed.

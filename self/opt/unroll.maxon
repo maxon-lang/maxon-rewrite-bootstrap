@@ -271,11 +271,11 @@ export type Unroller
 		size = 0
 		ir.resetFlags(inLoop, n: f.blocks.count())
 		loopBlocks.clear()
-		for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
-			let s = facts.memberAt(m)
-			let inner = facts.headerOfAt(s)
+		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+			let s = facts.member[m]
+			let inner = facts.headerOf[s]
 			if inner != ir.noLoop and loopIndex(inner) != l then return false
-			let b = analysis.flow.segBlockAt(s)
+			let b = analysis.flow.segBlock[s]
 			if not inLoop[b] 'new'
 				if f.blockAt(b).term.kind == ir.TermKind.termSwitch then return false
 				inLoop[b] = true
@@ -284,14 +284,14 @@ export type Unroller
 			end 'new'
 		end 'members'
 		if self.failsOut(f) then return false
-		let hs = facts.loops.headerAt(l)
-		head = analysis.flow.segBlockAt(hs)
+		let hs = facts.loops.header[l]
+		head = analysis.flow.segBlock[hs]
 		var entries = 0 as Count
 		var latches = 0 as Count
-		for e in analysis.flow.predStartAt(hs) upto analysis.flow.predStartAt(plusOne(hs)) 'preds'
-			let p = analysis.flow.predAt(e)
-			if analysis.flow.reachedAt(p) 'reached'
-				let pb = analysis.flow.segBlockAt(p)
+		for e in analysis.flow.predStart[hs] upto analysis.flow.predStart[plusOne(hs)] 'preds'
+			let p = analysis.flow.pred[e]
+			if analysis.flow.reached[p] 'reached'
+				let pb = analysis.flow.segBlock[p]
 				if inLoop[pb] 'back'
 					latch = pb
 					latches = plusOne(latches)
@@ -333,9 +333,9 @@ export type Unroller
 		var into = 0 as Count
 		var start = 0 as Count
 		for i in 0 upto editor.edges.out.count() 'edges'
-			if ir.blockIndex(editor.edges.outAt(i)) == head 'header'
+			if ir.blockIndex(editor.edges.out[i]) == head 'header'
 				into = plusOne(into)
-				start = editor.edges.argsStartAt(i)
+				start = editor.edges.argsStart[i]
 			end 'header'
 		end 'edges'
 		if into != 1 then return false
@@ -381,9 +381,9 @@ export type Unroller
 		var into = 0 as Count
 		var start = 0 as Count
 		for i in 0 upto editor.edges.out.count() 'edges'
-			if ir.blockIndex(editor.edges.outAt(i)) == head 'header'
+			if ir.blockIndex(editor.edges.out[i]) == head 'header'
 				into = plusOne(into)
-				start = editor.edges.argsStartAt(i)
+				start = editor.edges.argsStart[i]
 			end 'header'
 		end 'edges'
 		if into != 1 then return false
@@ -435,7 +435,7 @@ export type Unroller
 				return known[i]
 			end 'param'
 		end 'params'
-		let at = defs.instrAt(regIndex(r))
+		let at = defs.instr[regIndex(r)]
 		if at == ir.noDef then return false
 		let k = at as Count
 		let op = f.instrAt(k).op
@@ -480,7 +480,7 @@ export type Unroller
 		ir.resetCounts(slotOf, n: regs)
 		outside.clear()
 		for r in 0 upto regs 'regs'
-			definedIn[r] = flow.defs.definedAt(r) and inLoop[flow.segBlockAt(flow.defs.segAt(r))]
+			definedIn[r] = flow.defs.defined[r] and inLoop[flow.segBlock[flow.defs.seg[r]]]
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
 			if inLoop[b] then continue 'blocks'
@@ -502,7 +502,7 @@ export type Unroller
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads.get(i))
 			if definedIn[r] and slotOf[r] == noUnrollSlot 'defined'
-				if ir.owning(f.regAt(r)) then return false
+				if ir.owning(f.regs[r]) then return false
 				outside.push(reads.get(i))
 				slotOf[r] = plusOne(0)
 			end 'defined'
@@ -516,7 +516,7 @@ export type Unroller
 		let regs = f.regs.count()
 		for i in 0 upto outside.count() 'slots'
 			let r = regIndex(outside.get(i))
-			let kind = f.regAt(r)
+			let kind = f.regs[r]
 			slotOf[r] = plusOne(f.newSlot(kind))
 		end 'slots'
 		datums.clear()
@@ -539,7 +539,7 @@ export type Unroller
 			names.clear()
 			for r in 0 upto regs 'names'
 				if definedIn[r] 'fresh'
-					let kind = f.regAt(r)
+					let kind = f.regs[r]
 					names.push(f.newReg(kind))
 				end 'fresh' else 'same'
 					names.push(ir.regOf(r))
@@ -563,9 +563,9 @@ export type Unroller
 			end 'copy'
 			if f.keepsSpans 'bound'
 				for i in 0 upto debugCount 'values'
-					if f.debugAt(i).kind == ir.DebugKind.debugValue and regIndex(f.debugAt(i).reg) < regs and definedIn[regIndex(f.debugAt(i).reg)] 'copied'
-						let binding = f.debugAt(i).binding
-						let r = names[regIndex(f.debugAt(i).reg)]
+					if f.debug[i].kind == ir.DebugKind.debugValue and regIndex(f.debug[i].reg) < regs and definedIn[regIndex(f.debug[i].reg)] 'copied'
+						let binding = f.debug[i].binding
+						let r = names[regIndex(f.debug[i].reg)]
 						ir.holdIn(f, binding: binding, r: r)
 					end 'copied'
 				end 'values'
@@ -579,7 +579,7 @@ export type Unroller
 		end 'chain'
 		editor.loadEdges(f, b: entering)
 		for i in 0 upto editor.edges.out.count() 'enter'
-			if ir.blockIndex(editor.edges.outAt(i)) == head then try editor.edges.out.set(i, value: first) otherwise panic("SuccessorVisitor.out: an index past the end")
+			if ir.blockIndex(editor.edges.out[i]) == head then editor.edges.out[i] = first
 		end 'enter'
 		editor.storeEdges(f, b: entering)
 	end 'rewrite'
@@ -613,7 +613,7 @@ export type Unroller
 			editor.append(nb, x: x, span: ir.spanAt(f, k: k))
 			for i in 0 upto outside.count() 'stores'
 				let r = outside.get(i)
-				if defs.instrAt(regIndex(r)) == ir.indexOf(k) 'here'
+				if defs.instr[regIndex(r)] == ir.indexOf(k) 'here'
 					editor.append(nb, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: ir.renamedReg(at.names, r: r), borrow: false), span: ir.noSpan)
 				end 'here'
 			end 'stores'
@@ -697,11 +697,11 @@ export type Unroller
 		end 'reopened'
 		for i in 0 upto outside.count() 'defs'
 			let r = outside.get(i)
-			if defs.instrAt(regIndex(r)) == ir.noDef then continue 'defs'
-			let k = try defs.instrAt(regIndex(r)) as Count otherwise panic("opt: a carried value with no definition")
+			if defs.instr[regIndex(r)] == ir.noDef then continue 'defs'
+			let k = try defs.instr[regIndex(r)] as Count otherwise panic("opt: a carried value with no definition")
 			var first = not opened.contains(k)
 			for j in 0 upto i 'earlier'
-				if defs.instrAt(regIndex(outside.get(j))) == defs.instrAt(regIndex(r)) then first = false
+				if defs.instr[regIndex(outside.get(j))] == defs.instr[regIndex(r)] then first = false
 			end 'earlier'
 			if first then editor.replace(k, x: f.instrAt(k).clone())
 			editor.replace(k, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false))
@@ -741,7 +741,7 @@ export type Unroller
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads.get(i))
 			if r < slotOf.count() and slotOf.get(r) != noUnrollSlot and names[r] == reads.get(i) 'carried'
-				let kind = f.regAt(r)
+				let kind = f.regs[r]
 				let v = f.newReg(kind)
 				let load = ir.newLoadSlot(v, slot: slotIn(slotOf, r: reads.get(i)))
 				if k == noInstr 'term'

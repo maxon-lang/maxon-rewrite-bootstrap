@@ -53,50 +53,6 @@ type ParallelJobs
 		failR.push(0)
 		return row
 	end 'add'
-
-	function callerAt(at Count) returns borrowed Count
-		return try caller.get(at) otherwise panic("ParallelJobs.caller: an index past the end")
-	end 'callerAt'
-
-	function chunkAt(at Count) returns borrowed Count
-		return try chunks.get(at) otherwise panic("ParallelJobs.chunks: an index past the end")
-	end 'chunkAt'
-
-	function codeAt(at Count) returns borrowed Count
-		return try code.get(at) otherwise panic("ParallelJobs.code: an index past the end")
-	end 'codeAt'
-
-	function countAt(at Count) returns borrowed Count
-		return try count.get(at) otherwise panic("ParallelJobs.count: an index past the end")
-	end 'countAt'
-
-	function failIndexAt(at Count) returns borrowed Count
-		return try failIndex.get(at) otherwise panic("ParallelJobs.failIndex: an index past the end")
-	end 'failIndexAt'
-
-	function failNAt(at Count) returns borrowed ir.Word
-		return try failN.get(at) otherwise panic("ParallelJobs.failN: an index past the end")
-	end 'failNAt'
-
-	function failRAt(at Count) returns borrowed ir.Word
-		return try failR.get(at) otherwise panic("ParallelJobs.failR: an index past the end")
-	end 'failRAt'
-
-	function nextAt(at Count) returns borrowed Count
-		return try next.get(at) otherwise panic("ParallelJobs.next: an index past the end")
-	end 'nextAt'
-
-	function partAt(at Count) returns borrowed project.CountList
-		return try parts.get(at) otherwise panic("ParallelJobs.parts: an index past the end")
-	end 'partAt'
-
-	function rowAt(at Count) returns borrowed project.CountList
-		return try rows.get(at) otherwise panic("ParallelJobs.rows: an index past the end")
-	end 'rowAt'
-
-	function sizeAt(at Count) returns borrowed Count
-		return try size.get(at) otherwise panic("ParallelJobs.size: an index past the end")
-	end 'sizeAt'
 end 'ParallelJobs'
 
 // entryParallelRun runs a parallel loop: its first run makes the job and its workers, and the thread waits at the
@@ -128,9 +84,9 @@ function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) thro
 		job = startJob(vm, f: f, x: x, count: count, cap: cap)
 		vm.threadAt(t).joining = job
 	end 'start'
-	let rows = vm.parallels.rowAt(job).clone()
+	let rows = vm.parallels.rows[job].clone()
 	for k in 0 upto rows.count() 'workers'
-		if not vm.promises.finishedAt(rows.get(k)) 'running'
+		if not vm.promises.finished[rows.get(k)] 'running'
 			waitFor(vm, row: rows.get(k))
 			vm.ticked = true
 			return
@@ -139,15 +95,15 @@ function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) thro
 	for k in 0 upto rows.count() 'joins'
 		raceJoin(vm, row: rows.get(k))
 	end 'joins'
-	let parts = vm.parallels.partAt(job).clone()
+	let parts = vm.parallels.parts[job].clone()
 	for k in 0 upto parts.count() 'parts'
-		try vm.h.oFreed.set(parts.get(k), value: true) otherwise panic("Heap.oFreed: an index past the end")
-		try vm.h.oFreedAt.set(parts.get(k), value: vm.site()) otherwise panic("Heap.oFreedAt: an index past the end")
+		vm.h.oFreed[parts.get(k)] = true
+		vm.h.oFreedAt[parts.get(k)] = vm.site()
 	end 'parts'
 	vm.threadAt(t).joining = 0
 	let at = vm.regAt(result(x))
-	try vm.regN.set(at, value: vm.parallels.failNAt(job)) otherwise panic("Vm.regN: an index past the end")
-	try vm.regR.set(at, value: vm.parallels.failRAt(job)) otherwise panic("Vm.regR: an index past the end")
+	vm.regN[at] = vm.parallels.failN[job]
+	vm.regR[at] = vm.parallels.failR[job]
 end 'runParallel'
 
 // startJob makes the job of a loop of count indices and its workers, at most cap of them.
@@ -156,8 +112,8 @@ function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count, cap C
 	vm.tracking = true
 	let code = try argNum(vm, f: f, x: x, i: 0) as Count otherwise panic("interp: a parallel loop's chunk code is no function")
 	let envAt = vm.regAt(argAt(f, x: x, i: 1))
-	let envN = vm.regNAt(envAt)
-	let envR = vm.regRAt(envAt)
+	let envN = vm.regN[envAt]
+	let envR = vm.regR[envAt]
 	let wanted = try 1 + vm.rng.intN(fewer(count, b: mostChunks)) otherwise panic("interp: chunks past memory")
 	let size = try (count + (wanted - 1)) / wanted otherwise panic("interp: a chunk past memory")
 	let chunks = try (count + (size - 1)) / size otherwise panic("interp: a chunk past memory")
@@ -165,7 +121,7 @@ function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count, cap C
 	let job = vm.parallels.add(vm.cur, chunkCode: code, indices: count, chunkSize: size, chunkCount: chunks)
 	for k in 0 upto workers 'workers'
 		let part = newBox(vm, words: (ir.partBytes / wordBytes) as Count)
-		try vm.h.oFrameArea.set(part, value: true) otherwise panic("Heap.oFrameArea: an index past the end")
+		vm.h.oFrameArea[part] = true
 		setPartWord(vm, part: part, offset: ir.partEnvOffset, n: envN, r: envR)
 		let t = vm.threads.count()
 		let row = vm.promises.add(t)
@@ -176,8 +132,8 @@ function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count, cap C
 		thread.startR.push(try part as ir.Word otherwise panic("interp: a handle past a word"))
 		vm.threads.push(thread)
 		raceFork(vm, k: t, row: row)
-		vm.parallels.rowAt(job).push(row)
-		vm.parallels.partAt(job).push(part)
+		vm.parallels.rows[job].push(row)
+		vm.parallels.parts[job].push(part)
 	end 'workers'
 	return job
 end 'startJob'
@@ -189,21 +145,21 @@ end 'fewer'
 
 function setPartWord(mutates vm Vm, part Count, offset Count, n ir.Word, r ir.Word)
 	let c = vm.h.field(part, i: offset / wordBytes)
-	try vm.h.cellN.set(c, value: n) otherwise panic("Heap.cellN: an index past the end")
-	try vm.h.cellR.set(c, value: r) otherwise panic("Heap.cellR: an index past the end")
+	vm.h.cellN[c] = n
+	vm.h.cellR[c] = r
 end 'setPartWord'
 
 // takeChunk gives a worker the next chunk of its loop in its part, passing over each that starts past the lowest index
 // that has failed, as the runtime's takeChunks does, and says whether one was left.
 function takeChunk(mutates vm Vm, t Count) returns bool
 	let job = vm.threadAt(t).job
-	while vm.parallels.nextAt(job) < vm.parallels.chunkAt(job) 'take'
-		let c = vm.parallels.nextAt(job)
-		try vm.parallels.next.set(job, value: try c + 1 otherwise panic("interp: a chunk past memory")) otherwise panic("ParallelJobs.next: an index past the end")
-		let low = try c * vm.parallels.sizeAt(job) otherwise panic("interp: a chunk past memory")
-		if low > vm.parallels.failIndexAt(job) then continue 'take'
-		var high = (try low + vm.parallels.sizeAt(job) otherwise panic("interp: a chunk past memory")) as Count
-		if high > vm.parallels.countAt(job) then high = vm.parallels.countAt(job)
+	while vm.parallels.next[job] < vm.parallels.chunks[job] 'take'
+		let c = vm.parallels.next[job]
+		vm.parallels.next[job] = try c + 1 otherwise panic("interp: a chunk past memory")
+		let low = try c * vm.parallels.size[job] otherwise panic("interp: a chunk past memory")
+		if low > vm.parallels.failIndex[job] then continue 'take'
+		var high = (try low + vm.parallels.size[job] otherwise panic("interp: a chunk past memory")) as Count
+		if high > vm.parallels.count[job] then high = vm.parallels.count[job]
 		let part = partOf(vm, t: t)
 		setPartWord(vm, part: part, offset: ir.partLowOffset, n: try low as ir.Word otherwise panic("interp: an index past a word"), r: 0)
 		setPartWord(vm, part: part, offset: ir.partHighOffset, n: try high as ir.Word otherwise panic("interp: an index past a word"), r: 0)
@@ -213,7 +169,7 @@ function takeChunk(mutates vm Vm, t Count) returns bool
 end 'takeChunk'
 
 function partOf(vm Vm, t Count) returns Count
-	return try vm.threadAt(t).startRAt(0) as Count otherwise panic("interp: a worker without its part")
+	return try vm.threadAt(t).startR[0] as Count otherwise panic("interp: a worker without its part")
 end 'partOf'
 
 // enterChunk calls the chunk code of a worker's loop with its part.
@@ -223,13 +179,13 @@ function enterChunk(mutates vm Vm, t Count) throws Halt
 	vm.argR.push(try partOf(vm, t: t) as ir.Word otherwise panic("interp: a handle past a word"))
 	vm.threadAt(t).retN = 0
 	vm.threadAt(t).retR = 0
-	let code = vm.parallels.codeAt(vm.threadAt(t).job)
+	let code = vm.parallels.code[vm.threadAt(t).job]
 	try enterFrame(vm, fn: code, dst: -1, err: -1)
 end 'enterChunk'
 
 // beginWorker starts a worker on its first chunk, or finishes it at once where none is left.
 function beginWorker(mutates vm Vm, t Count) throws Halt
-	try vm.promises.started.set((try vm.threads.get(t) otherwise panic("Vm.threads: an index past the end")).promise, value: true) otherwise panic("Promises.started: an index past the end")
+	vm.promises.started[vm.threadAt(t).promise] = true
 	if takeChunk(vm, t: t) then try enterChunk(vm, t: t)
 end 'beginWorker'
 
@@ -250,15 +206,15 @@ function chunkFinished(mutates vm Vm, t Count) throws Halt
 	vm.threadAt(t).retN = 0
 	vm.threadAt(t).retR = 0
 	if n == 0 and r <= 0 then return
-	let index = try vm.h.cellNAt(vm.h.field(partOf(vm, t: t), i: ir.partFailIndexOffset / wordBytes)) as Count otherwise panic("interp: a failed index past a count")
+	let index = try vm.h.cellN[vm.h.field(partOf(vm, t: t), i: ir.partFailIndexOffset / wordBytes)] as Count otherwise panic("interp: a failed index past a count")
 	var word = n
 	if r > 0 then word = managedErrorMark
 	var dropped = r
-	if index < vm.parallels.failIndexAt(job) 'lowest'
-		dropped = vm.parallels.failRAt(job)
-		try vm.parallels.failIndex.set(job, value: index) otherwise panic("ParallelJobs.failIndex: an index past the end")
-		try vm.parallels.failN.set(job, value: word) otherwise panic("ParallelJobs.failN: an index past the end")
-		try vm.parallels.failR.set(job, value: r) otherwise panic("ParallelJobs.failR: an index past the end")
+	if index < vm.parallels.failIndex[job] 'lowest'
+		dropped = vm.parallels.failR[job]
+		vm.parallels.failIndex[job] = index
+		vm.parallels.failN[job] = word
+		vm.parallels.failR[job] = r
 	end 'lowest'
 	if dropped > 0 then try drop(vm, o: dropped as Count)
 end 'chunkFinished'

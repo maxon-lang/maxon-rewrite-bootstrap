@@ -89,10 +89,6 @@ type Resolver
 	static function make(modID diag.ModuleID, consumes tree ast.Tree, consumes res ast.Resolution) returns Resolver
 		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), fileAliases: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", closureDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMembers.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
 	end 'make'
-
-	function scopeAt(at Count) returns borrowed BoolStrMap
-		return try scopes.get(at) otherwise panic("Resolver.scopes: an index past the end")
-	end 'scopeAt'
 end 'Resolver'
 
 function isPrimTypeName(name String) returns bool
@@ -707,8 +703,8 @@ function checkTypeKindAndBind(mutates r Resolver, p ast.Project, tr ast.NodeID, 
 end 'checkTypeKindAndBind'
 
 function isRefType(p ast.Project, ref ast.DeclRef) returns bool
-	if ref.module == diag.stdlibID then return p.stdlib.declAt(ref.ordinal as Count).isType()
-	return p.moduleAt(ast.modIndex(ref.module)).declAt(ref.ordinal as Count).isType()
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isType()
+	return p.moduleAt(ast.modIndex(ref.module)).decls[ref.ordinal as Count].isType()
 end 'isRefType'
 
 function checkAndBindTypeDecl(mutates r Resolver, p ast.Project, tr ast.NodeID, consumes decl ast.DeclRef, used Count, path ast.StringList, qualRef diag.U32, tName String, off diag.U32, mutates errs diag.ErrorList)
@@ -762,7 +758,7 @@ end 'popScope'
 
 function bindLocalName(mutates r Resolver, consumes name String)
 	let top = try r.scopes.count() - 1 otherwise 0 as Count
-	r.scopeAt(top).insert(name, value: true)
+	r.scopes[top].insert(name, value: true)
 end 'bindLocalName'
 
 function isNameBound(r Resolver, name String) returns bool
@@ -2069,7 +2065,7 @@ end 'resolveSigRequires'
 function refuseLibraryCollisions(mutates r Resolver, p ast.Project, mutates errs diag.ErrorList)
 	let own = ast.modIndex(r.modID)
 	for i in 0 upto p.moduleAt(own).decls.count() 'decls'
-		if p.moduleAt(own).declAt(i).isExtension() then continue 'decls'
+		if p.moduleAt(own).decls[i].isExtension() then continue 'decls'
 		let ref = ast.DeclRef.make(r.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
 		if ast.declLevel(p, ref: ref) != ast.Visibility.everyone then continue 'decls'
 		let name = ast.declName(p, ref: ref)
@@ -2312,7 +2308,7 @@ function namesLibraryAlias(p ast.Project, name String) returns bool
 	for m in 0 upto p.modules.count() 'modules'
 		if not p.modules.get(m).isLibrary then continue 'modules'
 		let isAlias = match p.modules.get(m).names.copied(name) 'declared'
-			some(ordinal) gives p.modules.get(m).declAt(ordinal as Count).kind() == ast.DeclKind.aliasDecl
+			some(ordinal) gives p.modules.get(m).decls[ordinal as Count].kind() == ast.DeclKind.aliasDecl
 			none gives false
 		end 'declared'
 		if isAlias then return true
@@ -2430,7 +2426,7 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 	let shadowed = shadowedAliases(r, p: p)
 	for i in 0 upto declCount 'eachD'
 		r.typeParams = TypeParamMap.new()
-		let d = p.moduleAt(modIdx).declAt(i).clone()
+		let d = p.moduleAt(modIdx).decls[i].clone()
 		if shadowed.count() > 0 then r.fileAliases = fileAliasesAt(r, p: p, shadowed: shadowed, offset: d.offset(r.tree))
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
 		noteReadByOthers(r, p: p, d: d, ordinal: try i as ast.DeclOrdinal otherwise panic("too many decls"))
@@ -2461,14 +2457,14 @@ function shadowedAliases(r Resolver, p ast.Project) returns ShadowedAliases
 	let m = ast.modIndex(r.modID)
 	var found = ShadowedAliases.create(0)
 	for i in 0 upto p.moduleAt(m).decls.count() 'each'
-		if p.moduleAt(m).declAt(i).keyword() != "typealias" then continue 'each'
-		let name = p.moduleAt(m).declAt(i).name()
+		if p.moduleAt(m).decls[i].keyword() != "typealias" then continue 'each'
+		let name = p.moduleAt(m).decls[i].name()
 		if ast.isNestedAlias(name) then continue 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many decls")
 		let first = (try p.moduleAt(m).names.get(name) otherwise panic("table: no value was recorded for the key")) as Count
 		if first == i then continue 'each'
-		let file = ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).declAt(i).offset(r.tree))
-		if file != ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).declAt(first).offset(r.tree)) then found.push(ShadowedAlias.make(file, name: name, ordinal: ord))
+		let file = ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).decls[i].offset(r.tree))
+		if file != ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).decls[first].offset(r.tree)) then found.push(ShadowedAlias.make(file, name: name, ordinal: ord))
 	end 'each'
 	return found
 end 'shadowedAliases'

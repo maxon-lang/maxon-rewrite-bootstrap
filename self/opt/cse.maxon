@@ -249,9 +249,9 @@ export type Cse
 		versions = noVersion
 		for i in 0 upto analysis.flow.order.count() 'order'
 			let s = analysis.flow.order.get(i)
-			let head = facts.headerOfAt(s)
+			let head = facts.headerOf[s]
 			let looped = head != ir.noLoop
-			var v = agreedVersion(s, exits: exit, loopWrites: looped and (try facts.clobbers.get(loopIndex(head)) otherwise panic("LoopFacts.clobbers: an index past the end")), analysis: analysis, facts: facts)
+			var v = agreedVersion(s, exits: exit, loopWrites: looped and facts.clobbers[loopIndex(head)], analysis: analysis, facts: facts)
 			if v == noVersion then v = self.newVersion()
 			entry[s] = v
 			exit[s] = v
@@ -259,11 +259,11 @@ export type Cse
 				let after = self.newVersion()
 				exit[s] = after
 			end 'writes'
-			var w = agreedVersion(s, exits: outsideExit, loopWrites: looped and facts.clobbersOutsideAt(loopIndex(head)), analysis: analysis, facts: facts)
+			var w = agreedVersion(s, exits: outsideExit, loopWrites: looped and facts.clobbersOutside[loopIndex(head)], analysis: analysis, facts: facts)
 			if w == noVersion then w = self.newVersion()
 			outsideEntry[s] = w
 			outsideExit[s] = w
-			if facts.lastOutsideAt(s) != noClobber 'writesOutside'
+			if facts.lastOutside[s] != noClobber 'writesOutside'
 				let after = self.newVersion()
 				outsideExit[s] = after
 			end 'writesOutside'
@@ -304,9 +304,9 @@ export type Cse
 			let top = stack.count() - 1
 			let s = stack.get(top)
 			let at = cursor[top]
-			if at < analysis.domStartAt(plusOne(s)) 'child'
+			if at < analysis.domStart[plusOne(s)] 'child'
 				cursor[top] = plusOne(at)
-				let child = analysis.domChildAt(at)
+				let child = analysis.domChild[at]
 				self.enter(f, s: child, analysis: analysis, facts: facts)
 			end 'child' else 'leave'
 				let mark = try marks.pop() otherwise panic("opt: an empty walk")
@@ -338,7 +338,7 @@ export type Cse
 
 	// enter visits the segment s: what it computes that was computed on the path to it goes, and the rest is recorded.
 	function enter(mutates self, mutates f ir.IrFunction, s Count, analysis Analysis, facts LoopFacts)
-		let children = analysis.domStartAt(s)
+		let children = analysis.domStart[s]
 		stack.push(s)
 		cursor.push(children)
 		let height = filled.count()
@@ -348,16 +348,16 @@ export type Cse
 		leastMarks.push(leastReg.count())
 		self.learnBranch(f, s: s, analysis: analysis)
 		self.learnParams(f, s: s, analysis: analysis)
-		if s != analysis.flow.segBaseAt(analysis.flow.segBlockAt(s)) 'afterCheck'
+		if s != analysis.flow.segBase[analysis.flow.segBlock[s]] 'afterCheck'
 			// The check that ended the segment before this one passed here.
-			let k = try analysis.flow.segEndAt(try s - 1 otherwise panic("opt: a segment before the first")) - 1 otherwise panic("opt: an empty segment ends in a check")
+			let k = try analysis.flow.segEnd[try s - 1 otherwise panic("opt: a segment before the first")] - 1 otherwise panic("opt: an empty segment ends in a check")
 			if not editor.isRemoved(k) and keyed(motionOf(f.instrAt(k))) then self.record(f, k: k, v: noVersion)
 		end 'afterCheck'
 		var v = entry[s]
 		var w = outsideEntry[s]
 		let last = facts.clobberAt(s)
-		let lastOutside = facts.lastOutsideAt(s)
-		for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+		let lastOutside = facts.lastOutside[s]
+		for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 			if replaced then f.renameReadsAt(k, names: repl)
 			if opAt(f, k: k) == ir.Opcode.opBounds and self.provenBelow(f, index: ir.boundsIndex(f.instrAt(k)), length: ir.boundsLength(f.instrAt(k)), analysis: analysis) 'proven'
 				editor.remove(k)
@@ -394,25 +394,25 @@ export type Cse
 		// Every read of a replaced register is dominated by what it replaced, so it comes later in the walk: the walk
 		// renames them all as it goes.
 		if replaced and not analysis.flow.endsInFailure(s) 'term'
-			let b = analysis.flow.segBlockAt(s)
+			let b = analysis.flow.segBlock[s]
 			ir.renameTermReads((try f.blocks.get(b) otherwise panic("IrFunction.blocks: an index past the end")).term, args: f.args, cases: f.cases, names: repl)
 		end 'term'
-		if not analysis.flow.endsInFailure(s) then self.takeKnownSide(f, b: analysis.flow.segBlockAt(s))
+		if not analysis.flow.endsInFailure(s) then self.takeKnownSide(f, b: analysis.flow.segBlock[s])
 	end 'enter'
 
 	// learnBranch records what the branch into the segment s says of its condition, where s starts a block that the branch
 	// alone enters: the condition holds on its true side and not on its false one, everywhere that s dominates.
 	function learnBranch(mutates self, f ir.IrFunction, s Count, analysis Analysis)
-		if s != analysis.flow.segBaseAt(analysis.flow.segBlockAt(s)) or plusOne(analysis.flow.predStartAt(s)) != analysis.flow.predStartAt(plusOne(s)) 'notOnlyEdge'
+		if s != analysis.flow.segBase[analysis.flow.segBlock[s]] or plusOne(analysis.flow.predStart[s]) != analysis.flow.predStart[plusOne(s)] 'notOnlyEdge'
 			return
 		end 'notOnlyEdge'
-		let p = analysis.flow.predAt(analysis.flow.predStartAt(s))
+		let p = analysis.flow.pred[analysis.flow.predStart[s]]
 		if analysis.flow.endsInFailure(p) then return
-		let from = analysis.flow.segBlockAt(p)
+		let from = analysis.flow.segBlock[p]
 		if f.blockAt(from).term.kind != ir.TermKind.termBranch then return
 		let cond = ir.branchCond(f.blockAt(from).term)
 		if known[regIndex(cond)] != unknownCondition then return
-		let b = analysis.flow.segBlockAt(s)
+		let b = analysis.flow.segBlock[s]
 		let holds = ir.blockIndex(ir.branchIfTrue(f.blockAt(from).term)) == b
 		known[regIndex(cond)] = conditionHolds if holds else conditionFails
 		learned.push(cond)
@@ -520,15 +520,15 @@ export type Cse
 	// learnParams proves each parameter of the block that s starts below a length where every edge into it gives a value
 	// below that length, and the length is defined in a segment that dominates s.
 	function learnParams(mutates self, f ir.IrFunction, s Count, analysis Analysis)
-		let b = analysis.flow.segBlockAt(s)
-		if s == 0 or s != analysis.flow.segBaseAt(b) or f.blockAt(b).paramCount == 0 then return
+		let b = analysis.flow.segBlock[s]
+		if s == 0 or s != analysis.flow.segBase[b] or f.blockAt(b).paramCount == 0 then return
 		for j in 0 upto f.blockAt(b).paramCount 'params'
 			var length = ir.noReg
 			var edges = 0 as Count
 			var proven = true
-			for e in analysis.flow.predStartAt(s) upto analysis.flow.predStartAt(plusOne(s)) 'edges'
-				let p = analysis.flow.predAt(e)
-				if not analysis.flow.reachedAt(p) then continue 'edges'
+			for e in analysis.flow.predStart[s] upto analysis.flow.predStart[plusOne(s)] 'edges'
+				let p = analysis.flow.pred[e]
+				if not analysis.flow.reached[p] then continue 'edges'
 				let bound = self.edgeBound(f, p: p, to: b, j: j, analysis: analysis)
 				if not bound.isSome() 'unknown'
 					proven = false
@@ -554,8 +554,8 @@ export type Cse
 	function definedAbove(r ir.Reg, s Count, analysis Analysis) returns bool
 		if self.isConstant(r) then return true
 		let at = regIndex(self.canon(r))
-		if not analysis.flow.defs.definedAt(at) then return false
-		let d = analysis.flow.defs.segAt(at)
+		if not analysis.flow.defs.defined[at] then return false
+		let d = analysis.flow.defs.seg[at]
 		return d != s and analysis.flow.dominates(d, b: s)
 	end 'definedAbove'
 
@@ -565,7 +565,7 @@ export type Cse
 	// branch compared holds all the way along.
 	function edgeBound(f ir.IrFunction, p Count, to Count, j Count, analysis Analysis) returns Option with ir.Reg
 		if analysis.flow.endsInFailure(p) then return Option.none
-		let from = analysis.flow.segBlockAt(p)
+		let from = analysis.flow.segBlock[p]
 		let arg = edgeArg(f, from: from, to: to, j: j)
 		if not arg.isSome() then return Option.none
 		var block = from
@@ -577,14 +577,14 @@ export type Cse
 				if yes == no then return Option.none
 				return self.boundAt(f, cond: ir.branchCond(f.blockAt(block).term), holds: yes == into, index: arg.unwrap(), analysis: analysis)
 			end 'branch'
-			let start = analysis.flow.segBaseAt(block)
-			if f.blockAt(block).term.kind != ir.TermKind.termJump or plusOne(analysis.flow.predStartAt(start)) != analysis.flow.predStartAt(plusOne(start)) 'notPassing'
+			let start = analysis.flow.segBase[block]
+			if f.blockAt(block).term.kind != ir.TermKind.termJump or plusOne(analysis.flow.predStart[start]) != analysis.flow.predStart[plusOne(start)] 'notPassing'
 				return Option.none
 			end 'notPassing'
-			let before = analysis.flow.predAt(analysis.flow.predStartAt(start))
+			let before = analysis.flow.pred[analysis.flow.predStart[start]]
 			if analysis.flow.endsInFailure(before) then return Option.none
 			into = block
-			block = analysis.flow.segBlockAt(before)
+			block = analysis.flow.segBlock[before]
 		end 'back'
 		return Option.none
 	end 'edgeBound'
@@ -644,7 +644,7 @@ export type Cse
 
 	// definedBy is the instruction of the operation op that defines r, if one does.
 	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode, analysis Analysis) returns Option with ir.Instr
-		let at = analysis.flow.defs.instrAt(regIndex(r))
+		let at = analysis.flow.defs.instr[regIndex(r)]
 		if at == ir.noDef then return Option.none
 		let x = f.instrAt(at as Count)
 		if x.op != op then return Option.none
@@ -800,11 +800,11 @@ end 'leastAbove'
 // otherwise it is noVersion, and s starts a new one.
 function agreedVersion(s Count, exits Array with Count, loopWrites bool, analysis Analysis, facts LoopFacts) returns Count
 	if s == 0 or loopWrites then return noVersion
-	let head = facts.headerOfAt(s)
+	let head = facts.headerOf[s]
 	var v = noVersion
-	for e in analysis.flow.predStartAt(s) upto analysis.flow.predStartAt(plusOne(s)) 'preds'
-		let p = analysis.flow.predAt(e)
-		if not analysis.flow.reachedAt(p) or (head != ir.noLoop and facts.loops.holds(loopIndex(head), node: p)) 'skip'
+	for e in analysis.flow.predStart[s] upto analysis.flow.predStart[plusOne(s)] 'preds'
+		let p = analysis.flow.pred[e]
+		if not analysis.flow.reached[p] or (head != ir.noLoop and facts.loops.holds(loopIndex(head), node: p)) 'skip'
 			continue 'preds'
 		end 'skip'
 		if v == noVersion 'first'

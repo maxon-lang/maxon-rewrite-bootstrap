@@ -22,7 +22,7 @@ export type LayoutWalk
 
 	// block is the block being walked.
 	export function block(fn MirFunction) returns Count
-		return fn.orderAt(at) as Count
+		return fn.order[at] as Count
 	end 'block'
 
 	// reach is the walk come to the old instruction k with written instructions written: the blocks that ended before k

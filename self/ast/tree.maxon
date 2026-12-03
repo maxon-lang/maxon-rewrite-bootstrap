@@ -409,8 +409,4 @@ export type Tree
 		if first == 0 then panic("missing capture ref")
 		return try (first + (depth as diag.U32)) as NodeID otherwise panic("capture ref overflow")
 	end 'captureRef'
-
-	export function recordAt(at Count) returns borrowed Record
-		return try records.get(at) otherwise panic("Tree.records: an index past the end")
-	end 'recordAt'
 end 'Tree'

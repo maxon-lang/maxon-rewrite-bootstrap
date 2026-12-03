@@ -95,14 +95,14 @@ end 'namedValues'
 // nameRegister names the virtual registers of the IR register r, two for a String.
 function nameRegister(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count, r ir.Reg)
 	named.push(MNamed.inRegister(binding, reg: vregOf(r), word: firstWord))
-	if isStringReg(f, r: r) then named.push(MNamed.inRegister(binding, reg: sel.secondAt(regIndex(r)), word: secondWord))
+	if isStringReg(f, r: r) then named.push(MNamed.inRegister(binding, reg: sel.second[regIndex(r)], word: secondWord))
 end 'nameRegister'
 
 // nameSlot names the words of a slot that stays in the frame, two for a String.
 function nameSlot(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count, slot Count)
 	let disp = slotFrameDisp(sel.arch, slot: slot)
 	named.push(MNamed.inFrame(binding, disp: disp as FullRangeInt, word: firstWord))
-	if f.slotAt(slot) == ir.IrKind.kindString 'string'
+	if f.slots[slot] == ir.IrKind.kindString 'string'
 		named.push(MNamed.inFrame(binding, disp: secondWordDisp(disp) as FullRangeInt, word: secondWord))
 	end 'string'
 end 'nameSlot'
@@ -110,9 +110,9 @@ end 'nameSlot'
 // nameLocal names the words of the binding where the function holds them for its whole body: the parameter it is and the
 // slot of the frame it stays in.
 function nameLocal(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count)
-	nameParam(named, sel: sel, f: f, binding: binding, place: f.debugAt(binding).param)
-	if f.debugAt(binding).slot != ir.noBinding 'framed'
-		nameSlot(named, sel: sel, f: f, binding: binding, slot: f.debugAt(binding).slot)
+	nameParam(named, sel: sel, f: f, binding: binding, place: f.debug[binding].param)
+	if f.debug[binding].slot != ir.noBinding 'framed'
+		nameSlot(named, sel: sel, f: f, binding: binding, slot: f.debug[binding].slot)
 	end 'framed'
 end 'nameLocal'
 
@@ -128,13 +128,13 @@ function nameParam(mutates named MNamedList, sel Selector, f ir.IrFunction, bind
 end 'nameParam'
 
 function nameParamWord(mutates named MNamedList, sel Selector, binding Count, w Count, word Count)
-	let v = sel.paramAt(w)
+	let v = sel.params[w]
 	if v != noMReg 'register'
 		named.push(MNamed.inRegister(binding, reg: v, word: word))
 		return
 	end 'register'
 	match sel.arch 'arch'
-		x64 then named.push(MNamed.inFrame(binding, disp: paramDisp(sel.paramPlaceAt(w)) as FullRangeInt, word: word))
+		x64 then named.push(MNamed.inFrame(binding, disp: paramDisp(sel.paramPlaces[w]) as FullRangeInt, word: word))
 		arm64 then panic("backend: an arm64 parameter on the stack that the prologue did not load")
 	end 'arch'
 end 'nameParamWord'
@@ -290,7 +290,7 @@ type LocalHarvest
 
 	// sameWord is whether the named words a and b are the same word of bindings of one name.
 	function sameWord(f ir.IrFunction, a Count, b Count) returns bool
-		return named[a].word == named[b].word and f.debugAt(named[a].binding).name == f.debugAt(named[b].binding).name
+		return named[a].word == named[b].word and f.debug[named[a].binding].name == f.debug[named[b].binding].name
 	end 'sameWord'
 
 	// findFamilies finds the value each spill slot holds, the value each reload reloads, and the brackets.
@@ -339,11 +339,11 @@ type LocalHarvest
 				end 'first' else if slotValue.get(slot) != v 'another'
 					slotValue.set(slot, value: mixedSlot)
 				end 'another'
-				if c.openAt(k) 'bracket'
+				if c.opens[k] 'bracket'
 					bracketValue.push(v)
-					bracketBlock.push(s.graph.blockAtAt(k))
+					bracketBlock.push(s.graph.blockAt[k])
 					bracketFrom.push(nextCount(k))
-					bracketTo.push(c.bracketEndAt(k))
+					bracketTo.push(c.bracketEnd[k])
 				end 'bracket'
 			end 'spill'
 		end 'spills'
@@ -384,7 +384,7 @@ type LocalHarvest
 	function addFamily(mutates self, fn MirFunction, s Spiller, c Colourer, r MReg, binding Count)
 		if not isVirtual(r) then return
 		let v = vregIndex(r)
-		if v >= s.lv.vregCount() or s.lv.defBlockAt(v) == noBlock or rootOf[v] != v then return
+		if v >= s.lv.vregCount() or s.lv.defBlock[v] == noBlock or rootOf[v] != v then return
 		let key = self.defKey(s, c: c, v: v)
 		self.addStretches(s, c: c, m: v, key: key, binding: binding)
 		for i in 0 upto reloads.count() 'reloads'
@@ -399,9 +399,9 @@ type LocalHarvest
 	// defKey is where the value v is defined in the layout: a parameter of a block after the instructions before the block
 	// and before its own, an instruction's value after the instruction, each key twice the place plus one for an instruction.
 	function defKey(s Spiller, c Colourer, v Count) returns Count
-		let at = s.lv.defAtAt(v)
+		let at = s.lv.defAt[v]
 		if at == noDef 'param'
-			return try c.origBlockAt(countOfIndex(s.lv.defBlockAt(v))).first * 2 otherwise panic("backend: a key past memory")
+			return try c.origBlocks[countOfIndex(s.lv.defBlock[v])].first * 2 otherwise panic("backend: a key past memory")
 		end 'param'
 		return try countOfIndex(at) * 2 + 1 otherwise panic("backend: a key past memory")
 	end 'defKey'
@@ -411,29 +411,29 @@ type LocalHarvest
 	function addStretches(mutates self, s Spiller, c Colourer, m Count, key Count, binding Count)
 		if m >= c.coloured.count() or not c.coloured.get(m) then return
 		mark = nextCount(mark)
-		for e in s.lv.valueLiveStartAt(m) upto s.lv.valueLiveStartAt(nextCount(m)) 'liveIn'
-			liveStamp[s.lv.valueLiveAt(e)] = mark
+		for e in s.lv.valueLiveStart[m] upto s.lv.valueLiveStart[nextCount(m)] 'liveIn'
+			liveStamp[s.lv.valueLive[e]] = mark
 		end 'liveIn'
-		for e in s.lv.useStartAt(m) upto s.lv.useStartAt(nextCount(m)) 'uses'
-			let k = s.lv.recordAtAt(s.lv.useListAt(e))
-			let b = s.graph.blockAtAt(k)
+		for e in s.lv.useStart[m] upto s.lv.useStart[nextCount(m)] 'uses'
+			let k = s.lv.recordAt[s.lv.useList[e]]
+			let b = s.graph.blockAt[k]
 			if useStamp[b] != mark or lastUse[b] < nextCount(k) 'later'
 				useStamp[b] = mark
 				lastUse[b] = nextCount(k)
 			end 'later'
 		end 'uses'
-		self.stretchIn(s, c: c, m: m, b: countOfIndex(s.lv.defBlockAt(m)), key: key, binding: binding, defined: true)
-		for e in s.lv.valueLiveStartAt(m) upto s.lv.valueLiveStartAt(nextCount(m)) 'live'
-			self.stretchIn(s, c: c, m: m, b: s.lv.valueLiveAt(e), key: key, binding: binding, defined: false)
+		self.stretchIn(s, c: c, m: m, b: countOfIndex(s.lv.defBlock[m]), key: key, binding: binding, defined: true)
+		for e in s.lv.valueLiveStart[m] upto s.lv.valueLiveStart[nextCount(m)] 'live'
+			self.stretchIn(s, c: c, m: m, b: s.lv.valueLive[e], key: key, binding: binding, defined: false)
 		end 'live'
 	end 'addStretches'
 
 	function stretchIn(mutates self, s Spiller, c Colourer, m Count, b Count, key Count, binding Count, defined bool)
-		var lo = c.origBlockAt(b).first
-		if defined and s.lv.defAtAt(m) != noDef then lo = nextCount(countOfIndex(s.lv.defAtAt(m)))
+		var lo = c.origBlocks[b].first
+		if defined and s.lv.defAt[m] != noDef then lo = nextCount(countOfIndex(s.lv.defAt[m]))
 		var hi = lo
 		if self.liveOut(s, b: b) 'out'
-			hi = c.origBlockAt(b).endAt
+			hi = c.origBlocks[b].endAt
 		end 'out' else if useStamp[b] == mark and lastUse[b] > hi 'dies'
 			hi = lastUse[b]
 		end 'dies'
@@ -442,8 +442,8 @@ type LocalHarvest
 
 	// liveOut is whether the value whose live blocks liveStamp holds is live out of block b: into one of its successors.
 	function liveOut(s Spiller, b Count) returns bool
-		for e in s.graph.succStartAt(b) upto s.graph.succStartAt(nextCount(b)) 'succs'
-			if liveStamp[s.graph.succAt(e)] == mark then return true
+		for e in s.graph.succStart[b] upto s.graph.succStart[nextCount(b)] 'succs'
+			if liveStamp[s.graph.succ[e]] == mark then return true
 		end 'succs'
 		return false
 	end 'liveOut'
@@ -467,12 +467,12 @@ type LocalHarvest
 		for r in 0 upto readAt.count() 'reads'
 			if readSlot[r] == slot 'read'
 				let k = readAt[r]
-				let b = s.graph.blockAtAt(k)
-				let store = self.lastStore(slot, from: c.origBlockAt(b).first, before: k)
+				let b = s.graph.blockAt[k]
+				let store = self.lastStore(slot, from: c.origBlocks[b].first, before: k)
 				if store != noValue 'stored'
 					self.addPiece(b, lo: nextCount(store), hi: nextCount(k), member: noValue, key: key, binding: binding, disp: disp)
 				end 'stored' else 'through'
-					self.addPiece(b, lo: c.origBlockAt(b).first, hi: nextCount(k), member: noValue, key: key, binding: binding, disp: disp)
+					self.addPiece(b, lo: c.origBlocks[b].first, hi: nextCount(k), member: noValue, key: key, binding: binding, disp: disp)
 					self.queuePreds(s, b: b)
 				end 'through'
 			end 'read'
@@ -481,20 +481,20 @@ type LocalHarvest
 			let b = work.pop()
 			if stamp[b] == mark then continue 'walk'
 			stamp[b] = mark
-			let store = self.lastStore(slot, from: c.origBlockAt(b).first, before: c.origBlockAt(b).endAt)
+			let store = self.lastStore(slot, from: c.origBlocks[b].first, before: c.origBlocks[b].endAt)
 			if store != noValue 'stored'
-				self.addPiece(b, lo: nextCount(store), hi: c.origBlockAt(b).endAt, member: noValue, key: key, binding: binding, disp: disp)
+				self.addPiece(b, lo: nextCount(store), hi: c.origBlocks[b].endAt, member: noValue, key: key, binding: binding, disp: disp)
 			end 'stored' else 'through'
-				self.addPiece(b, lo: c.origBlockAt(b).first, hi: c.origBlockAt(b).endAt, member: noValue, key: key, binding: binding, disp: disp)
+				self.addPiece(b, lo: c.origBlocks[b].first, hi: c.origBlocks[b].endAt, member: noValue, key: key, binding: binding, disp: disp)
 				self.queuePreds(s, b: b)
 			end 'through'
 		end 'walk'
 	end 'addSlotPieces'
 
 	function queuePreds(mutates self, s Spiller, b Count)
-		for e in s.graph.predStartAt(b) upto s.graph.predStartAt(nextCount(b)) 'preds'
-			let p = s.graph.predAt(e)
-			if s.graph.reachedAt(p) and stamp[p] != mark then work.push(p)
+		for e in s.graph.predStart[b] upto s.graph.predStart[nextCount(b)] 'preds'
+			let p = s.graph.pred[e]
+			if s.graph.reached[p] and stamp[p] != mark then work.push(p)
 		end 'preds'
 	end 'queuePreds'
 
@@ -545,14 +545,14 @@ type LocalHarvest
 	end 'sweep'
 
 	function addWindowPoints(mutates self, c Colourer, m Count, b Count)
-		var w = c.winFirstAt(m)
+		var w = c.winFirst[m]
 		while w != noDef 'windows'
 			let i = countOfIndex(w)
-			if c.winBlockAt(i) == b 'here'
-				insertSorted(points, value: c.winFromAt(i))
-				insertSorted(points, value: c.winToAt(i))
+			if c.winBlock[i] == b 'here'
+				insertSorted(points, value: c.winFrom[i])
+				insertSorted(points, value: c.winTo[i])
 			end 'here'
-			w = c.winNextAt(i)
+			w = c.winNext[i]
 		end 'windows'
 	end 'addWindowPoints'
 
@@ -619,7 +619,7 @@ type LocalHarvest
 			let b = outBlock.get(i)
 			if b == wholeFunction then continue 'records'
 			outLo[i] = newIndex(c, k: outLo[i])
-			if outHi[i] == c.origBlockAt(b).endAt 'end'
+			if outHi[i] == c.origBlocks[b].endAt 'end'
 				outHi[i] = fn.blockAt(b).endAt
 			end 'end' else 'inside'
 				outHi[i] = newIndex(c, k: outHi[i])
@@ -637,7 +637,7 @@ type LocalHarvest
 		ir.resetFlags(placed, n: f.debug.count())
 		var group = u.debugLocals.count()
 		for i in 0 upto outBlock.count() 'records'
-			if i > 0 and (outWord[i] != outWord[prevCount(i)] or f.debugAt(outBinding[i]).name != f.debugAt(outBinding[prevCount(i)]).name) 'nextGroup'
+			if i > 0 and (outWord[i] != outWord[prevCount(i)] or f.debug[outBinding[i]].name != f.debug[outBinding[prevCount(i)]].name) 'nextGroup'
 				settleRecords(u.debugLocals, from: group)
 				group = u.debugLocals.count()
 			end 'nextGroup'
@@ -646,17 +646,17 @@ type LocalHarvest
 			var stop = functionEnd
 			if b != wholeFunction 'stretch'
 				start = notPlaced
-				if outLo[i] < lay.codeAt.count() then start = lay.codeAtAt(outLo[i])
+				if outLo[i] < lay.codeAt.count() then start = lay.codeAt[outLo[i]]
 				if outHi[i] == fn.blockAt(b).endAt 'blockEnd'
-					stop = lay.codeEndAt(b)
+					stop = lay.codeEnd[b]
 				end 'blockEnd' else 'inside'
-					stop = lay.codeAtAt(outHi[i])
+					stop = lay.codeAt[outHi[i]]
 				end 'inside'
 			end 'stretch'
 			if start == notPlaced or stop == notPlaced or start >= stop then continue 'records'
 			let binding = outBinding[i]
 			placed[binding] = true
-			u.debugLocals.push(DebugLocal.make(f.debugAt(binding).name.clone(), ty: f.debugAt(binding).ty, kind: outKind[i], value: try outValue[i] as mxdbg.MxdbgRecordFigure otherwise panic("backend: a location past the sidecar's figure"), start: start, stop: stop, second: outWord[i] == secondWord, byRef: f.debugAt(binding).byRef))
+			u.debugLocals.push(DebugLocal.make(f.debug[binding].name.clone(), ty: f.debug[binding].ty, kind: outKind[i], value: try outValue[i] as mxdbg.MxdbgRecordFigure otherwise panic("backend: a location past the sidecar's figure"), start: start, stop: stop, second: outWord[i] == secondWord, byRef: f.debug[binding].byRef))
 		end 'records'
 		settleRecords(u.debugLocals, from: group)
 		for i in 0 upto f.debug.count() 'unplaced'
@@ -706,7 +706,7 @@ end 'settleRecords'
 // newIndex is where the code of the instruction k of the function before the rewrite starts after it, with the copies the
 // rewrite put before it: a change of place at k is one there, so the stretches on either side of it still meet.
 function newIndex(c Colourer, k Count) returns Count
-	return c.outStartAt(k)
+	return c.outStart[k]
 end 'newIndex'
 
 // prologueEndOf is where the prologue of fn ends in its code: the code after its frame setup.
@@ -715,8 +715,8 @@ function prologueEndOf(fn MirFunction, lay BlockLayout, functionEnd Count) retur
 		for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 			if fn.instrAt(k).kind == MKind.frameSetup 'setup'
 				let after = nextCount(k)
-				if after < fn.blocks.get(b).endAt and lay.codeAtAt(after) != notPlaced then return lay.codeAtAt(after)
-				if lay.codeEndAt(b) != notPlaced then return lay.codeEndAt(b)
+				if after < fn.blocks.get(b).endAt and lay.codeAt[after] != notPlaced then return lay.codeAt[after]
+				if lay.codeEnd[b] != notPlaced then return lay.codeEnd[b]
 			end 'setup'
 		end 'instrs'
 	end 'blocks'

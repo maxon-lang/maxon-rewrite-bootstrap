@@ -32,15 +32,15 @@ end 'useHiddenLocal'
 // that captures it from the one around it, and captures it into that closure. refs is the first of the names the capture
 // reads it by, one for each level, or 0 for the use's own (ast.Tree.appendCaptureRefs).
 function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, frame Count, level Count, use ast.NodeID, refs ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
-	var outer = lookupScopes(c.outerAt(level).scopes, name: name)
-	if outer == ast.noLocal and c.outerAt(level).closure 'enclosing'
+	var outer = lookupScopes(c.outers[level].scopes, name: name)
+	if outer == ast.noLocal and c.outers[level].closure 'enclosing'
 		let enclosingLevel = try level - 1 otherwise panic("the outermost function is the body of a closure")
-		let enclosingFrame = c.outerAt(level).closureIdx
+		let enclosingFrame = c.outers[level].closureIdx
 		outer = captureFrom(c, p: p, ms: ms, frame: enclosingFrame, level: enclosingLevel, use: use, refs: refs, name: name, errs: errs)
 	end 'enclosing'
 	if outer == ast.noLocal then return ast.noLocal
-	for i in 0 upto c.closureFrameAt(frame).capturedOuter.count() 'taken'
-		if c.closureFrameAt(frame).capturedOuterAt(i) == outer then return c.closureFrameAt(frame).capturedInnerAt(i)
+	for i in 0 upto c.closureFrames[frame].capturedOuter.count() 'taken'
+		if c.closureFrames[frame].capturedOuter[i] == outer then return c.closureFrames[frame].capturedInner[i]
 	end 'taken'
 	if ast.holdsReply(ms.types, reads: p.types, t: c.typing.localAt(outer as Count).ty) 'reply'
 		refuseReplyCapture(c, p: p, ms: ms, node: use, name: name, errs: errs)
@@ -67,22 +67,22 @@ function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, fram
 	carryConstant(c, p: p, ms: ms, ref: ref, outer: outer)
 	inner.conv = ast.Convention.convLet
 	inner.isCapture = true
-	inner.paramIndex = c.closureFrameAt(frame).captures.count()
-	if c.closureFrameAt(frame).mutatesCaptures and isMutableLocal(source) 'mutable'
+	inner.paramIndex = c.closureFrames[frame].captures.count()
+	if c.closureFrames[frame].mutatesCaptures and isMutableLocal(source) 'mutable'
 		conv = ast.Convention.convMutates
 		inner.conv = ast.Convention.convMutates
 		inner.isSelf = source.isSelf
 		if not source.isSelf then inner.captureConv = ast.Convention.convMutates
 	end 'mutable' else if ast.isManagedType(ms.types, reads: p.types, t: source.ty) and borrowsValue(source) 'borrowed'
 		conv = ast.Convention.convLet
-	end 'borrowed' else if c.closureFrameAt(frame).mutatesCaptures 'owned'
+	end 'borrowed' else if c.closureFrames[frame].mutatesCaptures 'owned'
 		inner.conv = ast.Convention.convMutates
 		inner.captureConv = ast.Convention.convConsumes
 	end 'owned'
 	let innerLocal = c.typing.allocLocal(inner)
-	c.closureFrameAt(frame).captures.push(ast.Capture.make(source.name.clone(), refNode: ref, outerLocal: outer, innerLocal: innerLocal, conv: conv))
-	c.closureFrameAt(frame).capturedOuter.push(outer)
-	c.closureFrameAt(frame).capturedInner.push(innerLocal)
+	c.closureFrames[frame].captures.push(ast.Capture.make(source.name.clone(), refNode: ref, outerLocal: outer, innerLocal: innerLocal, conv: conv))
+	c.closureFrames[frame].capturedOuter.push(outer)
+	c.closureFrames[frame].capturedInner.push(innerLocal)
 	return innerLocal
 end 'captureLocal'
 

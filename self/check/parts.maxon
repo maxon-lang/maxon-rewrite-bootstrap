@@ -31,10 +31,6 @@ export type OwnMove
 		end 'each'
 		return true
 	end 'overlapsPath'
-
-	function fieldAt(at Count) returns borrowed PathStep
-		return try fields.get(at) otherwise panic("OwnMove.fields: an index past the end")
-	end 'fieldAt'
 end 'OwnMove'
 
 export typealias OwnMoves = Array with OwnMove
@@ -209,7 +205,7 @@ function requireRemainder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 			var gone = false
 			var inside = OwnMoves.create(0)
 			for i in 0 upto moves.count() 'moves'
-				if moves.get(i).fieldAt(depth).field != fi then continue 'moves'
+				if moves.get(i).fields[depth].field != fi then continue 'moves'
 				if moves.get(i).fields.count() == try depth + 1 otherwise depth 'exact'
 					gone = true
 				end 'exact' else 'deeper'
@@ -217,7 +213,7 @@ function requireRemainder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 				end 'deeper'
 			end 'moves'
 			if not gone 'left'
-				let fName = ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name.clone()
+				let fName = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name.clone()
 				let fTy = ast.fieldType(ms.types, reads: p.types, owner: ty, index: fi)
 				requireRemainder(o, p: p, ms: ms, site: site, ty: fTy, depth: try depth + 1 otherwise depth, moves: inside, name: "{name}.{fName}", kind: kind, destroys: false)
 			end 'left'
@@ -226,8 +222,8 @@ function requireRemainder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	end 'record'
 	if k == ast.TypeKind.unionTy 'union'
 		for ci in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'cases'
-			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payload.count() 'payload'
-				let pName = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payloadAt(pi).name.clone()
+			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
+				let pName = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name.clone()
 				let pTy = ast.payloadType(ms.types, reads: p.types, owner: ty, caseIndex: ci, index: pi)
 				requireDroppable(o, p: p, ms: ms, site: site, t: pTy, d: OwnDrop.make(kind, name: "{name}.{pName}"))
 			end 'payload'

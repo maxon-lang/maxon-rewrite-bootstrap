@@ -14,10 +14,6 @@ export type Source
 		let loc = ast.locateInFile(text, files: files, file: file, offset: at)
 		return diag.CompileError.at(code, message: message, file: loc.file.clone(), line: loc.line, col: loc.col)
 	end 'errorAt'
-
-	function fileAt(at Count) returns borrowed ast.FileSpan
-		return try files.get(at) otherwise panic("Source.files: an index past the end")
-	end 'fileAt'
 end 'Source'
 
 // SyntaxError is how the lexer and the parser fail: the error is recorded where they keep their errors first, and the

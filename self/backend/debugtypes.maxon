@@ -194,7 +194,7 @@ type DebugTypes
 	// describeArray is an array: the address of its box, its elements' entry as its buffer holds them, and their stride as its
 	// size.
 	function describeArray(mutates self, p ast.Project, mutates ms ast.ModuleState, ref Count, name String)
-		let element = ast.typeEntry(ms.types, reads: p.types, t: typeOfRef(ref)).typeArgAt(0)
+		let element = ast.typeEntry(ms.types, reads: p.types, t: typeOfRef(ref)).typeArgs[0]
 		let held = ir.holding(ms.types, reads: p.types, b: p.builtins, t: element, holder: ir.Holder.inElement)
 		self.begin(p, ms: ms, ref: ref, name: name.clone(), kind: mxdbg.MxdbgTypeKindArray, size: ir.holdingBytes(held), align: wordSize, flag: 0)
 		self.setElement(entryOf(held, t: element))
@@ -216,7 +216,7 @@ type DebugTypes
 			let origin = ast.originOf(ms.types, reads: p.types, t: t)
 			for i in 0 upto ir.fieldsOf(ms.types, reads: p.types, owner: t) 'fields'
 				types.push(ast.fieldType(ms.types, reads: p.types, owner: t, index: i))
-				fieldNamesOf.push(ast.typeEntry(ms.types, reads: p.types, t: origin).fieldAt(i).name.clone())
+				fieldNamesOf.push(ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].name.clone())
 			end 'fields'
 		end 'record'
 		// The words of a record held in place are those its box would hold.
@@ -238,7 +238,7 @@ type DebugTypes
 		var size = wordSize
 		var payloads = project.CountList.create(0)
 		for c in 0 upto cases 'cases'
-			let count = ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(c).payload.count()
+			let count = ast.typeEntry(ms.types, reads: p.types, t: origin).cases[c].payload.count()
 			if kind == mxdbg.MxdbgTypeKindUnion 'box'
 				let bytes = ir.caseBoxBytes(ms.types, reads: p.types, owner: t, caseIndex: c)
 				if bytes > size then size = bytes
@@ -254,7 +254,7 @@ type DebugTypes
 		end 'cases'
 		self.begin(p, ms: ms, ref: ref, name: name.clone(), kind: kind, size: size, align: wordSize, flag: 0)
 		for c in 0 upto cases 'fields'
-			self.addField(ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(c).name.clone(), offset: caseWord(p, ms: ms, t: t, kind: kind, caseIndex: c), ref: payloads[c])
+			self.addField(ast.typeEntry(ms.types, reads: p.types, t: origin).cases[c].name.clone(), offset: caseWord(p, ms: ms, t: t, kind: kind, caseIndex: c), ref: payloads[c])
 		end 'fields'
 	end 'describeCases'
 

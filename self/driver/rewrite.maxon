@@ -123,7 +123,7 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 		if file.endsWith(markdownExtension) 'markdown'
 			let found = syntax.markdownKeywordEdits(file, text: text, old: rename.old, replacement: rename.replacement)
 			if found.refused > 0 'refused'
-				print("skipped  {found.refused} {markdownSkipText} {found.firstRefusalAt(0).format()}\n")
+				print("skipped  {found.refused} {markdownSkipText} {found.firstRefusal[0].format()}\n")
 				skipped = try skipped + found.refused otherwise panic("rewrite: more skips than memory")
 			end 'refused'
 			edits = found.edits.clone()
@@ -562,7 +562,7 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 		print(outcome.said)
 		for i in 0 upto outcome.files.count() 'files'
-			if outcome.changedAt(i) 'changed'
+			if outcome.changed[i] 'changed'
 				writeFixed(outcome.files.get(i).path, text: outcome.files.get(i).text)
 				written = increment(written)
 				print("written  {outcome.files.get(i).path}\n")

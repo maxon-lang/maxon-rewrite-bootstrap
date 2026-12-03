@@ -33,7 +33,7 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	end 'args'
 	// The float signatures go where their calls' arguments went.
 	for i in 0 upto from.floatStarts.count() 'floats'
-		dest.keepFloats(try args + from.floatStarts.get(i) otherwise panic("ir: a call's arguments moved past memory"), mask: from.floatMaskAt(i))
+		dest.keepFloats(try args + from.floatStarts.get(i) otherwise panic("ir: a call's arguments moved past memory"), mask: from.floatMasks[i])
 	end 'floats'
 	let cases = dest.cases.count()
 	let named = namedCases(from)

@@ -210,8 +210,8 @@ type LazyExpander
 			self.endBlock(f, t: term)
 		end 'blocks'
 		for r in 0 upto f.lazyRegions.count() 'wire'
-			let exit = f.lazyRegionAt(r).exit
-			let releaseExit = f.lazyRegionAt(r).releaseExit
+			let exit = f.lazyRegions[r].exit
+			let releaseExit = f.lazyRegions[r].releaseExit
 			let back = exits[r].clone()
 			let released = releases[r].clone()
 			self.wire(f, from: exit, back: back, slot: exitSlots[r], ownBlocks: ownBlocks, span: regionSpans[r])
@@ -279,7 +279,7 @@ type LazyExpander
 			let x = callee.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLazyRead 'read'
 				let r = self.regionOfParam(f, call: call, param: ir.lazyReadParam(x))
-				names[regIndex(x.dst)] = f.lazyRegionAt(r).value
+				names[regIndex(x.dst)] = f.lazyRegions[r].value
 				regionSpans[r] = span
 				_ = countUse(reads, r: r)
 			end 'read' else if x.op == ir.Opcode.opLazyRelease 'release'
@@ -312,14 +312,12 @@ type LazyExpander
 		if anyThrow and err == ir.noReg then panic("opt: a function that throws is called with no register for its error")
 		var noValue = ir.noReg
 		if anyThrow and dst != ir.noReg 'noValue'
-			let noValueType = f.regAt(regIndex(dst))
-			noValue = f.newReg(noValueType)
+			noValue = f.newReg(f.regs[regIndex(dst)])
 			self.push(ir.newConst(noValue, value: 0), span: span)
 		end 'noValue'
 		var noError = ir.noReg
 		if anyRet and err != ir.noReg 'noError'
-			let noErrorType = f.regAt(regIndex(err))
-			noError = f.newReg(noErrorType)
+			noError = f.newReg(f.regs[regIndex(err)])
 			self.push(ir.newConst(noError, value: 0), span: span)
 		end 'noError'
 		self.endBlock(f, t: ir.newJump(ir.blockOf(entry)))
@@ -353,11 +351,11 @@ type LazyExpander
 					if read 'enter'
 						self.enter(f, slot: exitSlots[r], number: countUse(readsSeen, r: r), span: span)
 						exits[r].push(back)
-						self.endBlock(f, t: ir.newJump(f.lazyRegionAt(r).entry))
+						self.endBlock(f, t: ir.newJump(f.lazyRegions[r].entry))
 					end 'enter' else 'release'
 						self.enter(f, slot: releaseSlots[r], number: countUse(releasesSeen, r: r), span: span)
 						releases[r].push(back)
-						self.endBlock(f, t: ir.newJump(f.lazyRegionAt(r).release))
+						self.endBlock(f, t: ir.newJump(f.lazyRegions[r].release))
 					end 'release'
 					piece = next
 					self.startAdded(piece, params: f.blockParams.count(), count: 0)

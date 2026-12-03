@@ -243,7 +243,7 @@ export type MxdbgWriter
 			// An empty window says 0 for its first row, as maxon's writer has it.
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLineFirst), value: mxdbgWord(first if count > 0 else 0))
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLineCount), value: mxdbgWord(count))
-			let localFirst = locals.funcLocalFirstAt(i)
+			let localFirst = locals.funcLocalFirsts[i]
 			let localEnd = windowStop(locals.funcLocalFirsts, i: i, total: locals.localNames.count())
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLocalFirst), value: localFirst)
 			patchDword(buf, offset: sumOf(rec, b: MxdbgFuncLocalCount), value: mxdbgWord(try localEnd - (localFirst as Count) otherwise panic("mxdbg: a local window that ends before it starts")))
@@ -294,19 +294,19 @@ export type MxdbgWriter
 			let rec = appendedRecord(buf, stride: MxdbgTypeEntrySize)
 			let fieldEnd = windowStop(types.typeFieldFirsts, i: i, total: types.fieldNames.count())
 			self.patchName(buf, at: rec, offset: MxdbgTypeNameOff, length: MxdbgTypeNameLen, name: types.typeNames.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeKindWord), value: types.typeKindAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeSize), value: types.typeSizeAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeAlign), value: types.typeAlignAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFieldFirst), value: types.typeFieldFirstAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFieldCount), value: mxdbgWord(try fieldEnd - (types.typeFieldFirstAt(i) as Count) otherwise panic("mxdbg: a field window that ends before it starts")))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeElementTypeId), value: types.typeElementAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFlags), value: types.typeFlagAt(i))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeKindWord), value: types.typeKinds[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeSize), value: types.typeSizes[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeAlign), value: types.typeAligns[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFieldFirst), value: types.typeFieldFirsts[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFieldCount), value: mxdbgWord(try fieldEnd - (types.typeFieldFirsts[i] as Count) otherwise panic("mxdbg: a field window that ends before it starts")))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeElementTypeId), value: types.typeElements[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgTypeFlags), value: types.typeFlags[i])
 		end 'types'
 		for i in 0 upto types.fieldNames.count() 'fields'
 			let rec = appendedRecord(buf, stride: MxdbgFieldEntrySize)
 			self.patchName(buf, at: rec, offset: MxdbgFieldNameOff, length: MxdbgFieldNameLen, name: types.fieldNames.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFieldOffset), value: types.fieldOffsetAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgFieldTypeId), value: types.fieldTypeAt(i))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFieldOffset), value: types.fieldOffsets[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgFieldTypeId), value: types.fieldTypes[i])
 		end 'fields'
 	end 'writeTypes'
 
@@ -315,13 +315,13 @@ export type MxdbgWriter
 		for i in 0 upto locals.localNames.count() 'locals'
 			let rec = appendedRecord(buf, stride: MxdbgLocalEntrySize)
 			self.patchName(buf, at: rec, offset: MxdbgLocalNameOff, length: MxdbgLocalNameLen, name: locals.localNames.get(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalLocKind), value: locals.localKindAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalLocValue), value: mxdbgFigureWord(locals.localValueAt(i)))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalTypeId), value: locals.localTypeAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalScopeStart), value: locals.localStartAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalScopeEnd), value: locals.localEndAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalFlags), value: locals.localFlagAt(i))
-			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalSite), value: locals.localSiteAt(i))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalLocKind), value: locals.localKinds[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalLocValue), value: mxdbgFigureWord(locals.localValues[i]))
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalTypeId), value: locals.localTypes[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalScopeStart), value: locals.localStarts[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalScopeEnd), value: locals.localEnds[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalFlags), value: locals.localFlags[i])
+			patchDword(buf, offset: sumOf(rec, b: MxdbgLocalSite), value: locals.localSites[i])
 		end 'locals'
 	end 'writeLocals'
 
@@ -329,31 +329,31 @@ export type MxdbgWriter
 	// and each element type and field type to a type it holds.
 	function requireLocalsAndTypes()
 		for i in 0 upto funcNames.count() 'functionsLocals'
-			let first = locals.funcLocalFirstAt(i) as Count
+			let first = locals.funcLocalFirsts[i] as Count
 			let stop = windowStop(locals.funcLocalFirsts, i: i, total: locals.localNames.count())
 			for k in first upto stop 'locals'
-				if locals.localStartAt(k) >= locals.localEndAt(k) or locals.localStartAt(k) < funcStarts[i] or locals.localEndAt(k) > funcEnds[i] 'outside'
+				if locals.localStarts[k] >= locals.localEnds[k] or locals.localStarts[k] < funcStarts[i] or locals.localEnds[k] > funcEnds[i] 'outside'
 					panic("MxdbgWriter: local {k} holds over code that is empty or outside that of its function, {i}")
 				end 'outside'
-				if not mxdbgLocKindIsKnown(locals.localKindAt(k)) 'kind'
-					panic("MxdbgWriter: local {k} names location kind {locals.localKindAt(k)}, which is none the reader knows")
+				if not mxdbgLocKindIsKnown(locals.localKinds[k]) 'kind'
+					panic("MxdbgWriter: local {k} names location kind {locals.localKinds[k]}, which is none the reader knows")
 				end 'kind'
-				if locals.localTypeAt(k) as Count >= types.typeNames.count() 'type'
-					panic("MxdbgWriter: local {k} names type {locals.localTypeAt(k)}, past the {types.typeNames.count()} types")
+				if locals.localTypes[k] as Count >= types.typeNames.count() 'type'
+					panic("MxdbgWriter: local {k} names type {locals.localTypes[k]}, past the {types.typeNames.count()} types")
 				end 'type'
-				if locals.localSiteAt(k) != MxdbgNoInlineSite and locals.localSiteAt(k) as Count >= siteNames.count() 'site'
-					panic("MxdbgWriter: local {k} is in inline site {locals.localSiteAt(k)}, past the {siteNames.count()} sites")
+				if locals.localSites[k] != MxdbgNoInlineSite and locals.localSites[k] as Count >= siteNames.count() 'site'
+					panic("MxdbgWriter: local {k} is in inline site {locals.localSites[k]}, past the {siteNames.count()} sites")
 				end 'site'
 			end 'locals'
 		end 'functionsLocals'
 		for i in 0 upto types.typeNames.count() 'types'
-			if types.typeElementAt(i) != MxdbgNoElementType and types.typeElementAt(i) as Count >= types.typeNames.count() 'element'
-				panic("MxdbgWriter: type {i} names element type {types.typeElementAt(i)}, past the {types.typeNames.count()} types")
+			if types.typeElements[i] != MxdbgNoElementType and types.typeElements[i] as Count >= types.typeNames.count() 'element'
+				panic("MxdbgWriter: type {i} names element type {types.typeElements[i]}, past the {types.typeNames.count()} types")
 			end 'element'
 		end 'types'
 		for i in 0 upto types.fieldNames.count() 'fields'
-			if types.fieldTypeAt(i) as Count >= types.typeNames.count() 'fieldType'
-				panic("MxdbgWriter: field {i} names type {types.fieldTypeAt(i)}, past the {types.typeNames.count()} types")
+			if types.fieldTypes[i] as Count >= types.typeNames.count() 'fieldType'
+				panic("MxdbgWriter: field {i} names type {types.fieldTypes[i]}, past the {types.typeNames.count()} types")
 			end 'fieldType'
 		end 'fields'
 	end 'requireLocalsAndTypes'
@@ -461,38 +461,6 @@ type MxdbgLocalColumns
 	static function create() returns MxdbgLocalColumns
 		return MxdbgLocalColumns{funcLocalFirsts: Words.create(0), localNames: Words.create(0), localKinds: Words.create(0), localValues: Figures.create(0), localTypes: Words.create(0), localStarts: Words.create(0), localEnds: Words.create(0), localFlags: Words.create(0), localSites: Words.create(0)}
 	end 'create'
-
-	function funcLocalFirstAt(at Count) returns borrowed MxdbgIndex
-		return try funcLocalFirsts.get(at) otherwise panic("MxdbgLocalColumns.funcLocalFirsts: an index past the end")
-	end 'funcLocalFirstAt'
-
-	function localEndAt(at Count) returns borrowed MxdbgIndex
-		return try localEnds.get(at) otherwise panic("MxdbgLocalColumns.localEnds: an index past the end")
-	end 'localEndAt'
-
-	function localFlagAt(at Count) returns borrowed MxdbgIndex
-		return try localFlags.get(at) otherwise panic("MxdbgLocalColumns.localFlags: an index past the end")
-	end 'localFlagAt'
-
-	function localKindAt(at Count) returns borrowed MxdbgIndex
-		return try localKinds.get(at) otherwise panic("MxdbgLocalColumns.localKinds: an index past the end")
-	end 'localKindAt'
-
-	function localSiteAt(at Count) returns borrowed MxdbgIndex
-		return try localSites.get(at) otherwise panic("MxdbgLocalColumns.localSites: an index past the end")
-	end 'localSiteAt'
-
-	function localStartAt(at Count) returns borrowed MxdbgIndex
-		return try localStarts.get(at) otherwise panic("MxdbgLocalColumns.localStarts: an index past the end")
-	end 'localStartAt'
-
-	function localTypeAt(at Count) returns borrowed MxdbgIndex
-		return try localTypes.get(at) otherwise panic("MxdbgLocalColumns.localTypes: an index past the end")
-	end 'localTypeAt'
-
-	function localValueAt(at Count) returns borrowed MxdbgRecordFigure
-		return try localValues.get(at) otherwise panic("MxdbgLocalColumns.localValues: an index past the end")
-	end 'localValueAt'
 end 'MxdbgLocalColumns'
 
 // MxdbgTypeColumns are the type table and its field table as a writer holds them: each type's fields from where the field
@@ -513,36 +481,4 @@ type MxdbgTypeColumns
 	static function create() returns MxdbgTypeColumns
 		return MxdbgTypeColumns{typeFieldFirsts: Words.create(0), typeNames: Words.create(0), typeKinds: Words.create(0), typeSizes: Words.create(0), typeAligns: Words.create(0), typeElements: Words.create(0), typeFlags: Words.create(0), fieldNames: Words.create(0), fieldOffsets: Words.create(0), fieldTypes: Words.create(0)}
 	end 'create'
-
-	function fieldOffsetAt(at Count) returns borrowed MxdbgIndex
-		return try fieldOffsets.get(at) otherwise panic("MxdbgTypeColumns.fieldOffsets: an index past the end")
-	end 'fieldOffsetAt'
-
-	function fieldTypeAt(at Count) returns borrowed MxdbgIndex
-		return try fieldTypes.get(at) otherwise panic("MxdbgTypeColumns.fieldTypes: an index past the end")
-	end 'fieldTypeAt'
-
-	function typeAlignAt(at Count) returns borrowed MxdbgIndex
-		return try typeAligns.get(at) otherwise panic("MxdbgTypeColumns.typeAligns: an index past the end")
-	end 'typeAlignAt'
-
-	function typeElementAt(at Count) returns borrowed MxdbgIndex
-		return try typeElements.get(at) otherwise panic("MxdbgTypeColumns.typeElements: an index past the end")
-	end 'typeElementAt'
-
-	function typeFieldFirstAt(at Count) returns borrowed MxdbgIndex
-		return try typeFieldFirsts.get(at) otherwise panic("MxdbgTypeColumns.typeFieldFirsts: an index past the end")
-	end 'typeFieldFirstAt'
-
-	function typeFlagAt(at Count) returns borrowed MxdbgIndex
-		return try typeFlags.get(at) otherwise panic("MxdbgTypeColumns.typeFlags: an index past the end")
-	end 'typeFlagAt'
-
-	function typeKindAt(at Count) returns borrowed MxdbgIndex
-		return try typeKinds.get(at) otherwise panic("MxdbgTypeColumns.typeKinds: an index past the end")
-	end 'typeKindAt'
-
-	function typeSizeAt(at Count) returns borrowed MxdbgIndex
-		return try typeSizes.get(at) otherwise panic("MxdbgTypeColumns.typeSizes: an index past the end")
-	end 'typeSizeAt'
 end 'MxdbgTypeColumns'

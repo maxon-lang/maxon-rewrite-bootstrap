@@ -251,10 +251,6 @@ type SpecTest
 	static function make(consumes name String) returns SpecTest
 		return SpecTest{name: name, markerEnd: 0, skips: ast.StringList.create(0), directives: ast.StringList.create(0), positionsMoved: false, manual: false, native: false, longDeadline: false, hasSource: false, sourceStart: 0, sourceFinish: 0, fences: SpecFenceList.create(0), facilities: ast.StringList.create(0)}
 	end 'make'
-
-	function fenceAt(at Count) returns borrowed SpecFence
-		return try fences.get(at) otherwise panic("SpecTest.fences: an index past the end")
-	end 'fenceAt'
 end 'SpecTest'
 
 typealias SpecTests = Array with SpecTest
@@ -789,7 +785,7 @@ function resultFence(test SpecTest, base String, target ast.Target) returns Opti
 		end 'named'
 	end 'fences'
 	if not found then return Option.none
-	return Option.some(test.fenceAt(best).clone())
+	return Option.some(test.fences[best].clone())
 end 'resultFence'
 
 // fenceText is the text of the test's result block with that name, or nothing when it has none.
@@ -1254,14 +1250,6 @@ type SpecRun
 			end 'tool'
 		end 'passed'
 	end 'take'
-
-	function countAt(at Count) returns borrowed Count
-		return try counts.get(at) otherwise panic("SpecRun.counts: an index past the end")
-	end 'countAt'
-
-	function reasonAt(at Count) returns borrowed String
-		return try reasons.get(at) otherwise panic("SpecRun.reasons: an index past the end")
-	end 'reasonAt'
 end 'SpecRun'
 
 // finishSpecs prints the counts of a run over spec files, writes the list of the tests that passed when the run renews it,
@@ -1451,9 +1439,9 @@ function printSummary(tally SpecRun)
 	var restReasons = 0 as Count
 	for i in 0 upto order.count() 'reasons'
 		if i < listedSkipReasons or tally.options.verbose 'listed'
-			print("{tally.countAt(order.get(i))}  {tally.reasonAt(order.get(i))}\n")
+			print("{tally.counts[order.get(i)]}  {tally.reasons[order.get(i)]}\n")
 		end 'listed' else 'rest'
-			rest = offsetBy(rest, by: tally.countAt(order.get(i)))
+			rest = offsetBy(rest, by: tally.counts[order.get(i)])
 			restReasons = restReasons + 1
 		end 'rest'
 	end 'reasons'
@@ -1462,8 +1450,8 @@ end 'printSummary'
 
 // skipsBefore is whether the reason a stands before the reason b: it has more tests, or as many and the lesser name.
 function skipsBefore(tally SpecRun, a Count, b Count) returns bool
-	if tally.countAt(a) != tally.countAt(b) then return tally.countAt(a) > tally.countAt(b)
-	return diag.stringLess(tally.reasonAt(a), b: tally.reasonAt(b))
+	if tally.counts[a] != tally.counts[b] then return tally.counts[a] > tally.counts[b]
+	return diag.stringLess(tally.reasons[a], b: tally.reasons[b])
 end 'skipsBefore'
 
 // isSpecPath is whether a path given to test names spec files: one file of the format, or a directory of them. A directory

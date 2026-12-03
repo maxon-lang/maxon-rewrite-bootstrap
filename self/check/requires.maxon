@@ -124,8 +124,8 @@ function rangeAssume(mutates r Ranges, x CompareSide, op String, y CompareSide)
 			none then break
 		end 'gap'
 	end 'relation'
-	let cur = r.states.listAt(st).tightened(at, cur: x.span)
-	let other = shiftedSpan(r.states.listAt(st).sideSpan(y), by: y.by)
+	let cur = r.states.list[st].tightened(at, cur: x.span)
+	let other = shiftedSpan(r.states.list[st].sideSpan(y), by: y.by)
 	match consumes comparedSpan(cur, op: op, other: other, dx: x.by, exact: true) 'narrowed'
 		some(next) then rangeRefineAt(r, st: st, from: from, place: at, cur: cur, next: next)
 		none then break
@@ -144,7 +144,7 @@ function rangeProvePreconditions(mutates r Ranges, p ast.Project, ms ast.ModuleS
 	for i in 0 upto n 'terms'
 		let x = callSide(r, p: p, ms: ms, side: terms[i].x, info: info, receiver: receiver, since: since)
 		let y = callSide(r, p: p, ms: ms, side: terms[i].y, info: info, receiver: receiver, since: since)
-		let compared = x.isSome() and y.isSome() and r.states.listAt(r.st).provesCompared(x.unwrap(), op: terms[i].op, y: y.clone().unwrap())
+		let compared = x.isSome() and y.isSome() and r.states.list[r.st].provesCompared(x.unwrap(), op: terms[i].op, y: y.clone().unwrap())
 		if not compared and not provesStoredTie(r, p: p, ms: ms, term: terms[i], info: info, y: y) 'unproven'
 			rangeRaise(r, p: p, ms: ms, node: e, code: diag.errRequiresUnproven, msg: unprovenText(p, ms: ms, owner: owner, term: terms[i], info: info, receiver: receiver))
 			return
@@ -227,7 +227,7 @@ function argumentText(p ast.Project, ms ast.ModuleState, owner ast.FuncID, side 
 	var param = "self"
 	var arg = receiver
 	if side.root == ast.RequireRoot.requireParam 'param'
-		param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: owner).paramAt(side.param).name.clone()
+		param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: owner).params[side.param].name.clone()
 		arg = 0 as ast.NodeID
 		if side.param < info.ordered.count() then arg = info.ordered.get(side.param)
 	end 'param'

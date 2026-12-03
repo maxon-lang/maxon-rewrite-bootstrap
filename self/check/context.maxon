@@ -133,14 +133,6 @@ export type ClosureFrame
 	export static function make(fn ast.FuncID) returns ClosureFrame
 		return ClosureFrame{fn: fn, mutatesCaptures: false, capturedOuter: ast.LocalIDList.create(0), capturedInner: ast.LocalIDList.create(0), captures: ast.CaptureList.create(0)}
 	end 'make'
-
-	function capturedInnerAt(at Count) returns borrowed ast.LocalID
-		return try capturedInner.get(at) otherwise panic("ClosureFrame.capturedInner: an index past the end")
-	end 'capturedInnerAt'
-
-	function capturedOuterAt(at Count) returns borrowed ast.LocalID
-		return try capturedOuter.get(at) otherwise panic("ClosureFrame.capturedOuter: an index past the end")
-	end 'capturedOuterAt'
 end 'ClosureFrame'
 
 // A TryFrame is a try whose covered code is being checked, which collects the errors of what can fail in it: the handler
@@ -222,10 +214,6 @@ export type LackInfo
 		end 'cp'
 		return LackInfo{missing: true, steps: xs}
 	end 'wrap'
-
-	function stepAt(at Count) returns borrowed LackStep
-		return try steps.get(at) otherwise panic("LackInfo.steps: an index past the end")
-	end 'stepAt'
 end 'LackInfo'
 
 // PendingMarks is how many checks a Checker had left for the verify, of each kind, when the check of a body started.
@@ -487,30 +475,6 @@ export type Checker
 		let csMap = BoolIntMap.new()
 		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), pendingKeys: PendingKeyList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, unsoundBodies: BoolIntMap.new(), errorSites: ast.U32List.create(0), fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, wideLets: WideLetList.create(0), scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, statementCall: 0 as ast.NodeID, nameIds: ast.NameIds.none(), tables: true, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, hasLevels: false, guardFn: ast.noFunc, cycled: BoolIntMap.new(), constructibles: BoolIntMap.new(), divergeCandidates: DivergeCandidates.create(0), divergingCalls: BoolIntMap.new(), crossingsRefused: BoolIntMap.new()}
 	end 'make'
-
-	function blockAt(at Count) returns borrowed BlockFrame
-		return try blocks.get(at) otherwise panic("Checker.blocks: an index past the end")
-	end 'blockAt'
-
-	function brandLinkAt(at Count) returns borrowed BrandLink
-		return try brandLinks.get(at) otherwise panic("Checker.brandLinks: an index past the end")
-	end 'brandLinkAt'
-
-	function closureFrameAt(at Count) returns borrowed ClosureFrame
-		return try closureFrames.get(at) otherwise panic("Checker.closureFrames: an index past the end")
-	end 'closureFrameAt'
-
-	function outerAt(at Count) returns borrowed OuterLevel
-		return try outers.get(at) otherwise panic("Checker.outers: an index past the end")
-	end 'outerAt'
-
-	function scopeAt(at Count) returns borrowed LocalScope
-		return try scopes.get(at) otherwise panic("Checker.scopes: an index past the end")
-	end 'scopeAt'
-
-	function serviceAt(at Count) returns borrowed ast.TypeID
-		return try services.get(at) otherwise panic("Checker.services: an index past the end")
-	end 'serviceAt'
 end 'Checker'
 
 export function checkFail(modID diag.ModuleID, off diag.U32, consumes code String, consumes msg String, mutates errs diag.ErrorList)
@@ -628,7 +592,7 @@ export function retags(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast
 	let arity = ast.typeEntry(tt, reads: reads, t: a).typeArgs.count()
 	if arity == 0 or arity != ast.typeEntry(tt, reads: reads, t: b).typeArgs.count() then return false
 	for i in 0 upto arity 'args'
-		if not retags(tt, reads: reads, a: ast.typeEntry(tt, reads: reads, t: a).typeArgAt(i), b: ast.typeEntry(tt, reads: reads, t: b).typeArgAt(i)) 'differs'
+		if not retags(tt, reads: reads, a: ast.typeEntry(tt, reads: reads, t: a).typeArgs[i], b: ast.typeEntry(tt, reads: reads, t: b).typeArgs[i]) 'differs'
 			return false
 		end 'differs'
 	end 'args'
@@ -1326,7 +1290,7 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 				let fTy = ast.fieldType(ms.types, reads: p.types, owner: t, index: fi)
 				let sub = partLacks(c, p: p, ms: ms, wantCopy: wantCopy, t: fTy)
 				if sub.missing 'fMiss'
-					let fName = ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name.clone()
+					let fName = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name.clone()
 					res = LackInfo.wrap(LackStep.part(t, partTy: fTy, place: "in its field '{fName}'"), inner: sub)
 					break 'eachF'
 				end 'fMiss'
@@ -1341,13 +1305,13 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 		end 'nc' else 'cases'
 			let cCount = ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count()
 			for ci in 0 upto cCount 'eachC'
-				let cName = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).name.clone()
-				let pCount = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payload.count()
+				let cName = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].name.clone()
+				let pCount = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count()
 				for pi in 0 upto pCount 'eachP'
 					let pTy = ast.payloadType(ms.types, reads: p.types, owner: t, caseIndex: ci, index: pi)
 					let sub = partLacks(c, p: p, ms: ms, wantCopy: wantCopy, t: pTy)
 					if sub.missing 'pMiss'
-						let pName = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payloadAt(pi).name.clone()
+						let pName = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name.clone()
 						res = LackInfo.wrap(LackStep.part(t, partTy: pTy, place: "in the payload '{pName}' of its case '{cName}'"), inner: sub)
 						break 'eachC'
 					end 'pMiss'
@@ -1413,8 +1377,8 @@ end 'lackWhyText'
 
 export function lackFixText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo, capName String) returns String
 	let lastIdx = try info.steps.count() - 1 otherwise 0 as Count
-	let oName = ast.typeName(tt, reads: reads, t: info.stepAt(lastIdx).owner)
-	let r = info.stepAt(lastIdx).reason
+	let oName = ast.typeName(tt, reads: reads, t: info.steps[lastIdx].owner)
+	let r = info.steps[lastIdx].reason
 	if r == LackReason.lackDeclared then return "remove 'is noncopyable' from '{oName}' if its values can be copied"
 	if r == LackReason.lackDestructor 'dtor'
 		return "a '{oName}' is ended only by calling one of its destructors; remove them if its values may be copied and dropped"
@@ -1487,7 +1451,7 @@ export function copyAdviceText(mutates c Checker, p ast.Project, mutates ms ast.
 	var ow = otherwiseText.clone()
 	if ow == "" then ow = "move the whole value instead of copying it"
 	let why = lackWhyText(ms.types, reads: p.types, info: l, capName: "Copyable")
-	let last = l.stepAt(try l.steps.count() - 1 otherwise panic("a lack with no step")).reason
+	let last = l.steps[try l.steps.count() - 1 otherwise panic("a lack with no step")].reason
 	if last == LackReason.lackUnbounded 'bound'
 		return "'{ast.typeName(ms.types, reads: p.types, t: t)}' cannot be copied ({why}); {lackFixText(ms.types, reads: p.types, info: l, capName: "Copyable")}, then {ifCopyable}, or {ow}"
 	end 'bound'
@@ -1508,7 +1472,7 @@ export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: stdB, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'hasStd'
 		for bi in 0 upto bCount 'eachB'
-			let declared = ast.typeEntry(ms.types, reads: p.types, t: pid).boundAt(bi).ifaceTy
+			let declared = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds[bi].ifaceTy
 			let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: params, args: args)
 			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'eachB'
@@ -1520,8 +1484,8 @@ export function queueMethodBounds(mutates c Checker, p ast.Project, mutates ms a
 	let bCount = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds.count()
 	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics)
 	for bi in 0 upto bCount 'eachB'
-		let pTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).boundAt(bi).paramTy
-		let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).boundAt(bi).ifaceTy
+		let pTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[bi].paramTy
+		let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[bi].ifaceTy
 		let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: args)
 		for gi in 0 upto generics.count() 'findG'
 			if generics.get(gi) == pTy and gi < args.count() and args.get(gi) != p.builtins.erasedTy 'hit'
@@ -1870,7 +1834,7 @@ end 'resolveNamedTypeRef'
 
 function resolveBoundTP(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, name String, slot Count, hasArgs bool, mutates errs diag.ErrorList) returns ast.TypeID
 	if hasArgs then failNotGeneric(c, off: off, name: name, errs: errs)
-	let tpNode = ast.resolutionOf(p, ms: ms).typeParamAt(slot).id
+	let tpNode = ast.resolutionOf(p, ms: ms).typeParams[slot].id
 	match ast.paramType(p, ms: ms, module: c.modID, node: tpNode) 'tid'
 		some(id) then return id
 		none then break

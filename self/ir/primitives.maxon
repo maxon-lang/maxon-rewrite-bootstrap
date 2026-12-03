@@ -55,7 +55,7 @@ end 'noteEntry'
 // refuse notes a place that cannot be compiled yet, once for each site.
 function refuse(mutates l Lowerer, site diag.Site, consumes code String, consumes message String)
 	let n = l.b.f.refusals.count()
-	if n == 0 or l.b.f.refusalAt(pred(n)).module != site.module or l.b.f.refusalAt(pred(n)).offset != site.offset 'new'
+	if n == 0 or l.b.f.refusals[pred(n)].module != site.module or l.b.f.refusals[pred(n)].offset != site.offset 'new'
 		l.b.f.refusals.push(Refusal.make(site.module, offset: site.offset, code: code, message: message))
 	end 'new'
 end 'refuse'
@@ -254,8 +254,8 @@ end 'lowerMapLiteralAs'
 function visitRangeExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let info = callInfoAt(p, module: l.module, node: e)
 	let target = callee(l, p: p, ms: ms, node: e, info: info, receiver: 0 as ast.NodeID)
-	let low = lowerConverted(l, p: p, ms: ms, e: info.orderedAt(0), target: info.paramSpecAt(0).ty)
-	let high = lowerConverted(l, p: p, ms: ms, e: info.orderedAt(1), target: info.paramSpecAt(1).ty)
+	let low = lowerConverted(l, p: p, ms: ms, e: info.ordered[0], target: info.paramSpecs[0].ty)
+	let high = lowerConverted(l, p: p, ms: ms, e: info.ordered[1], target: info.paramSpecs[1].ty)
 	let made = newReg(l, kind: kindOf(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)))
 	emitCall(l, p: p, ms: ms, dst: made, target: target, args: argsOf2(low, b: high))
 	return made
@@ -340,7 +340,7 @@ function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 			let target = lowerRead(l, p: p, ms: ms, e: c.receiver)
 			let sliceSite = callSite(l, p: p, node: slice)
 			let box = arrayOfCall(l, p: p, ms: ms, c: c)
-			appendSliceThrough(l, p: p, ms: ms, t: c.orderedAt(0), slice: sliceSite, box: box, arr: target)
+			appendSliceThrough(l, p: p, ms: ms, t: c.ordered[0], slice: sliceSite, box: box, arr: target)
 			popPending(l, n: mark)
 			return konst(l, value: 0 as Word)
 		end 'fused'
@@ -349,7 +349,7 @@ function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 			let mark = l.pending.count()
 			let target = lowerRead(l, p: p, ms: ms, e: c.receiver)
 			let box = arrayOfCall(l, p: p, ms: ms, c: c)
-			appendViewThrough(l, p: p, ms: ms, argument: c.orderedAt(0), copied: copied, box: box, arr: target)
+			appendViewThrough(l, p: p, ms: ms, argument: c.ordered[0], copied: copied, box: box, arr: target)
 			popPending(l, n: mark)
 			return konst(l, value: 0 as Word)
 		end 'viewCopy'
@@ -364,12 +364,12 @@ function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let onArray = isArray(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: collection))
 	for i in 0 upto c.ordered.count() 'each'
 		if c.ordered.get(i) == 0 'defaulted'
-			let word = konst(l, value: try c.info.paramSpecAt(i).defaultCase as Word otherwise panic("ir: a case index is out of range"))
+			let word = konst(l, value: try c.info.paramSpecs[i].defaultCase as Word otherwise panic("ir: a case index is out of range"))
 			pushArg(l, v: word)
 			continue 'each'
 		end 'defaulted'
 		if onArray 'array'
-			let given = lowerConverted(l, p: p, ms: ms, e: c.ordered.get(i), target: c.info.paramSpecAt(i).ty)
+			let given = lowerConverted(l, p: p, ms: ms, e: c.ordered.get(i), target: c.info.paramSpecs[i].ty)
 			pushArg(l, v: given)
 			continue 'each'
 		end 'array'
@@ -408,7 +408,7 @@ end 'lowerArrayEmptySlots'
 // lowerArrayCreateZeroed is create(n, zeroed:) with the literal flag read off the call: n zero elements, or an empty array
 // with room for n.
 function lowerArrayCreateZeroed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	if ast.boolLitValue(p.moduleAt(l.mi).tree, id: c.orderedAt(1)) 'zeroed'
+	if ast.boolLitValue(p.moduleAt(l.mi).tree, id: c.ordered[1]) 'zeroed'
 		return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
 	end 'zeroed'
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
@@ -1053,9 +1053,9 @@ end 'moveOutAt'
 // dropped and a type without Droppable can be replaced. The value is computed before the place is addressed, so that
 // computing it cannot leave the address stale.
 function lowerExchange(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let value = lowerConverted(l, p: p, ms: ms, e: c.orderedAt(1), target: c.info.paramSpecAt(1).ty)
+	let value = lowerConverted(l, p: p, ms: ms, e: c.ordered[1], target: c.info.paramSpecs[1].ty)
 	let places = l.writeBacks.count()
-	let addr = address(l, p: p, ms: ms, e: c.orderedAt(0))
+	let addr = address(l, p: p, ms: ms, e: c.ordered[0])
 	let t = exprType(p, module: l.module, node: c.node)
 	let old = match held(l, p: p, ms: ms, t: t) 'holding'
 		heldAddress(words) gives exchangeWords(l, addr: addr, value: value, words: words)

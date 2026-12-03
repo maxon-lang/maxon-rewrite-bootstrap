@@ -57,9 +57,9 @@ function lookupLocal(c Checker, name String) returns ast.LocalID
 	var i = c.outers.count()
 	while i > 0 'outers'
 		i = i - 1
-		let found = lookupScopes(c.outerAt(i).scopes, name: name)
+		let found = lookupScopes(c.outers[i].scopes, name: name)
 		if found != ast.noLocal then return found
-		if not c.outerAt(i).closure then break 'outers'
+		if not c.outers[i].closure then break 'outers'
 	end 'outers'
 	return ast.noLocal
 end 'lookupLocal'
@@ -84,12 +84,12 @@ function bindLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, consume
 		return ast.noLocal
 	end 'shadows'
 	let top = try c.scopes.count() - 1 otherwise panic("a local is declared outside every scope")
-	if c.scopeAt(top).has(name) 'twice'
+	if c.scopes[top].has(name) 'twice'
 		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: "'{name}' is declared twice in this scope", errs: errs)
 		return ast.noLocal
 	end 'twice'
 	let id = c.typing.allocLocal(entry)
-	c.scopeAt(top).insert(name, value: id)
+	c.scopes[top].insert(name, value: id)
 	c.fnLocals.push(id)
 	return id
 end 'bindLocal'
@@ -387,7 +387,7 @@ function missingCases(p ast.Project, ms ast.ModuleState, orig ast.TypeID, state 
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'each'
 		if not state.seen.has(i) 'unmatched'
 			if not first then buf.append(separator.toByteArray())
-			buf.append(ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(i).name.toByteArray())
+			buf.append(ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].name.toByteArray())
 			first = false
 		end 'unmatched'
 	end 'each'
@@ -402,7 +402,7 @@ function trappedCasesFix(p ast.Project, ms ast.ModuleState, core ast.NodeID, ori
 	if not state.seen.has(ast.errorDivisionByZero) then return diag.Fix.none()
 	var names = ast.StringList.create(0)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'each'
-		if not state.seen.has(i) then names.push(ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(i).name.clone())
+		if not state.seen.has(i) then names.push(ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].name.clone())
 	end 'each'
 	return panicArmFix(ms.tree(), core: core, cases: names, isExpr: isExpr)
 end 'trappedCasesFix'
@@ -480,7 +480,7 @@ function bindCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	let orig = ast.originOf(ms.types, reads: p.types, t: st)
 	var payloadCount = 0 as Count
 	if kindOfType(p, ms: ms, t: st) == ast.TypeKind.unionTy 'union'
-		payloadCount = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIdx).payload.count()
+		payloadCount = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIdx].payload.count()
 	end 'union'
 	if bindingCount != payloadCount 'count'
 		var cause = diag.ErrorCause.none
@@ -504,7 +504,7 @@ function bindCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		if id == ast.noLocal then return false
 		(try c.typing.locals.get(id as Count) otherwise panic("check: no element {id} in locals")).projected = ast.isManagedType(ms.types, reads: p.types, t: payloadTy) and not owned
 		if ast.mayCarryBrand(p.types, t: payloadTy) 'branded'
-			(try c.typing.locals.get(id as Count) otherwise panic("check: no element {id} in locals")).brand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: st)).caseAt(caseIdx).payloadAt(i).brand
+			(try c.typing.locals.get(id as Count) otherwise panic("check: no element {id} in locals")).brand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: st)).cases[caseIdx].payload[i].brand
 		end 'branded'
 		locals.push(id)
 	end 'payload'

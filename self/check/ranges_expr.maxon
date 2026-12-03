@@ -286,7 +286,7 @@ function rangeRefineAt(mutates r Ranges, mutates st Count, from Count, place Pla
 		(try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).dead = true
 		return
 	end 'never'
-	r.states.listAt(st).refine(place, v: next)
+	r.states.list[st].refine(place, v: next)
 end 'rangeRefineAt'
 
 // rangeNarrowCount narrows the count of a collection by 'count op 0', what a test of whether it is empty says, unless the
@@ -299,7 +299,7 @@ end 'rangeNarrowCount'
 
 // countSpanAt is what is known of the count of a collection in the state s: no array holds maxElementCount elements.
 function countSpanAt(r Ranges, s Count, count Place) returns Span
-	return match consumes r.states.listAt(s).at(count) 'known'
+	return match consumes r.states.list[s].at(count) 'known'
 		some(v) gives v
 		none gives Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount))
 	end 'known'
@@ -317,7 +317,7 @@ end 'rangeRelateUnchanged'
 
 function rangeRelateBy(mutates r Ranges, mutates st Count, from Count, x Place, y Place, gap ast.I128)
 	if st == from then st = r.states.copyOf(from)
-	r.states.listAt(st).relate(x, lo: y, gap: gap)
+	r.states.list[st].relate(x, lo: y, gap: gap)
 end 'rangeRelateBy'
 
 // rangePeek is the span of an operand of a condition that has been evaluated already: a local's, a constant's, or else
@@ -638,7 +638,7 @@ end 'rangeAsyncCall'
 // argumentChanges is whether a call may change what its argument i names: an argument given to a parameter taken mutates
 // or sets. The walk and the scan of a loop's body both ask it.
 function argumentChanges(info ast.CallInfo, i Count) returns bool
-	return info.orderedAt(i) != 0 and i < info.paramSpecs.count() and ast.isByAddress(info.paramSpecs.get(i).conv)
+	return info.ordered[i] != 0 and i < info.paramSpecs.count() and ast.isByAddress(info.paramSpecs.get(i).conv)
 end 'argumentChanges'
 
 // argumentKeepsTables is whether the function a call names never replaces a table of what its argument i names
@@ -722,7 +722,7 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		let count = ast.statedCount(ms.types, reads: p.types, t: t)
 		let last = ast.I128.fromCount(count).sub(ast.I128.one())
 		if index.lo.eq(index.hi) and index.lo.gt(last) and not r.probing 'constant'
-			rangeRaise(r, p: p, ms: ms, node: info.orderedAt(0), code: diag.errTypeMismatch, msg: "Value {index.lo.toString()} is outside the range of the indices of 'FixedArray with {count}' (int(0 to {last.toString()}))")
+			rangeRaise(r, p: p, ms: ms, node: info.ordered[0], code: diag.errTypeMismatch, msg: "Value {index.lo.toString()} is outside the range of the indices of 'FixedArray with {count}' (int(0 to {last.toString()}))")
 			return checkedIntrinsic
 		end 'constant'
 		rangeFallible(r, p: p, ms: ms, site: e, err: p.builtins.arrayErrorTy, why: Unchecked.index(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name.clone(), count: count))
@@ -1049,7 +1049,7 @@ function rangeChangedKeeping(mutates r Ranges, p ast.Project, ms ast.ModuleState
 		if tables.count() > 0 'tables'
 			if not rangeTouch(r, place: place) then return
 			let st = r.st
-			r.states.listAt(st).keepTables(place, tables: tables)
+			r.states.list[st].keepTables(place, tables: tables)
 			return
 		end 'tables'
 	end 'keeps'
@@ -1232,7 +1232,7 @@ function rangeMidpointOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.Node
 	let highSpan = rangeSpanAt(r, p: p, ms: ms, s: r.st, place: b, t: typeOf(r, e: ast.binaryExprL(t, id: gap)))
 	let lowSide = CompareSide.placed(a, span: lowSpan, by: ast.I128.zero())
 	let highSide = CompareSide.placed(b, span: highSpan, by: ast.I128.zero())
-	if not r.states.listAt(r.st).provesMidpoint(lowSide, high: highSide) then return Option.none
+	if not r.states.list[r.st].provesMidpoint(lowSide, high: highSide) then return Option.none
 	return Option.some(Midpoint.make(lowSide, high: highSide))
 end 'rangeMidpointOf'
 
@@ -1251,7 +1251,7 @@ end 'isTwo'
 // rangeMidpointBound is the span a proven midpoint lies in, which bounds the sum e, or none where e is no proven midpoint.
 function rangeMidpointBound(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, since Count) returns Option with Span
 	return match consumes rangeMidpointOf(r, p: p, ms: ms, e: e, since: since) 'midpoint'
-		some(m) gives Option.some(r.states.listAt(r.st).midpointSpan(m.low, high: m.high))
+		some(m) gives Option.some(r.states.list[r.st].midpointSpan(m.low, high: m.high))
 		none gives Option.none
 	end 'midpoint'
 end 'rangeMidpointBound'
@@ -1316,7 +1316,7 @@ end 'wraps'
 // rangeTightened is the span v of an operand e, cut by the relations of its place where it names one that nothing changed
 // since it was read: an index below a count is below the count's highest, which keeps 'i + 1' inside the word.
 function rangeTightened(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, v Span, since Count) returns Span
-	if isDead(r, s: r.st) or r.states.listAt(r.st).relations.count() == 0 or not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) 'nothing'
+	if isDead(r, s: r.st) or r.states.list[r.st].relations.count() == 0 or not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) 'nothing'
 		return v.clone()
 	end 'nothing'
 	match consumes rangePlaceOf(r, p: p, ms: ms, e: e) 'place'
@@ -1327,7 +1327,7 @@ end 'rangeTightened'
 
 function rangeTightenedAt(r Ranges, place Place, v Span, since Count) returns Span
 	if changedIn(place, written: r.written, since: since) then return v.clone()
-	let out = r.states.listAt(r.st).tightened(place, cur: v)
+	let out = r.states.list[r.st].tightened(place, cur: v)
 	if out.isEmpty() then return v.clone()
 	return out
 end 'rangeTightenedAt'
@@ -1351,7 +1351,7 @@ end 'rangeDifferenceLow'
 
 function gapLow(r Ranges, x Place, y Option with Place, low ast.I128) returns ast.I128
 	match y 'y'
-		some(lo) then return gapOrLow(r.states.listAt(r.st).least(x, lo: lo), low: low)
+		some(lo) then return gapOrLow(r.states.list[r.st].least(x, lo: lo), low: low)
 		none then return low.clone()
 	end 'y'
 end 'gapLow'
@@ -1711,7 +1711,7 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 	end 'judged'
 	if not propagates and not isDead(r, s: r.st) 'caught'
 		let kept = rangeKeep(r)
-		let entry = r.handlerAt(last).entry
+		let entry = r.handlers[last].entry
 		let joined = r.states.joined(entry, b: kept)
 		(try r.handlers.get(last) otherwise panic("ranges: no element {last} in handlers")).entry = joined
 	end 'caught'
@@ -1902,8 +1902,8 @@ end 'rangeConverted'
 function tupleConversionFails(p ast.Project, ms ast.ModuleState, src ast.TypeID, ty ast.TypeID) returns Byte
 	var fails = ast.failNone
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: ty).typeArgs.count() 'each'
-		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgAt(i)
-		let b = ast.typeEntry(ms.types, reads: p.types, t: ty).typeArgAt(i)
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: ty).typeArgs[i]
 		if ast.isTupleType(ms.types, reads: p.types, t: b) 'nested'
 			fails = fails or tupleConversionFails(p, ms: ms, src: a, ty: b)
 		end 'nested' else if a != b and ast.isFloatType(ms.types, reads: p.types, t: b) 'float'

@@ -176,13 +176,13 @@ export type Editor
 	// extendEdge makes edge i of edges pass the arguments it passed and then more.
 	export function extendEdge(mutates self, mutates f ir.IrFunction, i Count, more ir.RegList)
 		let at = f.args.count()
-		for j in 0 upto edges.argsCountAt(i) 'old'
-			let r = f.argAt(sum(edges.argsStartAt(i), b: j))
+		for j in 0 upto edges.argsCount[i] 'old'
+			let r = f.argAt(sum(edges.argsStart[i], b: j))
 			f.args.push(r)
 		end 'old'
 		f.args.append(more.clone())
-		try edges.argsStart.set(i, value: at) otherwise panic("SuccessorVisitor.argsStart: an index past the end")
-		try edges.argsCount.set(i, value: f.args.count() - at) otherwise panic("SuccessorVisitor.argsCount: an index past the end")
+		edges.argsStart[i] = at
+		edges.argsCount[i] = f.args.count() - at
 	end 'extendEdge'
 
 	// storeEdges writes edges back into the terminator of block b, whose edges loadEdges read: the same kind of terminator
@@ -190,7 +190,7 @@ export type Editor
 	export function storeEdges(mutates self, mutates f ir.IrFunction, b Count)
 		let kind = f.blockAt(b).term.kind
 		if kind == ir.TermKind.termJump 'jump'
-			f.blockAt(b).term = ir.newJumpWith(edges.outAt(0), argsStart: ir.indexOf(edges.argsStartAt(0)), argsCount: ir.indexOf(edges.argsCountAt(0)))
+			f.blockAt(b).term = ir.newJumpWith(edges.out[0], argsStart: ir.indexOf(edges.argsStart[0]), argsCount: ir.indexOf(edges.argsCount[0]))
 		end 'jump' else if kind == ir.TermKind.termBranch 'branch'
 			// The false edge's arguments come right after the true edge's, so both are copied.
 			let start = f.args.count()
@@ -198,17 +198,17 @@ export type Editor
 			let middle = f.args.count()
 			self.copyArgs(f, i: 1)
 			let falseCount = try f.args.count() - middle otherwise panic("opt: arguments out of order")
-			f.blockAt(b).term = ir.newBranchWith(ir.branchCond(f.blockAt(b).term), ifTrue: edges.outAt(0), trueArgsStart: ir.indexOf(start), trueArgsCount: ir.indexOf(try middle - start otherwise panic("opt: arguments out of order")), ifFalse: edges.outAt(1), falseArgsCount: ir.indexOf(falseCount))
+			f.blockAt(b).term = ir.newBranchWith(ir.branchCond(f.blockAt(b).term), ifTrue: edges.out[0], trueArgsStart: ir.indexOf(start), trueArgsCount: ir.indexOf(try middle - start otherwise panic("opt: arguments out of order")), ifFalse: edges.out[1], falseArgsCount: ir.indexOf(falseCount))
 		end 'branch' else if kind == ir.TermKind.termSwitch 'switch'
 			let first = ir.switchCasesStart(f.blockAt(b).term)
 			let count = ir.switchCasesCount(f.blockAt(b).term)
 			for i in 0 upto count 'cases'
 				let at = sum(first, b: i)
-				f.caseAt(at).target = edges.outAt(i)
-				f.caseAt(at).args = ir.indexOf(edges.argsStartAt(i))
-				f.caseAt(at).argCount = ir.indexOf(edges.argsCountAt(i))
+				f.cases[at].target = edges.out[i]
+				f.cases[at].args = ir.indexOf(edges.argsStart[i])
+				f.cases[at].argCount = ir.indexOf(edges.argsCount[i])
 			end 'cases'
-			f.blockAt(b).term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: ir.switchValue(f.blockAt(b).term), casesFirst: ir.indexOf(first), casesCount: ir.indexOf(count), fallback: edges.outAt(count), fallbackArgsStart: ir.indexOf(edges.argsStartAt(count)), fallbackArgsCount: ir.indexOf(edges.argsCountAt(count)))
+			f.blockAt(b).term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: ir.switchValue(f.blockAt(b).term), casesFirst: ir.indexOf(first), casesCount: ir.indexOf(count), fallback: edges.out[count], fallbackArgsStart: ir.indexOf(edges.argsStart[count]), fallbackArgsCount: ir.indexOf(edges.argsCount[count]))
 		end 'switch' else if kind == ir.TermKind.termRet or kind == ir.TermKind.termTrap or kind == ir.TermKind.termThrow 'exits'
 			return
 		end 'exits' else 'none'
@@ -218,8 +218,8 @@ export type Editor
 	end 'storeEdges'
 
 	function copyArgs(mutates self, mutates f ir.IrFunction, i Count)
-		for j in 0 upto edges.argsCountAt(i) 'each'
-			let r = f.argAt(sum(edges.argsStartAt(i), b: j))
+		for j in 0 upto edges.argsCount[i] 'each'
+			let r = f.argAt(sum(edges.argsStart[i], b: j))
 			f.args.push(r)
 		end 'each'
 	end 'copyArgs'
@@ -253,8 +253,7 @@ export type Editor
 			var kept = 0 as Count
 			for k in 0 upto f.spans.count() 'each'
 				if not removed[k] 'kept'
-					let movedSpans = f.spans.get(k)
-					try f.spans.set(kept, value: movedSpans) otherwise panic("IrFunction.spans: an index past the end")
+					f.spans[kept] = f.spans.get(k)
 					kept = plusOne(kept)
 				end 'kept'
 			end 'each'
@@ -300,7 +299,7 @@ export type Editor
 			edges.clear()
 			ir.visitTerm(edges, f: f, t: f.blockAt(b).term)
 			for i in 0 upto edges.out.count() 'edges'
-				let target = edges.outAt(i)
+				let target = edges.out[i]
 				self.reachTo(target)
 			end 'edges'
 		end 'walk'
@@ -460,7 +459,7 @@ export type Editor
 			let first = ir.switchCasesStart(out)
 			for i in 0 upto ir.switchCasesCount(out) 'cases'
 				let at = sum(first, b: i)
-				f.caseAt(at).target = newID[ir.blockIndex(f.caseAt(at).target)]
+				f.cases[at].target = newID[ir.blockIndex(f.cases[at].target)]
 			end 'cases'
 		end 'switch' else if kind == ir.TermKind.termNone 'none'
 			panic("opt: a block of {f.name} has no terminator")

@@ -368,7 +368,7 @@ export type Selector
 
 	// inXmm is whether the class analysis gave the IR register r an xmm register.
 	function inXmm(r ir.Reg) returns bool
-		return mir.classAt(regIndex(r)) == RegClass.xmm
+		return mir.classes[regIndex(r)] == RegClass.xmm
 	end 'inXmm'
 
 	// wide is whether the class analysis gave the IR register r a 256-bit vector, whose operations are the ymm forms of AVX2: the
@@ -437,7 +437,7 @@ export type Selector
 
 	// datumRef is the constant an instruction gives, which prepare defined in the unit.
 	function datumRef(mutates self, f ir.IrFunction, ins ir.Instr) returns Referent
-		return self.symbolRef(f.datumAt(ir.datumItem(ins)).symbol)
+		return self.symbolRef(f.datums[ir.datumItem(ins)].symbol)
 	end 'datumRef'
 
 	// stackDepthRef is the word that the link fills in with the stack depth of the calls of the function being selected.
@@ -965,22 +965,6 @@ export type Selector
 			arm64 then self.arm64TakeParams(f)
 		end 'arch'
 	end 'takeParams'
-
-	function paramPlaceAt(at Count) returns borrowed Count
-		return try paramPlaces.get(at) otherwise panic("Selector.paramPlaces: an index past the end")
-	end 'paramPlaceAt'
-
-	function paramWordAtAt(at Count) returns borrowed Count
-		return try paramWordAt.get(at) otherwise panic("Selector.paramWordAt: an index past the end")
-	end 'paramWordAtAt'
-
-	function paramAt(at Count) returns borrowed MReg
-		return try params.get(at) otherwise panic("Selector.params: an index past the end")
-	end 'paramAt'
-
-	function secondAt(at Count) returns borrowed MReg
-		return try second.get(at) otherwise panic("Selector.second: an index past the end")
-	end 'secondAt'
 end 'Selector'
 
 // pairsWith is whether instruction high of block b is the high half of the pair of instruction low (highPartner).
@@ -1448,7 +1432,7 @@ function emitClosure(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let body = bodySymbol(sel.fnSymbol, index: index)
 	let count = ir.closureCapturesCount(ins)
 	var drop = ""
-	if ownsCaptures(fn.bodyAt(index)) then drop = captureDropSymbol(body)
+	if ownsCaptures(fn.bodies[index]) then drop = captureDropSymbol(body)
 	let box = vregOf(ins.dst)
 	sel.closureBox(box, code: body, drop: drop, captures: count)
 	let start = ir.closureCapturesStart(ins)
@@ -1491,7 +1475,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let index = ir.whenBody(fn, x: ins)
 	let captures = ir.whenCapturesCount(ins)
 	let params = try captures + 1 otherwise panic("backend: a behaviour past memory")
-	if fn.bodyAt(index).paramCount != params or fn.bodyAt(index).serviceType == ast.noType 'shape'
+	if fn.bodies[index].paramCount != params or fn.bodies[index].serviceType == ast.noType 'shape'
 		panic("backend: a behaviour's body does not take its service's state and its captures, which its thunk passes it")
 	end 'shape'
 	let start = behaviourWordsOffset()
@@ -1613,8 +1597,8 @@ function emitSwitch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
 	let start = ir.switchCasesStart(ins)
 	for i in 0 upto ir.switchCasesCount(ins) 'cases'
 		let at = try start + i otherwise panic("backend: a case past the pool")
-		sel.compareWith(value, value: fn.caseAt(at).value)
-		let edge = sel.edgeTo(fn, target: fn.caseAt(at).target, start: fn.caseAt(at).argsStart(), count: fn.caseAt(at).argsCount())
+		sel.compareWith(value, value: fn.cases[at].value)
+		let edge = sel.edgeTo(fn, target: fn.cases[at].target, start: fn.cases[at].argsStart(), count: fn.cases[at].argsCount())
 		sel.branchAlong(MCond.equal, refers: edge)
 		let next = sel.mir.addBlock()
 		sel.args.clear()
@@ -1901,7 +1885,7 @@ function selectBodyAt(mutates sel Selector, p ast.Project, mutates ms ast.Module
 	if depth == path.count() 'here'
 		return selectFunction(sel, p: p, ms: ms, f: f, symbol: symbol, instance: instance, closure: closure, rule: HotLoops.test)
 	end 'here'
-	return selectBodyAt(sel, p: p, ms: ms, f: f.bodyAt(path[depth]), path: path, depth: ir.succ(depth), symbol: symbol, instance: instance, closure: closure)
+	return selectBodyAt(sel, p: p, ms: ms, f: f.bodies[path[depth]], path: path, depth: ir.succ(depth), symbol: symbol, instance: instance, closure: closure)
 end 'selectBodyAt'
 
 // reportRefusals reports each hot loop of f that E5001 refuses, at the function's declaration, since the IR keeps no

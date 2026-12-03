@@ -7,10 +7,6 @@ type RawCases
 	static function create() returns RawCases
 		return RawCases{nodes: ast.NodeIDList.create(0), raws: ast.NodeIDList.create(0)}
 	end 'create'
-
-	function nodeAt(at Count) returns borrowed ast.NodeID
-		return try nodes.get(at) otherwise panic("RawCases.nodes: an index past the end")
-	end 'nodeAt'
 end 'RawCases'
 
 function enumRawCases(ed ast.EnumDecl) returns RawCases
@@ -43,10 +39,10 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	for i in 0 upto cases.raws.count() 'each'
 		var noun = ""
 		var t = ast.noType
-		if ast.typeEntry(ms.types, reads: p.types, t: tid).caseAt(i).rawExpr == 0 as ast.NodeID 'literal'
+		if ast.typeEntry(ms.types, reads: p.types, t: tid).cases[i].rawExpr == 0 as ast.NodeID 'literal'
 			noun = rawKindOf(p, ms: ms, raw: cases.raws.get(i)).noun()
 		end 'literal' else 'value'
-			t = checkRawValue(c, p: p, ms: ms, tid: tid, index: i, node: cases.nodeAt(i), raw: cases.raws.get(i), errs: errs)
+			t = checkRawValue(c, p: p, ms: ms, tid: tid, index: i, node: cases.nodes[i], raw: cases.raws.get(i), errs: errs)
 			if t == ast.noType then continue 'each'
 			noun = nameOfType(p, ms: ms, t: t)
 		end 'value'
@@ -55,7 +51,7 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			settledNoun = noun.clone()
 			hasSettled = true
 		end 'first' else if t != settled or noun != settledNoun 'mismatch'
-			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cases.nodeAt(i)), code: diag.errEnumRawValueTypeMismatch, msg: diag.rawValueTypeMismatch(settledNoun.clone(), got: noun), errs: errs)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cases.nodes[i]), code: diag.errEnumRawValueTypeMismatch, msg: diag.rawValueTypeMismatch(settledNoun.clone(), got: noun), errs: errs)
 		end 'mismatch'
 	end 'each'
 	if failedSince(errs, mark: mark) 'refused'
@@ -69,7 +65,7 @@ end 'checkTypeRawValues'
 // it reported why it has none. Unlike a constant of the module, it may build any record, whatever its constructors say, since
 // it belongs to the type.
 function checkRawValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, index Count, node ast.NodeID, raw ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
-	let name = "{ast.typeEntry(ms.types, reads: p.types, t: tid).name}.{ast.typeEntry(ms.types, reads: p.types, t: tid).caseAt(index).name}"
+	let name = "{ast.typeEntry(ms.types, reads: p.types, t: tid).name}.{ast.typeEntry(ms.types, reads: p.types, t: tid).cases[index].name}"
 	enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: ast.noType, calls: false)
 	c.constName = name.clone()
 	c.inRawValue = true
@@ -136,7 +132,7 @@ end 'rawBackingField'
 function rawFieldType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, index Count, mutates errs diag.ErrorList) returns ast.TypeID
 	let record = ast.rawTypeOf(p, ms: ms, t: ast.originOf(ms.types, reads: p.types, t: t))
 	let orig = ast.originOf(ms.types, reads: p.types, t: record)
-	let field = ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(index).clone()
+	let field = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[index].clone()
 	let owner = ast.typeEntry(ms.types, reads: p.types, t: orig).decl.module
 	if not ast.isVisibleFrom(p, v: field.level, owner: owner, from: c.modID) 'hidden'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errFieldNotExported, msg: "field {ast.notVisible(p, name: "{nameOfType(p, ms: ms, t: record)}.{field.name}", v: field.level, owner: owner, from: c.modID)}", errs: errs)
@@ -189,7 +185,7 @@ function payloadCaseNamed(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 end 'payloadCaseNamed'
 
 function payloadRead(p ast.Project, ms ast.ModuleState, t ast.TypeID, caseIndex Count) returns Option with CaseRead
-	if ast.typeEntry(ms.types, reads: p.types, t: t).caseAt(caseIndex).payload.count() == 0 then return Option.none
+	if ast.typeEntry(ms.types, reads: p.types, t: t).cases[caseIndex].payload.count() == 0 then return Option.none
 	return Option.some(CaseRead.make(t, caseIndex: caseIndex))
 end 'payloadRead'
 
@@ -228,7 +224,7 @@ function checkCaseRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 end 'checkCaseRead'
 
 function caseNeedsPayload(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, read CaseRead, mutates errs diag.ErrorList) returns ast.TypeID
-	let name = ast.typeEntry(ms.types, reads: p.types, t: read.owner).caseAt(read.caseIndex).name.clone()
+	let name = ast.typeEntry(ms.types, reads: p.types, t: read.owner).cases[read.caseIndex].name.clone()
 	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: ast.memberExprObj(ms.tree(), id: e)), code: diag.errCallArgCountMismatch, msg: "case '{name}' carries a payload: construct it with arguments", errs: errs)
 	return ast.noType
 end 'caseNeedsPayload'

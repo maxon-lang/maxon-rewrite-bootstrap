@@ -176,18 +176,6 @@ export type CallInfo
 	export static function make(kind CallKind, fn FuncID, receiverTy TypeID) returns CallInfo
 		return CallInfo{kind: kind, fn: fn, typeArgs: TypeIDList.create(0), paramSpecs: ParamSpecList.create(0), selfConv: Convention.convLet, receiverTy: receiverTy, ordered: NodeIDList.create(0), method: noFunc, unionTy: noType, unionCase: 0 as Count, intrinsic: Intrinsic.intrNone, result: ResultConv.resultOwned, body: noFunc, replyKept: false}
 	end 'make'
-
-	export function orderedAt(at Count) returns borrowed NodeID
-		return try ordered.get(at) otherwise panic("CallInfo.ordered: an index past the end")
-	end 'orderedAt'
-
-	export function paramSpecAt(at Count) returns borrowed ParamSpec
-		return try paramSpecs.get(at) otherwise panic("CallInfo.paramSpecs: an index past the end")
-	end 'paramSpecAt'
-
-	export function typeArgAt(at Count) returns borrowed TypeID
-		return try typeArgs.get(at) otherwise panic("CallInfo.typeArgs: an index past the end")
-	end 'typeArgAt'
 end 'CallInfo'
 
 // IterationInfo is how a for walks a value of a type that declares maxon's iteration protocol: the call that makes a
@@ -566,18 +554,6 @@ export type Resolution
 			end 'done'
 		end 'ins'
 	end 'insertDep'
-
-	function depAt(at Count) returns borrowed ModuleDep
-		return try deps.get(at) otherwise panic("Resolution.deps: an index past the end")
-	end 'depAt'
-
-	export function memberRefAt(at Count) returns borrowed MemberRef
-		return try memberRefs.get(at) otherwise panic("Resolution.memberRefs: an index past the end")
-	end 'memberRefAt'
-
-	export function typeParamAt(at Count) returns borrowed TypeParam
-		return try typeParams.get(at) otherwise panic("Resolution.typeParams: an index past the end")
-	end 'typeParamAt'
 end 'Resolution'
 
 export typealias NodeJumpMap = table.IntMap with NodeID
@@ -839,8 +815,4 @@ export type NameIds
 		end 'names'
 		panic("ast: the debug stream name '{name}' was given no id")
 	end 'idOf'
-
-	export function idAt(at Count) returns borrowed Count
-		return try ids.get(at) otherwise panic("NameIds.ids: an index past the end")
-	end 'idAt'
 end 'NameIds'

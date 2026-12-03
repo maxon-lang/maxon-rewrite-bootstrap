@@ -70,18 +70,6 @@ type PageRegions
 		end 'each'
 		return n
 	end 'leaked'
-
-	function baseAt(at Count) returns borrowed ir.Word
-		return try bases.get(at) otherwise panic("PageRegions.bases: an index past the end")
-	end 'baseAt'
-
-	function heldAt(at Count) returns borrowed bool
-		return try held.get(at) otherwise panic("PageRegions.held: an index past the end")
-	end 'heldAt'
-
-	function wordAt(at Count) returns borrowed ir.WordList
-		return try words.get(at) otherwise panic("PageRegions.words: an index past the end")
-	end 'wordAt'
 end 'PageRegions'
 
 // wordPlace is the region and the index of the word at an address and a byte offset, a fault where no held region holds it
@@ -94,8 +82,8 @@ function wordPlace(mutates vm Vm, base ir.Word, offset ir.Word) returns PlacedWo
 		throw unmodelled(vm, what: "a raw read or write of memory outside a page reservation is not run by the interpreter: mark the program native-only")
 	end 'nowhere'
 	let i = found.unwrap()
-	if not vm.pages.heldAt(i) then throw trap(vm, message: memoryFault)
-	let into = try address - vm.pages.baseAt(i) otherwise panic("interp: an address below its region")
+	if not vm.pages.held[i] then throw trap(vm, message: memoryFault)
+	let into = try address - vm.pages.bases[i] otherwise panic("interp: an address below its region")
 	if into mod regionWordBytes != 0 then throw unmodelled(vm, what: "a word read or written across two words of a page reservation is not run by the interpreter: mark the program native-only")
 	return PlacedWord.at(i, index: try (into / regionWordBytes) as Count otherwise panic("interp: a word past a count"))
 end 'wordPlace'
@@ -123,20 +111,19 @@ end 'entryPagesRelease'
 
 function entryProfileReadWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try wordPlace(vm, base: argNum(vm, f: f, x: x, i: 0), offset: argNum(vm, f: f, x: x, i: 1))
-	let n = (try vm.pages.words.get(at.region) otherwise panic("PageRegions.words: an index past the end"))[at.index]
-	giveNum(vm, x: x, n: n)
+	giveNum(vm, x: x, n: vm.pages.words[at.region][at.index])
 end 'entryProfileReadWord'
 
 function entryProfileWriteWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try wordPlace(vm, base: argNum(vm, f: f, x: x, i: 0), offset: argNum(vm, f: f, x: x, i: 1))
-	vm.pages.wordAt(at.region)[at.index] = argNum(vm, f: f, x: x, i: 2)
+	vm.pages.words[at.region][at.index] = argNum(vm, f: f, x: x, i: 2)
 end 'entryProfileWriteWord'
 
 // releaseNative runs the release of a box of a record with a native drop that the run frees: a page reservation's region is
 // given back where the record still holds it (its first word, 0 once released), and a handle, which only a row the
 // interpreter stops at gives, holds none.
 function releaseNative(mutates vm Vm, o Count, code Count) throws Halt
-	let held = vm.h.cellNAt(vm.h.field(o, i: 0))
+	let held = vm.h.cellN[vm.h.field(o, i: 0)]
 	if held == 0 then return
 	let entry = ir.nativeDropEntryOf(code)
 	if entry == ir.Rt.rtPagesDrop 'pages'

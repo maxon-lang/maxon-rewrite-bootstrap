@@ -69,7 +69,7 @@ end 'lastStatement'
 function writesExit(t Tree, f FuncDecl, throws bool) returns bool
 	if f.endRef == 0 then return true
 	for id in (f.id as Count) upto (f.endRef as Count) 'nodes'
-		let k = t.recordAt(id).kind
+		let k = t.records[id].kind
 		if k == NodeKind.returnStmt or (throws and k == NodeKind.throwStmt) then return true
 	end 'nodes'
 	return false

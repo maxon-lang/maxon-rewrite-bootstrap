@@ -938,7 +938,7 @@ export function letFieldFix(p ast.Project, ms ast.ModuleState, owner ast.TypeID,
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner))
 	if not entry.hasDecl or entry.decl.module != ms.module then return diag.Fix.none()
 	let t = ms.tree()
-	match p.moduleAt(ast.modIndex(ms.module)).declAt(entry.decl.ordinal as Count) 'declared'
+	match p.moduleAt(ast.modIndex(ms.module)).decls[entry.decl.ordinal as Count] 'declared'
 		typeDecl(td) then return letFieldDeclFix(t, fields: td.fields, field: field)
 		funcDecl(_) then return diag.Fix.none()
 		constDecl(_) then return diag.Fix.none()
@@ -1404,7 +1404,7 @@ export function requiresServiceFix(p ast.Project, ms ast.ModuleState, iface ast.
 	if not entry.hasDecl or entry.requiresService then return diag.Fix.none()
 	let m = ast.modIndex(entry.decl.module)
 	if p.moduleAt(m).isLibrary or p.moduleAt(m).isRuntime or p.moduleAt(m).isCompiler then return diag.Fix.none()
-	match p.moduleAt(m).declAt(entry.decl.ordinal as Count) 'declared'
+	match p.moduleAt(m).decls[entry.decl.ordinal as Count] 'declared'
 		interfaceDecl(d) then return requiresServiceHeaderFix(p.moduleAt(m).tree, decl: d.id)
 		typeDecl(_) then return diag.Fix.none()
 		funcDecl(_) then return diag.Fix.none()

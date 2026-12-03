@@ -65,7 +65,7 @@ type VectorCalls
 		edges.clear()
 		ir.visitTerm(edges, f: f, t: f.blockAt(b).term)
 		for e in 0 upto edges.out.count() 'successors'
-			self.joinBlock(ir.blockIndex(edges.outAt(e)))
+			self.joinBlock(ir.blockIndex(edges.out[e]))
 		end 'successors'
 		reads.clear()
 		ir.termReads(f, t: f.blockAt(b).term, out: reads)

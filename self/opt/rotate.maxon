@@ -90,8 +90,8 @@ export type Rotator
 		counted = n
 		ir.resetFlags(readElsewhere, n: n)
 		for s in 0 upto analysis.flow.segCount() 'segs'
-			let b = analysis.flow.segBlockAt(s)
-			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+			let b = analysis.flow.segBlock[s]
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				regs.clear()
 				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				self.countIn(b, analysis: analysis, facts: facts)
@@ -108,7 +108,7 @@ export type Rotator
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs.get(i))
 			readCount[r] = plusOne(readCount[r])
-			if analysis.flow.defs.definedAt(r) and analysis.flow.segBlockAt(analysis.flow.defs.segAt(r)) != b 'elsewhere'
+			if analysis.flow.defs.defined[r] and analysis.flow.segBlock[analysis.flow.defs.seg[r]] != b 'elsewhere'
 				readElsewhere[r] = true
 			end 'elsewhere'
 		end 'each'
@@ -117,9 +117,9 @@ export type Rotator
 	// rotatable is whether loop l has the shape rotation takes, with every read of its header's parameters in a region it
 	// renames.
 	function rotatable(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
-		let head = facts.loops.headerAt(l)
-		let hb = analysis.flow.segBlockAt(head)
-		if analysis.flow.segBaseAt(plusOne(hb)) != plusOne(head) or f.blockAt(hb).term.kind != ir.TermKind.termBranch 'shape'
+		let head = facts.loops.header[l]
+		let hb = analysis.flow.segBlock[head]
+		if analysis.flow.segBase[plusOne(hb)] != plusOne(head) or f.blockAt(hb).term.kind != ir.TermKind.termBranch 'shape'
 			return false
 		end 'shape'
 		let size = try f.blockAt(hb).endAt - f.blockAt(hb).first otherwise panic("opt: a block that ends before it starts")
@@ -129,7 +129,7 @@ export type Rotator
 		end 'instrs'
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
 		if into == ir.noBlock then return false
-		if not self.oneWayIn(analysis.flow.segBaseAt(ir.blockIndex(into)), analysis: analysis, facts: facts) 'joined'
+		if not self.oneWayIn(analysis.flow.segBase[ir.blockIndex(into)], analysis: analysis, facts: facts) 'joined'
 			return false
 		end 'joined'
 		if not self.findLatches(f, l: l, analysis: analysis, facts: facts) or (try latches.count() * size otherwise panic("opt: a loop past memory")) > maxRotationCopies 'latches'
@@ -149,19 +149,19 @@ export type Rotator
 
 	// oneWayIn is whether one edge enters segment s.
 	function oneWayIn(s Count, analysis Analysis, facts LoopFacts) returns bool
-		return (try analysis.flow.predStartAt(plusOne(s)) - analysis.flow.predStartAt(s) otherwise panic("opt: edges out of order")) == 1
+		return (try analysis.flow.predStart[plusOne(s)] - analysis.flow.predStart[s] otherwise panic("opt: edges out of order")) == 1
 	end 'oneWayIn'
 
 	// loopTarget is the target of the branch that ends loop l's header that is inside the loop, when the other is outside
 	// it and neither is the header, or ir.noBlock.
 	function loopTarget(f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns ir.BlockID
-		let hb = analysis.flow.segBlockAt(facts.loops.headerAt(l))
-		let head = facts.loops.headerAt(l)
+		let hb = analysis.flow.segBlock[facts.loops.header[l]]
+		let head = facts.loops.header[l]
 		let yes = ir.branchIfTrue(f.blockAt(hb).term)
 		let no = ir.branchIfFalse(f.blockAt(hb).term)
-		let yesIn = facts.loops.holds(l, node: analysis.flow.segBaseAt(ir.blockIndex(yes)))
-		let noIn = facts.loops.holds(l, node: analysis.flow.segBaseAt(ir.blockIndex(no)))
-		if yesIn == noIn or analysis.flow.segBaseAt(ir.blockIndex(yes)) == head or analysis.flow.segBaseAt(ir.blockIndex(no)) == head 'both'
+		let yesIn = facts.loops.holds(l, node: analysis.flow.segBase[ir.blockIndex(yes)])
+		let noIn = facts.loops.holds(l, node: analysis.flow.segBase[ir.blockIndex(no)])
+		if yesIn == noIn or analysis.flow.segBase[ir.blockIndex(yes)] == head or analysis.flow.segBase[ir.blockIndex(no)] == head 'both'
 			return ir.noBlock
 		end 'both'
 		return yes if yesIn else no
@@ -169,12 +169,12 @@ export type Rotator
 
 	// findLatches lists the blocks that go back to loop l's header and says whether each does by a jump.
 	function findLatches(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
-		let head = facts.loops.headerAt(l)
+		let head = facts.loops.header[l]
 		latches.clear()
-		for e in analysis.flow.predStartAt(head) upto analysis.flow.predStartAt(plusOne(head)) 'preds'
-			let p = analysis.flow.predAt(e)
-			if analysis.flow.reachedAt(p) and facts.loops.holds(l, node: p) 'latch'
-				let b = analysis.flow.segBlockAt(p)
+		for e in analysis.flow.predStart[head] upto analysis.flow.predStart[plusOne(head)] 'preds'
+			let p = analysis.flow.pred[e]
+			if analysis.flow.reached[p] and facts.loops.holds(l, node: p) 'latch'
+				let b = analysis.flow.segBlock[p]
 				if analysis.flow.endsInFailure(p) or f.blockAt(b).term.kind != ir.TermKind.termJump then return false
 				latches.push(b)
 			end 'latch'
@@ -186,8 +186,8 @@ export type Rotator
 	// into the loop dominates, or in the region the exit dominates where the header is the exit's one way in; it records
 	// which parameters each region reads.
 	function paramsRenamable(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
-		let head = facts.loops.headerAt(l)
-		let hb = analysis.flow.segBlockAt(head)
+		let head = facts.loops.header[l]
+		let hb = analysis.flow.segBlock[head]
 		let count = f.blockAt(hb).paramCount
 		ir.resetCounts(readsIn, n: try count * regions otherwise panic("opt: a block past memory"))
 		self.markParams(f, hb: hb, mark: true)
@@ -198,9 +198,9 @@ export type Rotator
 		ir.termReads(f, t: f.blockAt(hb).term, out: regs)
 		self.tally(regionHeader)
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
-		let body = analysis.flow.segBaseAt(ir.blockIndex(into))
+		let body = analysis.flow.segBase[ir.blockIndex(into)]
 		self.tallyRegion(f, root: body, region: regionLoop, analysis: analysis, facts: facts)
-		let exit = analysis.flow.segBaseAt(ir.blockIndex(self.exitOf(f, hb: hb, into: into)))
+		let exit = analysis.flow.segBase[ir.blockIndex(self.exitOf(f, hb: hb, into: into))]
 		if self.oneWayIn(exit, analysis: analysis, facts: facts) 'exitRegion'
 			self.tallyRegion(f, root: exit, region: regionExit, analysis: analysis, facts: facts)
 		end 'exitRegion'
@@ -244,17 +244,17 @@ export type Rotator
 		while stack.count() > 0 'walk'
 			let s = stack.pop()
 			regs.clear()
-			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				ir.instrReads(f, x: f.instrAt(k), out: regs)
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
-				let b = analysis.flow.segBlockAt(s)
+				let b = analysis.flow.segBlock[s]
 				ir.termReads(f, t: f.blockAt(b).term, out: regs)
 				editor.appendedReads(f, b: b, out: regs)
 			end 'last'
 			self.tally(region)
-			for c in analysis.domStartAt(s) upto analysis.domStartAt(plusOne(s)) 'children'
-				stack.push(analysis.domChildAt(c))
+			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
+				stack.push(analysis.domChild[c])
 			end 'children'
 		end 'walk'
 	end 'tallyRegion'
@@ -265,16 +265,16 @@ export type Rotator
 		stack.push(root)
 		while stack.count() > 0 'walk'
 			let s = stack.pop()
-			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				f.renameReadsAt(k, names: names)
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
-				let b = analysis.flow.segBlockAt(s)
+				let b = analysis.flow.segBlock[s]
 				ir.renameTermReads((try f.blocks.get(b) otherwise panic("IrFunction.blocks: an index past the end")).term, args: f.args, cases: f.cases, names: names)
 				editor.renameAppended(f, b: b, names: names)
 			end 'last'
-			for c in analysis.domStartAt(s) upto analysis.domStartAt(plusOne(s)) 'children'
-				stack.push(analysis.domChildAt(c))
+			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
+				stack.push(analysis.domChild[c])
 			end 'children'
 		end 'walk'
 	end 'renameRegion'
@@ -287,17 +287,17 @@ export type Rotator
 
 	// rotateLoop rotates loop l, which rotatable took and whose reads of its header's parameters it counted.
 	function rotateLoop(mutates self, mutates f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts)
-		let head = facts.loops.headerAt(l)
-		let hb = analysis.flow.segBlockAt(head)
+		let head = facts.loops.header[l]
+		let hb = analysis.flow.segBlock[head]
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
 		let out = self.exitOf(f, hb: hb, into: into)
 		self.newParams(f, hb: hb, region: regionLoop)
 		self.addParams(f, b: ir.blockIndex(into))
-		let body = analysis.flow.segBaseAt(ir.blockIndex(into))
+		let body = analysis.flow.segBase[ir.blockIndex(into)]
 		self.renameAs(f, root: body, exit: false, analysis: analysis, facts: facts)
 		self.newParams(f, hb: hb, region: regionExit)
 		self.addParams(f, b: ir.blockIndex(out))
-		let after = analysis.flow.segBaseAt(ir.blockIndex(out))
+		let after = analysis.flow.segBase[ir.blockIndex(out)]
 		self.renameAs(f, root: after, exit: true, analysis: analysis, facts: facts)
 		for i in 0 upto latches.count() 'latches'
 			let latch = latches[i]
@@ -306,7 +306,7 @@ export type Rotator
 		// The guard passes the parameters themselves.
 		editor.loadEdges(f, b: hb)
 		for i in 0 upto editor.edges.out.count() 'edges'
-			if editor.edges.outAt(i) == into 'loop'
+			if editor.edges.out[i] == into 'loop'
 				editor.extendEdge(f, i: i, more: loopParams)
 			end 'loop' else 'exit'
 				editor.extendEdge(f, i: i, more: exitParams)
@@ -328,7 +328,7 @@ export type Rotator
 		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			if self.readsOf(i, region: region) > 0 'read'
 				let p = f.blockParam(hb, i: i)
-				let kind = f.regAt(regIndex(p))
+				let kind = f.regs[regIndex(p)]
 				let q = self.newReg(f, kind: kind)
 				more.push(q)
 				if region == regionLoop 'loop'
@@ -408,7 +408,7 @@ export type Rotator
 		for k in f.blockAt(hb).first upto f.blockAt(hb).endAt 'defs'
 			let dst = f.instrAt(k).dst
 			if dst != ir.noReg 'value'
-				let kind = f.regAt(regIndex(dst))
+				let kind = f.regs[regIndex(dst)]
 				let fresh = self.newReg(f, kind: kind)
 				names[regIndex(dst)] = fresh
 				copied.push(dst)

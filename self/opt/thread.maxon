@@ -173,7 +173,7 @@ export type Threader
 	function shared(f ir.IrFunction, e Count, target ir.BlockID, start Count, count Count) returns bool
 		if count == 0 then return false
 		for i in 0 upto editor.edges.out.count() 'edges'
-			if i != e and editor.edges.outAt(i) == target and not sameEdgeArgs(f, a: editor.edges.argsStartAt(i), b: start, count: count) 'other'
+			if i != e and editor.edges.out[i] == target and not sameEdgeArgs(f, a: editor.edges.argsStart[i], b: start, count: count) 'other'
 				return true
 			end 'other'
 		end 'edges'
@@ -186,16 +186,16 @@ export type Threader
 		editor.loadEdges(f, b: p)
 		var changed = false
 		for e in 0 upto editor.edges.out.count() 'edges'
-			let t = ir.blockIndex(editor.edges.outAt(e))
+			let t = ir.blockIndex(editor.edges.out[e])
 			if t != p and passes[t] and not self.shared(f, e: e, target: ir.jumpTarget(f.blockAt(t).term), start: ir.jumpArgsStart(f.blockAt(t).term), count: ir.jumpArgsCount(f.blockAt(t).term)) 'passes'
-				try editor.edges.out.set(e, value: ir.jumpTarget(f.blockAt(t).term)) otherwise panic("SuccessorVisitor.out: an index past the end")
+				editor.edges.out[e] = ir.jumpTarget(f.blockAt(t).term)
 				// The edge gets arguments of its own, since a pass that renames what one edge reads does not rename the other.
 				moved.clear()
 				for i in 0 upto ir.jumpArgsCount(f.blockAt(t).term) 'args'
 					moved.push(f.argAt(sum(ir.jumpArgsStart(f.blockAt(t).term), b: i)))
 				end 'args'
-				try editor.edges.argsStart.set(e, value: f.args.count()) otherwise panic("SuccessorVisitor.argsStart: an index past the end")
-				try editor.edges.argsCount.set(e, value: moved.count()) otherwise panic("SuccessorVisitor.argsCount: an index past the end")
+				editor.edges.argsStart[e] = f.args.count()
+				editor.edges.argsCount[e] = moved.count()
 				f.args.append(moved.clone())
 				threaded = plusOne(threaded)
 				changed = true
@@ -204,7 +204,7 @@ export type Threader
 			if t == p or not forwards[t] then continue 'edges'
 			let term = f.blockAt(t).term.clone()
 			let at = paramAt[regIndex(ir.branchCond(term))]
-			let passed = regIndex(f.argAt(sum(editor.edges.argsStartAt(e), b: at)))
+			let passed = regIndex(f.argAt(sum(editor.edges.argsStart[e], b: at)))
 			let decided = self.decidedBy(f, p: p, e: e, passed: passed)
 			if decided == undecided then continue 'edges'
 			var target = ir.branchIfFalse(term)
@@ -215,12 +215,12 @@ export type Threader
 				start = ir.branchTrueArgsStart(term)
 				count = ir.branchTrueArgsCount(term)
 			end 'taken'
-			if target == editor.edges.outAt(e) then continue 'edges'
+			if target == editor.edges.out[e] then continue 'edges'
 			moved.clear()
 			for i in 0 upto count 'args'
 				let r = f.argAt(sum(start, b: i))
 				if paramOf[regIndex(r)] == plusOne(t) 'param'
-					moved.push(f.argAt(sum(editor.edges.argsStartAt(e), b: paramAt[regIndex(r)])))
+					moved.push(f.argAt(sum(editor.edges.argsStart[e], b: paramAt[regIndex(r)])))
 				end 'param' else 'outer'
 					moved.push(r)
 				end 'outer'
@@ -231,9 +231,9 @@ export type Threader
 				f.args.truncate(first)
 				continue 'edges'
 			end 'apart'
-			try editor.edges.out.set(e, value: target) otherwise panic("SuccessorVisitor.out: an index past the end")
-			try editor.edges.argsStart.set(e, value: first) otherwise panic("SuccessorVisitor.argsStart: an index past the end")
-			try editor.edges.argsCount.set(e, value: moved.count()) otherwise panic("SuccessorVisitor.argsCount: an index past the end")
+			editor.edges.out[e] = target
+			editor.edges.argsStart[e] = first
+			editor.edges.argsCount[e] = moved.count()
 			threaded = plusOne(threaded)
 			changed = true
 		end 'edges'

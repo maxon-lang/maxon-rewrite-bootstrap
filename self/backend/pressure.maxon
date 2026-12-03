@@ -118,7 +118,7 @@ type BlockScan
 			livePos[v] = liveList.count()
 			liveList.push(r)
 		end 'listed'
-		let c = classIndex(fn.classAt(v))
+		let c = classIndex(fn.classes[v])
 		liveCount[c] = nextCount(liveCount[c])
 	end 'setLive'
 
@@ -134,7 +134,7 @@ type BlockScan
 				livePos[vregIndex(last)] = at
 			end 'moved'
 		end 'listed'
-		let c = classIndex(fn.classAt(v))
+		let c = classIndex(fn.classes[v])
 		liveCount[c] = prevCount(liveCount[c])
 	end 'clearLive'
 
@@ -168,10 +168,10 @@ type BlockScan
 			written.push(0)
 			opens.push(false)
 		end 'masks'
-		for e in g.succStartAt(b) upto g.succStartAt(nextCount(b)) 'succs'
-			let s = g.succAt(e)
-			for i in lv.liveInStartAt(s) upto lv.liveInStartAt(nextCount(s)) 'live'
-				self.setLive(fn, r: vregAt(lv.liveInAt(i)))
+		for e in g.succStart[b] upto g.succStart[nextCount(b)] 'succs'
+			let s = g.succ[e]
+			for i in lv.liveInStart[s] upto lv.liveInStart[nextCount(s)] 'live'
+				self.setLive(fn, r: vregAt(lv.liveIn[i]))
 			end 'live'
 		end 'succs'
 		var phys = 0 as RegMask
@@ -219,18 +219,18 @@ type BlockScan
 			liveWriteCount[c] = 0
 		end 'zero'
 		for d in 0 upto ops.writeLen 'writes'
-			let r = ops.writeAt(d)
-			let c = classIndex(fn.classAt(vregIndex(r)))
+			let r = ops.writes[d]
+			let c = classIndex(fn.classes[vregIndex(r)])
 			writeCount[c] = nextCount(writeCount[c])
 			if self.isLive(r) then liveWriteCount[c] = nextCount(liveWriteCount[c])
 		end 'writes'
 		for u in 0 upto ops.readLen 'reads'
-			let r = ops.readAt(u)
+			let r = ops.reads[u]
 			let v = vregIndex(r)
 			if seen[v] == seenMark then continue 'reads'
 			seen[v] = seenMark
 			if liveStamp[v] != liveMark 'dies'
-				let c = classIndex(fn.classAt(v))
+				let c = classIndex(fn.classes[v])
 				readCount[c] = nextCount(readCount[c])
 			end 'dies'
 		end 'reads'
@@ -255,13 +255,13 @@ type BlockScan
 		logF.push(writeCount[c])
 		for j in 0 upto liveList.count() 'live'
 			let r = liveList.get(j)
-			if classIndex(fn.classAt(vregIndex(r))) != c or self.writes(r) then continue 'live'
+			if classIndex(fn.classes[vregIndex(r)]) != c or self.writes(r) then continue 'live'
 			logReg.push(r)
 			logKind.push(acrossKind(self.readKind(fn, r: r, k: k)))
 		end 'live'
 		for u in 0 upto ops.readLen 'dying'
-			let r = ops.readAt(u)
-			if self.isLive(r) or classIndex(fn.classAt(vregIndex(r))) != c or self.loggedHere(r) then continue 'dying'
+			let r = ops.reads[u]
+			if self.isLive(r) or classIndex(fn.classes[vregIndex(r)]) != c or self.loggedHere(r) then continue 'dying'
 			logReg.push(r)
 			var kind = entryLast as Count
 			if self.readKind(fn, r: r, k: k) == readOnlyCarried then kind = entryLastCarried
@@ -283,12 +283,12 @@ type BlockScan
 	function readKind(fn MirFunction, r MReg, k Count) returns Count
 		var kind = readNone as Count
 		for u in 0 upto ops.readLen 'reads'
-			if ops.readAt(u) != r then continue 'reads'
-			let slot = ops.slotAt(u)
+			if ops.reads[u] != r then continue 'reads'
+			let slot = ops.slots[u]
 			if slot < firstListUse or fn.instrAt(k).ref != MRef.edge then return readCounted
 			let edge = refIndex(fn.instrAt(k))
-			let target = fn.edgeAt(edge).target as Count
-			let param = fn.blockParamAt(addCounts(fn.blockAt(target).params, b: slot - firstListUse))
+			let target = fn.edges[edge].target as Count
+			let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: slot - firstListUse)]
 			if webs[vregIndex(param)] != webs[vregIndex(r)] then return readCounted
 			kind = readOnlyCarried
 		end 'reads'
@@ -297,7 +297,7 @@ type BlockScan
 
 	function writes(r MReg) returns bool
 		for d in 0 upto ops.writeLen 'written'
-			if ops.writeAt(d) == r then return true
+			if ops.writes[d] == r then return true
 		end 'written'
 		return false
 	end 'writes'
@@ -307,7 +307,7 @@ type BlockScan
 	// too.
 	function step(mutates self, fn MirFunction, x MInstr, i Count)
 		for d in 0 upto ops.writeLen 'writes'
-			let r = ops.writeAt(d)
+			let r = ops.writes[d]
 			self.clearLive(fn, r: r)
 		end 'writes'
 		if x.kind == MKind.spill and self.closesDead(vregIndex(x.a)) 'opensDead'
@@ -317,7 +317,7 @@ type BlockScan
 			return
 		end 'opensDead'
 		for u in 0 upto ops.readLen 'reads'
-			let r = ops.readAt(u)
+			let r = ops.reads[u]
 			self.setLive(fn, r: r)
 		end 'reads'
 		if x.kind == MKind.restore and not self.isLive(x.a) 'deadRestore'
@@ -331,13 +331,13 @@ type BlockScan
 			let v = vregIndex(x.a)
 			if out[v] then panic("backend: a value restored twice in one bracket")
 			out[v] = true
-			let c = classIndex(fn.classAt(v))
+			let c = classIndex(fn.classes[v])
 			outCount[c] = nextCount(outCount[c])
 		end 'restore' else if x.kind == MKind.spill and out[vregIndex(x.a)] 'opens'
 			let v = vregIndex(x.a)
 			out[v] = false
 			opens[i] = true
-			let c = classIndex(fn.classAt(v))
+			let c = classIndex(fn.classes[v])
 			outCount[c] = prevCount(outCount[c])
 		end 'opens'
 	end 'step'
@@ -384,58 +384,6 @@ type BlockScan
 		end 'classes'
 		return true
 	end 'fitsAt'
-
-	function logBlockAt(at Count) returns borrowed Count
-		return try logBlock.get(at) otherwise panic("BlockScan.logBlock: an index past the end")
-	end 'logBlockAt'
-
-	function logClassAt(at Count) returns borrowed Count
-		return try logClass.get(at) otherwise panic("BlockScan.logClass: an index past the end")
-	end 'logClassAt'
-
-	function logDAt(at Count) returns borrowed Count
-		return try logD.get(at) otherwise panic("BlockScan.logD: an index past the end")
-	end 'logDAt'
-
-	function logFAt(at Count) returns borrowed Count
-		return try logF.get(at) otherwise panic("BlockScan.logF: an index past the end")
-	end 'logFAt'
-
-	function logKindAt(at Count) returns borrowed Count
-		return try logKind.get(at) otherwise panic("BlockScan.logKind: an index past the end")
-	end 'logKindAt'
-
-	function logRegAt(at Count) returns borrowed MReg
-		return try logReg.get(at) otherwise panic("BlockScan.logReg: an index past the end")
-	end 'logRegAt'
-
-	function logStartAt(at Count) returns borrowed Count
-		return try logStart.get(at) otherwise panic("BlockScan.logStart: an index past the end")
-	end 'logStartAt'
-
-	function logTAt(at Count) returns borrowed Count
-		return try logT.get(at) otherwise panic("BlockScan.logT: an index past the end")
-	end 'logTAt'
-
-	function mostAt(at Count) returns borrowed Count
-		return try most.get(at) otherwise panic("BlockScan.most: an index past the end")
-	end 'mostAt'
-
-	function openAt(at Count) returns borrowed bool
-		return try opens.get(at) otherwise panic("BlockScan.opens: an index past the end")
-	end 'openAt'
-
-	function physAfterAt(at Count) returns borrowed RegMask
-		return try physAfter.get(at) otherwise panic("BlockScan.physAfter: an index past the end")
-	end 'physAfterAt'
-
-	function physBeforeAt(at Count) returns borrowed RegMask
-		return try physBefore.get(at) otherwise panic("BlockScan.physBefore: an index past the end")
-	end 'physBeforeAt'
-
-	function poolAt(at Count) returns borrowed Count
-		return try pools.get(at) otherwise panic("BlockScan.pools: an index past the end")
-	end 'poolAt'
 end 'BlockScan'
 
 // pointSlots is where the counts of the i-th point start.
@@ -547,7 +495,7 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
 		for p in 0 upto fn.blockAt(b).paramCount 'params'
-			touch(slotsStart, slotsList: slotsList, r: fn.blockParamAt(addCounts(fn.blockAt(b).params, b: p)), b: b, slots: touchSlot, blocks: touchBlock)
+			touch(slotsStart, slotsList: slotsList, r: fn.blockParams[addCounts(fn.blockAt(b).params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
 		end 'params'
 		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 			if isSpillCode(fn.instrAt(k)) 'code'
@@ -557,10 +505,10 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 			end 'code'
 			ops.gather(fn, x: fn.instrAt(k), convs: convs)
 			for u in 0 upto ops.readLen 'reads'
-				touch(slotsStart, slotsList: slotsList, r: ops.readAt(u), b: b, slots: touchSlot, blocks: touchBlock)
+				touch(slotsStart, slotsList: slotsList, r: ops.reads[u], b: b, slots: touchSlot, blocks: touchBlock)
 			end 'reads'
 			for d in 0 upto ops.writeLen 'writes'
-				touch(slotsStart, slotsList: slotsList, r: ops.writeAt(d), b: b, slots: touchSlot, blocks: touchBlock)
+				touch(slotsStart, slotsList: slotsList, r: ops.writes[d], b: b, slots: touchSlot, blocks: touchBlock)
 			end 'writes'
 		end 'instrs'
 	end 'blocks'
@@ -576,24 +524,24 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	for s in 0 upto slots 'slots'
 		let mark = nextCount(s)
 		for e in touchStart[s] upto touchStart[nextCount(s)] 'touching'
-			var l = g.loops.loopOfAt(touchList[e])
+			var l = g.loops.loopOf[touchList[e]]
 			while l != ir.noLoop 'up'
 				let at = countOfIndex(l)
 				stamp[at] = mark
-				l = g.loops.parentAt(at)
+				l = g.loops.parent[at]
 			end 'up'
 		end 'touching'
 		for e in codeStart[s] upto codeStart[nextCount(s)] 'code'
 			let k = codeList[e]
-			let b = g.blockAtAt(k)
-			if g.coldAt(b) then continue 'code'
-			var l = g.loops.loopOfAt(b)
+			let b = g.blockAt[k]
+			if g.cold[b] then continue 'code'
+			var l = g.loops.loopOf[b]
 			while l != ir.noLoop 'up'
 				let at = countOfIndex(l)
 				if stamp[at] != mark 'idle'
-					problems.push("block {b}, instruction {k}: spill code of slot {s} in the loop at block {g.loops.headerAt(at)}, which neither defines nor reads its value")
+					problems.push("block {b}, instruction {k}: spill code of slot {s} in the loop at block {g.loops.header[at]}, which neither defines nor reads its value")
 				end 'idle'
-				l = g.loops.parentAt(at)
+				l = g.loops.parent[at]
 			end 'up'
 		end 'code'
 	end 'slots'
@@ -716,7 +664,7 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 		if done[p] then continue 'groups'
 		var group = project.CountList.create(0)
 		for q in p upto points 'members'
-			if not done[q] and nestOf[q] == nestOf[p] and scan.logClassAt(q) == scan.logClassAt(p) 'same'
+			if not done[q] and nestOf[q] == nestOf[p] and scan.logClass[q] == scan.logClass[p] 'same'
 				done[q] = true
 				group.push(q)
 			end 'same'
@@ -727,9 +675,9 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 end 'refuseHotLoops'
 
 function outermostLoop(g MirGraph, b Count) returns Count
-	var l = countOfIndex(g.loops.loopOfAt(b))
-	while g.loops.parentAt(l) != ir.noLoop 'up'
-		l = countOfIndex(g.loops.parentAt(l))
+	var l = countOfIndex(g.loops.loopOf[b])
+	while g.loops.parent[l] != ir.noLoop 'up'
+		l = countOfIndex(g.loops.parent[l])
 	end 'up'
 	return l
 end 'outermostLoop'
@@ -764,8 +712,8 @@ function websOf(fn MirFunction) returns project.CountList
 	for e in 0 upto fn.edges.count() 'edges'
 		let target = fn.edges.get(e).target as Count
 		for i in 0 upto fn.edges.get(e).argCount 'args'
-			let arg = fn.edgeArgAt(addCounts(fn.edges.get(e).args, b: i))
-			let param = fn.blockParamAt(addCounts(fn.blockAt(target).params, b: i))
+			let arg = fn.edgeArgs[addCounts(fn.edges.get(e).args, b: i)]
+			let param = fn.blockParams[addCounts(fn.blockAt(target).params, b: i)]
 			if isVirtual(arg) 'virtual'
 				let a = webRoot(parent, v: vregIndex(arg))
 				let b = webRoot(parent, v: vregIndex(param))
@@ -799,7 +747,7 @@ function webRoot(mutates parent project.CountList, v Count) returns Count
 end 'webRoot'
 
 function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, group project.CountList) returns PressureRefusal
-	let c = scan.logClassAt(group[0])
+	let c = scan.logClass[group[0]]
 	let class = classAt(c)
 	let pool = fullPool(fn.arch, class: class)
 	let webs = scan.webs.clone()
@@ -809,15 +757,15 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	var held = 0 as Count
 	for i in 0 upto group.count() 'points'
 		let p = group.get(i)
-		t.push(scan.logTAt(p))
-		d.push(scan.logDAt(p))
-		let need = addCounts(scan.logTAt(p), b: maxOf(scan.logDAt(p), b: scan.logFAt(p)))
+		t.push(scan.logT[p])
+		d.push(scan.logD[p])
+		let need = addCounts(scan.logT[p], b: maxOf(scan.logD[p], b: scan.logF[p]))
 		if need > held 'worse'
 			held = need
 			worst = p
 		end 'worse'
 	end 'points'
-	let nest = outermostLoop(g, b: scan.logBlockAt(group[0]))
+	let nest = outermostLoop(g, b: scan.logBlock[group[0]])
 	var candidates = project.CountList.create(0)
 	var reads = project.CountList.create(0)
 	var isCandidate = BoolList.create(0)
@@ -828,8 +776,8 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	ir.resetCounts(readsOfWeb, n: fn.vregCount())
 	for i in 0 upto group.count() 'collect'
 		let p = group.get(i)
-		for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
-			let v = vregIndex(scan.logRegAt(e))
+		for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
+			let v = vregIndex(scan.logReg[e])
 			let web = webs[v]
 			if not isCandidate[web] 'new'
 				isCandidate[web] = true
@@ -847,7 +795,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	while true 'choose'
 		var over = false
 		for i in 0 upto group.count() 'check'
-			if excessOf(t[i], d: d[i], f: scan.logFAt(group.get(i)), pool: pool) > 0 then over = true
+			if excessOf(t[i], d: d[i], f: scan.logF[group.get(i)], pool: pool) > 0 then over = true
 		end 'check'
 		if not over then break 'choose'
 		var best = 0 as Count
@@ -862,17 +810,17 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 				var freed = 0 as Count
 				var loaded = 0 as Count
 				var handed = 0 as Count
-				for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
-					if webs[vregIndex(scan.logRegAt(e))] == web 'member'
-						let kind = scan.logKindAt(e)
+				for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
+					if webs[vregIndex(scan.logReg[e])] == web 'member'
+						let kind = scan.logKind[e]
 						if kind == entryIdle or kind == entryRead or kind == entryCarried then freed = nextCount(freed)
 						if kind == entryRead then loaded = nextCount(loaded)
 						if kind == entryLastCarried then handed = nextCount(handed)
 					end 'member'
 				end 'entries'
 				if freed > 0 or handed > 0 'reduces'
-					let before = excessOf(t[i], d: d[i], f: scan.logFAt(p), pool: pool)
-					let after = excessOf(try t[i] - freed otherwise 0, d: try addCounts(d[i], b: loaded) - handed otherwise 0, f: scan.logFAt(p), pool: pool)
+					let before = excessOf(t[i], d: d[i], f: scan.logF[p], pool: pool)
+					let after = excessOf(try t[i] - freed otherwise 0, d: try addCounts(d[i], b: loaded) - handed otherwise 0, f: scan.logF[p], pool: pool)
 					gain = addCounts(gain, b: try before - after otherwise 0)
 				end 'reduces'
 			end 'gain'
@@ -887,9 +835,9 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 		chosen.push(vregAt(best))
 		for i in 0 upto group.count() 'apply'
 			let p = group.get(i)
-			for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
-				if webs[vregIndex(scan.logRegAt(e))] == best 'member'
-					let kind = scan.logKindAt(e)
+			for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
+				if webs[vregIndex(scan.logReg[e])] == best 'member'
+					let kind = scan.logKind[e]
 					if kind == entryIdle or kind == entryRead or kind == entryCarried then t[i] = prevCount(t[i])
 					if kind == entryRead then d[i] = nextCount(d[i])
 					if kind == entryLastCarried then d[i] = prevCount(d[i])
@@ -899,9 +847,9 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	end 'choose'
 	var left = 0 as Count
 	for i in 0 upto group.count() 'left'
-		left = maxOf(left, b: excessOf(t[i], d: d[i], f: scan.logFAt(group.get(i)), pool: pool))
+		left = maxOf(left, b: excessOf(t[i], d: d[i], f: scan.logF[group.get(i)], pool: pool))
 	end 'left'
-	let header = g.loops.headerAt(countOfIndex(g.loops.loopOfAt(scan.logBlockAt(worst))))
+	let header = g.loops.header[countOfIndex(g.loops.loopOf[scan.logBlock[worst]])]
 	return PressureRefusal.make(blockIdOf(header), class: class, held: held, available: pool, needed: addCounts(chosen.count(), b: left), values: chosen)
 end 'refusalOf'
 
@@ -909,8 +857,8 @@ end 'refusalOf'
 // values to move out of it: the one read least costs least in memory.
 function readsInLoop(g MirGraph, lv Liveness, v Count, loop Count) returns Count
 	var n = 0 as Count
-	for e in lv.useStartAt(v) upto lv.useStartAt(nextCount(v)) 'uses'
-		if g.loopHolds(loop, b: g.blockAtAt(lv.recordAtAt(lv.useListAt(e)))) then n = nextCount(n)
+	for e in lv.useStart[v] upto lv.useStart[nextCount(v)] 'uses'
+		if g.loopHolds(loop, b: g.blockAt[lv.recordAt[lv.useList[e]]]) then n = nextCount(n)
 	end 'uses'
 	return n
 end 'readsInLoop'

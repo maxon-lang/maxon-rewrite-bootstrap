@@ -699,10 +699,10 @@ export function witnessSuffix(p Project, tt TypeSlot, reads TypeTable, ft FuncSl
 	var foreign = false
 	var paths = StringList.create(0)
 	for i in 0 upto count 'each'
-		let module = funcEntry(ft, funcReads: funcReads, f: fid).witnessAt(i).module
+		let module = funcEntry(ft, funcReads: funcReads, f: fid).witnesses[i].module
 		paths.push(moduleLinkPath(p, modID: module))
 		for gi in 0 upto funcEntry(ft, funcReads: funcReads, f: origin).generics.count() 'param'
-			if funcEntry(ft, funcReads: funcReads, f: origin).genericAt(gi) == funcEntry(ft, funcReads: funcReads, f: fid).witnessAt(i).paramTy and module != declaringModuleIn(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).typeArgAt(gi)) 'foreign'
+			if funcEntry(ft, funcReads: funcReads, f: origin).generics[gi] == funcEntry(ft, funcReads: funcReads, f: fid).witnesses[i].paramTy and module != declaringModuleIn(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[gi]) 'foreign'
 				foreign = true
 			end 'foreign'
 		end 'param'
@@ -804,13 +804,13 @@ end 'requirementSlot'
 export function namedCount(p Project, ms ModuleState, module diag.ModuleID) returns Count
 	if module == ms.module then return resolutionOf(p, ms: ms).deps.count()
 	p.moduleAt(modIndex(module)).tables.requireHeld()
-	return p.resolutionAt(modIndex(module)).deps.count()
+	return p.resolutions[modIndex(module)].deps.count()
 end 'namedCount'
 
 export function namedModule(p Project, ms ModuleState, module diag.ModuleID, index Count) returns diag.ModuleID
-	if module == ms.module then return resolutionOf(p, ms: ms).depAt(index).module
+	if module == ms.module then return resolutionOf(p, ms: ms).deps[index].module
 	p.moduleAt(modIndex(module)).tables.requireHeld()
-	return p.resolutionAt(modIndex(module)).deps[index].module
+	return p.resolutions[modIndex(module)].deps[index].module
 end 'namedModule'
 
 // The functions below read what the extensions of a module add in its tables: the task's own module's in its state,

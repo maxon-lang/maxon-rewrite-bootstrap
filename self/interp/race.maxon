@@ -299,7 +299,7 @@ end 'raceFork'
 function raceJoin(mutates vm Vm, row Count)
 	if not vm.race.on or row >= vm.race.forked.count() or not vm.race.forked.get(row) then return
 	vm.race.forked.set(row, value: false)
-	vm.race.clocks.join(vm.cur, k: vm.promises.threadAt(row))
+	vm.race.clocks.join(vm.cur, k: vm.promises.thread[row])
 end 'raceJoin'
 
 // raceCell records a read or a write of the cell c by the thread that runs.

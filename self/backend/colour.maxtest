@@ -54,7 +54,7 @@ function loopCost(fn MirFunction, depth Count, skip project.CountList) returns L
 			let x = fn.instrAt(k).clone()
 			if isX64Form(x, form: X64Form.jmpRel32) and x.ref == MRef.edge 'jump'
 				let edge = try x.aux as Count otherwise panic("an edge below 0")
-				if fn.edgeAt(edge).target as Count == next then continue 'instrs'
+				if fn.edges[edge].target as Count == next then continue 'instrs'
 			end 'jump'
 			cost.instrs = nextOf(cost.instrs)
 			if x.kind == MKind.copy then cost.moves = nextOf(cost.moves)

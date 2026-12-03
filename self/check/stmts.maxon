@@ -589,7 +589,7 @@ function innermostParallel(c Checker) returns Option with Count
 	var i = c.blocks.count()
 	while i > 0 'blocks'
 		i = i - 1
-		if c.blockAt(i).isParallel then return Option.some(i)
+		if c.blocks[i].isParallel then return Option.some(i)
 	end 'blocks'
 	return Option.none
 end 'innermostParallel'
@@ -601,13 +601,13 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	var i = c.blocks.count()
 	while i > 0 'blocks'
 		i = i - 1
-		if not c.blockAt(i).isParallel or (local as Count) >= (c.blockAt(i).firstInner as Count) then continue 'blocks'
-		for refusedItem in c.blockAt(i).refused 'refused'
+		if not c.blocks[i].isParallel or (local as Count) >= (c.blocks[i].firstInner as Count) then continue 'blocks'
+		for refusedItem in c.blocks[i].refused 'refused'
 			if refusedItem == local then return
 		end 'refused'
 		let name = c.typing.localAt(local as Count).name.clone()
-		if local == c.blockAt(i).walked 'walked'
-			c.blockAt(i).refused.push(local)
+		if local == c.blocks[i].walked 'walked'
+			c.blocks[i].refused.push(local)
 			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelWrite, msg: "the parallel loop lends each element of '{name}' to its own iteration to change, so its body cannot name '{name}', which another iteration is changing; use the loop's element, and walk '{name}.enumerated()' for its index", errs: errs)
 			return
 		end 'walked'
@@ -615,7 +615,7 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		if t == ast.noType or ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then continue 'blocks'
 		let why = ast.unsharable(ms.types, reads: p.types, t: t)
 		if why != "" 'unsharable'
-			c.blockAt(i).refused.push(local)
+			c.blocks[i].refused.push(local)
 			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelCapture, msg: "the body of a parallel loop reads '{name}' on several threads at once, and {why}; read what it needs into a value that crosses before the loop", errs: errs)
 			return
 		end 'unsharable'
@@ -1002,7 +1002,7 @@ function textArgumentMethod(p ast.Project, ms ast.ModuleState, t ast.TypeID, nam
 	if method == ast.noFunc or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count() != 1 'unfit'
 		return ast.noFunc
 	end 'unfit'
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).paramAt(0).ty != p.builtins.stringTy then return ast.noFunc
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].ty != p.builtins.stringTy then return ast.noFunc
 	return method
 end 'textArgumentMethod'
 
@@ -1559,8 +1559,8 @@ function refuseParallelJump(mutates c Checker, p ast.Project, ms ast.ModuleState
 	var i = c.blocks.count()
 	while i > 0 'blocks'
 		i = i - 1
-		let leaves = c.blockAt(i).node == target
-		if c.blockAt(i).isParallel and (not leaves or isBreak) 'leaves'
+		let leaves = c.blocks[i].node == target
+		if c.blocks[i].isParallel and (not leaves or isBreak) 'leaves'
 			var fix = "end its iteration with 'continue'; to stop the loop, throw an error, which stops the chunks after it, or use a plain 'for'"
 			if not leaves 'outer'
 				fix = "a parallel loop's iterations cannot leave the loop around it; record what was found in the element and act on it after the loop"
@@ -1581,7 +1581,7 @@ function resolveJump(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID,
 	var i = c.blocks.count()
 	while i > 0 'blocks'
 		i = i - 1
-		let frame = c.blockAt(i).clone()
+		let frame = c.blocks[i].clone()
 		if label == "" 'unlabelled'
 			if isBreak or frame.isLoop then return Option.some(frame.node)
 			continue 'blocks'

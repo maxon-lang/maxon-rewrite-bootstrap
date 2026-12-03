@@ -14,8 +14,8 @@ function lazyArgument(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	// A scope of its own holds what the argument makes, which its release ends, a temporary and a slot alike.
 	pushScope(l, block: true)
 	var value as Reg
-	if c.orderedAt(index) == 0 'defaulted'
-		value = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecAt(index))
+	if c.ordered[index] == 0 'defaulted'
+		value = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecs[index])
 	end 'defaulted' else 'written'
 		value = argValue(l, p: p, ms: ms, c: c, index: index)
 	end 'written'
@@ -41,6 +41,6 @@ function lazyRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
 	emit(l, i: newLazyRead(d, param: loc.paramIndex))
 	let top = pred(l.scopes.count())
-	l.scopeAt(top).drops.push(PendingDrop.ofLazyRead(loc.paramIndex))
+	l.scopes[top].drops.push(PendingDrop.ofLazyRead(loc.paramIndex))
 	return d
 end 'lazyRead'

@@ -55,7 +55,7 @@ function rangeBoundOf(r Ranges, local Count) returns Option with Span
 	var i = r.bounds.count()
 	while i > 0 'bounds'
 		i = i - 1
-		if r.boundAt(i).local == local then return Option.some(r.boundAt(i).span.clone())
+		if r.bounds[i].local == local then return Option.some(r.bounds[i].span.clone())
 	end 'bounds'
 	return Option.none
 end 'rangeBoundOf'
@@ -208,10 +208,6 @@ type LoopProbe
 	function noteWrite(mutates self, local Count)
 		(try accumulated.get(local) otherwise panic("ranges: no element {local} in accumulated")).writes = try accumulated[local].writes + 1 otherwise panic("ranges: too many writes")
 	end 'noteWrite'
-
-	function accumulatedAt(at Count) returns borrowed Accumulated
-		return try accumulated.get(at) otherwise panic("LoopProbe.accumulated: an index past the end")
-	end 'accumulatedAt'
 end 'LoopProbe'
 
 // rangeScaleTimes makes the code of a loop run as often as its trips say inside the probed body, and gives what to
@@ -313,7 +309,7 @@ function noteCandidate(r Ranges, local Count, mutates found CandidateList)
 	for i in 0 upto found.count() 'seen'
 		if found.get(i).local == local then return
 	end 'seen'
-	found.push(Candidate.make(local, entry: r.states.listAt(r.st).spanAt(local).clone()))
+	found.push(Candidate.make(local, entry: r.states.list[r.st].spans[local].clone()))
 end 'noteCandidate'
 
 // rangeCandidates are the accumulators of a loop that the loop's body may bound. None is found in a loop that is walked
@@ -335,10 +331,10 @@ function rangeLoopHead(mutates r Ranges, p ast.Project, ms ast.ModuleState, s as
 	if r.probe.opaque then return
 	for i in 0 upto cands.count() 'each'
 		let local = cands.get(i).local
-		let statements = r.probe.accumulatedAt(local).statements
-		if statements == 0 or statements != r.probe.accumulatedAt(local).writes then continue 'each'
-		let lo = cands.get(i).entry.lo.sub(scaled(trips, b: r.probe.accumulatedAt(local).lower))
-		let hi = cands.get(i).entry.hi.add(scaled(trips, b: r.probe.accumulatedAt(local).raise))
+		let statements = r.probe.accumulated[local].statements
+		if statements == 0 or statements != r.probe.accumulated[local].writes then continue 'each'
+		let lo = cands.get(i).entry.lo.sub(scaled(trips, b: r.probe.accumulated[local].lower))
+		let hi = cands.get(i).entry.hi.add(scaled(trips, b: r.probe.accumulated[local].raise))
 		rangeBind(r, p: p, ms: ms, local: local, bound: Span.make(lo, hi: hi))
 	end 'each'
 end 'rangeLoopHead'

@@ -151,19 +151,19 @@ type Verifier
 				let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callCallee(f, x: f.instrs.get(k)))
 				self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 0, of: "its callee's declaration")
 			end 'call' else if op == Opcode.opCallValue 'value'
-				let made = flow.defs.instrAt(regIndex(f.argAt(callValueArgsStart(f.instrs.get(k)) as Count)))
+				let made = flow.defs.instr[regIndex(f.argAt(callValueArgsStart(f.instrs.get(k)) as Count))]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrAt(at).op == Opcode.opClosure 'closure'
 						let body = closureBody(f, x: f.instrAt(at))
-						self.expectFloats(f, k: k, args: f.bodyAt(body).floatParams, result: f.bodyAt(body).floatResult, shift: 0, of: "its closure's body")
+						self.expectFloats(f, k: k, args: f.bodies[body].floatParams, result: f.bodies[body].floatResult, shift: 0, of: "its closure's body")
 					end 'closure' else if f.instrAt(at).op == Opcode.opFuncValue 'named'
 						let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: funcValueCallee(f, x: f.instrAt(at)))
 						self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 1, of: "the declaration of the function it holds")
 					end 'named'
 				end 'shown'
 			end 'value' else if op == Opcode.opCallWitness 'witness'
-				let made = flow.defs.instrAt(regIndex(f.argAt(callWitnessArgsStart(f.instrs.get(k)) as Count)))
+				let made = flow.defs.instr[regIndex(f.argAt(callWitnessArgsStart(f.instrs.get(k)) as Count))]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrAt(at).op == Opcode.opBox 'box'
@@ -178,7 +178,7 @@ type Verifier
 
 	// expectMethodFloats holds the callwitness f.instrAt(k) to the method that its slot names in the table t.
 	function expectMethodFloats(mutates self, p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction, k Count, t WitnessTable)
-		let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: t.methodAt(callWitnessSlot(f.instrAt(k))))
+		let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: t.methods[callWitnessSlot(f.instrAt(k))])
 		self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 0, of: "the method of its interface value's table")
 	end 'expectMethodFloats'
 
@@ -235,7 +235,7 @@ type Verifier
 					ok = false
 					continue 'edges'
 				end 'badTarget'
-				if not self.edgeArgsOk(f, source: b, target: blockIndex(target), start: next.argsStartAt(e), count: next.argsCountAt(e)) 'badArgs'
+				if not self.edgeArgsOk(f, source: b, target: blockIndex(target), start: next.argsStart[e], count: next.argsCount[e]) 'badArgs'
 					ok = false
 				end 'badArgs'
 			end 'edges'
@@ -288,8 +288,8 @@ type Verifier
 				ok = false
 				continue 'each'
 			end 'bad'
-			if f.regAt(regIndex(arg)) != f.regAt(regIndex(param)) 'kind'
-				self.problem("b{source} passes the {kindName(f.regAt(regIndex(arg)))} %{arg} to the {kindName(f.regAt(regIndex(param)))} parameter %{param} of b{target}")
+			if f.regs[regIndex(arg)] != f.regs[regIndex(param)] 'kind'
+				self.problem("b{source} passes the {kindName(f.regs[regIndex(arg)])} %{arg} to the {kindName(f.regs[regIndex(param)])} parameter %{param} of b{target}")
 				ok = false
 			end 'kind'
 		end 'each'
@@ -299,26 +299,26 @@ type Verifier
 	// definedOnce checks that no register is defined twice.
 	function definedOnce(mutates self)
 		for i in 0 upto flow.defs.againReg.count() 'each'
-			let r = flow.defs.againRegAt(i)
-			let first = flow.segBlockAt(flow.defs.segAt(regIndex(r)))
-			let again = flow.segBlockAt(flow.defs.againSegAt(i))
+			let r = flow.defs.againReg[i]
+			let first = flow.segBlock[flow.defs.seg[regIndex(r)]]
+			let again = flow.segBlock[flow.defs.againSeg[i]]
 			self.problem("%{r} is defined in b{first} and again in b{again}: a register is defined once")
 		end 'each'
 	end 'definedOnce'
 
 	function checkRead(mutates self, r Reg, seg Count, key Count, block Count)
 		let i = regIndex(r)
-		if not flow.defs.definedAt(i) 'undefined'
+		if not flow.defs.defined[i] 'undefined'
 			self.problem("%{r} is used in b{block} and defined nowhere")
 			return
 		end 'undefined'
-		let home = flow.defs.segAt(i)
+		let home = flow.defs.seg[i]
 		if home == seg 'sameSegment'
 			if flow.defs.place(r) >= key then self.problem("%{r} is used in b{block} before its definition")
 			return
 		end 'sameSegment'
-		if not flow.reachedAt(home) or not flow.dominates(home, b: seg) 'undominated'
-			self.problem("%{r} is used in b{block}, which its definition in b{flow.segBlockAt(home)} does not dominate")
+		if not flow.reached[home] or not flow.dominates(home, b: seg) 'undominated'
+			self.problem("%{r} is used in b{block}, which its definition in b{flow.segBlock[home]} does not dominate")
 		end 'undominated'
 	end 'checkRead'
 
@@ -326,9 +326,9 @@ type Verifier
 	// every path.
 	function checkReads(mutates self, f IrFunction)
 		for s in 0 upto flow.segCount() 'segs'
-			if not flow.reachedAt(s) then continue 'segs'
-			let b = flow.segBlockAt(s)
-			for k in flow.segFirstAt(s) upto flow.segEndAt(s) 'instrs'
+			if not flow.reached[s] then continue 'segs'
+			let b = flow.segBlock[s]
+			for k in flow.segFirst[s] upto flow.segEnd[s] 'instrs'
 				scratch.clear()
 				instrReads(f, x: f.instrAt(k), out: scratch)
 				for r in 0 upto scratch.count() 'reads'
@@ -354,13 +354,13 @@ type Verifier
 		reported = Array.create(flow.segCount())
 		for s in 0 upto flow.segCount() 'segs'
 			if not flow.endsInFailure(s) then continue 'segs'
-			let target = flow.succAt(flow.succStartAt(s))
-			let edgesIn = try flow.predStartAt(plusOne(target)) - flow.predStartAt(target) otherwise panic("ir: edges out of order")
+			let target = flow.succ[flow.succStart[s]]
+			let edgesIn = try flow.predStart[plusOne(target)] - flow.predStart[target] otherwise panic("ir: edges out of order")
 			var entering = edgesIn as Count
 			if target == 0 then entering = plusOne(entering)
 			if entering != 1 and not reported[target] 'shared'
 				reported[target] = true
-				self.problem("b{flow.segBlockAt(target)}, where an instruction of b{flow.segBlockAt(s)} fails to, has {entering} edges in: a block that an instruction's failure goes to has that edge as its only one")
+				self.problem("b{flow.segBlock[target]}, where an instruction of b{flow.segBlock[s]} fails to, has {entering} edges in: a block that an instruction's failure goes to has that edge as its only one")
 			end 'shared'
 		end 'segs'
 	end 'midBlockEdges'

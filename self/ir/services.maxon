@@ -270,7 +270,7 @@ end 'lowerPolicySend'
 // message is lent to it where the sender holds it.
 function admitted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, handle Reg, policy ast.TypeID, message Reg) returns Reg
 	let admit = policyMethod(l, p: p, ms: ms, policy: policy, name: ast.admitName)
-	let arrivalTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: admit).paramTypeAt(0)
+	let arrivalTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: admit).paramTypes[0]
 	var fields = RegList.create(0)
 	fields.push(entry(l, p: p, site: site, symbol: Rt.rtServiceQueued, kind: IrKind.kindScalar, args: argsOf1(handle)))
 	fields.push(entry(l, p: p, site: site, symbol: Rt.rtServiceTurn, kind: IrKind.kindScalar, args: RegList.create(0)))
@@ -433,8 +433,8 @@ end 'replacePending'
 function messageArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, base Count) returns RegList
 	var args = argsSince(l, base: base)
 	for i in 0 upto args.count() 'args'
-		if c.info.paramSpecAt(i).conv == ast.Convention.convLet 'lent'
-			let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.orderedAt(i)))
+		if c.info.paramSpecs[i].conv == ast.Convention.convLet 'lent'
+			let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.ordered[i]))
 			args.set(i, value: boxed(l, p: p, ms: ms, v: args.get(i), t: t))
 		end 'lent'
 	end 'args'
@@ -486,7 +486,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	var owned = RegList.create(0)
 	var strings = 0 as FloatMask
 	for i in 0 upto params 'params'
-		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(i))
+		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[i])
 		let kind = holderKind(l, p: p, ms: ms, t: ty)
 		let param = i + first
 		var v = noReg
@@ -537,7 +537,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 		emitCall(inner, p: p, ms: ms, dst: dst, target: target, args: args)
 	end 'plain'
 	for i in 0 upto params 'borrowed'
-		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(i))
+		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[i])
 		if fn.params.get(i).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
 			emitDropReg(inner, src: owned[i], ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
@@ -1009,7 +1009,7 @@ end 'runSheds'
 function runShed(mutates inner Lowerer, mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, decl ast.TypeID, state Reg, horizon Reg, number Count, kind ast.FuncID)
 	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: kind).clone()
 	let shed = policyMethod(inner, p: p, ms: ms, policy: f.policy, name: ast.shedName)
-	let viewTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: shed).paramTypeAt(0)
+	let viewTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: shed).paramTypes[0]
 	let policyWord = konst(inner, value: try number as Word otherwise panic("ir: a shedding policy past a word"))
 	let view = entry(inner, p: p, site: site, symbol: Rt.rtServiceViewOpen, kind: IrKind.kindScalar, args: argsOf3(state, b: horizon, c: policyWord))
 	var fields = RegList.create(0)
@@ -1029,7 +1029,7 @@ function runShed(mutates inner Lowerer, mutates l Lowerer, p ast.Project, mutate
 		let addr = newReg(inner, kind: IrKind.kindScalar)
 		let offset = fieldAt(inner, p: p, ms: ms, owner: decl, index: index)
 		emit(inner, i: newFieldAddr(addr, obj: recv, offset: offset))
-		let fieldTy = ast.typeEntry(ms.types, reads: p.types, t: decl).fieldAt(index).ty
+		let fieldTy = ast.typeEntry(ms.types, reads: p.types, t: decl).fields[index].ty
 		args.push(fieldReceiver(inner, p: p, ms: ms, owner: decl, index: index, t: fieldTy, addr: addr))
 	end 'field' else 'type'
 		// A receiver is given as a value: the policy's words, or its box, which nothing but the call holds.
@@ -1174,7 +1174,7 @@ function lowerPostedBody(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let tag = tagReg(inner, p: p, ms: ms, t: messages, v: box)
 	let cases = ast.typeEntry(ms.types, reads: p.types, t: messages).cases.count()
 	for i in 0 upto cases 'cases'
-		let kind = ast.typeEntry(ms.types, reads: p.types, t: messages).caseAt(i).name.clone()
+		let kind = ast.typeEntry(ms.types, reads: p.types, t: messages).cases[i].name.clone()
 		// Only a kind that gives no reply can be posted (E3955): a replying kind's handler takes the cell of a reply no post
 		// has, so it is never dispatched to, and its tag, which no post makes, falls to the drop past the cases.
 		if not postedKind(p, ms: ms, decl: decl, kind: kind) then continue 'cases'
@@ -1219,7 +1219,7 @@ function postedHandler(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler).clone()
 	var args = RegList.create(0)
 	for j in 0 upto fn.params.count() 'params'
-		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(j))
+		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[j])
 		let kindOfParam = holderKind(l, p: p, ms: ms, t: ty)
 		let v = newReg(inner, kind: kindOfParam)
 		let offset = payloadOffset(ms.types, reads: p.types, owner: messages, caseIndex: caseIndex, index: j)
@@ -1239,7 +1239,7 @@ function postedHandler(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	callArgs.insert(0, value: recv)
 	emitCall(inner, p: p, ms: ms, dst: noReg, target: handler, args: callArgs)
 	for j in 0 upto fn.params.count() 'borrowed'
-		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypeAt(j))
+		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[j])
 		if fn.params.get(j).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
 			emitDropReg(inner, src: args[j], ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
@@ -1287,7 +1287,7 @@ end 'lowerServiceTimerCancel'
 // lowerServiceNotifyStopped registers the record of the PostedMessage it is given, which moves in, to be queued once the
 // service of the receiver has ended.
 function lowerServiceNotifyStopped(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let postedTy = applyType(l, p: p, ms: ms, t: c.info.paramSpecAt(0).ty)
+	let postedTy = applyType(l, p: p, ms: ms, t: c.info.paramSpecs[0].ty)
 	let record = newReg(l, kind: IrKind.kindScalar)
 	let offset = recordFieldOffset(ms.types, reads: p.types, owner: postedTy, index: 0 as Count)
 	emit(l, i: newLoadField(record, obj: args[0], offset: offset))

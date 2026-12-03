@@ -43,7 +43,7 @@ export type BufferSplit
 			end 'kept'
 			if f.keepsSpans 'spans'
 				while spans.count() < f.instrs.count() 'span'
-					spans.push(f.spanAt(k))
+					spans.push(f.spans[k])
 				end 'span'
 			end 'spans'
 			k = try k + 1 otherwise panic("opt: more instructions than a count holds")

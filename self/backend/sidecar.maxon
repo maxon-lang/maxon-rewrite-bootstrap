@@ -32,15 +32,15 @@ export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePat
 	var r = 0 as Count
 	var local = 0 as Count
 	for f in 0 upto lines.functions.count() 'functions'
-		while r < lines.rowOffsets.count() and lines.rowOffsets.get(r) < lines.startAt(f) 'before'
+		while r < lines.rowOffsets.count() and lines.rowOffsets.get(r) < lines.starts[f] 'before'
 			r = ir.succ(r)
 		end 'before'
 		var origin = mxdbg.MxdbgOrigin.synthesized
-		if r < lines.rowOffsets.count() and lines.rowOffsets.get(r) < lines.endAt(f) 'placed'
-			origin = originOf(p, module: ir.spanModule(lines.rowSpanAt(r)))
+		if r < lines.rowOffsets.count() and lines.rowOffsets.get(r) < lines.ends[f] 'placed'
+			origin = originOf(p, module: ir.spanModule(lines.rowSpans[r]))
 		end 'placed'
-		w.addFunction(lines.functions.get(f), displayName: lines.functions.get(f), origin: origin, codeStart: mxdbg.mxdbgWord(lines.startAt(f)), codeEnd: mxdbg.mxdbgWord(lines.endAt(f)), prologueOffset: mxdbg.mxdbgWord(lines.frameAt(f).prologue), frameSize: mxdbg.mxdbgWord(lines.frameAt(f).size), paramCount: mxdbg.mxdbgWord(lines.frameAt(f).params))
-		while local < lines.locals.count() and lines.localFunctionAt(local) == f 'locals'
+		w.addFunction(lines.functions.get(f), displayName: lines.functions.get(f), origin: origin, codeStart: mxdbg.mxdbgWord(lines.starts[f]), codeEnd: mxdbg.mxdbgWord(lines.ends[f]), prologueOffset: mxdbg.mxdbgWord(lines.frames[f].prologue), frameSize: mxdbg.mxdbgWord(lines.frames[f].size), paramCount: mxdbg.mxdbgWord(lines.frames[f].params))
+		while local < lines.locals.count() and lines.localFunctions[local] == f 'locals'
 			writeLocal(w, types: types, local: lines.locals.get(local))
 			local = ir.succ(local)
 		end 'locals'
@@ -50,7 +50,7 @@ export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePat
 	end 'apart'
 	writeRows(w, p: p, lines: lines, firstFile: firstFile)
 	for s in 0 upto lines.siteCallees.count() 'sites'
-		let call = lines.siteCallAt(s)
+		let call = lines.siteCalls[s]
 		let field = ir.spanSite(call)
 		var parent = mxdbg.MxdbgNoInlineSite
 		if field != ir.ownBody then parent = mxdbg.mxdbgWord(ir.pred(field))
@@ -139,7 +139,7 @@ function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, 
 	var lastSpan = ir.noSpan
 	for r in 0 upto lines.rowOffsets.count() 'rows'
 		let offset = lines.rowOffsets.get(r)
-		while f < lines.functions.count() and lines.endAt(f) <= offset 'function'
+		while f < lines.functions.count() and lines.ends[f] <= offset 'function'
 			f = ir.succ(f)
 		end 'function'
 		let entersFunction = f != lastFunction
@@ -167,14 +167,14 @@ function writeRanges(mutates w mxdbg.MxdbgWriter, lines CodeLines)
 	var start = 0 as Count
 	for r in 0 upto lines.rowOffsets.count() 'rows'
 		let offset = lines.rowOffsets.get(r)
-		while f < lines.functions.count() and lines.endAt(f) <= offset 'function'
+		while f < lines.functions.count() and lines.ends[f] <= offset 'function'
 			if open 'close'
-				w.addInlineRange(mxdbg.mxdbgWord(start), codeEnd: mxdbg.mxdbgWord(lines.endAt(f)), site: mxdbg.mxdbgWord(site))
+				w.addInlineRange(mxdbg.mxdbgWord(start), codeEnd: mxdbg.mxdbgWord(lines.ends[f]), site: mxdbg.mxdbgWord(site))
 				open = false
 			end 'close'
 			f = ir.succ(f)
 		end 'function'
-		let field = ir.spanSite(lines.rowSpanAt(r))
+		let field = ir.spanSite(lines.rowSpans[r])
 		if open and (field == ir.ownBody or ir.pred(field) != site) 'end'
 			w.addInlineRange(mxdbg.mxdbgWord(start), codeEnd: mxdbg.mxdbgWord(offset), site: mxdbg.mxdbgWord(site))
 			open = false
@@ -186,7 +186,7 @@ function writeRanges(mutates w mxdbg.MxdbgWriter, lines CodeLines)
 		end 'begin'
 	end 'rows'
 	if open 'last'
-		w.addInlineRange(mxdbg.mxdbgWord(start), codeEnd: mxdbg.mxdbgWord(lines.endAt(f)), site: mxdbg.mxdbgWord(site))
+		w.addInlineRange(mxdbg.mxdbgWord(start), codeEnd: mxdbg.mxdbgWord(lines.ends[f]), site: mxdbg.mxdbgWord(site))
 	end 'last'
 end 'writeRanges'
 

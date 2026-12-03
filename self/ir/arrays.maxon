@@ -660,7 +660,7 @@ end 'lentBytePlace'
 // for whose element a call took by address the element again.
 function writeBack(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, mark Count)
 	for i in mark upto l.writeBacks.count() 'each'
-		let w = l.writeBackAt(i).clone()
+		let w = l.writeBacks[i].clone()
 		if w.reloads 'reload'
 			let elem = arrayLoadProven(l, p: p, ms: ms, box: w.box, arr: w.arr, index: w.index)
 			emit(l, i: newStoreSlot(w.slot, src: elem, borrow: owning(regKind(l, v: elem))))
@@ -896,8 +896,8 @@ end 'fusableSlice'
 function appendSliceOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, slice CallSite, box ArrayBox, arr Reg)
 	let mark = l.pending.count()
 	let source = lowerRead(l, p: p, ms: ms, e: slice.receiver)
-	let start = lowerConverted(l, p: p, ms: ms, e: slice.orderedAt(0), target: slice.info.paramSpecAt(0).ty)
-	let endIndex = lowerConverted(l, p: p, ms: ms, e: slice.orderedAt(1), target: slice.info.paramSpecAt(1).ty)
+	let start = lowerConverted(l, p: p, ms: ms, e: slice.ordered[0], target: slice.info.paramSpecs[0].ty)
+	let endIndex = lowerConverted(l, p: p, ms: ms, e: slice.ordered[1], target: slice.info.paramSpecs[1].ty)
 	popPending(l, n: mark)
 	countBoundsTest(l, p: p)
 	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
