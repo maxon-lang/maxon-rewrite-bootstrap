@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"minimaxon/internal/irgen/irtable"
+	"minimaxon/internal/irtable"
 	"minimaxon/internal/isa"
 )
 

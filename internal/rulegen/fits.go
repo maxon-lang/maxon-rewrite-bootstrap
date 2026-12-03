@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"minimaxon/internal/irgen/irtable"
+	"minimaxon/internal/irtable"
 )
 
 // The Maxon that a rule's expressions call is in self/backend: constants, functions, and the types of the fields they

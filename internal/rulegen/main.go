@@ -5,7 +5,7 @@
 // instructions of each IR instruction. `go generate ./internal/rulegen` runs it. README "Generated code", "The rewrite
 // rules", describes the rule language.
 //
-// The operations and operands a rule names are checked against the IR table (internal/irgen/irtable), and those of an
+// The operations and operands a rule names are checked against the IR table (self/ir/ops.tsv, which internal/irtable reads), and those of an
 // instruction selection rule against its instruction set (internal/isa, which internal/machines lists), so a rule that
 // names what the tables do not have fails here, at the rule, rather than in the Maxon compile of what it generates.
 package main

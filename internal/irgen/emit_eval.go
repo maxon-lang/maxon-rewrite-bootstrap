@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"minimaxon/internal/irgen/irtable"
+	"minimaxon/internal/irtable"
 )
 
 // self/ir/evaluate_gen.maxon is what each operation of the table computes on the words of its operands, written from the
@@ -65,7 +65,7 @@ func evalParamsOf(o op) evalParams {
 			enumOp = append(enumOp, evalParam{lowerFirst(x.Name), x.Enum, x})
 		case x.Kind == kReg:
 			if len(regs) == len(letters) {
-				fail("%s has more than two registers, which an evaluator names a and b", o.Name)
+				fail(x.Line, "%s has more than two registers, which an evaluator names a and b", o.Name)
 			}
 			regs = append(regs, evalParam{letters[len(regs)], "Word", x})
 		case x.Kind == kWord:
@@ -76,7 +76,7 @@ func evalParamsOf(o op) evalParams {
 			flagsOf = append(flagsOf, evalParam{lowerFirst(x.Flag), "bool", x})
 		case x.Kind == kFail:
 		default:
-			fail("%s.%s is computed from, but is neither a register, a word, a flag, nor the enum of its cases", o.Name, x.Name)
+			fail(x.Line, "%s.%s is computed from, but is neither a register, a word, a flag, nor the enum of its cases", o.Name, x.Name)
 		}
 	}
 	return slices.Concat(enumOp, regs, words, flagsOf)
@@ -107,7 +107,7 @@ func shapeOf(o op) shape {
 		return shapeWord
 	case irtable.CaseNone:
 	}
-	fail("%s: the cases of %s compute nothing", o.Name, o.Eval.Of)
+	fail(o.Line, "%s: the cases of %s compute nothing", o.Name, o.Eval.Of)
 	return shapeWord
 }
 
@@ -123,20 +123,20 @@ func checkEval() {
 	for _, o := range ops {
 		switch o.Eval.Form {
 		case irtable.EvalUnset:
-			fail("%s does not say what it computes: Eval is noEval for an operation that is no function of its operand words", o.Name)
+			fail(o.Line, "%s does not say what it computes: Eval is noEval for an operation that is no function of its operand words", o.Name)
 		case irtable.EvalNone:
 		case irtable.EvalCall:
 			if o.Eval.Func == "" {
-				fail("%s computes by a function that has no name", o.Name)
+				fail(o.Line, "%s computes by a function that has no name", o.Name)
 			}
 			if (o.Eval.Fits != "") != slices.ContainsFunc(o.Operands, func(x operand) bool { return x.Kind == kFail && x.Flag == "Checked" }) {
-				fail("%s: it has a function that says whether its value fits if and only if it can be Checked", o.Name)
+				fail(o.Line, "%s: it has a function that says whether its value fits if and only if it can be Checked", o.Name)
 			}
 			evalParamsOf(o)
 		case irtable.EvalByCase:
 			x := operandOf(o, o.Eval.Of)
 			if x.Kind != kEnum {
-				fail("%s computes by the cases of %s, which is no enum", o.Name, o.Eval.Of)
+				fail(o.Line, "%s computes by the cases of %s, which is no enum", o.Name, o.Eval.Of)
 			}
 			dispatched[x.Enum] = true
 			evalParamsOf(o)
@@ -149,7 +149,7 @@ func checkEval() {
 		}
 		for _, c := range e.Cases {
 			if c.Eval.Form != irtable.CaseNone {
-				fail("%s.%s computes something, but no operation computes by the cases of %s", e.Name, c.Name, e.Name)
+				fail(c.Line, "%s.%s computes something, but no operation computes by the cases of %s", e.Name, c.Name, e.Name)
 			}
 		}
 	}
@@ -162,48 +162,48 @@ func checkCases(o op, want shape) {
 		name := o.Name + "." + c.Name
 		ev := c.Eval
 		if ev.Form == irtable.CaseNone {
-			fail("%s computes nothing, and %s computes by its cases", name, o.Name)
+			fail(c.Line, "%s computes nothing, and %s computes by its cases", name, o.Name)
 		}
 		var got shape
 		switch ev.Form {
 		case irtable.CaseWrap, irtable.CaseDivide, irtable.CaseBitwise, irtable.CaseShift, irtable.CaseHigh:
 			got = shapeOutcome
 			if !hasParam(params, "unsigned") || !hasParam(params, "checked") {
-				fail("%s needs the flags Unsigned and Checked of its operation", name)
+				fail(c.Line, "%s needs the flags Unsigned and Checked of its operation", name)
 			}
 		case irtable.CaseOrder, irtable.CaseRange:
 			got = shapeFlag
 		case irtable.CaseDouble:
 			got = shapeWord
 			if o.Eval.Over != irtable.OverDoubles {
-				fail("%s is a function of doubles, which its operation does not compute over", name)
+				fail(c.Line, "%s is a function of doubles, which its operation does not compute over", name)
 			}
 		case irtable.CaseNone:
 		}
 		if got != want {
-			fail("%s gives something other than the other cases of %s", name, o.Eval.Of)
+			fail(c.Line, "%s gives something other than the other cases of %s", name, o.Eval.Of)
 		}
 		if ev.Form == irtable.CaseWrap && (ev.Wrap == "" || ev.FitsUnsigned == "" || ev.FitsSigned == "") {
-			fail("%s has no function for its wrap or for whether it fits", name)
+			fail(c.Line, "%s has no function for its wrap or for whether it fits", name)
 		}
 		if (ev.Form == irtable.CaseDouble || ev.Form == irtable.CaseHigh) && ev.Func == "" {
-			fail("%s has no function", name)
+			fail(c.Line, "%s has no function", name)
 		}
 		if ev.Form == irtable.CaseOrder || ev.Form == irtable.CaseRange {
 			if len(ev.Holds) == 0 {
-				fail("%s holds for no order", name)
+				fail(c.Line, "%s holds for no order", name)
 			}
 			if o.Eval.Over == irtable.OverWords {
 				if _, ok := comparisonOperator(ev.Holds); !ok {
-					fail("%s holds for orders that no comparison operator says", name)
+					fail(c.Line, "%s holds for orders that no comparison operator says", name)
 				}
 			}
 			if o.Eval.Over == irtable.OverDoubles && o.Eval.Func == "" {
-				fail("%s compares doubles by no function", o.Name)
+				fail(o.Line, "%s compares doubles by no function", o.Name)
 			}
 		}
 		if ev.Form == irtable.CaseRange && ev.Zero && ev.Unsigned {
-			fail("%s is an unsigned comparison to 0, which a signed one says too", name)
+			fail(c.Line, "%s is an unsigned comparison to 0, which a signed one says too", name)
 		}
 	}
 }
@@ -360,7 +360,7 @@ func emitOutcomeCase(w *writer, c enumCase) {
 	case irtable.CaseHigh:
 		w.p("\t\tvalue = %s(a, b: b, unsigned: unsigned)\n\t\treturn %s\n", ev.Func, outcomeValue)
 	case irtable.CaseOrder, irtable.CaseDouble, irtable.CaseRange, irtable.CaseNone:
-		fail("%s is not a case that gives an outcome", c.Name)
+		fail(c.Line, "%s is not a case that gives an outcome", c.Name)
 	}
 }
 
@@ -417,7 +417,7 @@ func emitFlagCases(w *writer, o op, e enum, sel string, params evalParams) {
 	}
 	if e.Cases[0].Eval.Form == irtable.CaseOrder {
 		if !hasParam(params, "unsigned") {
-			fail("%s compares integers with no flag that says whether they are unsigned", o.Name)
+			fail(o.Line, "%s compares integers with no flag that says whether they are unsigned", o.Name)
 		}
 		w.p("\tif unsigned 'unsigned'\n\t\tlet x = bitsOfWord(a)\n\t\tlet y = bitsOfWord(b)\n")
 		emitFlagMatch(w, e, sel, "\t", func(c enumCase) string { return wordTest(c, "x", "y") })

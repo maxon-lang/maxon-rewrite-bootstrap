@@ -17,7 +17,7 @@ import (
 const (
 	irSuffix = ".ir"
 
-	// The IR operation that tests an index against a length (irtable's Bounds), and the runtime entry that fails a read of an
+	// The IR operation that tests an index against a length (the IR table's Bounds), and the runtime entry that fails a read of an
 	// empty slot of an array (panicEmptySlot): what the compiler's ircount command counts in an IR file.
 	boundsArgument    = "op=bounds"
 	emptySlotArgument = "call=rt.panicEmptySlot"

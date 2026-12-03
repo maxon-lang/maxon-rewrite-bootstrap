@@ -1,4 +1,4 @@
-// Command irgen generates, from the table of IR operations in irtable/table.go, the IR's records, constructors, printer and
+// Command irgen generates, from the table of IR operations, self/ir/ops.tsv (read by internal/irtable), the IR's records, constructors, printer and
 // visitor of self/ir, and what each operation computes (evaluate_gen.maxon). `go generate ./internal/irgen` runs it.
 //
 // A visitor has a method for every operation, so a row added to the table fails the build in every package that
@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"minimaxon/internal/irtable"
 	"minimaxon/internal/lineif"
 )
 
@@ -47,8 +48,9 @@ type tableError struct{ msg string }
 
 func (e *tableError) Error() string { return e.msg }
 
-func fail(format string, args ...any) {
-	panic(&tableError{fmt.Sprintf(format, args...)})
+// fail stops the generator at the row of the table's line line.
+func fail(line int, format string, args ...any) {
+	panic(&tableError{fmt.Sprintf("%s:%d: ", irtable.TablePath, line) + fmt.Sprintf(format, args...)})
 }
 
 // generate is every output, its Maxon with its ifs in the single-line form where that says the same (lineif).
@@ -116,11 +118,11 @@ func check() {
 	names := map[string]bool{}
 	for _, o := range ops {
 		if names[o.Name] {
-			fail("%s is in the table twice", o.Name)
+			fail(o.Line, "%s is in the table twice", o.Name)
 		}
 		names[o.Name] = true
 		if o.Term && o.Result != noResult {
-			fail("terminator %s gives a value; a terminator ends its block", o.Name)
+			fail(o.Line, "terminator %s gives a value; a terminator ends its block", o.Name)
 		}
 		recordFields := instrFields
 		if o.Term {
@@ -130,59 +132,59 @@ func check() {
 		operands := map[string]bool{}
 		for i, x := range o.Operands {
 			if operands[x.Name] {
-				fail("%s has two operands named %s", o.Name, x.Name)
+				fail(x.Line, "%s has two operands named %s", o.Name, x.Name)
 			}
 			operands[x.Name] = true
 			if !slices.Contains(kindFields[x.Kind], x.Field) || !slices.Contains(recordFields, x.Field) {
-				fail("%s.%s cannot be held in the field %s", o.Name, x.Name, x.Field)
+				fail(x.Line, "%s.%s cannot be held in the field %s", o.Name, x.Name, x.Field)
 			}
 			if pooled(x) && !slices.ContainsFunc(o.Operands[:i], func(y operand) bool { return y.Kind == kRegs && y.Field == x.Field }) {
-				fail("%s.%s follows no list of registers in its field, by whose start its pool holds it", o.Name, x.Name)
+				fail(x.Line, "%s.%s follows no list of registers in its field, by whose start its pool holds it", o.Name, x.Name)
 			}
 			if prev, ok := used[x.Field]; ok && x.Kind != kFlag && !pooled(x) {
-				fail("%s.%s and %s.%s are both in the field %s", o.Name, x.Name, o.Name, prev, x.Field)
+				fail(x.Line, "%s.%s and %s.%s are both in the field %s", o.Name, x.Name, o.Name, prev, x.Field)
 			}
 			used[x.Field] = x.Name
 			if x.Count != "" {
 				if x.Kind != kRegs && x.Kind != kCases && x.Kind != kEdgeArgs {
-					fail("%s.%s has a count but is no list", o.Name, x.Name)
+					fail(x.Line, "%s.%s has a count but is no list", o.Name, x.Name)
 				}
 				used[x.Count] = x.Name
 			}
 			if x.Kind == kMoreRegs && (i == 0 || o.Operands[i-1].Kind != kRegs) {
-				fail("%s.%s follows no list of registers", o.Name, x.Name)
+				fail(x.Line, "%s.%s follows no list of registers", o.Name, x.Name)
 			}
 			if x.Kind == kMoreEdgeArgs && !slices.ContainsFunc(o.Operands[:i], func(y operand) bool { return y.Kind == kEdgeArgs }) {
-				fail("%s.%s follows no edge's arguments", o.Name, x.Name)
+				fail(x.Line, "%s.%s follows no edge's arguments", o.Name, x.Name)
 			}
 			if (x.Kind == kEdgeArgs || x.Kind == kMoreEdgeArgs) && (i == 0 || o.Operands[i-1].Kind != kBlock) {
-				fail("%s.%s follows no block that its edge goes to", o.Name, x.Name)
+				fail(x.Line, "%s.%s follows no block that its edge goes to", o.Name, x.Name)
 			}
 			if x.Kind == kEnum && enumOf(x.Enum) == nil {
-				fail("%s.%s is of the enum %s, which the table does not have", o.Name, x.Name, x.Enum)
+				fail(x.Line, "%s.%s is of the enum %s, which the table does not have", o.Name, x.Name, x.Enum)
 			}
 			needsFlag := x.Kind == kFlag || x.Kind == kErrorReg
 			if (needsFlag && x.Flag == "") || (x.Flag != "" && flagOf(x.Flag) < 0) || (x.Flag != "" && !needsFlag && x.Kind != kFail) {
-				fail("%s.%s names the flag %q, which it cannot have", o.Name, x.Name, x.Flag)
+				fail(x.Line, "%s.%s names the flag %q, which it cannot have", o.Name, x.Name, x.Flag)
 			}
 			if (optional(x) || x.Kind == kFlag || pooled(x)) != (x.Text != "") {
-				fail("%s.%s: an optional operand, a flag or a float signature, and only one, has the text the printer writes when it is there", o.Name, x.Name)
+				fail(x.Line, "%s.%s: an optional operand, a flag or a float signature, and only one, has the text the printer writes when it is there", o.Name, x.Name)
 			}
 			if !strings.Contains(o.Text, "{"+x.Name+"}") {
-				fail("%s does not print its operand %s", o.Name, x.Name)
+				fail(x.Line, "%s does not print its operand %s", o.Name, x.Name)
 			}
 		}
-		for _, part := range templateParts(o.Text) {
+		for _, part := range templateParts(o.Text, o.Line) {
 			if part.operand != "" && !operands[part.operand] {
-				fail("%s prints {%s}, which is none of its operands", o.Name, part.operand)
+				fail(o.Line, "%s prints {%s}, which is none of its operands", o.Name, part.operand)
 			}
 		}
 		for _, e := range o.Effects {
 			if !slices.Contains(effects, e) {
-				fail("%s has the effect %s, which the table does not have", o.Name, e)
+				fail(o.Line, "%s has the effect %s, which the table does not have", o.Name, e)
 			}
 			if e == effExits && !o.Term {
-				fail("%s leaves the function but is no terminator", o.Name)
+				fail(o.Line, "%s leaves the function but is no terminator", o.Name)
 			}
 		}
 	}
@@ -270,7 +272,7 @@ type part struct {
 	text, operand string
 }
 
-func templateParts(t string) []part {
+func templateParts(t string, line int) []part {
 	var out []part
 	for t != "" {
 		open := strings.IndexByte(t, '{')
@@ -283,7 +285,7 @@ func templateParts(t string) []part {
 		}
 		end := strings.IndexByte(t[open:], '}')
 		if end < 0 {
-			fail("template %q has an unclosed {", t)
+			fail(line, "template %q has an unclosed {", t)
 		}
 		out = append(out, part{operand: t[open+1 : open+end]})
 		t = t[open+end+1:]
@@ -297,7 +299,7 @@ func operandOf(o op, name string) operand {
 			return x
 		}
 	}
-	fail("%s has no operand %s", o.Name, name)
+	fail(o.Line, "%s has no operand %s", o.Name, name)
 	return operand{}
 }
 
@@ -313,7 +315,7 @@ func listBefore(o op, i int) operand {
 			return o.Operands[j]
 		}
 	}
-	fail("%s.%s continues no list", o.Name, o.Operands[i].Name)
+	fail(o.Operands[i].Line, "%s.%s continues no list", o.Name, o.Operands[i].Name)
 	return operand{}
 }
 

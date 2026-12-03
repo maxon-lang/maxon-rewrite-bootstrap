@@ -1272,11 +1272,11 @@ that maxon words for a rule minimaxon changed, keeps its own text at the place t
 `bin/gen diag --maxon=<maxon repository>`, run at the repository's root with `gen/` built (`bin/minimaxon build gen --output=bin/gen`), checks
 every row against maxon's registry instead of writing.
 
-**The IR** has one table, `internal/irgen/irtable/table.go`: a row per instruction and terminator with its operands (each a name, a
+**The IR** has one table, `self/ir/ops.tsv` (its header says what each kind of row holds): a row per instruction and terminator with its operands (each a name, a
 kind such as register, slot, block, flag or pool index, and the field of the record that holds it), what it gives (a register,
 an optional one or nothing), its effects (reads or writes memory, calls, allocates, frees, leaves the function; one with a
 failure block may also fail) and the template the printer writes it by, plus the small enums (`BinOp`, `CmpOp`, `GuardKind`,
-`RawWidth`) and the flags. A row also says what the operation computes from its operands' words (`Eval`, in the closed forms of `irtable/semantics.go`): nothing (`noEval`: memory, calls, addresses, control), a hand-written function (`call`), or what the case of its enum operand says, each case stating its own (wrapping with the functions that say whether the exact result fits, a quotient or a remainder, a bit operation, a shift, the orders a comparison holds for, a function of doubles, a range of a bound); a row that says nothing fails `go generate`, and a case of an enum that an operation computes by without semantics does too. The generator writes `self/ir/evaluate_gen.maxon` from it, and `self/ir/ir_gen.maxon`: the `Opcode` and `TermKind` enums, the `Instr`
+`RawWidth`) and the flags. A row also says what the operation computes from its operands' words (its `computes` cell, in the closed forms the header lists, each of which `gen/ir/eval.maxon` writes the code of): nothing (`none`: memory, calls, addresses, control), a hand-written function (`call`), or what the case of its enum operand says, each case stating its own (wrapping with the functions that say whether the exact result fits, a quotient or a remainder, a bit operation, a shift, the orders a comparison holds for, a function of doubles, a range of a bound); a row that says nothing fails the generator, and a case of an enum that an operation computes by without semantics does too. The generator, `gen/ir` (proved against `internal/irgen`, which reads the same table until it is deleted), writes `self/ir/evaluate_gen.maxon` from it, and `self/ir/ir_gen.maxon`: the `Opcode` and `TermKind` enums, the `Instr`
 and `Term` records, a constructor and a getter per operand (`binLeft(x)`), the printer (`instrText`, `termText`) and the
 visitors. The pools and the texts of a function's parts stay hand-written (`self/ir/function.maxon`).
 
@@ -1394,8 +1394,8 @@ immediates are found by trying every element, run and rotation) and compares the
 (`ARM64_CAPTURE_GOLDEN=1 go test -run TestCaptureGolden` writes it again); the words no assembler syntax gives (adrp, adr, a
 write of `sp`) are written from the Arm manual. `selftest` runs the generated Maxon on a set of them (`self/backend/arm64.maxtest`).
 
-The IR table and the instruction tables are Go packages of their own (`internal/irgen/irtable`, `internal/x64gen/x64table`,
-`internal/arm64gen/arm64table`), so that `rulegen` reads the same tables as the generators of the records and the encoders.
+The instruction tables are Go packages of their own (`internal/x64gen/x64table`, `internal/arm64gen/arm64table`), and
+`internal/irtable` reads the IR table, so that `rulegen` reads the same tables as the generators of the records and the encoders.
 
 **The rewrite rules** are written in a small language after the Go compiler's `_gen/*.rules`, one file per target:
 `internal/rulegen/generic.rules` rewrites IR to IR, and an instruction selection file (`internal/rulegen/x64.rules`) rewrites IR
@@ -2577,7 +2577,7 @@ what a later pass such as reference counting or an optimization changes.
   returned and the error's case plus 1 when it failed (`r10` in the executable), and a `call` of one names the register that
   receives it (`error %7`). An allocation is `alloc`.
 - An instruction is one fixed-size record (`ir.Instr`): an opcode, three registers, a small index, an immediate and two bytes
-  (`sub` and `flags`) whose meaning the opcode says (the IR table, `internal/irgen/irtable/table.go`, has it, and the getters of each
+  (`sub` and `flags`) whose meaning the opcode says (the IR table, `self/ir/ops.tsv`, has it, and the getters of each
   opcode such as `binLeft(x)` read the fields by their operands' names), and a terminator is a record of its own (`ir.Term`).
   What does not fit a record (a type, a callee, a string, the arguments of a call, the cases of a switch) is in the function's
   pools (`args`, `types`, `callees`, `strings`, `cases`), which an instruction indexes; a block, a register, a slot and a case
@@ -4384,7 +4384,7 @@ name then means the declaration.
 target's byte order: the byte at `at` is its least significant byte, on every target.** On x64 and arm64, which are
 little-endian, it is one load of that width; a big-endian target would compile it as the load and a swap of its bytes, and
 `byteSwapped()` of it as a plain load. The interpreter builds the word from the bytes in that order, never by copying the
-host's memory (`execLoadWord`), and the IR operation says the same (`LoadWord`, `internal/irgen/irtable/table.go`). Each
+host's memory (`execLoadWord`), and the IR operation says the same (`LoadWord`, `self/ir/ops.tsv`). Each
 read is a pair of rows of `internal/builtingen`, as `Array.get` is: the checked row, which fails with `StringError.invalidIndex`
 for a String and `ArrayError.indexOutOfBounds` for a ByteArray unless `at + width <= byteLength()` (`count()` of a ByteArray),
 and its twin, which cannot fail and is one load. The twin is the call that the range analysis proves the room of, and then no
@@ -9767,7 +9767,7 @@ A typical change touches one file per stage. `.claude/skills/write-self` has the
    through `consume`, which is what marks it for lowering.
 5. **Lowering:** the lowerer (`self/ir`), built from the existing instructions where it can. A value it makes that nothing
    consumes is a temporary, and a place it declares or assigns drops what it held (see "Drops"). A new instruction is a row of
-   the IR table (`internal/irgen/irtable/table.go`, see "Generated code"); after `go run ./cmd/gate generate`, `rulegen`
+   the IR table (`self/ir/ops.tsv`, see "Generated code"); after `go run ./cmd/gate generate`, `rulegen`
    fails until `internal/rulegen/x64.rules` selects it, and the interpreter (`self/interp`) fails to build until it handles it. A new built-in is a row of
    `internal/builtingen/table.go`, and the dispatch names the function for it in the checker, the lowerer and the interpreter.
 6. **Tests:** a `tests/run/` program for the behaviour (it runs natively and under the interpreter), a `tests/errors/` program

@@ -8,9 +8,10 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `main.maxon` | `gen` runs every generator; `gen <name> [arguments]` runs one |
 | `diag/` | the port of `internal/diaggen`: `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
 | `grammar/` | the port of `internal/grammargen`: `self/syntax/Maxon.g4` to `self/ast/nodes_gen.maxon`, `self/syntax/tokens_gen.maxon` (with the lexer's DFA), `self/syntax/parser_gen.maxon` and `convert/reserved_gen.maxon` |
+| `ir/` | the port of `internal/irgen`: the table of IR operations, `self/ir/ops.tsv`, to `self/ir/ir_gen.maxon` (the records, constructors, accessors, printer, visitors and the queries of passes) and `self/ir/evaluate_gen.maxon` (what each operation computes) |
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
 | `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and stay with `internal/machinegen`: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
-| `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out |
+| `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, and a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares) |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
 Every generator runs from the repository's root and names its files from there.
@@ -61,7 +62,10 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   (`choiceStart`, `choiceArm`, `choiceEnd`) or a record that says what to call. A lookahead string is a number, the pair of its
   terminals' numbers, which are given in the order of the terminals' names, so sorting the numbers sorts the names as the Go did.
 - Go's `strings.Fields` has no counterpart in the library, nor a test of a byte for white space (`Ascii.isWhitespace` takes a
-  `Character`), so `fields` and `isSpace` stay in `grammar/g4.maxon`, proposed as additions to the library.
+  `Character`), so `fields` and `isSpace` stay in `tsv/`, which `grammar/` and `ir/` share, proposed as additions to the library.
+- An arm of a match statement is one statement after `then`, and a pattern list is `a or` and the next on its own line, so the
+  Go's switches that write several lines an arm are match expressions that give the text (`maxonSets`, `relocated`) or `if`
+  chains; the Go's closures of a dispatch's arms are the union `Arm`, an arm's text a function of each case (`ir/writer.maxon`).
 
 ## Decisions
 
@@ -76,11 +80,16 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `registers`, `list`, `system`, `convention`); a cell holds a word, a number or a list of words apart by spaces, `-` is an
   empty cell, and a `list` row names a list that several rows repeat (`@args`), as the Go shared a variable. builtingen's and
   irgen's tables are rows of that kind (types, signatures, intrinsics, IR records), so they become TSVs the same way; what is
-  code in them (irgen's `semantics.go`, the lowering bodies) is Maxon already or stays a function, not a table.
+  code in them (irgen's `semantics.go`, the lowering bodies) is Maxon already or stays a function, not a table. `self/ir/ops.tsv`
+  is the first of them: its rows are the effects, the enums and their cases, the flags of the two records, and each
+  instruction or terminator followed by its operands (`effect`, `enum`, `case`, `flag`, `termflag`, `instr`, `term`, `operand`);
+  what an operation or a case computes is a cell that names a form and its arguments (`call negateWord negateFits`, `wrap wrapAdd
+  addFitsUnsigned addFitsSigned`, `holds less equal`), and what each form computes is code, `gen/ir/eval.maxon`.
 - **A Go generator that reads a ported table** reads the same TSV until its own port: `internal/target` reads
   `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen`,
   `internal/arm64gen` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that
-  needs the instruction sets of `internal/machines` and goes to `gen/` with x64gen and arm64gen. The TSV is the one source;
+  needs the instruction sets of `internal/machines` and goes to `gen/` with x64gen and arm64gen. `internal/irtable` reads
+  `self/ir/ops.tsv` for `internal/rulegen`, which checks the rewrite rules against the IR's operations. The TSV is the one source;
   `gen/target` checks it, and the Go reader panics on a row it cannot read.
 
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;

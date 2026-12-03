@@ -1,6 +1,6 @@
 package main
 
-import "minimaxon/internal/irgen/irtable"
+import "minimaxon/internal/irtable"
 
 // The table is package irtable's, so that rulegen reads it too; this generator reads it by the names it is written in.
 type (

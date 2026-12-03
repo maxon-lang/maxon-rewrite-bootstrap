@@ -7,11 +7,13 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | library | target]"
+let usage = "usage: gen [diag [--maxon=<maxon repository>] | grammar | ir | library | target]"
 
 let diagName = "diag"
 
 let grammarName = "grammar"
+
+let irName = "ir"
 
 let libraryName = "library"
 
@@ -25,7 +27,7 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	var only = ""
 	if args.count() >= 2 then only = args.get(1).clone()
-	if only != "" and only != diagName and only != grammarName and only != libraryName and only != targetName 'unknown'
+	if only != "" and only != diagName and only != grammarName and only != irName and only != libraryName and only != targetName 'unknown'
 		printError("gen: no generator {only}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
@@ -41,6 +43,12 @@ function main() returns ExitCode
 			return exitFailed
 		end 'failed'
 	end 'grammar'
+	if only == "" or only == irName 'ir'
+		try ir.run(rest) otherwise (error) 'failed'
+			printError("gen {irName}: {error.text()}\n")
+			return exitFailed
+		end 'failed'
+	end 'ir'
 	if only == "" or only == libraryName 'library'
 		try library.run(rest) otherwise (error) 'failed'
 			printError("gen {libraryName}: {error.text()}\n")

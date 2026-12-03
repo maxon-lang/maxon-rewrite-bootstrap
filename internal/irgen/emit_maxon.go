@@ -92,7 +92,7 @@ func maxonType(x operand) string {
 	case kTable:
 		return "WitnessTable"
 	}
-	fail("operand %s has no single Maxon type", x.Name)
+	fail(x.Line, "operand %s has no single Maxon type", x.Name)
 	return ""
 }
 
@@ -147,7 +147,7 @@ func maxonRead(o op, x operand) string {
 	case kErrorReg:
 		return fmt.Sprintf("try %s as Reg otherwise panic(\"ir: %s is out of range\")", fld, what)
 	}
-	fail("operand %s has no Maxon read", x.Name)
+	fail(x.Line, "operand %s has no Maxon read", x.Name)
 	return ""
 }
 
@@ -355,7 +355,7 @@ func maxonSets(w *writer, o op, x operand) {
 		w.p("\tif %s != noReg '%s'\n\t\tr.flags = r.flags or %s\n\t\tr.%s = %s as Word\n\tend '%s'\n", n, n, maxonFlag(x.Flag), x.Field, n, n)
 	case kFloats, kFailure:
 	default:
-		fail("operand %s has no Maxon constructor", x.Name)
+		fail(x.Line, "operand %s has no Maxon constructor", x.Name)
 	}
 }
 
@@ -559,7 +559,7 @@ func printedHeads(o op) []string {
 		}
 		heads = next
 	}
-	for _, p := range templateParts(o.Text) {
+	for _, p := range templateParts(o.Text, o.Line) {
 		if p.operand == "" {
 			if end := strings.IndexAny(p.text, " ("); end >= 0 {
 				cross([]string{p.text[:end]})
@@ -578,7 +578,7 @@ func printedHeads(o op) []string {
 		case kFlag:
 			cross([]string{"", x.Text})
 		default:
-			fail("%s starts its text with operand %s, which has no fixed words", o.Name, x.Name)
+			fail(o.Line, "%s starts its text with operand %s, which has no fixed words", o.Name, x.Name)
 		}
 	}
 	return heads
@@ -627,10 +627,10 @@ func maxonPrintOp(w *writer, o op) {
 	if o.Result != noResult {
 		pending.WriteString("{resultText(" + v + ".dst)}")
 	}
-	for _, p := range templateParts(o.Text) {
+	for _, p := range templateParts(o.Text, o.Line) {
 		if p.operand == "" {
 			if strings.ContainsAny(p.text, "{}\"\\") {
-				fail("%s prints %q, which a Maxon string cannot hold as it is", o.Name, p.text)
+				fail(o.Line, "%s prints %q, which a Maxon string cannot hold as it is", o.Name, p.text)
 			}
 			pending.WriteString(p.text)
 			continue
@@ -704,7 +704,7 @@ func maxonText(o op, x operand, unwrap bool) string {
 	case kTable:
 		return "{" + get + ".symbol}"
 	}
-	fail("operand %s has no Maxon text", x.Name)
+	fail(x.Line, "operand %s has no Maxon text", x.Name)
 	return ""
 }
 
@@ -833,7 +833,7 @@ func emitMaxonRelocations(w *writer) {
 				// The float and failure pools move with the arguments' pool (relocationInto).
 				case kMoreRegs, kMoreEdgeArgs, kInt, kWord, kSymbol, kEnum, kFlag, kFloats, kFailure:
 				default:
-					fail("operand %s of %s has no relocation", x.Name, o.Name)
+					fail(x.Line, "operand %s of %s has no relocation", x.Name, o.Name)
 				}
 			}
 			w.p("\t\treturn\n\tend '%s'\n", maxonCase(o))
@@ -856,7 +856,7 @@ func emitMaxonPools(w *writer) {
 				}
 				last = maxonGetter(o, x)
 			case kCases:
-				fail("operand %s of %s is cases, which instrPool does not give", x.Name, o.Name)
+				fail(x.Line, "operand %s of %s is cases, which instrPool does not give", x.Name, o.Name)
 			}
 		}
 		if first == "" {

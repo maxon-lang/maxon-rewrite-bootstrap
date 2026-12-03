@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"minimaxon/internal/irgen/irtable"
+	"minimaxon/internal/irtable"
 	"minimaxon/internal/x64gen/x64table"
 )
 

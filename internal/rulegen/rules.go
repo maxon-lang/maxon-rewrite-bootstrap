@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"minimaxon/internal/irgen/irtable"
+	"minimaxon/internal/irtable"
 )
 
 // rule is one rewrite rule: a pattern over an operation and the instructions that define its registers, a condition,

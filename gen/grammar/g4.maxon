@@ -201,34 +201,6 @@ function unescape(c Byte) returns Byte
 	return c
 end 'unescape'
 
-let verticalTabByte = 11 as Byte
-
-let formFeedByte = 12 as Byte
-
-// isSpace is whether c is ASCII white space, as Go's strings.Fields takes it.
-function isSpace(c Byte) returns bool
-	return c == spaceByte or c == tabByte or c == newlineByte or c == returnByte or c == verticalTabByte or c == formFeedByte
-end 'isSpace'
-
-// fields are the words of text that white space separates.
-function fields(text String) returns StringArray
-	var words = StringArray.create(0)
-	let n = text.byteLength()
-	var i = 0 as Count
-	while i < n 'words'
-		if isSpace(text.byteAt(i)) 'space'
-			i = i + 1
-			continue 'words'
-		end 'space'
-		let start = i
-		while i < n and not isSpace(text.byteAt(i)) 'word'
-			i = i + 1
-		end 'word'
-		words.push(text.sliceBytes(start, endPos: i).clone())
-	end 'words'
-	return words
-end 'fields'
-
 // The grammar as written.
 
 typealias Byte256 = Array with bool
@@ -510,7 +482,7 @@ type GrammarParser
 		pos = try pos + 4 otherwise panic("grammargen: a token past the end")
 		let body = try expect(TokKind.brace)
 		_ = takeDoc()
-		return fields(body.text)
+		return tsv.fields(body.text)
 	end 'structsBlock'
 
 	function astBlock(mutates self) returns AstBlock throws Problem
@@ -535,7 +507,7 @@ type GrammarParser
 				f.init = text.sliceBytes(plusOne(eq), endPos: text.byteLength()).trim().clone()
 				text = text.sliceBytes(0, endPos: eq).trim().clone()
 			end 'init'
-			let words = fields(text)
+			let words = tsv.fields(text)
 			if words.count() != 2 then throw Problem.fieldShape(line)
 			f.name = words.get(0).clone()
 			f.typ = words.get(1).clone()

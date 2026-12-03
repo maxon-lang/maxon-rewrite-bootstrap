@@ -42,3 +42,39 @@ export function withoutSuffix(text String, suffix String) returns String
 	if not text.endsWith(suffix) then return text.clone()
 	return text.sliceBytes(0, endPos: try text.byteLength() - suffix.byteLength() otherwise panic("tsv: text that ends in a suffix is shorter than it")).clone()
 end 'withoutSuffix'
+
+let spaceByte = 32 as Byte
+
+let tabByte = 9 as Byte
+
+let newlineByte = 10 as Byte
+
+let returnByte = 13 as Byte
+
+let verticalTabByte = 11 as Byte
+
+let formFeedByte = 12 as Byte
+
+// isSpace is whether c is ASCII white space, as Go's strings.Fields takes it.
+export function isSpace(c Byte) returns bool
+	return c == spaceByte or c == tabByte or c == newlineByte or c == returnByte or c == verticalTabByte or c == formFeedByte
+end 'isSpace'
+
+// fields are the words of text that white space separates, as Go's strings.Fields gives them: a cell's list of words.
+export function fields(text String) returns StringArray
+	var words = StringArray.create(0)
+	let n = text.byteLength()
+	var i = 0 as Count
+	while i < n 'words'
+		if isSpace(text.byteAt(i)) 'space'
+			i = i + 1
+			continue 'words'
+		end 'space'
+		let start = i
+		while i < n and not isSpace(text.byteAt(i)) 'word'
+			i = i + 1
+		end 'word'
+		words.push(text.sliceBytes(start, endPos: i).clone())
+	end 'words'
+	return words
+end 'fields'
