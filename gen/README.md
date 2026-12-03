@@ -17,6 +17,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `rule/` | the port of `internal/rulegen`: the rewrite rules (`self/opt/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`self/backend/x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
 | `isa/` | an instruction set as `machine/` and `rule/` see it, the port of `internal/isa`: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
 | `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
+| `cache/` | the port of `internal/cachegen`: the declarations of the types of a module's checked state in `self/diag`, `table`, `ast`, `ir`, `opt` and `check` (read by a short scan of each line, as the Go read them with regular expressions) and `self/driver/cache.tsv` (the stored types, `root`, and the fields a stored value leaves out, `derived`) to `self/<module>/cache_gen.maxon`, the store and load functions of every type a stored value reaches; it keeps a reading of the source's integers (`int(lo to hi)`'s bounds as Go's `big.Int` reads them, `bits(n)` as `fmt.Sscanf`) and Go's `strings.TrimSpace` over ASCII |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `ascii/` | the classification of ASCII over bytes (`isDigit`, `isUpper`, `isLower`) |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
@@ -106,6 +107,10 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - **The named forms** of an instruction set, those the target-neutral passes write or recognize (`jumpForm`, `isExclusiveOr`),
   are `named` rows of its table (`named jump JmpRel32`), which the Go's `Named()` methods held as literals and, for x64's
   exclusive or of vectors, derived from the twins: the row names the derived form.
+
+- **The cache generator's roots and derived fields**, which the Go held as two map literals, are `self/driver/cache.tsv`, beside
+  the build cache they describe: `root <module> <types>` and `derived <module.Type.field> <expression>`. The types themselves
+  stay the Maxon declarations of `self/`, which the generator reads.
 
 - **The rule generator's commutative cases**, the cases of the IR's operations whose two register operands can be swapped (a Go map
   literal), are `self/ir/commutative.tsv`, beside the IR table they describe: `commutes <operation> <cases>`. The rule

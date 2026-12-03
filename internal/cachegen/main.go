@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"minimaxon/internal/lineif"
 )
@@ -23,27 +25,61 @@ const (
 	outputName = "cache_gen.maxon"
 )
 
-// roots are the types whose values the build cache stores, by the module that declares them: what the stages of a module
-// after its constants publish (README, "Build cache").
-var roots = map[string][]string{
-	"ast":   {"TypeSlot", "FuncSlot", "ModuleTables", "Tree", "Typing"},
-	"ir":    {"IrFunction"},
-	"opt":   {"Leaves"},
-	"check": {"ModuleChecked"},
+// tablePath is the table of what the build cache stores (self/driver/cache.tsv), from the repository's root: the roots, the
+// types whose values the cache stores by the module that declares them, and the derived fields, which a stored value
+// leaves out and its load gives as the expression the table holds.
+const tablePath = "self/driver/cache.tsv"
+
+// root is a type the cache stores, with the line of the table that names it.
+type root struct {
+	name string
+	line int
 }
 
-// derived are the fields a stored value leaves out, each loaded as the value given here: an index that the value's module
-// rebuilds from what is stored. A slot's index of shapes also takes in the shapes of the other slots its tasks waited on,
-// as the compile that ran them made those, so it is no function of the module's key; the slot loaded indexes its own
-// shapes (ast.indexOwnShapes) and a task of its module imports the rest as any task does. A tree's text is its module's
-// source, which the parse of the module that loads it read already (ast.ModuleHome.loadChecked). What a syntax error refused
-// of a tree is nothing in a module the cache holds, which compiled.
-var derived = map[string]string{
-	"ast.TypeSlot.shapeIndex": "ShapeIndex.new()",
-	"ast.TypeSlot.imported":   "SlotList.create(0)",
-	"ast.Tree.text":           `""`,
-	"ast.Tree.refusedBodies":  "NodeIDList.create(0)",
-	"ast.Tree.abandoned":      "NodeIDList.create(0)",
+// derived are the derived fields of the table, by module.Type.field.
+var derived = map[string]string{}
+
+// readTable reads the roots and the derived fields from the table.
+func readTable() (map[string][]root, error) {
+	src, err := os.ReadFile(filepath.Join(selfDir, "..", tablePath))
+	if err != nil {
+		return nil, err
+	}
+	roots := map[string][]root{}
+	derived = map[string]string{}
+	for i, line := range strings.Split(string(src), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		cols := strings.Split(line, "\t")
+		at := fmt.Sprintf("%s:%d", tablePath, i+1)
+		switch cols[0] {
+		case "root", "derived":
+		default:
+			return nil, fmt.Errorf("%s: no kind of row %q", at, cols[0])
+		}
+		if len(cols) != 3 {
+			return nil, fmt.Errorf("%s: a %s row has %d columns, not 3", at, cols[0], len(cols))
+		}
+		if cols[0] == "root" {
+			if !slices.Contains(layers, cols[1]) {
+				return nil, fmt.Errorf("%s: %s is no module the generator reads", at, cols[1])
+			}
+			for name := range strings.FieldsSeq(cols[2]) {
+				roots[cols[1]] = append(roots[cols[1]], root{name, i + 1})
+			}
+			continue
+		}
+		if strings.Count(cols[1], ".") != 2 {
+			return nil, fmt.Errorf("%s: %s is no module.Type.field", at, cols[1])
+		}
+		if _, twice := derived[cols[1]]; twice {
+			return nil, fmt.Errorf("%s: %s is derived twice", at, cols[1])
+		}
+		derived[cols[1]] = cols[2]
+	}
+	return roots, nil
 }
 
 // generate is the text of each module's generated file, by module.
@@ -57,6 +93,10 @@ func generate() (map[string]string, error) {
 }
 
 func generateText() (map[string]string, error) {
+	roots, err := readTable()
+	if err != nil {
+		return nil, err
+	}
 	w := &world{decls: map[string]map[string]*decl{}}
 	for _, m := range layers {
 		ds, err := readDecls(selfDir, m)

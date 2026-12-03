@@ -268,7 +268,7 @@ func (g *gen) fixedSize(t *rtype) (size int, ok bool) {
 			if _, derivedField := derived[t.d.module+"."+t.d.name+"."+f.name]; derivedField {
 				return 0, false
 			}
-			ft, err := g.w.resolve(t.d.module, f.typ, subst, t.d.module+"."+t.d.name+"."+f.name)
+			ft, err := g.w.resolve(t.d.module, f.typ, subst, fieldWhere(t.d, f))
 			if err != nil {
 				return 0, false
 			}
@@ -401,7 +401,7 @@ func (g *gen) body(s *spec) string {
 				fields = append(fields, nil)
 				continue
 			}
-			ft, err := g.w.resolve(t.d.module, f.typ, subst, t.d.module+"."+t.d.name+"."+f.name)
+			ft, err := g.w.resolve(t.d.module, f.typ, subst, fieldWhere(t.d, f))
 			if err != nil {
 				g.errs = append(g.errs, err.Error())
 				return ""
@@ -438,7 +438,7 @@ func (g *gen) body(s *spec) string {
 		for _, c := range t.d.cases {
 			var ps []*rtype
 			for _, p := range c.payload {
-				pt, err := g.w.resolve(t.d.module, p.typ, subst, t.d.module+"."+t.d.name+"."+c.name+"."+p.name)
+				pt, err := g.w.resolve(t.d.module, p.typ, subst, fmt.Sprintf("%s:%d: %s.%s.%s.%s", t.d.file, p.line, t.d.module, t.d.name, c.name, p.name))
 				if err != nil {
 					g.errs = append(g.errs, err.Error())
 					return ""
@@ -506,6 +506,11 @@ func (g *gen) body(s *spec) string {
 	return b.String()
 }
 
+// fieldWhere names a field of a record at its line, for a message.
+func fieldWhere(d *decl, f field) string {
+	return fmt.Sprintf("%s:%d: %s.%s.%s", d.file, f.line, d.module, d.name, f.name)
+}
+
 // subst is what the type parameters of t's declaration stand for.
 func (g *gen) subst(t *rtype) map[string]*rtype {
 	m := map[string]*rtype{}
@@ -516,14 +521,16 @@ func (g *gen) subst(t *rtype) map[string]*rtype {
 }
 
 // run makes the functions of the roots and of every type they reach, and gives each module's file.
-func (g *gen) run(roots map[string][]string) (map[string]string, error) {
+func (g *gen) run(roots map[string][]root) (map[string]string, error) {
 	for _, m := range layers {
-		for _, name := range roots[m] {
+		for _, r := range roots[m] {
+			name := r.name
+			at := fmt.Sprintf("%s:%d", tablePath, r.line)
 			d, ok := g.w.decls[m][name]
 			if !ok {
-				return nil, fmt.Errorf("the root %s.%s is not declared", m, name)
+				return nil, fmt.Errorf("%s: the root %s.%s is not declared", at, m, name)
 			}
-			t, err := g.w.named(d, nil, "root "+m+"."+name)
+			t, err := g.w.named(d, nil, at+": root "+m+"."+name)
 			if err != nil {
 				return nil, err
 			}

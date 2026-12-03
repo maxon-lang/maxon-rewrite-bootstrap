@@ -22,6 +22,7 @@ const (
 // field is a field of a record or a part of a union case's payload: its name and its type as the source writes it.
 type field struct {
 	name, typ string
+	line      int
 }
 
 // unionCase is a case of a union, with its payload; an enum's case has none. writesRaw is whether the case writes a raw
@@ -41,6 +42,7 @@ type decl struct {
 	cases        []unionCase
 	target       string
 	file         string
+	line         int
 }
 
 var (
@@ -70,11 +72,12 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 		if err != nil {
 			return nil, err
 		}
+		file := "self/" + module + "/" + filepath.Base(f)
 		lines := strings.Split(strings.ReplaceAll(string(src), "\r\n", "\n"), "\n")
 		for i := 0; i < len(lines); i++ {
 			line := lines[i]
 			if m := aliasHeader.FindStringSubmatch(line); m != nil {
-				if err := add(decls, &decl{module: module, name: m[1], kind: aliasDecl, target: m[2], file: f}); err != nil {
+				if err := add(decls, &decl{module: module, name: m[1], kind: aliasDecl, target: m[2], file: file, line: i + 1}); err != nil {
 					return nil, err
 				}
 				continue
@@ -83,7 +86,7 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 			if m == nil {
 				continue
 			}
-			d := &decl{module: module, name: m[2], file: f}
+			d := &decl{module: module, name: m[2], file: file, line: i + 1}
 			switch m[1] {
 			case "type":
 				d.kind = recordDecl
@@ -105,7 +108,7 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 				switch d.kind {
 				case recordDecl:
 					if fm := fieldLine.FindStringSubmatch(member); fm != nil {
-						d.fields = append(d.fields, field{fm[1], fm[2]})
+						d.fields = append(d.fields, field{fm[1], fm[2], i + 1})
 					}
 				case unionDecl, enumDecl:
 					cm := caseLine.FindStringSubmatch(member)
@@ -117,9 +120,9 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 						for _, part := range splitTop(cm[2]) {
 							sp := strings.SplitN(strings.TrimSpace(part), " ", 2)
 							if len(sp) != 2 {
-								return nil, fmt.Errorf("%s: the payload %q of %s.%s has no type", f, part, d.name, c.name)
+								return nil, fmt.Errorf("%s:%d: the payload %q of %s.%s has no type", file, i+1, part, d.name, c.name)
 							}
-							c.payload = append(c.payload, field{sp[0], sp[1]})
+							c.payload = append(c.payload, field{sp[0], sp[1], i + 1})
 						}
 					}
 					d.cases = append(d.cases, c)
@@ -128,7 +131,7 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 				}
 			}
 			if i >= len(lines) {
-				return nil, fmt.Errorf("%s: %s has no %s", f, d.name, end)
+				return nil, fmt.Errorf("%s:%d: %s has no %s", file, d.line, d.name, end)
 			}
 			if err := add(decls, d); err != nil {
 				return nil, err
@@ -140,7 +143,7 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 
 func add(decls map[string]*decl, d *decl) error {
 	if prev, ok := decls[d.name]; ok {
-		return fmt.Errorf("%s: %s.%s is declared twice (also in %s)", d.file, d.module, d.name, prev.file)
+		return fmt.Errorf("%s:%d: %s.%s is declared twice (also at %s:%d)", d.file, d.line, d.module, d.name, prev.file, prev.line)
 	}
 	decls[d.name] = d
 	return nil

@@ -3581,7 +3581,10 @@ into an x64 Linux executable and not run.
   function that fits costs one. A round's analysis after the first starts from the one before, since edits change only
   instructions within blocks: the graph is kept and only the block of each instruction found again; the operands of an
   instruction no edit touched, and the live blocks of a value whose definition and uses no edit touched, are taken over;
-  and only a block whose instructions or live-out values changed is surveyed for pressure again.
+  and only a block whose instructions or live-out values changed is surveyed for pressure again. The known limit: the sweeps
+  of constants, calls and lengthened values end by construction (the measure (U, C) that `sweepRounds` in `spill.maxon`
+  writes out), while `Relief.all` and its brackets end only by the bound on rounds, `roundLimit` (the block count plus
+  64), past which the compile stops as an internal error naming the function.
 - **The invariant** (`verifyPressure`, which `--verify-ir` holds every function to): every virtual register has one
   definition; at every instruction each class's demand fits its free registers; no bracket is dead; and spill code in a
   hot block lies only in loops that define or read its value (a slot is one value). So a store runs where the definition

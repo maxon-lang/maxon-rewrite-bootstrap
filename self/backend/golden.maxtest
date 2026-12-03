@@ -250,7 +250,8 @@ test 'the x64 encoders write the bytes of the Go assembler, the Intel manual and
 	if x64CheckLines(x64GoldenPath, tested: tested) < 35000 then panic("{x64GoldenPath} has lost its lines")
 	_ = x64CheckLines(x64LiteralPath, tested: tested)
 	for name in goldenNames(x64GoldenForms()) 'forms'
-		// TableEntry is the successor of an indexed jump, whose table the encoder writes as doublewords of its own.
+		// Exempt: TableEntry is no instruction but a successor of an indexed jump, which the encoder writes as a doubleword
+		// of the table after the jump, relative to a place it chooses, so no assembler has an encoding of it to compare.
 		if not tested.contains(name) and name != "TableEntry" then panic("the x64 form {name} is compared with no golden or literal line")
 	end 'forms'
 end 'the x64 encoders write the bytes of the Go assembler, the Intel manual and LLVM'
@@ -287,7 +288,8 @@ test 'the arm64 encoders write the words of the Go assembler, the Arm manual and
 	if arm64CheckLines(arm64GoldenPath, tested: tested) < 6000 then panic("{arm64GoldenPath} has lost its lines")
 	_ = arm64CheckLines(arm64LiteralPath, tested: tested)
 	for name in goldenNames(arm64GoldenForms()) 'forms'
-		// The ladder's words are the moves of encodeArm64MovImm, which arm64.maxtest checks; each move's form is compared here.
+		// Exempt: MovRegWord is no instruction but a ladder of one to four moves, its words those of MovzRegImm, MovnRegImm
+		// and MovkRegImm, which are compared here; arm64.maxtest checks the ladder (encodeArm64MovImm) by its words.
 		if not tested.contains(name) and name != "MovRegWord" then panic("the arm64 form {name} is compared with no golden or literal line")
 	end 'forms'
 end 'the arm64 encoders write the words of the Go assembler, the Arm manual and LLVM'

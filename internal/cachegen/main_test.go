@@ -34,14 +34,14 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 // than leaving it out.
 func TestUnstorableFieldFails(t *testing.T) {
 	w := &world{decls: map[string]map[string]*decl{"ast": {
-		"Held": {module: "ast", name: "Held", kind: recordDecl, fields: []field{{"count", "Count"}, {"value", "cown with Count"}}},
+		"Held": {module: "ast", name: "Held", kind: recordDecl, fields: []field{{"count", "Count", 2}, {"value", "cown with Count", 3}}},
 	}}}
 	for _, m := range layers {
 		if w.decls[m] == nil {
 			w.decls[m] = map[string]*decl{}
 		}
 	}
-	_, err := newGen(w).run(map[string][]string{"ast": {"Held"}})
+	_, err := newGen(w).run(map[string][]root{"ast": {{"Held", 1}}})
 	if err == nil || !strings.Contains(err.Error(), "ast.Held.value") {
 		t.Fatalf("a field of a type the cache cannot store is not refused by name: %v", err)
 	}
