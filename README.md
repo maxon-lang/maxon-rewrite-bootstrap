@@ -6653,7 +6653,7 @@ records that have no fields (`self/ast/builtins_library.tsv`), so a program call
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
-  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace`, `endDescendants` and `hostname` (above), `HostnameError`, `DescendantProcess` and `DescendantProcessArray`. The walk is `__Builtins.osEnvironmentEntry(index)`
+  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace`, `endDescendants` and `hostname` (above), `HostnameError`, `DescendantProcess` and `DescendantProcessArray`, and with `CpuTime`, `ProcessUse` and `ByteCount` (what a child used, see "Where it differs from Maxon"). The walk is `__Builtins.osEnvironmentEntry(index)`
   (`rt.os.environmentEntry`, `runtime/environment.maxon`), a fresh buffer of bytes for the entry at an index, empty past the
   last and one NUL byte where the system has no environment, neither of which an entry is: `GetEnvironmentStringsW` on
   Windows, converted from UTF-16 entry by entry, and on Linux and macOS the vector of entries the process started with.
@@ -8748,6 +8748,18 @@ their rule).
   and a program's own still wins, as over any name of the library: a module that declares an `Option` names its own bare, and
   one declared in another module of the program hides the library's from the whole program, whose bare `Option` is then
   refused with the fix of naming the program's with its module (`util.Option`).
+- **`Reading with T`, `CpuTime` and `ProcessUse` are minimaxon's, additions beyond maxon, which does not say what a child used.**
+  `Reading` (`stdlib/core/Reading.maxon`) is a union over a figure the host may not give, `value(figure T)`, `unsupported`,
+  `denied` and `ended`, with the cause kept (so it is not an `Option`) and no cause standing for a 0; it is general (a later
+  `FileCreatedTime` could be a `Reading with Timestamp`), and it is named `core.Reading` by the other modules of the library.
+  `CpuTime` (`create`, `user`, `system` in `DurationNanos`, `total()`, which saturates at the largest duration) and `ProcessUse`
+  (`cpu`, a `Reading with CpuTime`, and `peakResident`, a `Reading with ByteCount`, `ByteCount` being a count of bytes) are in
+  `stdlib/system/process` (`ProcessUse.maxon`). The two figures are each a `Reading` because a host may give the memory and not the
+  times. `MxCollectedOutput.usage` and `StreamingSubprocess.usage()` give what the reap of the child measured (`wait4`, whose
+  `ru_maxrss` is in KiB on Linux and in bytes on macOS; `GetProcessTimes` and `PeakWorkingSetSize` on Windows), converted to
+  bytes and nanoseconds: for a streaming child it is known once `wait`, `pollExit` or `pollTermination` has reaped it, and every
+  figure is `unsupported` before that, after `release()`, and where the system gave none. The interpreter halts on the rows, so
+  a program that asks is `// native-only`.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
   union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.
@@ -9417,10 +9429,12 @@ their rule).
   provided: a streaming child is `StreamingSubprocess`. It also gives `runDetached` (`SubprocessError.detachRefused` when the job refuses the breakaway),
   `InputSource.hold`, and the streaming child: `StreamingSubprocess` (`spawn`, `spawnWithCwd`, `spawnWithEnvironment`,
   `writeStdin`, `writeStdinLine`, `takeStdout` and `takeStderr` as a `ChildOutputReader`, `closeStdin`, `wait`, `endTree`,
-  `processId`, `pollExit`, `pollTermination`, `streamHasEnded`, `outputHasEnded`, `release`), `ChildOutput`, `TreeEnd`, `ExitPoll`,
+  `processId`, `pollExit`, `pollTermination`, `streamHasEnded`, `outputHasEnded`, `usage`, `release`), `ChildOutput`, `TreeEnd`, `ExitPoll`,
   `TerminationPoll` and `StdioStream`, over the rows and the hand-written `stream` module (`stdlib/system/subprocess/childOutputReader.maxon`
   declares `ChildOutputReader` here, since maxon's Stream.maxon declares it over `ChildOutput` and the stream module is below
-  this one). `Process.currentEnvironmentEntries` and its helpers (`stdlib/system/process`) build the environment block of `inheritUpdating`.
+  this one). `MxCollectedOutput.usage` and `StreamingSubprocess.usage()` are minimaxon's, an addition beyond maxon (see "Where it
+  differs from Maxon"): the `ProcessUse` of the child, over `subprocessResultUsage` and `subprocessChildUsage` (`childUsage.maxon`).
+  `Process.currentEnvironmentEntries` and its helpers (`stdlib/system/process`) build the environment block of `inheritUpdating`.
   On Windows `StreamingSubprocess.spawnTraceable` with `traced` set starts a child that the calling thread debugs, its pipes and its
   tree's job as any streaming child's (`modules()` of a held one answers `moduleListUnavailable` until the program detaches it); on
   Linux and macOS it fails as the rows refuse the flag. A status that went to another process (`statusLost`, `reapedElsewhere`) is

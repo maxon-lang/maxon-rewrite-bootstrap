@@ -405,9 +405,12 @@ public type MxCollectedOutput
 	public var stderr as String
 	public var pid as Pid
 	public var durationMs as clock.DurationMs
+	/// What the child used, as the reap that took it measured it (an addition beyond maxon): its processor time and its peak
+	/// resident memory, each `unsupported` where the system gave none.
+	public var usage as process.ProcessUse
 
-	public static function create(status TerminationStatus, stdout String, stderr String, pid Pid, durationMs clock.DurationMs) returns MxCollectedOutput
-		return MxCollectedOutput{status: status.clone(), stdout: stdout.clone(), stderr: stderr.clone(), pid: pid, durationMs: durationMs}
+	public static function create(status TerminationStatus, stdout String, stderr String, pid Pid, durationMs clock.DurationMs, consumes usage process.ProcessUse) returns MxCollectedOutput
+		return MxCollectedOutput{status: status.clone(), stdout: stdout.clone(), stderr: stderr.clone(), pid: pid, durationMs: durationMs, usage: usage}
 	end 'create'
 
 	/// True iff `status.isSuccess()` — exited cleanly with code 0.
@@ -521,13 +524,14 @@ public type MxSubprocess
 		let stdoutManaged = __Builtins.subprocessResultStdout(result)
 		let stderrManaged = __Builtins.subprocessResultStderr(result)
 		let durationMs = __Builtins.subprocessResultDurationMs(result)
+		let usage = usageOfResult(result)
 		let stdout = String.init(stdoutManaged)
 		let stderr = String.init(stderrManaged)
 		__Builtins.subprocessResultRelease(result)
 		__Builtins.subprocessReleaseHandle(handle)
 		let statusKind = try ResultStatusKind.fromRawValue(statusKindRaw) otherwise panic("MxSubprocess.runConfiguration: runtime returned unexpected statusKind raw={statusKindRaw}")
 		let status = try terminationStatusFromKind(statusKind, statusCode: try statusCode as ExitInt otherwise panic("out of range"), durationMs: durationMs, stdout: stdout, stderr: stderr, osError: osError)
-		return MxCollectedOutput.create(status, stdout: stdout, stderr: stderr, pid: try pid as Pid otherwise panic("out of range"), durationMs: durationMs)
+		return MxCollectedOutput.create(status, stdout: stdout, stderr: stderr, pid: try pid as Pid otherwise panic("out of range"), durationMs: durationMs, usage: usage)
 	end 'runConfiguration'
 
 	/// Spawn detached. Uses the same 15-arg layout as `subprocessSpawn` with
@@ -1158,6 +1162,16 @@ public type StreamingSubprocess is noncopyable
 			exited(code) gives TerminationPoll.ended(self.terminationAfterExit(code))
 		end 'polled'
 	end 'pollTermination'
+
+	/// What the child used, as the reap that took it measured it: its processor time and its peak resident memory. An
+	/// addition beyond maxon. It is known once the child has been reaped, by `wait`, `pollExit` or `pollTermination`; every
+	/// figure is `unsupported` before that, after `release()`, where the system gives none, and for a child that nothing
+	/// reaped (a detached one).
+	public function usage() returns process.ProcessUse
+		if released then return noUsage()
+		let word = try handle as FullRangeInt otherwise return noUsage()
+		return usageOfChild(word)
+	end 'usage'
 
 	/// Has a read of this child's `stream` found its end? Never blocks and never kills.
 	///
