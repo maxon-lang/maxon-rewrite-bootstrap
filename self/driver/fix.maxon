@@ -32,6 +32,9 @@ enum CodeSkipKind
 	// deadlineTest is one test, by its spec file and its name, or every test of the file (nativeEvery), that starts a tool of the host
 	// that takes most of a test's ten seconds to start, and has thirty on Windows.
 	deadlineTest
+	// targetTest is one test, by its spec file and its name, that is skipped on the targets its line names (skip-on) and runs on
+	// the others.
+	targetTest
 end 'CodeSkipKind'
 
 // CodeSkip is a row of the skip table: the codes of a test that minimaxon refuses or reports for a known reason, as its kind
@@ -77,6 +80,10 @@ type CodeSkip
 	static function slowTool(consumes file String, consumes test String, consumes line String) returns CodeSkip
 		return CodeSkip{kind: CodeSkipKind.deadlineTest, expected: "", reported: "", file: file, test: test, cause: diag.ErrorCause.none, line: line}
 	end 'slowTool'
+
+	static function onTargets(consumes file String, consumes test String, consumes line String) returns CodeSkip
+		return CodeSkip{kind: CodeSkipKind.targetTest, expected: "", reported: "", file: file, test: test, cause: diag.ErrorCause.none, line: line}
+	end 'onTargets'
 
 	static function causing(cause diag.ErrorCause, consumes line String) returns CodeSkip
 		return CodeSkip{kind: CodeSkipKind.byCause, expected: "", reported: "", file: "", test: "", cause: cause, line: line}
@@ -1223,6 +1230,8 @@ function fixSpecTestPass(shared SharedRuntimes, libraries FixLibraries, home ast
 	if nativeOnly.isSome() and not test.native then marks = "{marks}{nativeOnly.unwrap()}"
 	let slowTool = testLine(skips, kind: CodeSkipKind.deadlineTest, file: display, test: test.name)
 	if slowTool.isSome() and not test.longDeadline then marks = "{marks}{slowTool.unwrap()}"
+	let onTargets = testLine(skips, kind: CodeSkipKind.targetTest, file: display, test: test.name)
+	if onTargets.isSome() and not skipsOnTargets(test) then marks = "{marks}{onTargets.unwrap()}"
 	let rerouted = reroutedParseSkip(skips, display: display, test: test, text: text)
 	if rerouted.isSome() 'rerouted'
 		// The conversion's mark goes, and the line that names the difference stands where it stood.

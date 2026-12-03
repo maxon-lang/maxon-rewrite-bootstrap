@@ -31,6 +31,12 @@ let nativeKind = "native"
 
 let deadlineKind = "deadline"
 
+// targetKind is a row that skips a test on the targets its reason names first, `arm64-macos: why`, and runs it on the others:
+// its line is skipOnMarker's.
+let targetKind = "target"
+
+let skipOnMarker = "skip-on"
+
 let everyTest = "*"
 
 let testColumns = 4 as Count
@@ -110,7 +116,7 @@ export union SkipError implements Error
 			namedTwice(line, file, test) gives "{skipsPath}:{line}: {file}: {test} is named twice"
 			cause(line, cause) gives "{skipsPath}:{line}: {output.quoted(cause)} is not the name of a case of diag.ErrorCause"
 			causeTwice(line, cause) gives "{skipsPath}:{line}: the cause {cause} is named twice"
-			shape(line) gives "{skipsPath}:{line}: want a {maxonOnlyKind} row of {maxonOnlyColumns} tab-separated columns, a {skipKind}, {testKind}, {manualKind}, {nativeKind} or {deadlineKind} row of {skipColumns}, or an {expectKind}, {runKind}, {firstKind} or {causeKind} row of {codeListColumns}"
+			shape(line) gives "{skipsPath}:{line}: want a {maxonOnlyKind} row of {maxonOnlyColumns} tab-separated columns, a {skipKind}, {testKind}, {manualKind}, {nativeKind}, {deadlineKind} or {targetKind} row of {skipColumns}, or an {expectKind}, {runKind}, {firstKind} or {causeKind} row of {codeListColumns}"
 			reason(line) gives "{skipsPath}:{line}: the reason is empty or holds a quote, a backslash or a brace, which Go and Maxon do not escape alike"
 			noRows gives "{skipsPath} has no skip rows"
 		end 'error'
@@ -182,7 +188,7 @@ end 'parseSkips'
 
 // namesTest is whether a kind of row names a spec file and a test of it.
 function namesTest(kind String) returns bool
-	return kind == testKind or kind == manualKind or kind == nativeKind or kind == deadlineKind
+	return kind == testKind or kind == manualKind or kind == nativeKind or kind == deadlineKind or kind == targetKind
 end 'namesTest'
 
 // skipCodes resolves a comma-separated list to the Maxon expression of each code: a constant of the code table is
@@ -235,7 +241,8 @@ end 'emitSkips'
 function skipPushes(rows SkipRows) returns StringArray
 	var pushes = StringArray.create(0)
 	for r in rows 'rows'
-		let marker = r.kind.clone() if r.kind == manualKind or r.kind == nativeKind or r.kind == deadlineKind else skipKind.clone()
+		var marker = r.kind.clone() if r.kind == manualKind or r.kind == nativeKind or r.kind == deadlineKind else skipKind.clone()
+		if r.kind == targetKind then marker = skipOnMarker.clone()
 		let line = output.quoted("<!-- {marker}: {r.reason} -->\n")
 		if r.kind == skipKind 'skip'
 			for e in r.expected 'expected'
@@ -263,7 +270,9 @@ function skipPushes(rows SkipRows) returns StringArray
 			pushes.push("\tskips.push(CodeSkip.nativeOnly({output.quoted(r.file)}, test: {output.quoted(r.test)}, line: {line}))\n")
 		end 'native' else if r.kind == deadlineKind 'deadline'
 			pushes.push("\tskips.push(CodeSkip.slowTool({output.quoted(r.file)}, test: {output.quoted(r.test)}, line: {line}))\n")
-		end 'deadline' else if r.kind == causeKind 'cause'
+		end 'deadline' else if r.kind == targetKind 'target'
+			pushes.push("\tskips.push(CodeSkip.onTargets({output.quoted(r.file)}, test: {output.quoted(r.test)}, line: {line}))\n")
+		end 'target' else if r.kind == causeKind 'cause'
 			pushes.push("\tskips.push(CodeSkip.causing(diag.ErrorCause.{r.cause}, line: {line}))\n")
 		end 'cause' else 'unknown'
 			panic("diag: a skip row of kind {output.quoted(r.kind)}")

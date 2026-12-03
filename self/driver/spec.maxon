@@ -87,6 +87,10 @@ let directiveSeparator = ":"
 
 let targetsDirective = "unsupported-targets"
 
+// skipOnDirective is the line of a `target` row of self/driver/skips.tsv, `<!-- skip-on: arm64-macos: why -->`: the test is
+// skipped on the targets before the reason, as one their unsupported-targets names is, and runs on the others.
+let skipOnDirective = "skip-on"
+
 // The list of the tests that pass, in the specs directory: one row, `file.md: test name` with an optional scope (passedlist.maxon),
 // per line, written only by the run that records it.
 let passedListName = "passed.txt"
@@ -565,7 +569,7 @@ let assignmentSeparator = "="
 function directiveSkip(directive String, setsEnvironment bool, includesNetwork bool) returns Option with String
 	let key = directiveKey(directive)
 	let value = directiveValue(directive)
-	if key == targetsDirective or key == processDirective or key == argsDirective or key == debugInfoDirective then return Option.none
+	if key == targetsDirective or key == skipOnDirective or key == processDirective or key == argsDirective or key == debugInfoDirective then return Option.none
 	if key == tierDirective 'tier'
 		if isLibraryTier(value) then return Option.none
 		return Option.some("stages the program in a module of the library (tier)")
@@ -731,6 +735,10 @@ function targetSkip(test SpecTest, target ast.Target) returns Option with String
 		if directiveKey(test.directives.get(i)) == targetsDirective and listsTarget(directiveValue(test.directives.get(i)), target: name) 'excluded'
 			return Option.some("unsupported on {name}")
 		end 'excluded'
+		if directiveKey(test.directives.get(i)) == skipOnDirective 'skipOn'
+			let value = directiveValue(test.directives.get(i))
+			if listsTarget(directiveKey(value), target: name) then return Option.some("skipped on {name}: {directiveValue(value)}")
+		end 'skipOn'
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
 		let fenced = fenceTarget(test.fences.get(i).name)
@@ -2197,3 +2205,11 @@ function compareStream(base String, wanted String, actual String) returns TestRe
 	if got == wanted then return TestResult.passed()
 	return TestResult.failed("wrong {base}: {firstDifference(wanted, actual: got)}")
 end 'compareStream'
+
+// skipsOnTargets is whether the test holds a skip-on line already.
+function skipsOnTargets(test SpecTest) returns bool
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == skipOnDirective then return true
+	end 'directives'
+	return false
+end 'skipsOnTargets'

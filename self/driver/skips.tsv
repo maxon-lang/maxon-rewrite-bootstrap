@@ -34,6 +34,11 @@
 #           a test that starts a tool of the host (Windows PowerShell) whose start, on a machine whose cores are shared, takes
 #           most of the ten seconds that a test's executable has. It gets a `<!-- deadline: reason -->` line, and is fixed as
 #           any test: a run on any host gives its executable thirty seconds (slowToolDeadlineMs), and any other test's run ten
+#   target  `target`, the name of a spec file, the name of one of its tests, and the targets it is skipped on, comma-separated,
+#           a colon and the reason: a test that runs to maxon's answer on the other targets and that a target's system does not
+#           hold to it (a race of the system's own). It gets a `<!-- skip-on: targets: reason -->` line, which the runner reads as
+#           it reads unsupported-targets: the test is skipped on those targets, its row of specs/passed.txt kept there, and runs on
+#           the others
 #   cause   `cause`, a case of diag.ErrorCause and the reason: a test is skipped when the first diagnostic left after the fixes
 #           has that cause and is not the code the test expects, where the cause tells apart what its code covers
 code	E2027	a match arm that repeats the pattern of an earlier arm
@@ -1782,3 +1787,4 @@ test	services.md	a-library-spawn-outside-a-default-starts-its-service-in-a-progr
 test	stdlib-user-shadows.md	stdlib-user-shadows.a-library-file-names-a-library-type-by-its-qualified-name	language difference: maxon's library root is one module of several files, which here are files of the core and of other modules, and the root holds no file, so a declaration of one is named qualified from another and stdlib.X names the root's own declaration, which it has none of (README, Where it differs from Maxon: The standard library's modules sit in group directories)
 test	stream-reader.md	a-reader-named-only-as-an-element-type-reads-through-its-source	language difference: a ByteSource's readSome takes mutates self here, so maxon's source whose readSome writes its receiver without it does not implement the interface (README, Where it differs from Maxon: `stdlib/system/stream/Stream.maxon` and `stdlib/system/console/Console.maxon` are minimaxon's own)
 test	unused-export.md	an-unmarked-library-function-named-by-a-never-instantiated-template-in-a-built-file	language difference: maxon's library root is one module of several files, which here are files of the core and of other modules, and the root holds no file, so a declaration of one is named qualified from another and stdlib.X names the root's own declaration, which it has none of (README, Where it differs from Maxon: The standard library's modules sit in group directories)
+target	subprocess.md	subprocess-streaming-a-write-to-a-child-that-closed-its-stdin-and-went-on-running-is-refused	arm64-macos: on macOS a write to a pipe whose reader closed its end is now and then accepted under load (the same with Python's subprocess and /bin/sh)
