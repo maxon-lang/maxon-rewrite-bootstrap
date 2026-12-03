@@ -138,11 +138,13 @@ function requireArgs(args StringArray, count Count) throws sys.Failure
 	if args.count() != count then throw sys.fail(usage)
 end 'requireArgs'
 
-// generate runs the generators, which write the generated files again from their inputs: those of gen/, built by the compiler of
-// the sources as they are.
+// generate runs the generators, which write the generated files again from their inputs: those of gen/, built by the seed. The
+// compiler of the sources as they are is built from self/'s generated files, which are what is written again: after a rebase
+// that kept main's copy of one, self/ names what only the merged tables give, and no compiler of the sources can be built until
+// the generators ran.
 function generate() throws sys.Failure
-	let compiler = try compilers.Builder.make().current()
-	let gen = try programs.program(compiler, source: programs.generatorsSource)
+	let seed = try sys.absolute(try compilers.seed())
+	let gen = try programs.program(seed, source: programs.generatorsSource)
 	let out = try sys.ran("", env: sys.noEnvironment(), name: gen, args: StringArray.create(0))
 	if not out.succeeded then throw sys.fail("{out.output}{gen}: {out.ending}")
 end 'generate'

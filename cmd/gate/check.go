@@ -127,7 +127,7 @@ func isGeneratedFile(path string) bool {
 }
 
 // regenerateGenerated runs the generators, which write the generated files again from their inputs: those of gen/, built by
-// the compiler of the sources as they are (gate generate).
+// the seed (gate generate), since the compiler of the sources is built from what they write.
 func regenerateGenerated(h host) error {
 	return maxonGate(generateCommand)
 }

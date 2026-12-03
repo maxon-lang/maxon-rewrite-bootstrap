@@ -114,9 +114,11 @@ var (
 	// convert/ (the reach of the converter's tables is one of them).
 	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/", "convert/"))
 	goChange      = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
-	// realGitChange is what the test that runs git reads: the real git commands of the landing and the test itself. The rest of
-	// the landing's code is tried on a fake of them.
-	realGitChange   = trigger{about: "cmd/gate/landgit.go, landgit_test.go", matches: func(p string) bool { return p == "cmd/gate/landgit.go" || p == "cmd/gate/landgit_test.go" }}
+	// realGitChange is what the tests that run git read: the real git commands of the landing, the regeneration after a rebase
+	// (gate generate and the build of gen/) and the tests themselves. The rest of the landing's code is tried on a fake of them.
+	realGitChange = either(trigger{about: "cmd/gate/landgit.go, landgit_test.go, landgitregen_test.go, gate/main.maxon", matches: func(p string) bool {
+		return slices.Contains([]string{"cmd/gate/landgit.go", "cmd/gate/landgit_test.go", "cmd/gate/landgitregen_test.go", "gate/main.maxon"}, p)
+	}}, under("gate/programs/"))
 	schedulerChange = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/", envRunnerSource+"/"), schedulerTest)
 	// conversionChange is what writes specs/: the converter and the skip table, stdlib/ and specs/ themselves, and fix as it
 	// rewrites a converted test: its driver files and the checker whose diagnostics it applies, a fix chosen by the code

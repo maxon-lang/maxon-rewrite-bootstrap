@@ -385,7 +385,7 @@ from the page starts, and the signature's hashes.
 is the one every host runs; a step a host cannot run is skipped with a line that says so and why (see "Building on Linux"
 and "Building on macOS"). In
 order, it formats, `go fix`es and vets the Go of the generators and tools; has the host's seed build `bin\minimaxon.exe`
-(`bin/minimaxon` on Linux and macOS); runs the generators (`gen/` built by that compiler) and fails if a generated file
+(`bin/minimaxon` on Linux and macOS); runs the generators (`gen/` built by the seed) and fails if a generated file
 (`*_gen.*`) changed; and then runs the
 suites on it (`go run ./cmd/gate suites`), which run the Go tests of the generators and tools (`go test ./...`) and, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, `rewrite --single-line-if --check self runtime stdlib` (no block if is left that the single-line form says the same), the corpus (`corpus --verify-ir`, with no standard
 input, every program compiled with the selection and the allocation of its functions held to their invariants, for every target: about five seconds on a corpus of a minute and a half), the programs that schedule behaviours again under one, two and four workers (`corpus --behaviours --worker-counts=`, one compile for the
@@ -1223,9 +1223,9 @@ Code that only restates a fact is generated from the one place that fact is writ
 written wrong. Each generator reads its table and writes Maxon files that are checked in and carry a `DO NOT EDIT` header.
 The generators were ported from Go to Maxon, so that no Go is left at the cutover: each is a module of `gen/`, one Maxon program
 (`gen/README.md` has its layout and the pattern of a port). `go run ./cmd/gate generate` runs them: `gen`, built by
-`bin/minimaxon` (built from
-the seed first when it is not of the sources as they are). The gate's step `generators` comes after the compiler from the seed,
-which is built from the generated files as committed and builds `gen/`, so there is no cycle; it hashes every `*_gen.*` file
+the seed, so that it uses only what the seed compiles. `bin/minimaxon` is built from the generated files the generators write
+again, so it cannot build them: a rebase that kept main's copy of a generated file in conflict leaves `self/` naming what only
+the merged tables give. The gate's step `generators` hashes every `*_gen.*` file
 before and after the generators run and fails when one changed. A port is proved byte for byte against its Go generator before
 the Go is deleted (`gen/README.md`). The tests of `gen/` run in the step `generators'
 tests`, and a Go generator's own tests in `Go tests`.
