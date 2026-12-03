@@ -97,7 +97,7 @@ function maxonType(x Operand) returns String
 		callee or
 		routine gives "ast.FuncID"
 		table gives "WitnessTable"
-		default panic("irgen: operand {x.name} has no single Maxon type")
+		default panic("ir: operand {x.name} has no single Maxon type")
 	end 'kind'
 end 'maxonType'
 
@@ -141,7 +141,7 @@ function maxonRead(o Op, x Operand) returns String
 		routine gives "f.calleeAt({fld})"
 		table gives "f.tableAt({fld})"
 		errorReg gives "try {fld} as Reg otherwise panic(\"ir: {what} is out of range\")"
-		default panic("irgen: operand {x.name} has no Maxon read")
+		default panic("ir: operand {x.name} has no Maxon read")
 	end 'kind'
 end 'maxonRead'
 
@@ -659,7 +659,7 @@ function maxonText(o Op, x Operand, unwrap bool) returns String
 		routine gives "\{funcSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: {get})\}"
 		body gives "\{f.bodyName({get})\}"
 		table gives "\{{get}.symbol\}"
-		default panic("irgen: operand {x.name} has no Maxon text")
+		default panic("ir: operand {x.name} has no Maxon text")
 	end 'kind'
 end 'maxonText'
 
@@ -771,7 +771,7 @@ function emitMaxonPools(mutates w String, t Table)
 				if first == "" then first = maxonGetter(o, x: x)
 				last = maxonGetter(o, x: x)
 			end 'list'
-			if x.kind == Kind.cases then panic("irgen: operand {x.name} of {o.name} is cases, which instrPool does not give")
+			if x.kind == Kind.cases then panic("ir: operand {x.name} of {o.name} is cases, which instrPool does not give")
 		end 'operands'
 		if first == "" then continue 'ops'
 		var count = "{first}Count(x)"

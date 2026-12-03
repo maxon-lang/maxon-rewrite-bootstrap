@@ -27,7 +27,7 @@ function ordinalOf(t Table, op Count) returns Count
 		n = try n + 1 otherwise panic("ir: an ordinal past a Count")
 		if i == op then return n
 	end 'ops'
-	panic("irgen: an operation is in no list: {opAt(t, i: op).name}")
+	panic("ir: an operation is in no list: {opAt(t, i: op).name}")
 end 'ordinalOf'
 
 // emitDispatch writes the arms of the operations of list, each of which ends in a return, as the arms of one dispatch on sel,

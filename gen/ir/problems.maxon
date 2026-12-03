@@ -1,4 +1,4 @@
-// The mistakes the table of IR operations can hold, each at its line of the table, in the words of internal/irgen.
+// The mistakes the table of IR operations can hold, each at its line of the table.
 
 // Problem is a mistake in the table, at its line; IrError names the file.
 export union Problem implements Error

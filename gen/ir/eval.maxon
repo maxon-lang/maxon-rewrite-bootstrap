@@ -330,7 +330,7 @@ function emitOutcomeCase(mutates w String, c EnumCase)
 	end 'shift' else if ev.form == CaseForm.high 'high'
 		w = "{w}\t\tvalue = {ev.func}(a, b: b, unsigned: unsigned)\n\t\treturn {outcomeValue}\n"
 	end 'high' else 'other'
-		panic("irgen: {c.name} is not a case that gives an outcome")
+		panic("ir: {c.name} is not a case that gives an outcome")
 	end 'other'
 end 'emitOutcomeCase'
 

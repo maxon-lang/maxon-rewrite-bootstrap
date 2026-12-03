@@ -159,7 +159,7 @@ func flagOperand(o irtable.Op, suffix string) (irtable.Operand, bool) {
 	return irtable.Operand{}, false
 }
 
-// optional is whether an operand may be absent, as irgen says.
+// optional is whether an operand may be absent, as gen/ir says.
 func optional(x irtable.Operand) bool {
 	return x.Kind == irtable.KRoutine || x.Kind == irtable.KErrorReg || (x.Kind == irtable.KFail && x.Flag != "")
 }
