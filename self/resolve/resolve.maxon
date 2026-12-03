@@ -95,6 +95,12 @@ function isPrimTypeName(name String) returns bool
 	return name == "bool" or name == "String" or name == "Character" or name == "Self" or name == "int" or name == "float"
 end 'isPrimTypeName'
 
+// isTablesTypeName is whether a type written with no qualifier is one of the built-in types of tables, which a program that
+// holds a table writes in some module (Resolution.namesTables).
+function isTablesTypeName(name String) returns bool
+	return name == ast.tableTypeName or name == ast.sideTableTypeName or name == "KeyRange" or name == "TableKey"
+end 'isTablesTypeName'
+
 function pushErr(mutates errs diag.ErrorList, modID diag.ModuleID, off diag.U32, consumes code String, consumes msg String)
 	diag.pushSiteError(errs, code: code, message: msg, module: modID, offset: off)
 end 'pushErr'
@@ -611,6 +617,7 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 	let tName = ast.typeRefName(r.tree, id: tr).clone()
 	let off = r.tree.startOf(tr)
 	if qualCount == 0 'unqual'
+		if isTablesTypeName(tName) then r.res.namesTables = true
 		var tp as Count
 		if r.typeParams.find(tName, slot: tp) 'tp'
 			let slot = r.typeParams.valueAt(tp)

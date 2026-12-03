@@ -105,9 +105,11 @@ type Ranges
 	// keyMentions says by type whether a value of it names a table's key type anywhere (mentionsKey): what the rules of the
 	// owners of tables ask first.
 	export var keyMentions as BoolIntMap
+	// tables is the checker's (Checker.tables): false where no type the module meets holds a table.
+	export var tables as bool
 
 	static function make(modID diag.ModuleID, modIdx Count, consumes typing ast.Typing) returns Ranges
-		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0), keyMentions: BoolIntMap.new()}
+		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0), keyMentions: BoolIntMap.new(), tables: true}
 	end 'make'
 end 'Ranges'
 
@@ -116,6 +118,7 @@ end 'Ranges'
 // ownership pass after it (Checker.unsoundBodies).
 function checkRanges(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList, values bool, mutates errs diag.ErrorList, mutates needless diag.ErrorList)
 	var r = Ranges.make(c.modID, modIdx: c.modIdx, typing: exchange(c.typing, value: ast.Typing.new(c.modID)))
+	r.tables = c.tables
 	if values 'values'
 		for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
 			let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
@@ -138,6 +141,7 @@ end 'checkRanges'
 // rangeConstant analyses a constant's value and gives its span, which a name of the constant has wherever it is used.
 function rangeConstant(mutates c Checker, p ast.Project, ms ast.ModuleState, value ast.NodeID, mutates errs diag.ErrorList) returns Span
 	var r = Ranges.make(c.modID, modIdx: c.modIdx, typing: exchange(c.typing, value: ast.Typing.new(c.modID)))
+	r.tables = c.tables
 	let s = rangeValue(r, p: p, ms: ms, e: value)
 	c.typing = exchange(r.typing, value: ast.Typing.new(c.modID))
 	rangeHandOver(r, errs: errs)
@@ -1116,7 +1120,7 @@ function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core as
 	end 'int' else 'other'
 		subjectPlace = Option.none
 	end 'other'
-	let keyed = not subjectPlace.isSome() and mentionsKey(p, ms: ms, t: subjectTy, known: r.keyMentions)
+	let keyed = not subjectPlace.isSome() and rangeMentionsKey(r, p: p, ms: ms, t: subjectTy)
 	r.frames.push(RangeFrame.make(core))
 	var ended = deadState
 	var given = Span.make(ast.I128.zero(), hi: ast.I128.zero())

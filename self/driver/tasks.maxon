@@ -154,6 +154,7 @@ type ModuleWork
 		checkedFound = exchange(held.checked, value: FoundChecked.none)
 		nameIds = exchange(held.nameIds, value: ast.NameIds.none())
 		checkState.checker.nameIds = nameIds.clone()
+		checkState.checker.tables = held.tables
 	end 'startCheck'
 
 	// endCheck ends the module's check, whose last stage ran with p, and gives its typing; a compile of tests keeps the
@@ -207,9 +208,11 @@ type CheckStart
 	var checkedKey as table.Digest
 	var checked as FoundChecked
 	var nameIds as ast.NameIds
+	// tables is whether the module may hold a table (tablesReached), which its check skips the rules of tables without.
+	var tables as bool
 
 	static function make(consumes reads ast.SlotList, role check.EntryRole, reach Reach) returns CheckStart
-		return CheckStart{reads: reads, role: role, reach: reach, key: table.Digest.none(), found: FoundEntry.none, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none, nameIds: ast.NameIds.none()}
+		return CheckStart{reads: reads, role: role, reach: reach, key: table.Digest.none(), found: FoundEntry.none, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none, nameIds: ast.NameIds.none(), tables: true}
 	end 'make'
 end 'CheckStart'
 
@@ -1065,6 +1068,7 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 	starts = Array.create(0)
 	var nameIds = nameIdsOf(c, p: view)
 	var plans = planModules(c, p: view, order: order, known: known, reached: reachedModules(c, p: view), nameIds: nameIds)
+	let tables = tablesReached(view)
 	for slot in 0 upto c.modules 'modules'
 		let m = c.moduleOf(slot)
 		var start = CheckStart.make(ast.moduleReads(view, m: m, first: c.first), role: check.entryRoleOf(plan, p: view, modIdx: m), reach: plans[slot].reach)
@@ -1075,10 +1079,41 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 		start.checkedKey = plans[slot].checkedKey.clone()
 		start.checked = exchange(plans[slot].checked, value: FoundChecked.none)
 		start.nameIds = exchange(nameIds[slot], value: ast.NameIds.none())
+		start.tables = tables[m]
 		starts.push(start)
 	end 'modules'
 	return Ordered.make(order, deps: moduleDeps(view), reads: moduleStageReads(view), plan: plan, starts: starts)
 end 'orderedOf'
+
+// tablesReached is, by module of p, whether the module may hold a table: whether it or a module it names, directly or through
+// others, writes a type of tables (ast.Resolution.namesTables). A type that holds a table is written by a module that writes
+// Table or one that names such a module, so a module of no table meets no type that holds one, and its check skips the
+// inferences and the judgements of the rules of tables (check.Checker.tables), which find nothing there. Each round marks the
+// modules that name a marked one, until a round marks none.
+function tablesReached(p ast.Project) returns Array with bool
+	var tables as Array with bool
+	tables = Array.create(0)
+	var any = false
+	for m in 0 upto p.modules.count() 'modules'
+		tables.push(p.resolutions[m].namesTables)
+		if p.resolutions[m].namesTables then any = true
+	end 'modules'
+	var marked = any
+	while marked 'rounds'
+		marked = false
+		for m in 0 upto p.modules.count() 'each'
+			if tables[m] then continue 'each'
+			for dep in p.resolutions[m].deps 'deps'
+				if tables[ast.modIndex(dep.module)] 'reached'
+					tables[m] = true
+					marked = true
+					break 'deps'
+				end 'reached'
+			end 'deps'
+		end 'each'
+	end 'rounds'
+	return tables
+end 'tablesReached'
 
 // GivenIds are the ids the order gave the names of calls of __DebugStream.nameId, by name.
 typealias GivenIds = table.StringMap with Count

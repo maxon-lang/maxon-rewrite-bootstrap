@@ -23,6 +23,12 @@ function mentionsKey(p ast.Project, ms ast.ModuleState, t ast.TypeID, mutates kn
 	return false
 end 'mentionsKey'
 
+// rangeMentionsKey is mentionsKey for the range analysis, which keeps its answers, and false at once in a module that holds no
+// table (Ranges.tables), where no type names a key.
+function rangeMentionsKey(mutates r Ranges, p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return r.tables and mentionsKey(p, ms: ms, t: t, known: r.keyMentions)
+end 'rangeMentionsKey'
+
 // holdsKey is whether a value of the type t can hold a key of the type key that an owner of the key around it owns: a key, an
 // Option of one, a run of them, or a value that holds one in a field, a payload or an element, to any depth, but for what an
 // owner of the key inside it holds, which is that owner's, and for a table's own key argument, which is no value.
@@ -315,7 +321,7 @@ end 'ownerKeyTable'
 // storedKeyTable is ownerKeyTable for an integer expression of a key type that a program with tables reads, or none.
 function storedKeyTable(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Option with Place
 	let t = ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: e))
-	if not mentionsKey(p, ms: ms, t: t, known: r.keyMentions) or not isKeyType(p, ms: ms, t: t) then return Option.none
+	if not rangeMentionsKey(r, p: p, ms: ms, t: t) or not isKeyType(p, ms: ms, t: t) then return Option.none
 	return ownerKeyTable(r, p: p, ms: ms, e: e, key: t)
 end 'storedKeyTable'
 
@@ -602,7 +608,7 @@ end 'storedRunProven'
 function rangeCheckStore(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, target ast.NodeID, value ast.NodeID, since Count)
 	if r.probing or r.failed or isDead(r, s: r.st) then return
 	let ty = typeOf(r, e: target)
-	if not mentionsKey(p, ms: ms, t: ty, known: r.keyMentions) then return
+	if not rangeMentionsKey(r, p: p, ms: ms, t: ty) then return
 	var claimed = ownedKeys(p, ms: ms, t: ty)
 	var h = holderOf(r, p: p, ms: ms, e: target, reads: false)
 	var first = true
@@ -657,7 +663,7 @@ end 'ownerStoresKeys'
 function rangeCheckLiteral(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, since Count)
 	if r.probing or r.failed or isDead(r, s: r.st) then return
 	let ty = typeOf(r, e: e)
-	if not mentionsKey(p, ms: ms, t: ty, known: r.keyMentions) then return
+	if not rangeMentionsKey(r, p: p, ms: ms, t: ty) then return
 	let keys = ownedKeys(p, ms: ms, t: ty)
 	if keys.count() == 0 then return
 	let ordered = (try r.typing.structLits.get(e as Count) otherwise panic("ranges: a record literal with no record of its fields")).ordered.clone()
@@ -740,15 +746,15 @@ end 'isNewTable'
 // (ParamFlag.storesNoKeys), and the owner's table itself only where it keeps it or the owner holds none of its keys elsewhere
 // (rule 4). since is the count of the places written when the arguments began.
 function rangeCheckCallStores(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, info ast.CallInfo, receiver ast.NodeID, since Count)
-	if r.probing or r.failed or isDead(r, s: r.st) then return
-	if receiverChanges(info, receiver: receiver) and mentionsKey(p, ms: ms, t: typeOf(r, e: receiver), known: r.keyMentions) 'receiver'
+	if not r.tables or r.probing or r.failed or isDead(r, s: r.st) then return
+	if receiverChanges(info, receiver: receiver) and rangeMentionsKey(r, p: p, ms: ms, t: typeOf(r, e: receiver)) 'receiver'
 		rangeCheckGiven(r, p: p, ms: ms, e: e, info: info, receiver: receiver, given: receiver, index: ast.selfIndex, since: since)
 	end 'receiver'
 	for i in 0 upto info.ordered.count() 'args'
 		if r.failed then return
 		if not argumentChanges(info, i: i) then continue 'args'
 		let arg = info.ordered.get(i)
-		if mentionsKey(p, ms: ms, t: typeOf(r, e: arg), known: r.keyMentions) then rangeCheckGiven(r, p: p, ms: ms, e: e, info: info, receiver: receiver, given: arg, index: i, since: since)
+		if rangeMentionsKey(r, p: p, ms: ms, t: typeOf(r, e: arg)) then rangeCheckGiven(r, p: p, ms: ms, e: e, info: info, receiver: receiver, given: arg, index: i, since: since)
 	end 'args'
 end 'rangeCheckCallStores'
 

@@ -458,6 +458,10 @@ export type Resolution
 	// debugStreamNames are the names that the module's calls of __DebugStream.nameId write, each once, in the order the
 	// resolve meets them, which the order numbers across the program (NameIds).
 	export var debugStreamNames as StringList
+	// namesTables is whether the module writes a type of tables, Table, SideTable, KeyRange or TableKey: a module that does
+	// not, of a program none of whose modules it names does, holds no table, and the check skips what the rules of tables
+	// infer and judge there (the order's tablesReached).
+	export var namesTables as bool
 
 	export static function new(module diag.ModuleID) returns Resolution
 		let dm = NodeDeclMap.new()
@@ -468,7 +472,7 @@ export type Resolution
 		let eps = NodeSlotMap.new()
 		let ds = NodeBoolMap.new()
 		let cm = NodeStrListMap.new()
-		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, aliasDeps: ModuleAliasesMap.new(), aliasReaches: AliasReachMap.new(), extendsOwnTypes: true, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new(), refusedTypeRefs: NodeBoolMap.new(), debugStreamNames: StringList.create(0)}
+		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, aliasDeps: ModuleAliasesMap.new(), aliasReaches: AliasReachMap.new(), extendsOwnTypes: true, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new(), refusedTypeRefs: NodeBoolMap.new(), debugStreamNames: StringList.create(0), namesTables: false}
 	end 'new'
 
 	export function addTypeParam(mutates self, consumes tp TypeParam) returns Count

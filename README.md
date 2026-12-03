@@ -5693,6 +5693,13 @@ proves it at each store into an owner and knows it at each read out of one:
   where the owner holds keys of it elsewhere (`E3057`): the keys would name elements of a table it no longer holds. A key of
   another owner value converts with `try t.check(k)`.
 
+A program that holds no table pays nothing for these rules. The resolve notes whether a module writes a type of tables (`Table`,
+`SideTable`, `KeyRange` or `TableKey`, `ast.Resolution.namesTables`), and the order marks each module that does or that names
+such a module, directly or through others (`driver.tablesReached`): a type that holds a table is written by a marked module, so
+an unmarked one meets none, and its check skips the two inferences of the declare and the range analysis's judgements of keys
+(`check.Checker.tables`), which would find nothing there. A module that names another's owner without writing a table type
+itself is marked through that module (`tests/modules/a-part-of-an-owner-of-another-module-s-table-is-not-given-to-a-function-that-may-store-a-key-in-it`).
+
 A side table, `SideTable with (K, V)`, holds a value for each key of the table it shadows: `t.side(value)` makes one with an
 element for each of `t`'s keys, each a copy of `value` (`V` is `Copyable`), and `s.extend(to: t)` grows it to `t`'s count after `t`
 grew, each new element a copy of the value it was made with; `count()`, `get(k)`, which lends the element, and `set(k, value: v)`

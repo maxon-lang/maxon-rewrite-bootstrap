@@ -1985,19 +1985,19 @@ debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-rec
 debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once
 debuggee-sampler.md: a-released-timer-reads-as-empty-and-releases-once
 debuggee-sampler.md: an-adopted-handle-reads-as-empty-once-released
-debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing @x64-windows,x64-linux
-debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused @x64-windows,x64-linux
-debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing @x64-windows,x64-linux
-debugstream-log-events.md: debugstream-log-events.error.event-arity @x64-windows,x64-linux
-debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers @x64-windows,x64-linux
-debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing
+debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused
+debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing
+debugstream-log-events.md: debugstream-log-events.error.event-arity
+debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers
+debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
-debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program @x64-windows,x64-linux
-debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based @x64-windows,x64-linux
-debugstream-name-id.md: debugstream-name-id.error.interpolated-argument @x64-windows,x64-linux
-debugstream-name-id.md: debugstream-name-id.error.non-literal-argument @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program
+debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based
+debugstream-name-id.md: debugstream-name-id.error.interpolated-argument
+debugstream-name-id.md: debugstream-name-id.error.non-literal-argument
 debugstream-name-id.md: debugstream-name-id.error.unknown-member
-debugstream-name-id.md: debugstream-name-id.the-empty-name-is-no-name @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.the-empty-name-is-no-name
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-union
 declaration-keyword-in-an-expression.md: a-function-named-gives-beside-the-arm-that-spells-it
@@ -7575,10 +7575,10 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-field
 raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parameter
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
-raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner @x64-windows,x64-linux
+raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner
-raw-resource-release-is-a-write.md: a-var-segment-is-closed-by-its-owner @x64-windows,x64-linux
+raw-resource-release-is-a-write.md: a-var-segment-is-closed-by-its-owner
 readonly-element-returns.md: a-generic-method-returning-its-item-type-over-an-immutable-instance-runs
 readonly-element-returns.md: a-method-returning-an-immutable-element-is-read-through-a-let
 readonly-element-returns.md: error.a-method-returning-an-immutable-element-or-a-fresh-record-hands-back-a-read-only-value
@@ -8744,18 +8744,18 @@ sha256.md: sha256.empty-length
 sha256.md: sha256.nist-two-block
 sha256.md: sha256.single-byte-bd
 sha256.md: sha256.single-zero-byte
-shared-memory-builtins.md: shared-memory-builtins.a-name-some-lane-cannot-publish-is-refused-on-every-lane @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.a-named-segment-closes-without-leaking @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.a-word-read-past-the-segment-throws @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.a-word-round-trips-through-a-mapping @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.a-word-written-past-the-segment-throws @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.copy-out-answers-the-bytes-a-write-word-left @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.copy-out-past-the-segment-throws @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.create-refuses-an-existing-segment-too-small @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.distinct-offsets-hold-distinct-words @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.every-accessor-throws-closed-after-close @x64-windows,x64-linux
-shared-memory-builtins.md: shared-memory-builtins.publish-refuses-a-name-already-published @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.a-name-some-lane-cannot-publish-is-refused-on-every-lane
+shared-memory-builtins.md: shared-memory-builtins.a-named-segment-closes-without-leaking
+shared-memory-builtins.md: shared-memory-builtins.a-word-read-past-the-segment-throws
+shared-memory-builtins.md: shared-memory-builtins.a-word-round-trips-through-a-mapping
+shared-memory-builtins.md: shared-memory-builtins.a-word-written-past-the-segment-throws
+shared-memory-builtins.md: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name
+shared-memory-builtins.md: shared-memory-builtins.copy-out-answers-the-bytes-a-write-word-left
+shared-memory-builtins.md: shared-memory-builtins.copy-out-past-the-segment-throws
+shared-memory-builtins.md: shared-memory-builtins.create-refuses-an-existing-segment-too-small
+shared-memory-builtins.md: shared-memory-builtins.distinct-offsets-hold-distinct-words
+shared-memory-builtins.md: shared-memory-builtins.every-accessor-throws-closed-after-close
+shared-memory-builtins.md: shared-memory-builtins.publish-refuses-a-name-already-published
 shebang.md: shebang.only-on-the-first-line
 short-circuit-evaluation.md: and-chain-short-circuits-on-first-false
 short-circuit-evaluation.md: and-evaluates-right-when-left-true
