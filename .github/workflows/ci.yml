@@ -223,8 +223,9 @@ jobs:
             echo "A newer run of main has finished: it decides the issue."
             exit 0
           fi
-          issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
-            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          # The search behind --author finds no issue of the Actions bot, so the author is matched here.
+          issue=$(gh issue list --state open --limit 100 --json number,title,author \
+            --jq "[.[] | select(.title == \"$title\" and .author.is_bot)] | sort_by(.number)[0].number // empty")
           if [ "$RED" = true ] && [ -z "$issue" ]; then
             gh issue create --title "$title" --body "Commit ${{ github.sha }} failed: $RUN_URL"
           elif [ "$RED" != true ] && [ -n "$issue" ]; then
