@@ -2,7 +2,7 @@ package x64table
 
 import (
 	"minimaxon/internal/isa"
-	"minimaxon/internal/targetgen/target"
+	"minimaxon/internal/target"
 )
 
 // Table is the x64 instruction set as the generators of instruction selection and of the machine IR's tables see it.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"minimaxon/internal/isa"
-	"minimaxon/internal/targetgen/target"
+	"minimaxon/internal/target"
 )
 
 // Table is the arm64 instruction set as the generators of instruction selection and of the machine IR's tables see it.

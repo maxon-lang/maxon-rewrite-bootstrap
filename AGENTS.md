@@ -130,9 +130,9 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
 - **No workarounds.** Fix the cause. A symptom without a mechanism is the next thing to debug, never a known issue to
   describe as unexplained.
 - **Never hand-write what a generator writes.** Syntax, AST nodes, tokens and keywords are edited in
-  `self/syntax/Maxon.g4`, the diagnostics in `self/diag/codes.tsv` and `messages.tsv`, and the built-ins, the IR, the
-  layouts and the x64 forms in the tables of `internal/builtingen`, `irgen`, `abigen` and `x64gen`; then
-  `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
+  `self/syntax/Maxon.g4`, the diagnostics in `self/diag/codes.tsv` and `messages.tsv`, the targets' register files and
+  conventions in `self/backend/targets.tsv`, and the built-ins, the IR, the layouts and the x64 forms in the tables of
+  `internal/builtingen`, `irgen`, `abigen` and `x64gen`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
   kind, an IR operation) matches on every one, with no default arm, so a new member fails the build where it is not
   handled yet.
 - **No silent unhandled cases.** A type switch or `if` chain that does not cover every case ends in a panic with a

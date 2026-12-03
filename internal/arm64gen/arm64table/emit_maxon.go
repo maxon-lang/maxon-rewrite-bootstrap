@@ -8,7 +8,7 @@ import (
 
 // emitMaxon writes the whole of arm64_gen.maxon: the types and constants, the helpers every encoder is written with,
 // one encoder per form, the predicates of the offsets, the form enum and its FormIDs, and what the encoder of the
-// machine IR asks of the forms. What the allocator asks of them is in the target-neutral tables (internal/targetgen's
+// machine IR asks of the forms. What the allocator asks of them is in the target-neutral tables (internal/machinegen's
 // machine_gen.maxon).
 func emitMaxon() string {
 	var b strings.Builder

@@ -5,7 +5,7 @@ package x64table
 // encodeLoadRegBaseDisp, encodePushReg). A Choice selects among forms by the value of an immediate, as the Go backend's
 // AddImm and MovImm do, and a Sequence is several forms in a row that the backend always emits together.
 
-import "minimaxon/internal/targetgen/target"
+import "minimaxon/internal/target"
 
 // Encoding constants that the generated helpers and the reference encoder of the test both read.
 const (

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"minimaxon/internal/targetgen/target"
+	"minimaxon/internal/target"
 )
 
 // The allocation columns of the table become what the machine IR (self/backend/mir.maxon) asks of a form. A machine

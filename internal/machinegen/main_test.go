@@ -7,22 +7,20 @@ import (
 	"testing"
 
 	"minimaxon/internal/machines"
-	"minimaxon/internal/targetgen/target"
+	"minimaxon/internal/target"
 )
 
-func TestGeneratedFilesAreCurrent(t *testing.T) {
-	outs, err := generateAll()
+func TestGeneratedFileIsCurrent(t *testing.T) {
+	want, err := generate()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, o := range outs {
-		got, err := os.ReadFile(o.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(bytes.ReplaceAll(got, []byte("\r\n"), []byte("\n")), []byte(o.code)) {
-			t.Errorf("%s is not what the target table generates; run `go generate ./internal/targetgen`", o.path)
-		}
+	got, err := os.ReadFile(machinePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(bytes.ReplaceAll(got, []byte("\r\n"), []byte("\n")), []byte(want)) {
+		t.Errorf("%s is not what the target table and the instruction sets generate; run `go generate ./internal/machinegen`", machinePath)
 	}
 }
 

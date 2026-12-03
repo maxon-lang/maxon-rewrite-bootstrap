@@ -8,7 +8,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `main.maxon` | `gen` runs every generator; `gen <name> [arguments]` runs one |
 | `diag/` | the port of `internal/diaggen`: `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
-| `target/` | the port of `internal/targetgen` but for the machine IR's tables: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
+| `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and stay with `internal/machinegen`: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
@@ -47,18 +47,41 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   names is over bytes (`isDigit`, `isUpper`, `isLower` in `diag/codes.maxon`); maxon's library has no such predicates, so
   they stay here, proposed as an addition to the library.
 - The Go's regular expressions became short predicates; there is no regular expression library.
+- A record is built only inside its own type's functions (`E3076`), so each row's type reads its own row (`Os.fromRow`,
+  `Convention.fromRow` in `target/table.maxon`); a record that refers to another holds it, or its name, rather than an index,
+  which every read would have to prove or `try`.
+- `{mask:X}` of a `bits(64)` writes a mask as Go's `%X` does, and `trimEnd(CharacterSet.newlines)` is Go's
+  `strings.TrimRight(s, "\n")` on generated text.
 - Building text by `b = "{b}..."` is fast enough: the 627 KB `skips_gen.maxon` is written in about 15 ms.
 - The range analysis proves many `get(i)` and `last()` in range, and refuses a `try` there (`E3944`); write the `try` only
   where it asks for one.
 
 ## Decisions
 
+- **A table that was defined in Go source** becomes a TSV beside the module it describes (`self/<module>/<table>.tsv`, as
+  `self/diag/codes.tsv` and `self/backend/targets.tsv`), and is a Maxon table module inside `gen/` only where its rows need
+  expressions: code, or values computed from other rows, that a TSV would have to spell in a language of its own. A table's
+  rows are edited by whoever changes that module, and a TSV is the form that scales to a 5,000-line table: a row a line, so
+  that a diff and a merge are of rows; no compile of `gen/` to change a row; a problem is `path:line: what` from the
+  generator's check rather than a compile error in a module of constructor calls; and any program reads it, which is what
+  keeps a Go generator that is not ported yet reading the same table. A subject whose rows have several shapes is one file,
+  the first column naming each row's kind and the header describing every kind (`targets.tsv`: `os`, `facility`, `target`,
+  `registers`, `list`, `system`, `convention`); a cell holds a word, a number or a list of words apart by spaces, `-` is an
+  empty cell, and a `list` row names a list that several rows repeat (`@args`), as the Go shared a variable. builtingen's and
+  irgen's tables are rows of that kind (types, signatures, intrinsics, IR records), so they become TSVs the same way; what is
+  code in them (irgen's `semantics.go`, the lowering bodies) is Maxon already or stays a function, not a table.
+- **A Go generator that reads a ported table** reads the same TSV until its own port: `internal/target` reads
+  `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen`,
+  `internal/arm64gen` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that
+  needs the instruction sets of `internal/machines` and goes to `gen/` with x64gen and arm64gen. The TSV is the one source;
+  `gen/target` checks it, and the Go reader panics on a row it cannot read.
+
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's.
   `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, arm64gen, builtingen, cachegen,
-  grammargen, irgen, rulegen, textgen and x64gen still put their output through it.
+  grammargen, irgen, machinegen, rulegen, textgen and x64gen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
   stay apart until a module can be shared by the repository's programs, proposed as such.

@@ -16,19 +16,8 @@ function emitRegs(t Target, oses Oses) returns String throws CheckError
 		b = try emitConvention(b, target: t, c: c)
 	end 'conventions'
 	b = try emitBySystem(b, target: t, oses: oses)
-	return "{withoutTrailingNewlines(b)}\n"
+	return "{b.trimEnd(CharacterSet.newlines)}\n"
 end 'emitRegs'
-
-let newlineByte = 10 as Byte
-
-// withoutTrailingNewlines is text without the newlines it ends with.
-function withoutTrailingNewlines(text String) returns String
-	var stop = text.byteLength()
-	while stop > 0 and text.byteAt(stop - 1) == newlineByte 'trailing'
-		stop = stop - 1
-	end 'trailing'
-	return text.sliceBytes(0, endPos: stop).clone()
-end 'withoutTrailingNewlines'
 
 // emitMask is b with a function that gives the set of the named registers.
 function emitMask(consumes b String, target Target, name String, doc String, names StringArray) returns String throws CheckError

@@ -7,7 +7,7 @@ package arm64table
 // it names itself (the frame's saves and restores, a multiply-add of four registers): it has an encoder, and is no form
 // of the machine IR.
 
-import "minimaxon/internal/targetgen/target"
+import "minimaxon/internal/target"
 
 // The fields of an instruction word: the bit each starts at, and how many bits it has.
 const (
