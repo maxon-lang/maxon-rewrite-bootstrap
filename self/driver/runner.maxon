@@ -354,10 +354,10 @@ end 'CorpusTally'
 // hashPinNote is what the line of a failed program says of the hash pins in the runner's environment, which it hands every
 // program it starts, with the command that runs the program again under them: nothing where neither is set.
 function hashPinNote(file String) returns String
-	let seed = try Process.environmentVariable("MAXON_HASH_SEED") otherwise ""
-	let tier = try Process.environmentVariable("MAXON_HASH_TIER") otherwise ""
+	let seed = try Process.environmentVariable(interp.hashSeedVariable) otherwise ""
+	let tier = try Process.environmentVariable(interp.hashTierVariable) otherwise ""
 	if seed == "" and tier == "" then return ""
-	let pins = "MAXON_HASH_SEED={seed} MAXON_HASH_TIER={tier}"
+	let pins = "{interp.hashSeedVariable}={seed} {interp.hashTierVariable}={tier}"
 	return " ({pins}; rerun: {pins} minimaxon --hash-env execute {file})"
 end 'hashPinNote'
 

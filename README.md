@@ -7787,7 +7787,18 @@ TIMED OUT. The executable of tests counts its allocations (`--count-allocations`
 exits with the runtime's leak code, 99 (maxon's runtime has 101); a leak names no test, so as maxon's `TestExecutor` does, the
 only test of such a process is LEAKED, and with more each test that passed is run again alone and is LEAKED when it leaks
 alone; a test that failed keeps its verdict, and when no test leaks alone and every one passed, every one is LEAKED, with
-maxon's report that names the tests of the process. A panic is uncatchable, so a test that panics is CRASHED, not FAIL: of the 83 files of tests there were when the runner came, 82 use
+maxon's report that names the tests of the process. Each launch is given a token (`--descendant-token=`, the runner's process id,
+a dash and the time) and `MAXON_TRACK_DESCENDANTS=A<token>`, which arms the runtime's tracking of the process's descendants
+(`runtime/process.maxon`); after each test the dispatcher ends what the test left running (`Process.endDescendants`) and writes a
+frame of each, `@@maxon-spec@@!<pid> <name>`, a tab and the token, and the count in the test's end marker, and the runtime's end of
+the process writes the frames of what is left once `main` has returned. The runner takes the frames that carry this run's token
+out of the output (maxon's `StderrAudit`; one with no token or another run's is a child's output that a test echoed): a test that
+left a process fails with maxon's `the test left N process(es) running: ...; wait for every process it starts before it ends`, one
+whose frames and count disagree fails with maxon's count report, and processes left at the end of a process whose tests all
+passed are traced as a leak is, by running each test alone. Every launch is given the run's hash pins too, `MAXON_HASH_SEED` (the
+one the runner's environment pins, or 16 hexadecimal digits drawn for the run) and `MAXON_HASH_TIER` (the one it names, or `aes`
+where the processor has AES and else `software`), which the executable honours (`--hash-env`), and each failure's report ends with
+them, as maxon's does (`HashPins`; in `--json`, `hashSeed` and `hashTier`). A panic is uncatchable, so a test that panics is CRASHED, not FAIL: of the 83 files of tests there were when the runner came, 82 use
 `panic` (63 of `self/`, 1 of `convert/`, 14 of `gen/` and 4 of `tests/modules`), as minimaxon wrote them before `Expect`. An executable of tests
 finds no standard library, runtime or compiler source beside it, wherever it is built (`project.nearestDirectory` returns none for
 an executable named `maxon-test`): a test that compiles with a library names the one it means (`project.addLibraryFrom`,
@@ -7809,6 +7820,9 @@ their rule).
   file's turn. A file of tests with a line `// runs: alone`, the corpus's spelling, runs after the others, one process at a time, for
   a test that needs the machine to itself. There is no `--workers`, as maxon has none; `--bail` is judged as each process is about to
   start, and the timeout stays per process. `selftest` takes 11 s where one process for all the tests took 16.
+- **The library's `aesHardwareAvailable` is public.** `test` names the hash tier a failure ran under, `aes` where the processor
+  has AES, and the runner, a Maxon program, asks the library (`stdlib/crypto/aes`), where maxon's compiler reaches its helper
+  internally.
 - **`test` writes no debug info unless `--debug-info`.** maxon's `test` writes the executable's `.mxdbg` beside it by default; here
   it follows minimaxon's `build`, which writes none unless asked, so that a compile of tests uses the build cache (a compile with
   debug info does not) and writes no 14 MB file for `selftest`.

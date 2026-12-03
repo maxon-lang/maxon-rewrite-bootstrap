@@ -69,9 +69,35 @@ let leakedTogetherText = "these tests passed, but the process that ran them repo
 
 let testsInProcessPrefix = "tests in that process: "
 
-// leakDetectedExit is the exit code of an executable that counts its allocations and ended with a box live, the runtime's
-// leakExitCode (runtime/output.maxon), which the executable of tests is built to do.
-let leakDetectedExit = 99 as Count
+let runningTogetherText = "these tests passed, but the process that ran them left processes running after its last test ended, and no single test left them when run alone; look for a test whose processes outlive it, and wait for every process a test starts before it ends:"
+
+let leftRunningAdvice = "wait for every process it starts before it ends"
+
+let testReportSubject = "test"
+
+let testBinaryName = "the test binary"
+
+// descendantsFramePrefix starts the line by which the executable of tests names a process it ended, and
+// descendantsFrameTokenSeparator comes before the token of the run that started it: the frame that the runtime's end of the
+// process writes too (runtime/process.maxon, framePrefix and frameTokenSeparator), maxon's.
+let descendantsFramePrefix = "@@maxon-spec@@!"
+
+let descendantsFrameTokenSeparator = "\t"
+
+let descendantsFrameTokenSeparatorInSource = "\\t"
+
+// descendantTokenOption names the option by which the executable of tests is given the token its frames carry.
+let descendantTokenOption = "descendant-token"
+
+// armedDescendantsMark starts the value of trackDescendantsVariable that arms a process's tracking of its descendants; the
+// rest is the token.
+let armedDescendantsMark = "A"
+
+let noDescendantTokenText = "the harness passed no --descendant-token, so a process left running could not be reported in a form the harness trusts"
+
+let hashTierAes = "aes"
+
+let hashTierSoftware = "software"
 
 let passMark = "✓"
 
@@ -356,7 +382,7 @@ function runSubject(subject TestSubject, options Options, flags TestFlags) retur
 		print("ok: {total} tests of {subject.dir}{subject.file} compiled for {options.target.name()}\n")
 		return 0
 	end 'compileOnly'
-	return runBuiltTests(exe, groups: groups, selected: selected, flags: flags, color: color, compileMs: Clock.elapsedMs(compileStarted) as Count, manual: manualLeftOut(subject, includesManual: flags.includesManual))
+	return runBuiltTests(exe, groups: groups, selected: selected, flags: flags, color: color, compileMs: Clock.elapsedMs(compileStarted) as Count, manual: manualLeftOut(subject, includesManual: flags.includesManual), pins: HashPins.forRun())
 end 'runSubject'
 
 function noTestsFoundReason(subject TestSubject) returns String
@@ -495,7 +521,7 @@ end 'pushJsonBool'
 // reportNothingToRun is a run that found nothing to run, which fails and says why in the report's own voice, on stdout.
 function reportNothingToRun(reason String, flags TestFlags, color bool) returns ExitCode
 	if flags.json 'json'
-		print("{runJson(UnitResultFiles.create(0), flags: flags, reason: reason, compileMs: 0, runMs: 0, bailed: false)}\n")
+		print("{runJson(UnitResultFiles.create(0), flags: flags, reason: reason, compileMs: 0, runMs: 0, bailed: false, pins: HashPins.forRun())}\n")
 	end 'json' else 'text'
 		print("{painted(reason, code: sgrYellow, color: color)}\n")
 	end 'text'
@@ -538,6 +564,7 @@ function buildTestBinary(subject TestSubject, groups TestGroups, options Options
 	tests.minted = mintedNames(groups)
 	tests.stagedFrom = root.clone()
 	tests.countAllocations = true
+	tests.honoursHashEnvironment = true
 	if buildPath(staged, output: exe, options: tests) != 0 'failed'
 		printError("{commandline.testCommandName}: the tests did not compile — the diagnostics above say why\n")
 		return Option.none
@@ -667,7 +694,13 @@ function fileDispatcherSource(group TestGroup) returns String
 		source = "{source}\t\t\toutcome{i} = \"{protocolFail}\"\n"
 		source = "{source}\t\t\t{everyTestPassedLocal} = false\n"
 		source = "{source}\t\tend 'maxonTestCaught{i}'\n"
-		source = "{source}\t\tprintError(\"{protocolWrapper}{protocolEndedTag}{protocolSeparatorInSource}{i}{protocolSeparatorInSource}\{outcome{i}\}{protocolSeparatorInSource}\{Clock.elapsedNanos(started{i})\}{protocolSeparatorInSource}0{protocolWrapper}\\n\")\n"
+		source = "{source}\t\tlet nanos{i} = Clock.elapsedNanos(started{i})\n"
+		source = "{source}\t\tlet left{i} = Process.endDescendants()\n"
+		source = "{source}\t\tfor entry{i} in left{i} 'maxonTestLeftRunning{i}'\n"
+		source = "{source}\t\t\tlet token{i} = try CommandLine.getOptionValue(\"{descendantTokenOption}\") otherwise panic(\"{noDescendantTokenText}\")\n"
+		source = "{source}\t\t\tprintError(\"{descendantsFramePrefix}\{entry{i}.pid\} \{entry{i}.name\}{descendantsFrameTokenSeparatorInSource}\{token{i}\}\\n\")\n"
+		source = "{source}\t\tend 'maxonTestLeftRunning{i}'\n"
+		source = "{source}\t\tprintError(\"{protocolWrapper}{protocolEndedTag}{protocolSeparatorInSource}{i}{protocolSeparatorInSource}\{outcome{i}\}{protocolSeparatorInSource}\{nanos{i}\}{protocolSeparatorInSource}\{left{i}.count()\}{protocolWrapper}\\n\")\n"
 		source = "{source}\tend 'maxonTestGuard{i}'\n"
 	end 'tests'
 	source = "{source}\treturn {everyTestPassedLocal}\n"
@@ -772,9 +805,12 @@ type Observed
 	var threwFile as String
 	var threwLine as Count
 	var lines as ast.StringList
+	// left are the processes the test left running, as its frames name them, and countedLeft how many the executable counted.
+	var left as ast.StringList
+	var countedLeft as Count
 
 	static function fresh(index Count) returns Observed
-		return Observed{index: index, ended: false, passed: false, nanos: 0, threwType: "", threwCase: "", threwFile: "", threwLine: 0, lines: ast.StringList.create(0)}
+		return Observed{index: index, ended: false, passed: false, nanos: 0, threwType: "", threwCase: "", threwFile: "", threwLine: 0, lines: ast.StringList.create(0), left: ast.StringList.create(0), countedLeft: 0}
 	end 'fresh'
 end 'Observed'
 
@@ -794,21 +830,74 @@ type Launch
 
 	// leaked is whether the process ran and reported a memory leak by its exit code, maxon's isLeakDetectedExit.
 	function leaked() returns bool
-		return how == 0 and exitCode == leakDetectedExit
+		return how == 0 and exitCode == backend.leakExitCode
 	end 'leaked'
 end 'Launch'
 
-function launchTests(exe String, indices Indices, timeoutMs Count) returns Launch
+// LaunchPlan is what every launch of a run's executable of tests shares, maxon's TestLaunchPlan: the executable, the deadline of
+// one process and the run's hash pins.
+type LaunchPlan
+	var exe as String
+	var timeoutMs as Count
+	var pins as HashPins
+
+	static function make(consumes exe String, timeoutMs Count, consumes pins HashPins) returns LaunchPlan
+		return LaunchPlan{exe: exe, timeoutMs: timeoutMs, pins: pins}
+	end 'make'
+end 'LaunchPlan'
+
+// HashPins are the hash seed and tier of a run, which every process of it is given and each failure names, maxon's: the seed
+// that MAXON_HASH_SEED pins or one drawn for the run, and the tier that MAXON_HASH_TIER names or the best the host runs.
+type HashPins
+	var seed as String
+	var tier as String
+
+	static function forRun() returns HashPins
+		var seed = try Process.environmentVariable(interp.hashSeedVariable) otherwise ""
+		if seed == "" 'drawn'
+			for byte in HashSeed.random().toBytes() 'bytes'
+				seed = "{seed}{hexDigit((byte as Count) / 16)}{hexDigit((byte as Count) mod 16)}"
+			end 'bytes'
+		end 'drawn'
+		var tier = try Process.environmentVariable(interp.hashTierVariable) otherwise ""
+		if tier == "" then tier = hashTierAes if aesHardwareAvailable() else hashTierSoftware
+		return HashPins{seed: seed, tier: tier}
+	end 'forRun'
+
+	function reportLine() returns String
+		return "{interp.hashSeedVariable}={seed} {interp.hashTierVariable}={tier}"
+	end 'reportLine'
+end 'HashPins'
+
+function hexDigit(n Count) returns String
+	return "0123456789abcdef".sliceBytes(n, endPos: plusOne(n)).clone()
+end 'hexDigit'
+
+// launchTests starts the executable of tests once for the tests at indices, maxon's launchSelected: with the selection, the
+// token its frames carry, the hash pins, and the variable that arms the tracking of its descendants with that token, so that
+// what it leaves running when it ends is named too.
+function launchTests(plan LaunchPlan, indices Indices) returns Launch
 	var select = ""
 	for index in indices 'each'
 		if select == "" then select = testSelectBracket
 		select = "{select}{index}{testSelectBracket}"
 	end 'each'
+	let token = "{trackingTokenOwner()}{Clock.nowMs()}"
 	var arguments = StringArray.create(0)
 	arguments.push("--{testSelectOption}={select}")
+	arguments.push("--{descendantTokenOption}={token}")
+	var overrides = EnvMap.create()
+	overrides.upsert(interp.hashSeedVariable.clone(), value: plan.pins.seed.clone())
+	overrides.upsert(interp.hashTierVariable.clone(), value: plan.pins.tier.clone())
+	overrides.upsert(trackDescendantsVariable.clone(), value: "{armedDescendantsMark}{token}")
+	let exe = plan.exe.clone()
 	let path = try FilePath.from(exe) otherwise return Launch.make(2, stderr: "", problem: "{couldNotLaunchPrefix}{exe} is not a path")
+	var config = Configuration.create(MxExecutable.path(path))
+	config.arguments = arguments
+	config.environment = Environment.inheritUpdating(overrides)
+	config.deadline = MxWaitDeadline.within(try plan.timeoutMs as WaitDeadlineMs otherwise panic("test: a deadline of no time"))
 	try 'run'
-		let out = Subprocess.runWithDeadline(Executable.path(path), arguments: arguments, deadline: WaitDeadline.within(timeoutMs))
+		let out = config.run()
 		var ran = Launch.make(0, stderr: out.stderr.clone(), problem: "")
 		ran.exitCode = out.exitCode() as Count
 		return ran
@@ -844,9 +933,11 @@ type StreamWalk
 	var stray as ast.StringList
 	var inFlight as bool
 	var current as Observed
+	// leftAtExit are the processes that frames written outside any test name: what the process left running when it ended.
+	var leftAtExit as ast.StringList
 
 	static function new() returns StreamWalk
-		return StreamWalk{observed: ObservedList.create(0), stray: ast.StringList.create(0), inFlight: false, current: Observed.fresh(0)}
+		return StreamWalk{observed: ObservedList.create(0), stray: ast.StringList.create(0), inFlight: false, current: Observed.fresh(0), leftAtExit: ast.StringList.create(0)}
 	end 'new'
 
 	function close(mutates self)
@@ -879,6 +970,7 @@ type StreamWalk
 					current.ended = true
 					current.passed = fields.get(2) == protocolPass
 					current.nanos = nanos.unwrap()
+					current.countedLeft = descendants.unwrap()
 					close()
 					return
 				end 'valid'
@@ -897,13 +989,63 @@ type StreamWalk
 				end 'valid'
 			end 'threw'
 		end 'wrapped'
+		var frames = ast.StringList.create(0)
+		let kept = withoutOwnFrames(text, frames: frames)
+		for entry in frames 'frames'
+			if inFlight 'aTestLeftIt'
+				current.left.push(entry.clone())
+			end 'aTestLeftIt' else 'theProcessLeftIt'
+				leftAtExit.push(entry.clone())
+			end 'theProcessLeftIt'
+		end 'frames'
+		if frames.count() > 0 and kept == "" then return
 		if inFlight 'output'
-			current.lines.push(text)
+			current.lines.push(kept)
 		end 'output' else 'stray'
-			stray.push(text)
+			stray.push(kept)
 		end 'stray'
 	end 'line'
 end 'StreamWalk'
+
+// withoutOwnFrames is a line of the executable's standard error without the frames of this run that it holds, maxon's
+// StderrAudit: each such frame names a process left running, which is pushed to frames. A frame that carries no token, or another
+// run's, is a child's standard error that a test echoed, and stays output.
+function withoutOwnFrames(text String, mutates frames ast.StringList) returns String
+	let pieces = text.split(descendantsFramePrefix)
+	var kept = ""
+	var first = true
+	for piece in pieces 'pieces'
+		if first 'beforeTheFirstFrame'
+			kept = piece.clone()
+			first = false
+			continue 'pieces'
+		end 'beforeTheFirstFrame'
+		let at = findText(piece, needle: descendantsFrameTokenSeparator)
+		if not at.isSome() 'noToken'
+			kept = "{kept}{descendantsFramePrefix}{piece}"
+			continue 'pieces'
+		end 'noToken'
+		let cut = at.unwrap()
+		let token = piece.sliceBytes(plusOne(cut), endPos: piece.byteLength()).trim()
+		if not token.startsWith(trackingTokenOwner()) 'someoneElses'
+			kept = "{kept}{descendantsFramePrefix}{piece}"
+			continue 'pieces'
+		end 'someoneElses'
+		frames.push(piece.sliceBytes(0, endPos: cut).trim().clone())
+	end 'pieces'
+	return kept
+end 'withoutOwnFrames'
+
+// trackingTokenOwner starts every token of this run's launches: a frame whose token starts with it is this run's.
+function trackingTokenOwner() returns String
+	return "{Process.id()}-"
+end 'trackingTokenOwner'
+
+// leftRunningReport says what processes the subject left running, maxon's.
+function leftRunningReport(subject String, entries ast.StringList) returns String
+	let noun = "process" if entries.count() == 1 else "processes"
+	return "the {subject} left {entries.count()} {noun} running: {joinWith(entries, separator: ", ")}; {leftRunningAdvice}"
+end 'leftRunningReport'
 
 function walkStream(stderr String) returns StreamWalk
 	var walk = StreamWalk.new()
@@ -929,11 +1071,11 @@ end 'unitResultOf'
 
 // executeShard runs the tests of one launch until each has a verdict, maxon's executeShard: a process that died leaves the
 // tests after the one that began and never ended unobserved, and those are run again, until a launch answers for none.
-function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Count) returns UnitResults
+function executeShard(plan LaunchPlan, group TestGroup, indices Indices) returns UnitResults
 	var results = UnitResults.create(0)
 	var remaining = indices.clone()
 	while remaining.count() > 0 'untilAnswered'
-		let launch = launchTests(exe, indices: remaining, timeoutMs: timeoutMs)
+		let launch = launchTests(plan, indices: remaining)
 		if launch.how == 1 'deadline'
 			if remaining.count() == 1 'alone'
 				results.push(unitResultOf(group, index: remaining.get(0), outcome: UnitOutcome.timedOut, nanos: 0, output: killedByDeadlineText))
@@ -941,7 +1083,7 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 				for index in remaining 'eachTest'
 					var one = Indices.create(0)
 					one.push(index)
-					results.append(executeShard(exe, group: group, indices: one, timeoutMs: timeoutMs))
+					results.append(executeShard(plan, group: group, indices: one))
 				end 'eachTest'
 			end 'each'
 			break 'untilAnswered'
@@ -955,24 +1097,15 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 			for o in walk.observed 'observed'
 				if o.index != index then continue 'observed'
 				seen = true
-				var result = unitResultOf(group, index: index, outcome: UnitOutcome.crashed, nanos: 0, output: "")
-				result.threwType = o.threwType.clone()
-				result.threwCase = o.threwCase.clone()
-				result.threwFile = o.threwFile.clone()
-				result.threwLine = o.threwLine
-				if o.ended 'ended'
-					result.outcome = UnitOutcome.passed if o.passed else UnitOutcome.failed
-					result.nanos = o.nanos
-					result.output = joinWith(o.lines, separator: "\n")
-				end 'ended' else 'crashed'
-					result.output = joinWith(o.lines, separator: "\n") if o.lines.count() > 0 else stray.clone()
-				end 'crashed'
-				settled.push(result)
+				settled.push(resultFor(group, observation: o, stray: stray))
 				break 'observed'
 			end 'observed'
 			if not seen then unobserved.push(index)
 		end 'expected'
-		if launch.leaked() then settled = withProcessFaultAttribution(exe, results: settled, fault: ProcessFault.leaked, timeoutMs: timeoutMs)
+		if launch.leaked() then settled = withProcessFaultAttribution(plan, results: settled, fault: ProcessFault.leaked)
+		if walk.leftAtExit.count() > 0 and unobserved.count() == 0 and everyResultPassed(settled) 'leftAtExit'
+			settled = withProcessFaultAttribution(plan, results: settled, fault: ProcessFault.leftProcesses(walk.leftAtExit.clone()))
+		end 'leftAtExit'
 		results.append(settled)
 		if unobserved.count() == remaining.count() 'noProgress'
 			let output = stray.clone() if stray != "" else nothingStartedText
@@ -986,23 +1119,61 @@ function executeShard(exe String, group TestGroup, indices Indices, timeoutMs Co
 	return results
 end 'executeShard'
 
-// ProcessFault is what a process showed at its end that names no test, maxon's: a memory leak.
+// resultFor is one test's verdict from its markers, maxon's: a test that ended reports what it said, unless it left processes
+// running, which fails it, or its frames and the count the executable wrote disagree, which fails it too; a test that began and
+// never ended took the process down with it, and its output is what it wrote, or else what the process wrote outside any test.
+function resultFor(group TestGroup, observation Observed, stray String) returns UnitResult
+	var result = unitResultOf(group, index: observation.index, outcome: UnitOutcome.crashed, nanos: 0, output: "")
+	result.threwType = observation.threwType.clone()
+	result.threwCase = observation.threwCase.clone()
+	result.threwFile = observation.threwFile.clone()
+	result.threwLine = observation.threwLine
+	let output = joinWith(observation.lines, separator: "\n")
+	if not observation.ended 'crashed'
+		result.output = output.clone() if observation.lines.count() > 0 else stray.clone()
+		return result
+	end 'crashed'
+	result.nanos = observation.nanos
+	if observation.countedLeft != observation.left.count() 'disagrees'
+		result.outcome = UnitOutcome.failed
+		result.output = "{testBinaryName} counted {observation.countedLeft} process(es) left running by this {testReportSubject}, and its error output names {observation.left.count()}"
+		return result
+	end 'disagrees'
+	if observation.left.count() > 0 'leftProcesses'
+		let report = leftRunningReport(testReportSubject, entries: observation.left)
+		result.outcome = UnitOutcome.failed
+		result.output = report.clone() if output == "" else "{output}\n{report}"
+		return result
+	end 'leftProcesses'
+	result.outcome = UnitOutcome.passed if observation.passed else UnitOutcome.failed
+	result.output = output.clone()
+	return result
+end 'resultFor'
+
+function everyResultPassed(results UnitResults) returns bool
+	for result in results 'results'
+		if result.isFailure() then return false
+	end 'results'
+	return true
+end 'everyResultPassed'
+
+// ProcessFault is what a process showed at its end that names no test, maxon's: a memory leak, or processes it left running
+// once its last test had ended.
 union ProcessFault
 	leaked
+	leftProcesses(running ast.StringList)
 end 'ProcessFault'
 
 // withProcessFaultAttribution traces a fault that the process showed to its test, maxon's: a test that failed keeps its
 // verdict, the only test of the process has the fault, and with more each test that passed is run again alone, the only way to
 // turn a fault of the process into one of a test. When no test shows it alone and every one passed, they fail together: the
 // fault is real, so passing them all would hide it.
-function withProcessFaultAttribution(exe String, results UnitResults, fault ProcessFault, timeoutMs Count) returns UnitResults
+function withProcessFaultAttribution(plan LaunchPlan, results UnitResults, fault ProcessFault) returns UnitResults
 	let onlyCandidate = results.count() == 1
 	var reproducedAlone = false
-	var everyPassed = true
 	var updated = UnitResults.create(0)
 	for result in results 'results'
 		if result.outcome != UnitOutcome.passed 'keepsItsVerdict'
-			everyPassed = false
 			updated.push(result.clone())
 			continue 'results'
 		end 'keepsItsVerdict'
@@ -1010,19 +1181,17 @@ function withProcessFaultAttribution(exe String, results UnitResults, fault Proc
 			updated.push(withFault(result, fault: fault))
 			continue 'results'
 		end 'theOnlyTest'
-		if faultWhenRunAlone(exe, index: result.index, fault: fault, timeoutMs: timeoutMs) 'reproduced'
-			reproducedAlone = true
-			updated.push(withFault(result, fault: fault))
-		end 'reproduced' else 'clean'
-			updated.push(result.clone())
-		end 'clean'
+		match consumes faultWhenRunAlone(plan, index: result.index, fault: fault) 'alone'
+			some(shown) then reproducedAlone = attributedAlone(updated, result: result, fault: shown)
+			none then updated.push(result.clone())
+		end 'alone'
 	end 'results'
-	if reproducedAlone or results.count() <= 1 or not everyPassed then return updated
+	if reproducedAlone or results.count() <= 1 or not everyResultPassed(results) then return updated
 	var names = ast.StringList.create(0)
 	for result in results 'names'
 		names.push(result.name.clone())
 	end 'names'
-	let report = "{togetherHeadline(fault)}\n{testsInProcessPrefix}{joinWith(names, separator: ", ")}"
+	let report = togetherReport(fault, tests: "{testsInProcessPrefix}{joinWith(names, separator: ", ")}")
 	var failed = UnitResults.create(0)
 	for result in results 'together'
 		var together = result.clone()
@@ -1033,36 +1202,60 @@ function withProcessFaultAttribution(exe String, results UnitResults, fault Proc
 	return failed
 end 'withProcessFaultAttribution'
 
+// attributedAlone records the fault that the test showed alone, and is true: the fault was traced to a test.
+function attributedAlone(mutates updated UnitResults, result UnitResult, fault ProcessFault) returns bool
+	updated.push(withFault(result, fault: fault))
+	return true
+end 'attributedAlone'
+
 function togetherOutcome(fault ProcessFault) returns UnitOutcome
 	return match fault 'which'
 		leaked gives UnitOutcome.leaked
+		leftProcesses gives UnitOutcome.failed
 	end 'which'
 end 'togetherOutcome'
 
-function togetherHeadline(fault ProcessFault) returns String
+// togetherReport is what every test of a process that showed a fault none of them shows alone reports, maxon's: the headline,
+// the tests of the process, and what was left, a line each.
+function togetherReport(fault ProcessFault, tests String) returns String
 	return match fault 'which'
-		leaked gives leakedTogetherText
+		leaked gives "{leakedTogetherText}\n{tests}"
+		leftProcesses(running) gives "{runningTogetherText}\n{tests}\n{joinWith(running, separator: "\n")}"
 	end 'which'
-end 'togetherHeadline'
+end 'togetherReport'
 
 function withFault(result UnitResult, fault ProcessFault) returns UnitResult
 	var faulted = result.clone()
+	faulted.outcome = togetherOutcome(fault)
 	match fault 'which'
-		leaked then faulted.outcome = UnitOutcome.leaked
+		leaked then break
+		leftProcesses(running) then faulted.output = leftRunningReport(testReportSubject, entries: running)
 	end 'which'
 	return faulted
 end 'withFault'
 
-// faultWhenRunAlone is whether the test at index shows the fault in a process of its own: a test that hangs or cannot start
-// alone showed none, and keeps the verdict its file's process gave it.
-function faultWhenRunAlone(exe String, index Count, fault ProcessFault, timeoutMs Count) returns bool
+// faultWhenRunAlone is the fault the test at index shows in a process of its own, or none: a test that hangs or cannot start
+// alone showed none, and keeps the verdict its file's process gave it; processes left running count only when the test passed.
+function faultWhenRunAlone(plan LaunchPlan, index Count, fault ProcessFault) returns Option with ProcessFault
 	var one = Indices.create(0)
 	one.push(index)
-	let launch = launchTests(exe, indices: one, timeoutMs: timeoutMs)
+	let launch = launchTests(plan, indices: one)
+	if launch.how != 0 then return Option.none
 	return match fault 'which'
-		leaked gives launch.leaked()
+		leaked gives Option.some(ProcessFault.leaked) if launch.leaked() else Option.none
+		leftProcesses gives leftWhenRunAlone(launch)
 	end 'which'
 end 'faultWhenRunAlone'
+
+function leftWhenRunAlone(launch Launch) returns Option with ProcessFault
+	if launch.exitCode != everySelectedTestPassedExit as Count then return Option.none
+	var frames = ast.StringList.create(0)
+	for line in launch.stderr.split("\n") 'lines'
+		_ = withoutOwnFrames(line, frames: frames)
+	end 'lines'
+	if frames.count() == 0 then return Option.none
+	return Option.some(ProcessFault.leftProcesses(frames))
+end 'leftWhenRunAlone'
 
 // Shard is the tests of one launch: the index of their file among the groups and their indices in the run.
 type Shard
@@ -1079,14 +1272,13 @@ typealias ShardList = Array with Shard
 // ShardRun is what every process of a run reads, frozen: the executable, the files of tests, the shards, the deadline of one
 // process and the board.
 type ShardRun
-	var exe as String
+	var plan as LaunchPlan
 	var groups as TestGroups
 	var shards as ShardList
-	var timeoutMs as Count
 	var board as TestBoard.handle
 
-	static function make(consumes exe String, consumes groups TestGroups, consumes shards ShardList, timeoutMs Count, consumes board TestBoard.handle) returns ShardRun
-		return ShardRun{exe: exe, groups: groups, shards: shards, timeoutMs: timeoutMs, board: board}
+	static function make(consumes plan LaunchPlan, consumes groups TestGroups, consumes shards ShardList, consumes board TestBoard.handle) returns ShardRun
+		return ShardRun{plan: plan, groups: groups, shards: shards, board: board}
 	end 'make'
 end 'ShardRun'
 
@@ -1181,7 +1373,7 @@ function runShard(run frozen with ShardRun, shard Count)
 	if not await (try board.claim(shard) otherwise panic("test: the board ended before the run")) then return
 	let at = try run.shards.get(shard) otherwise panic("test: a shard past the run's")
 	let group = try run.groups.get(at.group) otherwise panic("test: a file past the run's")
-	let results = executeShard(run.exe, group: group, indices: at.indices, timeoutMs: run.timeoutMs)
+	let results = executeShard(run.plan, group: group, indices: at.indices)
 	try board.settle(shard, results: results) otherwise panic("test: the board ended before the run")
 end 'runShard'
 
@@ -1189,7 +1381,7 @@ end 'runShard'
 // processors the runtime has (Scheduler.processorCount), where maxon runs them one after another; a file that says it runs
 // alone (runsAloneLine) runs after the others, one process at a time. Each file's block is printed once every file before it
 // in report order has run, and then the summary, maxon's runBuiltTests.
-function runBuiltTests(exe String, groups TestGroups, selected Selection, flags TestFlags, color bool, compileMs Count, manual String) returns ExitCode
+function runBuiltTests(exe String, groups TestGroups, selected Selection, flags TestFlags, color bool, compileMs Count, manual String, pins HashPins) returns ExitCode
 	let runStarted = Clock.nowMs()
 	var shards = ShardList.create(0)
 	var shardGroup = Indices.create(0)
@@ -1224,7 +1416,7 @@ function runBuiltTests(exe String, groups TestGroups, selected Selection, flags 
 		g = plusOne(g)
 	end 'files'
 	let board = spawn TestBoard.create(groups.clone(), shardGroup: shardGroup, flags: flags.clone(), color: color)
-	let run = freeze(ShardRun.make(exe.clone(), groups: groups.clone(), shards: shards, timeoutMs: flags.timeoutMs, board: board.handle.clone()))
+	let run = freeze(ShardRun.make(LaunchPlan.make(exe.clone(), timeoutMs: flags.timeoutMs, pins: pins.clone()), groups: groups.clone(), shards: shards, board: board.handle.clone()))
 	parallel k in 0 upto together.count() 'together'
 		runShard(run, shard: together.get(k))
 	end 'together'
@@ -1236,9 +1428,9 @@ function runBuiltTests(exe String, groups TestGroups, selected Selection, flags 
 	board.wait()
 	let runMs = Clock.elapsedMs(runStarted) as Count
 	if flags.json 'json'
-		print("{runJson(report.files, flags: flags, reason: "", compileMs: compileMs, runMs: runMs, bailed: report.bailed)}\n")
+		print("{runJson(report.files, flags: flags, reason: "", compileMs: compileMs, runMs: runMs, bailed: report.bailed, pins: pins)}\n")
 	end 'json' else 'text'
-		print(testRunSummary(report.files, color: color, showTiming: flags.showTiming, compileMs: compileMs, runMs: runMs, bailed: report.bailed))
+		print(testRunSummary(report.files, color: color, showTiming: flags.showTiming, compileMs: compileMs, runMs: runMs, bailed: report.bailed, pins: pins))
 		if manual != "" then print("{manual}\n")
 	end 'text'
 	for file in report.files 'files'
@@ -1292,7 +1484,7 @@ function testFileBlock(file UnitResultFile, color bool, showTiming bool) returns
 	return block
 end 'testFileBlock'
 
-function testRunSummary(files UnitResultFiles, color bool, showTiming bool, compileMs Count, runMs Count, bailed bool) returns String
+function testRunSummary(files UnitResultFiles, color bool, showTiming bool, compileMs Count, runMs Count, bailed bool, pins HashPins) returns String
 	var summary = ""
 	var total = 0 as Count
 	var failed = 0 as Count
@@ -1301,7 +1493,7 @@ function testRunSummary(files UnitResultFiles, color bool, showTiming bool, comp
 			total = plusOne(total)
 			if result.isFailure() 'failure'
 				failed = plusOne(failed)
-				summary = "{summary}{failureDetail(file.display, result: result, color: color)}"
+				summary = "{summary}{failureDetail(file.display, result: result, color: color, pins: pins)}"
 			end 'failure'
 		end 'results'
 	end 'files'
@@ -1313,7 +1505,7 @@ function testRunSummary(files UnitResultFiles, color bool, showTiming bool, comp
 	return "{summary}\n"
 end 'testRunSummary'
 
-function failureDetail(display String, result UnitResult, color bool) returns String
+function failureDetail(display String, result UnitResult, color bool, pins HashPins) returns String
 	var detail = "\n{painted(outcomeLabel(result.outcome), code: sgrRed, color: color)}  {display} > {result.name}\n"
 	if result.threwType != "" then detail = "{detail}{reportIndent}threw {result.threwType}.{result.threwCase}\n{reportIndent}at {result.threwFile}:{result.threwLine}\n"
 	if result.output != "" 'wrote'
@@ -1324,11 +1516,11 @@ function failureDetail(display String, result UnitResult, color bool) returns St
 	end 'wrote' else if result.threwType == "" and result.outcome == UnitOutcome.failed 'silent'
 		detail = "{detail}{reportIndent}{noAssertionMessageText}\n"
 	end 'silent'
-	return detail
+	return "{detail}{reportIndent}{pins.reportLine()}\n"
 end 'failureDetail'
 
 // runJson is the report of a run as one JSON document, maxon's testRunJson; reason is why nothing ran, or empty.
-function runJson(files UnitResultFiles, flags TestFlags, reason String, compileMs Count, runMs Count, bailed bool) returns String
+function runJson(files UnitResultFiles, flags TestFlags, reason String, compileMs Count, runMs Count, bailed bool, pins HashPins) returns String
 	var doc = JsonDoc.create()
 	var keys = StringArray.create(0)
 	var children = JsonNodeIdArray.create(0)
@@ -1373,6 +1565,10 @@ function runJson(files UnitResultFiles, flags TestFlags, reason String, compileM
 				rc.push(doc.add(JsonNode.objectNode(tk, children: tc)))
 			end 'threw'
 			if result.output != "" then pushJsonString(doc, keys: rk, children: rc, key: "output", value: result.output)
+			if result.isFailure() 'namesThePins'
+				pushJsonString(doc, keys: rk, children: rc, key: "hashSeed", value: pins.seed)
+				pushJsonString(doc, keys: rk, children: rc, key: "hashTier", value: pins.tier)
+			end 'namesThePins'
 			results.push(doc.add(JsonNode.objectNode(rk, children: rc)))
 		end 'results'
 	end 'files'

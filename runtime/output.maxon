@@ -22,10 +22,6 @@ let emptySlotPrefix = "empty slot: element "
 
 let emptySlotSuffix = " of the array was never filled"
 
-// leakExitCode is what an executable built to count its allocations exits with when main returned and a box is still
-// live. It differs from every code a program or a trap gives.
-let leakExitCode = 99 as Count
-
 let leakMessage = "leaked allocations: "
 
 let boundsTestsMessage = "bounds tests: "

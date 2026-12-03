@@ -20,14 +20,14 @@ type HashState
 	end 'new'
 end 'HashState'
 
-let hashSeedVariable = "MAXON_HASH_SEED"
+export let hashSeedVariable = "MAXON_HASH_SEED"
 
 // hashSeedShownBytes is the most of a refused pin that the message shows, as the runtime's does.
 let hashSeedShownBytes = 31 as Count
 
 let hashSeedRefusalExitCode = 1 as ir.Word
 
-let hashTierVariable = "MAXON_HASH_TIER"
+export let hashTierVariable = "MAXON_HASH_TIER"
 
 // makeHash makes the run's hash state at its first hash: a pin that is not a secret ends the run as it ends a compiled
 // program, and so does a MAXON_HASH_TIER that names no tier or the AES tier (hashRefusal). A run that does not honour the
