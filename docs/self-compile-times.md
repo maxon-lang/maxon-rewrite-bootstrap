@@ -519,6 +519,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 43f956b9 | Port internal/rulegen to Maxon as gen/rule, the commutative cases a TSV | 206608 | 1676 | 1701 | 1719 | 8339204 | 792.5 | — | joyces-macbook-pro.local arm64-macos |  | 1125 |
 | 2026-12-02 | a62d1276 | Delete the Go internal/abigen now that gen/abi writes its files | 206608 | 2463 | 2565 | 2525 | 8566709 | 794.5 | 824.0 | desky x64-windows |  | 1771 |
 | 2026-12-02 | 68272326 | Delete the Go rule generator now that gen/rule writes the rewrite and selection code | 206608 | 1696 | 1709 | 1682 | 8339204 | 795.3 | — | joyces-macbook-pro.local arm64-macos |  | 1115 |
+| 2026-12-02 | 0dcd18fc | The declarations' lists are read through the accessors that gen/grammar writes for each, not a subscript | 206704 | 2501 | 2547 | 2520 | 8686773 | 805.1 | 835.7 | desky x64-windows |  | 1774 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
