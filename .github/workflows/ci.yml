@@ -191,3 +191,42 @@ jobs:
       # The compiles for x64-linux, arm64-linux and arm64-macos.
       - name: Gate, the part cross
         run: go run ./cmd/gate check --host-only --part=cross
+
+  # One issue stands for a red main, so that a run of failures notifies once when main breaks and once when it is green again: a
+  # red run opens the issue when none is open and a green one closes it. Runs of main are never cancelled and may finish out of
+  # order, so a run whose commit is older than one that already finished leaves the issue as that one set it.
+  main-status:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [linux-x64, linux-x64-fuzz, linux-x64-cross, arm64-compiler, linux-arm64, macos-arm64, macos-arm64-cross, windows-x64, windows-x64-cross]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open or close the issue of a red main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RED: ${{ contains(needs.*.result, 'failure') }}
+          CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="CI is red on main"
+          if [ "$RED" != true ] && [ "$CANCELLED" = true ]; then
+            echo "A job was cancelled: the run says nothing about main."
+            exit 0
+          fi
+          newer=$(gh run list --workflow ci.yml --branch main --event push --status completed --limit 50 \
+            --json number --jq "[.[] | select(.number > ${{ github.run_number }})] | length")
+          if [ "$newer" != 0 ]; then
+            echo "A newer run of main has finished: it decides the issue."
+            exit 0
+          fi
+          issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ "$RED" = true ] && [ -z "$issue" ]; then
+            gh issue create --title "$title" --body "Commit ${{ github.sha }} failed: $RUN_URL"
+          elif [ "$RED" != true ] && [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Green again at ${{ github.sha }}: $RUN_URL"
+          fi
