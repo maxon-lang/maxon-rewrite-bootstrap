@@ -381,7 +381,7 @@ end 'isRunner'
 // with the executable's.
 function executableName(path String, suffix String) returns String
 	var finish = path.byteLength()
-	while finish > 0 and isSeparator(path.byteAt(finish - 1)) 'trim'
+	while finish > 0 and project.isSeparator(path.byteAt(finish - 1)) 'trim'
 		finish = finish - 1
 	end 'trim'
 	let trimmed = path.sliceBytes(0, endPos: finish)
@@ -389,7 +389,7 @@ function executableName(path String, suffix String) returns String
 	while at > 0 'back'
 		let before = at - 1
 		let c = trimmed.byteAt(before)
-		if isSeparator(c) then break 'back'
+		if project.isSeparator(c) then break 'back'
 		if c == dotByte then return "{trimmed.sliceBytes(0, endPos: before)}{suffix}"
 		at = before
 	end 'back'
@@ -401,10 +401,6 @@ let slashByte = 47 as Byte
 let backslashByte = 92 as Byte
 
 let dotByte = 46 as Byte
-
-function isSeparator(c Byte) returns bool
-	return c == slashByte or c == backslashByte
-end 'isSeparator'
 
 // executeProgram builds the program to a temporary executable, runs it and passes on what it wrote and its exit code.
 function executeProgram(path String, arguments StringArray, options Options) returns ExitCode
@@ -431,7 +427,7 @@ end 'wordsFrom'
 function temporaryExecutable(path String, suffix String) returns String
 	let name = executableName(path, suffix: suffix)
 	var at = name.byteLength()
-	while at > 0 and not isSeparator(name.byteAt(at - 1)) 'back'
+	while at > 0 and not project.isSeparator(name.byteAt(at - 1)) 'back'
 		at = at - 1
 	end 'back'
 	return ast.temporaryPath("minimaxon-execute-{Process.id()}-{name.sliceBytes(at, endPos: name.byteLength())}")

@@ -535,9 +535,7 @@ function firstComponentUnder(path String, root String) returns String
 	if not hasPrefix(path, prefix: prefix) then return ""
 	let rest = path.sliceBytes(prefix.byteLength(), endPos: path.byteLength())
 	for i in 0 upto rest.byteLength() 'bytes'
-		if rest.byteAt(i) == slashByte or rest.byteAt(i) == backslashByte 'separator'
-			return rest.sliceBytes(0, endPos: i).clone()
-		end 'separator'
+		if project.isSeparator(rest.byteAt(i)) then return rest.sliceBytes(0, endPos: i).clone()
 	end 'bytes'
 	return rest.clone()
 end 'firstComponentUnder'

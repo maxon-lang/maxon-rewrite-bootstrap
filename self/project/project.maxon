@@ -317,7 +317,7 @@ function qualifierHead(qualifier String) returns String
 	return qualifier.clone()
 end 'qualifierHead'
 
-function isSeparator(c Byte) returns bool
+export function isSeparator(c Byte) returns bool
 	return c == slashByte or c == backslashByte
 end 'isSeparator'
 

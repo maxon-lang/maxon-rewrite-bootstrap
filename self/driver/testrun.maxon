@@ -278,8 +278,7 @@ function reportPathDisplay(path String) returns String
 	let cwd = Directory.currentPath().toString()
 	let full = project.absolutePath(path)
 	if full == cwd then return "."
-	if full.startsWith("{cwd}/") then return full.sliceBytes(cwd.byteLength() + 1, endPos: full.byteLength()).clone()
-	return full
+	return relativeUnder(full, root: cwd)
 end 'reportPathDisplay'
 
 // runSubject runs the tests of the subject with the flags, as maxon's runTest does once its subject is resolved.
@@ -554,10 +553,18 @@ function stagedAt(staged String, relative String) returns String
 	return project.joinPath(staged, name: relative)
 end 'stagedAt'
 
+// relativeUnder is the path from root to what is at path below it, its names apart by '/' on every host, as modulePathOf
+// reads them; a path that is not below root is itself.
 function relativeUnder(path String, root String) returns String
 	if path == root then return ""
-	if path.startsWith("{root}/") then return path.sliceBytes(root.byteLength() + 1, endPos: path.byteLength()).clone()
-	return path.clone()
+	let n = root.byteLength()
+	if path.byteLength() <= n or not path.startsWith(root) or not project.isSeparator(path.byteAt(n)) then return path.clone()
+	var out = ByteArray.create(0)
+	for i in n + 1 upto path.byteLength() 'bytes'
+		let c = path.byteAt(i)
+		out.push(slashByte if project.isSeparator(c) else c)
+	end 'bytes'
+	return String.from(out)
 end 'relativeUnder'
 
 function makeStagedDirectory(path String) returns bool
