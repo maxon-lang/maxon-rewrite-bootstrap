@@ -311,13 +311,11 @@ function lendsInSelf(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDec
 		return false
 	end 'view'
 	if meetsRequirement(p, ms: ms, owner: entry.ownerTy, name: entry.name) then return false
-	let from = ms.tree().startOf(f.id)
-	let until = ms.tree().startOf(f.endRef)
+	if f.endRef == 0 then return false
 	var lent = 0 as Count
-	for n in 1 upto ms.tree().records.count() 'nodes'
-		let id = try n as ast.NodeID otherwise panic("check: more nodes than a node id holds")
-		let at = ms.tree().startOf(id)
-		if at < from or at >= until or ms.tree().kindOf(id) != ast.NodeKind.returnStmt then continue 'nodes'
+	for n in (f.id as Count) upto (f.endRef as Count) 'nodes'
+		let id = n as ast.NodeID
+		if ms.tree().kindOf(id) != ast.NodeKind.returnStmt then continue 'nodes'
 		let value = ast.returnStmtValue(ms.tree(), id: id)
 		if value == 0 or not placeInSelf(c, p: p, ms: ms, e: value) then return false
 		lent = try lent + 1 otherwise lent
