@@ -91,7 +91,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   forms and their 256-bit counterparts (`x64/forms.maxon`), placed where the `twins` row is. `internal/x64gen/x64table` reads the
   same TSV for internal/machinegen and internal/rulegen until their ports.
 - **A Go generator that reads a ported table** reads the same TSV until its own port: `internal/target` reads
-  `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen`,
+  `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen/x64table`,
   `internal/arm64gen` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that
   needs the instruction sets of `internal/machines` and goes to `gen/` with x64gen and arm64gen. `internal/irtable` reads
   `self/ir/ops.tsv` for `internal/rulegen`, which checks the rewrite rules against the IR's operations. The TSV is the one source;
@@ -103,7 +103,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
   outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
   `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, arm64gen, builtingen, cachegen,
-  machinegen, rulegen, textgen and x64gen still put their output through it.
+  machinegen, rulegen and textgen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
   stay apart until a module can be shared by the repository's programs, proposed as such.

@@ -1380,7 +1380,7 @@ the classes). `internal/machinegen` writes from every instruction set of `intern
 or, xor and imul, whose uses the allocator may swap), `isCall`, `isReturn`, `hasPatchField`, `isJump`, `isTrap`,
 `isKernelCall`, `isExclusiveOr`, the effects, `vectorOperands` and the masks `fixedUses`, `fixedDefs` and `clobbers`, a
 `RegMask` over the register file: the general registers, then xmm0 to xmm15 from `x64FirstVector`), each instruction set's
-forms in a range of FormIDs of its own (x64's from 0), so that no question of a form names its architecture. x64gen
+forms in a range of FormIDs of its own (x64's from 0), so that no question of a form names its architecture. gen/x64
 writes `x64FormID`, `x64RegisterOf` from a number, a `choose` function per choice that names the form an immediate selects
 (`chooseAddRegImm`), and `encodeMachineForm`, which encodes an x64 form, by its FormID, from the fields of a machine
 instruction.
@@ -1408,7 +1408,7 @@ immediates are found by trying every element, run and rotation) and compares the
 (`ARM64_CAPTURE_GOLDEN=1 go test -run TestCaptureGolden` writes it again); the words no assembler syntax gives (adrp, adr, a
 write of `sp`) are written from the Arm manual. `selftest` runs the generated Maxon on a set of them (`self/backend/arm64.maxtest`).
 
-The instruction tables are Go packages of their own (`internal/x64gen/x64table`, `internal/arm64gen/arm64table`), and
+The instruction tables are read in Go by `internal/x64gen/x64table` (from `self/backend/x64.tsv`) and `internal/arm64gen/arm64table`, and
 `internal/irtable` reads the IR table, so that `rulegen` reads the same tables as the generators of the records and the encoders.
 
 **The rewrite rules** are written in a small language after the Go compiler's `_gen/*.rules`, one file per target:

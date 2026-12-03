@@ -1,4 +1,4 @@
-// The port of internal/x64gen: the x64 instruction table, self/backend/x64.tsv, to self/backend/x64_gen.maxon, the x64
+// The generator of the x64 encoder, ported from internal/x64gen: the x64 instruction table, self/backend/x64.tsv, to self/backend/x64_gen.maxon, the x64
 // encoder: the register enum, one encoder per form that appends the bytes of the instruction to a code buffer, the choices
 // and sequences of forms the backend asks for, the form enum and its FormIDs, and the encoder of a machine instruction.
 

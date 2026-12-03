@@ -77,6 +77,10 @@ export type RegisterFile
 	export var vector as StringArray
 	export var reserved as StringArray
 
+	export static function make(consumes general StringArray, consumes vector StringArray, consumes reserved StringArray) returns RegisterFile
+		return RegisterFile{general: general, vector: vector, reserved: reserved}
+	end 'make'
+
 	static function of(t Target) returns RegisterFile
 		var general = StringArray.create(0)
 		var vector = StringArray.create(0)

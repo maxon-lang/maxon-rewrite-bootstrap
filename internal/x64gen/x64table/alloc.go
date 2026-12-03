@@ -1,9 +1,7 @@
 package x64table
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 )
 
 // The allocation columns of the table become what the machine IR (self/backend/mir.maxon) asks of a form. A machine
@@ -173,96 +171,4 @@ func rematerializable(f form) bool {
 	d, ok := f.defOperand()
 	return ok && d.access == write && len(f.uses()) == 0 && f.effects == noEffects &&
 		len(f.fixedUses) == 0 && len(f.fixedDefs) == 0 && len(f.clobbers) == 0 && !f.call && !f.ret && !hasPatchField(f)
-}
-
-// emitAlloc writes what the backend's x64 code asks of the forms and the registers by number: the FormID of a form, the
-// general register of a number, the form a choice picks, and the encoder of a machine instruction.
-func emitAlloc(b *strings.Builder) {
-	if formBase != 0 {
-		fail("x64's FormIDs start at %d, and x64FormID gives a form's rawValue", formBase)
-	}
-	b.WriteString("// x64FormID is the FormID of a form: x64's forms are the first FormIDs.\n")
-	b.WriteString("export function x64FormID(form X64Form) returns FormID\n\treturn try form.rawValue as FormID otherwise panic(\"backend: an x64 form past the FormIDs\")\nend 'x64FormID'\n\n")
-	b.WriteString("// x64RegisterOf is the general register with a number of the register file.\n")
-	b.WriteString("export function x64RegisterOf(number RegNum) returns X64Register\n\treturn match number 'number'\n")
-	for i, r := range registers {
-		fmt.Fprintf(b, "\t\t%d gives X64Register.%s\n", i, r)
-	}
-	b.WriteString("\t\tdefault panic(\"backend: a register number that is no general register\")\n\tend 'number'\nend 'x64RegisterOf'\n\n")
-	for _, c := range choices {
-		emitChooser(b, c)
-	}
-	emitMachineEncoder(b)
-}
-
-// emitChooser writes the form a choice encodes for an immediate, for instruction selection to put in a machine
-// instruction.
-func emitChooser(b *strings.Builder, c choice) {
-	wide := immediateOf(c.immediateKind()).ty
-	fmt.Fprintf(b, "// choose%s is the first of %s whose immediate holds the value.\n", c.name, strings.Join(c.alternatives, ", "))
-	fmt.Fprintf(b, "export function choose%s(imm %s) returns X64Form\n", c.name, wide)
-	last := len(c.alternatives) - 1
-	for i, name := range c.alternatives {
-		f := formByName(name)
-		if i == last {
-			fmt.Fprintf(b, "\treturn X64Form.%s\n", lowerFirst(f.name))
-			continue
-		}
-		label := lowerFirst(name)
-		fmt.Fprintf(b, "\tif %s '%s'\n\t\treturn X64Form.%s\n\tend '%s'\n", guard(immediateOf(immediateKindOf(f))), label, label, label)
-	}
-	fmt.Fprintf(b, "end 'choose%s'\n\n", c.name)
-}
-
-// machineArgs are the arguments that encodeMachineForm gives a form's encoder, in the order of its parameters.
-func machineArgs(f form) []string {
-	letter := 0
-	if _, ok := f.defOperand(); ok {
-		letter = 1
-	}
-	useLetter := map[string]string{}
-	for i, u := range f.uses() {
-		useLetter[u] = machineLetters[letter+i]
-	}
-	var args []string
-	for _, o := range f.operands {
-		switch o.kind {
-		case kindReg:
-			if o.access == read {
-				args = append(args, useLetter[o.name])
-			} else {
-				args = append(args, "a")
-			}
-		case kindMem:
-			args = append(args, useLetter["base"], "aux")
-		case kindMemIndex:
-			args = append(args, useLetter["base"], useLetter["index"], "aux")
-		case kindRip, kindRel32:
-			args = append(args, "0")
-		case kindCond:
-			args = append(args, "cond")
-		case kindImm64:
-			args = append(args, "imm")
-		case kindImm8, kindImm32, kindImm32U:
-			args = append(args, fmt.Sprintf("try imm as %s otherwise panic(\"backend: the immediate of %s does not fit it\")", immediateOf(o.kind).ty, f.name))
-		default:
-			panic(fmt.Sprintf("operand kind %d has no machine argument", o.kind))
-		}
-	}
-	return args
-}
-
-// emitMachineEncoder writes the encoder of a machine instruction whose registers are allocated: the form's encoder,
-// given the registers in machine order, the displacement of a memory operand, the immediate and the condition. A field
-// that a reference patches is written as 0.
-func emitMachineEncoder(b *strings.Builder) {
-	b.WriteString("// encodeMachineForm encodes a form from the fields of a machine instruction: a defines, a reused register is\n")
-	b.WriteString("// the same as a, and the registers a form does not have are not read.\n")
-	b.WriteString("export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Register, b X64Register, c X64Register, aux Imm32, imm FullRangeInt, cond MCond)\n")
-	b.WriteString("\tmatch form 'form'\n")
-	for i, f := range forms {
-		fmt.Fprintf(b, "\t\t%d then %s\n", formBase+i, call(f.name, f.params(), machineArgs(f)))
-	}
-	b.WriteString("\t\tdefault then panic(\"backend: a machine instruction of a form of no x64 form\")\n")
-	b.WriteString("\tend 'form'\nend 'encodeMachineForm'\n")
 }

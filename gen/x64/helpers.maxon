@@ -1,4 +1,4 @@
-// The functions every encoder of x64_gen.maxon is written with, as internal/x64gen writes them. Where a value is a
+// The functions every encoder of x64_gen.maxon is written with, as internal/x64gen wrote them. Where a value is a
 // register's number, the casts in them are to ranges that the arithmetic before them has proved, so none can fail.
 
 // helpers is the text of the helpers, which end in an empty line.
