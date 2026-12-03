@@ -483,7 +483,12 @@ of C2's memory, the host, which is the machine's name and its target (`eric-pc x
 cached rebuild: C2 rebuilding `self/` with a warm build cache after a comment line is added to a source file of `check`, the best of three, in a copy of the tree with a cache of its own
 (`internal/selftouch`, which `cmd/selfab` times its touches with too), which the watch does not read. The machine's name is the
 lowercased hostname (`os.Hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
-which have no peak commit (its cell is `—`); the times are not comparable between machines, not even of one target. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
+which have no peak commit (its cell is `—`); the times are not comparable between machines, not even of one target. A timing is of a quiet
+machine: before its builds, every half second while they run, and after them it lists the machine's processes (`cmd/gate/buildprocs.go`:
+`CreateToolhelp32Snapshot` on Windows, `/proc/*/comm` on Linux, `ps -A -o pid=,ppid=,comm=` on macOS), and when one whose executable's
+name begins with `minimaxon` is not its own child or theirs (a build run by hand or by a tool that does not take the machine's lock),
+it writes no row and fails naming it, which a landing's `Landed:` line says as `self compile time NOT recorded: another minimaxon build
+ran on this machine ...`. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
 (or `coordinator <target>`). The watch's medians and the one row of a commit are by the whole Host cell, machine and target. The row replaces an earlier row of the same commit and host, and goes where its date puts it
 in the table. The gate lowers its own priority class, as it does for every command, and the build inherits it.
 

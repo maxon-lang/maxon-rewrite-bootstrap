@@ -175,7 +175,14 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 		return selfTimeRecord{}, err
 	}
 	defer os.RemoveAll(work)
+	if err := checkQuietMachine(); err != nil {
+		return selfTimeRecord{}, err
+	}
+	watch := watchQuietMachine()
 	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, rebuild: timeCachedRebuild, out: out})
+	if quietErr := watch.stop(); quietErr != nil {
+		return selfTimeRecord{}, quietErr
+	}
 	if err != nil {
 		return selfTimeRecord{}, err
 	}
