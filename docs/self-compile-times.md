@@ -530,6 +530,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 9fb01260 | Delete the Go cache generator now that gen/cache writes the cache's store and load code | 206815 | 1726 | 1744 | 1719 | 8442500 | 803.9 | — | joyces-macbook-pro.local arm64-macos |  | 1139 |
 | 2026-12-02 | 3ed87bc1 | Port internal/textgen to Maxon as gen/unicode, its classes and categories a TSV | 206815 | 1711 | 1720 | 1693 | 8442500 | 811.0 | — | joyces-macbook-pro.local arm64-macos |  | 1127 |
 | 2026-12-02 | a7f19517 | Delete the Go text generator now that gen/unicode writes the Unicode tables | 206815 | 1719 | 1717 | 1694 | 8442500 | 803.6 | — | joyces-macbook-pro.local arm64-macos |  | 1127 |
+| 2026-12-03 | c7ec04f6 | A refused cast in a function keeps its type, and a message that names two same-spelled types tells them apart | 206867 | 3466 | 3463 | 3460 | 8692981 | 796.3 | 823.7 | eric-pc x64-windows | C2 +3.5% | 2413 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
