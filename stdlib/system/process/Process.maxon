@@ -34,6 +34,13 @@ public enum ProcessPriorityError implements Error
 	unsettled
 end 'ProcessPriorityError'
 
+/// Why `Process.hostname` gave no name: the host did not say what the machine is called (`unavailable`), where Go's `os.Hostname`
+/// gives an error.
+/// @category System
+public enum HostnameError implements Error
+	unavailable
+end 'HostnameError'
+
 /// The scheduling priority of the process as the host reports it: one of the levels, or another raw value of the host (a
 /// Windows priority class, or a nice value on Linux and macOS) that no level is.
 /// @category System
@@ -111,6 +118,16 @@ extension Process
 	public static function namespace() returns String
 		return String.init(__Builtins.processNamespace())
 	end 'namespace'
+
+	/// The name of the machine, as Go's `os.Hostname` gives it, in UTF-8: `uname`'s nodename on Linux, or the first read of
+	/// `/proc/sys/kernel/hostname` where that is empty or 64 bytes or more, `kern.hostname` on macOS, and the physical DNS host
+	/// name on Windows. It is an addition beyond maxon's `Process`, which has no such function. Throws `unavailable` where the host
+	/// gives none.
+	public static function hostname() returns String throws HostnameError
+		let raw = __Builtins.hostname()
+		if raw.length() == 0 then throw HostnameError.unavailable
+		return String.init(raw)
+	end 'hostname'
 
 	/// True while the process with id `pid` is running, false once it has ended, whether or not its parent
 	/// has reaped it, and false for an id no host hands out.
