@@ -113,7 +113,9 @@ unset or empty, and keeps its build cache in maxon's cache root as macOS has it 
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in nine
-jobs. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `cmd/gate`; the parts together are the whole
+jobs. `main` batches, as the maxon repository's CI does: a run that has started always finishes and a push replaces only the run that is
+waiting, so a run covers every commit since the last one and its summary names them (as does the issue a red run opens); on any other
+branch a newer push replaces the older run. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `cmd/gate`; the parts together are the whole
 gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the Go checks and every
 lane but the two others, `linux-x64-fuzz` runs `./check.sh --part=fuzz`, the four `fuzz` steps (the `fuzz` lane), and `linux-x64-cross` runs `./check.sh --part=cross`, the compiles of the corpus and of
 the compiler's own tests for `x64-windows`, `arm64-linux` and `arm64-macos` (`compiles for ...` and `self tests compile for ...`, the `cross` lane), which are about
