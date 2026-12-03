@@ -712,6 +712,21 @@ function pinnedEnvironment() returns EnvMap
 	return env
 end 'pinnedEnvironment'
 
+// retiredFlags are the flags that gate suites and gate check took once and take no more. A Go gate older than gate/ (the
+// cmd/gate of a branch cut before the change) still passes them, and one taken as an argument of `minimaxon corpus` would reach
+// the corpus of a step, so each is refused instead.
+function retiredFlags() returns StringArray
+	return words("--list --step= --only-host-target --plain-specs --every-spec-unshared --concurrent --lane= --every-system")
+end 'retiredFlags'
+
+// refuseRetiredFlag fails for a flag of retiredFlags, saying what to do.
+export function refuseRetiredFlag(arg String) throws sys.Failure
+	for flag in retiredFlags() 'flags'
+		let named = arg == flag or (flag.endsWith("=") and arg.startsWith(flag))
+		if named then throw sys.fail("{arg}: gate/ takes this flag no more, and the cmd/gate that passed it is older than gate/: rebase the branch onto origin/main, so that its own cmd/gate is main's, and run it again")
+	end 'flags'
+end 'refuseRetiredFlag'
+
 // Options are what the command line of `gate suites` asks for.
 type Options
 	var compilers as StringArray
@@ -720,9 +735,10 @@ type Options
 	var hostOnly as bool
 	var part as String
 
-	static function parse(args StringArray) returns Options
+	static function parse(args StringArray) returns Options throws sys.Failure
 		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), recordSpecs: "", hostOnly: false, part: ""}
 		for arg in args 'args'
+			try refuseRetiredFlag(arg)
 			o.take(arg)
 		end 'args'
 		return o
@@ -746,7 +762,10 @@ end 'Options'
 // run is the command `gate suites`.
 export function run(args StringArray) returns ExitCode
 	let started = sys.now()
-	let o = Options.parse(args)
+	let o = try Options.parse(args) otherwise (error) 'refused'
+		print("{error.text()}\n")
+		return 2
+	end 'refused'
 	if o.compilers.count() == 0 'usage'
 		printError("suites: name the compiler\n{usage}\n")
 		return 2

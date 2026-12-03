@@ -260,9 +260,10 @@ type Options
 	var recordSpecs as String
 	var testArgs as StringArray
 
-	static function parse(args StringArray) returns Options
+	static function parse(args StringArray) returns Options throws sys.Failure
 		var o = Options{hostOnly: false, part: "", recordSpecs: "", testArgs: StringArray.create(0)}
 		for arg in args 'args'
+			try suites.refuseRetiredFlag(arg)
 			if arg == suites.hostOnlyFlag 'hostOnly'
 				o.hostOnly = true
 			end 'hostOnly' else if arg.startsWith(suites.partFlag) 'part'
@@ -285,7 +286,10 @@ end 'flagValue'
 export function run(args StringArray) returns ExitCode
 	if args.contains(focusedFlag) then return runFocused(args)
 	let started = sys.now()
-	let o = Options.parse(args)
+	let o = try Options.parse(args) otherwise (error) 'refused'
+		print("{error.text()}\n")
+		return 2
+	end 'refused'
 	let part = try suites.checkedPart(o.part) otherwise (error) 'part'
 		print("{error.text()}\n")
 		return 2

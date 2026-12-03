@@ -130,3 +130,21 @@ test 'a program the host skips is found by its line'
 	if unsupportedOn("// unsupported-targets: arm64-linux\n", target: "x64-windows") then panic("an unlisted target is found")
 	if corpusUnit("modules/case/a/b.maxon") != "modules/case" or corpusUnit("run/a.maxon") != "run/a.maxon" then panic("a unit is misread")
 end 'a program the host skips is found by its line'
+
+// No flag of the gate reaches a step as an argument of `minimaxon corpus`: each is taken by the gate, or refused when it is one
+// the gate took once (an older cmd/gate passed --list and --only-host-target, and the benchmarks' corpus got them).
+test 'no flag of the gate is an argument of a step'
+	for flag in [hostOnlyFlag, "{partFlag}main", "{recordSpecsFlag}x"] 'taken'
+		var args = words("minimaxon")
+		args.push(flag.clone())
+		let o = try Options.parse(args) otherwise panic("{flag} is refused")
+		if o.testArgs.count() != 0 then panic("{flag} is an argument of the steps")
+	end 'taken'
+	for flag in retiredFlags() 'retired'
+		var args = words("minimaxon")
+		args.push("{flag}x")
+		if flag.endsWith("=") == false then args = words("minimaxon {flag}")
+		_ = try Options.parse(args) otherwise continue 'retired'
+		panic("{flag} is taken as an argument of the steps")
+	end 'retired'
+end 'no flag of the gate is an argument of a step'
