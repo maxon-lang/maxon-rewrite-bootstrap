@@ -41,6 +41,10 @@ export let reverseModulesFlag = "--reverse-modules"
 
 export let verifyReadsFlag = "--verify-reads"
 
+// refuseSubscriptsFlag has a check or a test refuse every subscript of what it parses, which the gate holds the subscript-free
+// sources to until the form leaves the grammar.
+export let refuseSubscriptsFlag = "--refuse-subscripts"
+
 export let verifyCacheFlag = "--verify-cache"
 
 export let testsFlag = "--tests"

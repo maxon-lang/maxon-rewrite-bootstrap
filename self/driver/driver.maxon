@@ -49,6 +49,8 @@ type Options
 	// verifiesReads names the task that reads a type or function entry that is the product of a stage it did not wait on,
 	// which is a fault of the task graph.
 	var verifiesReads as bool
+	// refusesSubscripts refuses every subscript the parse meets (commandline.refuseSubscriptsFlag).
+	var refusesSubscripts as bool
 	// runsTests makes the compile one of tests: the modules under testsUnder are read with their files of tests, which are
 	// lowered with them, only they and the modules they name are compiled past the resolve, and the executable, whose entry
 	// calls each test, is run when the compile ends, unless compilesTestsOnly, which makes the executable for the target,
@@ -103,7 +105,7 @@ type Options
 	var defines as projectfile.Defines
 
 	static function new() returns Options
-		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
+		return Options{defines: projectfile.Defines.create(0), entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, countsBoundsTests: false, honoursHashEnvironment: false, preemptsFast: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, refusesSubscripts: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -165,7 +167,9 @@ export function run(args Array with String) returns ExitCode
 				options.reversesModules = true
 			end 'reverse' else if arg == commandline.verifyReadsFlag 'verifyReads'
 				options.verifiesReads = true
-			end 'verifyReads' else if arg == commandline.verifyCacheFlag 'verifyCache'
+			end 'verifyReads' else if arg == commandline.refuseSubscriptsFlag 'refuseSubscripts'
+				options.refusesSubscripts = true
+			end 'refuseSubscripts' else if arg == commandline.verifyCacheFlag 'verifyCache'
 				options.verifiesCache = true
 			end 'verifyCache' else if arg == commandline.testsFlag 'tests'
 				options.checksTests = true
