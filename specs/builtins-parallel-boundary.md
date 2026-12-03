@@ -114,7 +114,7 @@ end 'main'
 ```
 
 <!-- test: builtins-parallel-boundary.error.the-control-still-refuses -->
-<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it -->
+<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it (README, Where it differs from Maxon: `async` may start a function that never waits) -->
 **THE CONTROL, AND IT IS HALF THE PROOF.** The identical program WITHOUT the marker is refused. A
 compiler that had stopped checking, or one that treated every function as yielding, would pass the
 case above and this one too — so the marker case means something only while this one is red.

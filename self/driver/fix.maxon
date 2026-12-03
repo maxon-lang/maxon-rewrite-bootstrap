@@ -4,7 +4,7 @@
 
 // trapSkipLine is what a spec test gets in place of the fix of its arithmetic when what it expects is the run-time trap
 // that maxon raises there: the fix turns the trap into the panic of a try, and the test would test nothing of its own.
-let trapSkipLine = "<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->\n"
+let trapSkipLine = "<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->\n"
 
 let panicWord = "panic"
 

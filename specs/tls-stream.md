@@ -2217,7 +2217,7 @@ server saw 0 client certificate(s)
 ```
 
 <!-- test: tls-stream.close-notify-is-observed-by-the-peer -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `close` sends close_notify: the peer reads everything sent before it, then an empty `readSome`, the end of the stream. A client that drops its stream without closing leaves the TCP connection ending with no close_notify, which the peer's read throws as `StreamError.secure(truncated)`.
 ```maxon
 function digit(symbol Byte) returns Byte
@@ -2375,7 +2375,7 @@ tls12 dropped: server heard [vanished] then secure(truncated)
 ```
 
 <!-- test: tls-stream.shutdown-write-half-closes -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `shutdownWrite` sends close_notify and half-closes the transport: the peer reads the request and the end of the stream, and still answers on its own half.
 ```maxon
 function digit(symbol Byte) returns Byte
@@ -4472,7 +4472,7 @@ server: [1: protocolError(unexpectedMessage)][2: protocolError(protocolVersion)]
 ```
 
 <!-- test: tls-stream.a-closed-stream-refuses-further-use -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 After `close`, `send`, `readSome`, `shutdownWrite` and the two deadline setters throw `closed`, and `close` again does nothing.
 ```maxon
 function digit(symbol Byte) returns Byte
@@ -5039,7 +5039,7 @@ server: [1: protocolError(unexpectedMessage)][2: protocolError(unexpectedMessage
 0
 ```
 <!-- test: tls-stream.a-failed-flush-fails-the-write-side-for-good -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
 <!-- runs: alone -->
 A write deadline that passes while a peer that does not read holds the send in the kernel throws `timedOut`, and leaves the stream with part of its records written. The write side is then failed for good: a later `send` or `shutdownWrite` throws the same `timedOut` without writing a byte, even with the deadline cleared and the peer reading again, so the peer never reads a record out of step. `close` still closes, and the peer's read throws the end of the connection as `StreamError.secure(truncated)`.
 

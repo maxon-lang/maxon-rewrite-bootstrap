@@ -55,7 +55,7 @@ end 'main'
 ```
 
 <!-- test: freeze-of-a-mutable-local-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `cursor` is read as ordinary mutable data before the `freeze`, so other code may still name it: it belongs to the current region and cannot be frozen in place.
 
@@ -1165,7 +1165,7 @@ note: <fragment>:64:40: `Stepper` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-in-a-generic-type-body-whose-instance-holds-a-function-value -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2027,7 +2027,7 @@ note: <fragment>:42:10: `StepGen` is converted to `Sink` here
 ```
 
 <!-- test: error.freeze-names-the-path-through-a-nested-conformer-to-the-function-value -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2205,7 +2205,7 @@ a root string that lives on the heap 1
 
 
 <!-- test: error.freeze-names-an-arrays-element-slot-through-the-array-field -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2313,7 +2313,7 @@ note: <fragment>:84:9: `ArrShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-maps-values-through-the-map-field -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2418,7 +2418,7 @@ note: <fragment>:82:9: `MapShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-lists-elements-through-the-list-field -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2523,7 +2523,7 @@ note: <fragment>:82:9: `ListShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-tuple-element-as-an-author-writes-it -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -3169,7 +3169,7 @@ end 'main'
 ```
 
 <!-- test: error.freeze-through-interfaces-names-tuple-and-instance-conformers -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -3309,7 +3309,7 @@ note: <fragment>:115:28: `DeepBag` is converted to `I3` here
 ```
 
 <!-- test: error.a-conversion-note-points-at-the-arm-that-returned-the-conformer -->
-<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.

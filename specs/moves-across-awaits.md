@@ -135,7 +135,7 @@ error E3102: <fragment>:42:68: use of moved value 'slot': its ownership moved to
 ```
 
 <!-- test: a-let-bound-to-a-borrowed-call-result-is-written-like-a-var -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `memo` hands back a field of its parameter; the `let` takes the record and writes through it, and the parameter stays writable.
 
 ```maxon

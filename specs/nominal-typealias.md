@@ -230,7 +230,7 @@ error E3005: <fragment>:12:10: argument type mismatch for 'n': expected 'Narrow'
 ```
 
 <!-- test: error.array-count-cast-to-count-is-unneeded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Narrow = int(0 to 1000)
@@ -556,7 +556,7 @@ end 'main'
 ```
 
 <!-- test: a-mixed-expression-is-guarded-as-its-destination -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 `takesBlock(block + varId)` computes the sum into a temporary `BlockId`, so the sum must pass
 `BlockId`'s range check at the door.
 ```maxon
@@ -589,7 +589,7 @@ Stack trace:
 ```
 
 <!-- test: a-mixed-expression-is-guarded-as-a-struct-literal-field -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Small = int(0 to 10)
 
@@ -622,7 +622,7 @@ Stack trace:
   in mrt_start
 ```
 <!-- test: a-mixed-expression-is-guarded-as-an-assigned-field -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Small = int(0 to 10)
 
@@ -683,7 +683,7 @@ end 'main'
 7 7
 ```
 <!-- test: a-mixed-expression-is-guarded-as-its-otherwise-merge -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Small = int(0 to 10)
 
@@ -723,7 +723,7 @@ Stack trace:
   in mrt_start
 ```
 <!-- test: a-mixed-expression-is-guarded-as-its-match-arm-merge -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Small = int(0 to 10)
 
@@ -761,7 +761,7 @@ Stack trace:
   in mrt_start
 ```
 <!-- test: a-mixed-expression-into-a-nominal-parameter-is-guarded-at-the-call -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Small = int(0 to 10)
 
@@ -905,7 +905,7 @@ error E3178: <fragment>:3:48: typealias 'Ratio' does not fit the alias it implem
 ```
 
 <!-- test: a-value-narrowed-into-an-implements-alias-is-guarded -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias FooId = int(0 to 1000) implements ElementIndex
 
@@ -2543,7 +2543,7 @@ end 'main'
 ```
 
 <!-- test: a-narrowing-cast-keeps-its-guard -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Wide = int(0 to u64.max)
 
@@ -2571,7 +2571,7 @@ Stack trace:
 ```
 
 <!-- test: an-arithmetic-result-is-unproven-and-still-guarded -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 `a + a2` is `Score`-typed, but the name is not a proof: 130 is outside `Score`, and the guard at the
 callee's entry still fires.
 ```maxon
@@ -2648,7 +2648,7 @@ end 'main'
 ```
 
 <!-- test: a-narrowing-return-keeps-its-guard -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 `return w` from a `returns Narrow` function is `return w as Narrow`, and a narrowing cast keeps its guard:
 360 is outside `Narrow`, and the `return` panics.
 ```maxon
@@ -2744,7 +2744,7 @@ error E3008: <fragment>:11:41: typealias 'Base' is not exported
 ```
 
 <!-- test: error.an-implements-parent-two-directories-export-is-ambiguous -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
+<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 Two directories export `Base`, so a bare `implements Base` from a third file could mean either and must be
 qualified.
 ```maxon
@@ -2767,7 +2767,7 @@ error E3063: <fragment>:9:41: Ambiguous type name 'Base': more than one visible 
 ```
 
 <!-- test: error.a-qualified-implements-parent-the-reader-cannot-see-is-refused -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A qualified parent is held to the declaration's tier like every other qualified type name: an unmarked alias is
 not nameable from outside its directory.
 ```maxon

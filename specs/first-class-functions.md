@@ -2750,7 +2750,7 @@ end 'main'
 ```
 
 <!-- test: error.a-method-name-on-a-ranged-alias-is-a-missing-member -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name of another module's alias is an undefined name here -->
+<!-- skip: language difference: another module's names are always qualified by its path, so a bare name of another module's alias is an undefined name here (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 The bare name means the author's ranged alias, which declares no members, even though the library's type of
 that name declares `stdin`.
 ```maxon
@@ -3713,7 +3713,7 @@ error E3185: <fragment>:3:2: '__ManagedFile' named outside the library tiers: th
 ```
 
 <!-- test: error.a-raw-handle-static-at-module-scope-in-user-code-is-not-reachable -->
-<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->
+<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call (README, Where it differs from Maxon: Raw values) -->
 ```maxon
 let h = __ManagedFile.openRead("p")
 
@@ -4717,7 +4717,7 @@ end 'main'
 ```
 
 <!-- test: first-class-function.capturing-closure-through-witness-dispatch -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape (README, Where it differs from Maxon: Function values) -->
 A capturing closure handed to an interface method dispatched through a witness, which stores it and calls it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -5957,7 +5957,7 @@ alias=4000000000
 ```
 
 <!-- test: first-class-function.exitcode-through-alias-computes-at-machine-width -->
-<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
+<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 (README, Where it differs from Maxon: A shift past the width overflows) -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 ⚠ **A WINDOWS-LANE READING, WHICH IS A REAL LOSS ON WASM.**
 `return 4000000000` is E3005 on every other target — `ExitCode` is `int(0 to 255)` there — so those lanes
@@ -6912,7 +6912,7 @@ end 'main'
 ```
 
 <!-- test: a-closure-literal-result-is-range-checked-against-its-function-types-ranged-return -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 A closure passed where `function(Small) returns Small` is declared returns `Small`, under the rules a
 `return` from a function declared `returns Small` is held to. `v * 3` cannot be proved in range, so it is
 checked when the closure returns: 5 passes, and 12 stops the program.

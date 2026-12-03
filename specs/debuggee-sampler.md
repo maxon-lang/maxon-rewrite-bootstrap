@@ -168,7 +168,7 @@ end 'main'
 ```
 
 <!-- test: a-gpr-index-past-the-last-register-panics-at-the-cast -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- tier: stdlib -->
 `Win64GprIndex` is `int(0 to 15)`, so an index one past the last register never reaches `gpr`: the cast that makes it
 panics.
@@ -335,7 +335,7 @@ timed out
 ```
 
 <!-- test: a-census-bucket-past-the-last-panics-at-the-cast -->
-<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart (README, Where it differs from Maxon: HeapStats reads only what the heap counts) -->
 `HeapBucketIndex` is `int(0 to 2047)`. The last bucket reads, and an index one past it panics where it is made.
 
 ```maxon
@@ -744,7 +744,7 @@ accessDenied
 ```
 
 <!-- test: a-dropped-seized-set-detaches-the-threads-it-holds -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-windows, arm64-macos, wasm32-wasi -->
 <!-- process: own -->
@@ -810,7 +810,7 @@ pin depth after the drop 0
 ```
 
 <!-- test: a-dropped-seized-set-kills-the-process-whose-thread-it-cannot-detach -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-windows, arm64-macos, wasm32-wasi -->
 <!-- process: own -->

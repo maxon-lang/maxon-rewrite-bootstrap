@@ -533,7 +533,7 @@ end 'main'
 ```
 
 <!-- test: rebinding-the-iterated-string-walks-the-old-string -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 ### Rebinding `s` inside `for c in s` leaves the loop on the string it started on
 
 The loop holds its own reference to the string it evaluated on entry, so rebinding the variable in
@@ -564,7 +564,7 @@ end 'main'
 ```
 
 <!-- test: appending-to-the-iterated-string-extends-the-iteration -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 ### Appending to the iterated String extends the walk
 
 A mutating method changes the record the loop walks, and the loop re-reads its length every step,
@@ -594,7 +594,7 @@ end 'main'
 ```
 
 <!-- test: rebinding-a-module-string-in-body-walks-the-old-string -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 ### Rebinding a `mutable` String parameter inside a `for` over it
 
 The same rule for a `mutable` parameter: the loop walks the 86-byte string it started on, and `k` totals

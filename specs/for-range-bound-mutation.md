@@ -102,7 +102,7 @@ end 'main'
 ```
 
 <!-- test: array-source-push-in-body-extends-the-iteration -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 The other half of the pin: an ARRAY source is writable in the body, and the loop re-reads its
 live count, so each element the body pushes is visited. The element read before a push that
 reallocates the array stays valid.
@@ -180,7 +180,7 @@ done seen=1 arrCount=0
 ```
 
 <!-- test: module-array-cleared-by-a-callee-ends-the-iteration -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 A callee clears the module `var` array the loop walks. The element read before the call stays
 valid, and the next step sees the cleared count and ends.
 ```maxon
@@ -210,7 +210,7 @@ end 'main'
 ```
 
 <!-- test: module-array-rebound-in-body-walks-the-old-record -->
-<!-- skip: language difference: a loop holds the collection it walks -->
+<!-- skip: language difference: a loop holds the collection it walks (README, Where it differs from Maxon: `for` loops) -->
 Rebinding the module `var` the loop walks leaves the loop on the record it started on, to that
 record's end.
 ```maxon

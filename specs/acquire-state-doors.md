@@ -266,7 +266,7 @@ error E3202: <fragment>:39:10: 't.peekR()' is mutable and cannot leave the state
 ```
 
 <!-- test: error.a-view-bound-through-a-try-with-a-handler-is-refused-at-the-binding -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 The handler's statements are parsed inside the `let`, and the `let` is still judged as the statement that opened the isolated value.
 
@@ -301,7 +301,7 @@ error E3202: <fragment>:17:11: 'try j.items.createIterator() otherwise return 0'
 ```
 
 <!-- test: error.a-throwing-view-bound-through-a-try-with-a-handler-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A user view wrapper that can throw is judged the same way with or without a handler.
 

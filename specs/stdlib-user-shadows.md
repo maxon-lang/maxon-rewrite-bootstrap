@@ -855,7 +855,7 @@ end 'main'
 ```
 
 <!-- test: stdlib-user-shadows.error.an-unthrown-clause-names-the-library-type-as-written -->
-<!-- skip: language difference: a throws that nothing can make fail is allowed, so a sharper analysis never breaks a program -->
+<!-- skip: language difference: a throws that nothing can make fail is allowed, so a sharper analysis never breaks a program (README, Where it differs from Maxon: Errors) -->
 A diagnostic names a moved library type as the author writes it, `stdlib.ParseError`, never by the
 `__ParseError` the shadow moved it to.
 ```maxon
@@ -946,7 +946,7 @@ end 'main'
 ```
 
 <!-- test: stdlib-user-shadows.a-moved-library-frame-is-named-as-written-in-a-backtrace -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 A backtrace through a method of a library type the program shadows names the frame as the author would write
 it, `stdlib.Range.map`, on every lane.
 ```maxon
@@ -1381,7 +1381,7 @@ true 50000
 ```
 
 <!-- test: stdlib-user-shadows.a-field-declared-as-the-librarys-byte-keeps-the-librarys-range -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 A field declared `stdlib.Byte` in a file whose own `Byte` is wider holds the library's `Byte`: the field of the
 file's own `Byte` takes a value past 255, and a value past 255 stored into the other panics, naming
 `stdlib.Byte`.

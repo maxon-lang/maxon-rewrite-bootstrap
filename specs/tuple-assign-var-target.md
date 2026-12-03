@@ -71,7 +71,7 @@ end 'main'
 ```
 
 <!-- test: var-target-never-reassigned-is-e3077 -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A `var` target is a body `var` declaration, so the never-reassigned rule reaches it exactly as it reaches
 `var y = …`. This is what says the target goes through the ordinary declaration door rather than a
 private one.

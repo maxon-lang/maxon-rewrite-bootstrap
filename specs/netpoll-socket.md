@@ -185,7 +185,7 @@ ok=4 stuck=false
 ```
 
 <!-- test: netpoll-socket.a-literal-address-round-trip-enters-no-kernel-bracket -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
 <!-- procs: 1 -->
 **A ROUND-TRIP TO A LITERAL ADDRESS ENTERS NO KERNEL BRACKET.** Every call it makes on a non-blocking socket —
 the connect, the send, the receive and both ends' close — either returns at once or is waited for on the
@@ -492,7 +492,7 @@ timedOut=true
 ```
 
 <!-- test: netpoll-socket.a-connect-deadline-ends-a-handshake-nobody-answers -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
 <!-- procs: 1 -->
 **A CONNECT DEADLINE ANSWERS `timedOut`.** A listener that never accepts fills its backlog, and
 once the queue is full the kernel drops every further SYN, so the next handshake is never answered and a
@@ -1461,7 +1461,7 @@ timedOut=true notEarly=true servedAfterClearing=true
 ```
 
 <!-- test: netpoll-socket.shutting-down-the-write-side-ends-the-peers-reads-and-leaves-its-own -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 <!-- procs: 1 -->
 **`shutdownWrite` ENDS ONE DIRECTION AND ONLY ONE.** The peer's next read sees the end of the stream, the peer can
 still send, and the side that shut its writes still reads what arrives. The server's lingering close stands on all

@@ -1492,7 +1492,7 @@ Stack trace:
 ```
 
 <!-- test: async-stack-growth.a-trace-deeper-than-the-cap-ends-with-an-elision-line -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- procs: 1 -->
 **A BACKTRACE STOPS AT 100 FRAMES AND SAYS SO.** A coroutine parks once, then recurses 150 deep — growing its
 stack several times on the way — and panics at the bottom. The walk follows the relocated chain frame by frame

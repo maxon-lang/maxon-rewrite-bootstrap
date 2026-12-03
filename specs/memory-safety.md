@@ -310,7 +310,7 @@ original word long enough for a heap record and a tail
 ```
 
 <!-- test: clone-of-union-array-copies-the-payload -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 ### Cloning an Array of UNIONS copies each live case's payload
 A union with a payload is a heap box holding heap pointers, so a copied element slot is a second
 name for the SAME box and the same payload record; uncopied, a write through the clone's payload
@@ -448,7 +448,7 @@ filled with a heap record|empty
 ```
 
 <!-- test: clone-of-a-union-value-is-independent -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 ### `.clone()` on a union value hands back an independent box
 Auto-conformance is what makes `u.clone()` resolve at all, so the method it resolves TO has to
 exist and has to deep-copy: a clone sharing the payload would make the two boxes one value.
@@ -921,7 +921,7 @@ error E2015: <fragment>:51:12: Unsupported: `clone` on `Holder`, whose field `sh
 ```
 
 <!-- test: clone-of-struct-with-union-field-copies-the-payload -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 ### Cloning a struct whose FIELD is a union copies that union
 A struct auto-conforms once every field does, so a union field is what carries the conformance
 into the struct — and the struct's own cloner has to reach through it. Copying the field by
@@ -974,7 +974,7 @@ a holds: original label long enough for a heap record
 ```
 
 <!-- test: a-match-over-the-union-field-of-a-let-clone-is-written -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 The twin of the case above: the match binding names the record the payload holds, and a `let` clone forbids only
 reassigning `b`, so over a `let` clone `rename` writes the payload as it does over a `var` clone.
 ```maxon

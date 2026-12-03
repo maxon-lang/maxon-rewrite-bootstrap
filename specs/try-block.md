@@ -254,7 +254,7 @@ end 'main'
 ```
 
 <!-- test: error.try-block-no-throws -->
-<!-- skip: language difference: a try that covers nothing that can fail is E3944 whatever it covers (a call that does not throw, a try block, an operation or an access the range analysis proves), where maxon names two of those with E3055 and E3083 -->
+<!-- skip: language difference: a try that covers nothing that can fail is E3944 whatever it covers (a call that does not throw, a try block, an operation or an access the range analysis proves), where maxon names two of those with E3055 and E3083 (README, Where it differs from Maxon: A `get`, a `set` or a `remove` of an array at an index that the range analysis proves inside the count) -->
 <!-- positions: moved -->
 A try block with no throwing calls is a compile error.
 ```maxon
@@ -352,7 +352,7 @@ error E2026: specs/try-block/error.try-block-non-exhaustive-union.maxon:37:9: ma
 ```
 
 <!-- test: error.try-block-default-plain-union -->
-<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several (README, Where it differs from Maxon: Errors) -->
 <!-- positions: moved -->
 A plain `default then ...` arm in an error-union match must be rejected. Adding a new error variant must surface as a compile error so handlers stay honest; only `default throws` / `default panic` opt out.
 ```maxon
@@ -399,7 +399,7 @@ error E2046: specs/try-block/error.try-block-default-plain-union.maxon:35:13: 'd
 ```
 
 <!-- test: try-block.bare-unambiguous-patterns -->
-<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several (README, Where it differs from Maxon: Errors) -->
 Bare case names work when unambiguous across union members.
 ```maxon
 typealias Score = int(0 to 100)
@@ -446,7 +446,7 @@ end 'main'
 ```
 
 <!-- test: error.try-block-ambiguous-bare -->
-<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several (README, Where it differs from Maxon: Errors) -->
 <!-- positions: moved -->
 Bare case names fail when shared between union members.
 ```maxon
@@ -1202,7 +1202,7 @@ end 'main'
 ```
 
 <!-- test: try-block.managed-var-success-path -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A `var` of a managed (heap-allocated) type declared inside a try block body, bound
 from a bare throwing call, drops its allocation exactly once at the body's success-path
 tail: the routed call's result is owned by the binding, so it is neither leaked nor
@@ -1237,7 +1237,7 @@ end 'main'
 ```
 
 <!-- test: try-block.managed-var-in-nested-if -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 When an inner construct (here, an `if` block) sits inside a try block and declares a
 `var` of a managed type via a bare throwing call, the inner construct's scope end
 releases the routed call's result exactly once — the scope that owns it is the

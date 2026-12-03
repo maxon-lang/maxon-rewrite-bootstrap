@@ -2592,7 +2592,7 @@ error E3011: <fragment>:24:20: Unknown type 'Bag'
 ### Two plain types in two directories may declare one member name, exactly as two file-scope aliases may
 
 <!-- test: crossfile-plain-type-member-aliases-of-one-name-stay-directory-scoped -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 `crossfile-generic-alias-same-name-still-legal`'s rule, reached through the nested form: the bare key a
 member files is the same registry a file-scope `typealias` files, so a name two directories disagree
 about is settled the same way — each file reads its own directory's declaration.
@@ -2680,7 +2680,7 @@ end 'main'
 ```
 
 <!-- test: a-cast-to-a-nested-ranged-alias-is-range-checked -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 

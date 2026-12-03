@@ -33,7 +33,7 @@ a wrong answer and not merely a slower one.
 ### A managed aggregate argument is SHARED by the record the shared body builds
 
 <!-- test: aggregate-argument-is-shared-not-copied -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -88,7 +88,7 @@ end 'main'
 ### A `String` argument outlives the container the shared body read it from
 
 <!-- test: a-parameter-held-in-a-map-field-is-shared -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record stored under the type parameter in a `Map with (String, Value)` field is shared: writes through the record read back out show in the map.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -148,7 +148,7 @@ end 'main'
 ```
 
 <!-- test: a-parameter-held-in-a-map-field-behind-a-sibling-call-is-shared -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same store beside a sibling method that reads the same map.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -215,7 +215,7 @@ end 'main'
 ```
 
 <!-- test: a-parameter-replaced-in-a-map-field-releases-the-old-record -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 Replacing the stored record releases the old one exactly once, and the new one is the record read back out.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -275,7 +275,7 @@ end 'main'
 ```
 
 <!-- test: a-parameter-read-out-of-a-map-field-by-a-generic-accessor-is-shared -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same sharing through a second generic layer that holds the first and forwards to it.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -1220,7 +1220,7 @@ end 'main'
 ```
 
 <!-- test: a-container-of-tuples-over-the-parameter-returned-releases-its-records -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 Returning the array field hands back the array itself, so an entry added afterwards is in it, and every record it holds is released.
 ```maxon
 typealias Count = int(0 to 100000)
@@ -2998,7 +2998,7 @@ The refusal is the same container-element rule as `Box with Named`, and it holds
 NOTHING for an interface argument the parser already refused.
 
 <!-- test: error.an-interface-array-element-is-refused -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 ```maxon
 interface Named
 	function label() returns String
@@ -3131,7 +3131,7 @@ error E2015: <fragment>:16:36: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.an-interface-list-alias-is-reported-once -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The refusal holds for `List`.
 ```maxon
@@ -3200,7 +3200,7 @@ error E2015: <fragment>:16:31: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.an-interface-map-value-alias-is-reported-once -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The refusal holds for the value argument of a `Map`.
 ```maxon
@@ -3233,7 +3233,7 @@ error E2015: <fragment>:16:40: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.an-interface-array-literal-typed-as-the-refused-alias-is-reported-once -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 A literal typed as the refused alias adds no error of its own.
 ```maxon
@@ -3539,7 +3539,7 @@ error E2015: <fragment>:39:35: Unsupported: a container's element type declared 
 No written site spells the refused instance here: the extension writes `Array with Item`, which is legal for every conformer that binds `Item` to a concrete type, and the conformer writes `Named`, which is legal where nothing stores it in a container. The refusal is the pair, and it is reported once at the conformer's binding, whatever the number of uses.
 
 <!-- test: error.a-conformer-binding-an-interface-that-an-extension-stores-as-an-element-is-refused -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 ```maxon
 interface Named
@@ -3592,7 +3592,7 @@ error E2015: <fragment>:29:34: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.a-conformer-binding-an-interface-is-reported-once-however-many-aliases-and-uses-store-it -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 Two aliases in the extension store `Item`, both are used, and the one conformer binding is still reported once.
 ```maxon
@@ -3653,7 +3653,7 @@ error E2015: <fragment>:36:34: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.each-conformer-binding-an-interface-that-an-extension-stores-is-reported-at-its-own-binding -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 Two conformers bind `Item` to `Named`: each binding is reported, at its own token.
 ```maxon
@@ -3719,7 +3719,7 @@ error E2015: <fragment>:39:35: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.the-reported-binding-is-the-position-the-extension-stores -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The extension stores `Second`, so the binding of `Second` is the one reported; `First` is bound to a concrete type and is not.
 ```maxon
@@ -3933,7 +3933,7 @@ end 'main'
 ```
 
 <!-- test: error.a-conformer-binding-an-interface-that-an-extension-in-another-file-stores-is-refused -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The extension is declared in `a.maxon` and the conformer in `main.maxon`: the one E2015 is at the conformer's binding.
 ```maxon
@@ -3989,7 +3989,7 @@ error E2015: <fragment>:31:34: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.a-conformer-binding-an-interface-that-an-extension-stores-is-refused-though-no-body-uses-the-alias -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The refusal is the pair of the binding and the extension's declaration, so it stands when nothing reads the alias.
 ```maxon
@@ -7443,7 +7443,7 @@ end 'main'
 The pair of a conformer's interface binding and an extension's alias is refused wherever the alias holds the associated type in a slot that is one machine word: a container element is reported at the conformer's binding, and a function type's parameter or result and a tuple element are reported at the extension's alias, once however many conformers bind an interface.
 
 <!-- test: error.an-extension-function-alias-over-a-bound-interface-is-refused-once -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 A function alias over the associated type, with a member taking it, is refused at the alias; the program never calls through it.
 ```maxon
 interface Named
@@ -7619,7 +7619,7 @@ error E2015: stdlib/Interfaces.maxon:204:47: Unsupported: a function type's para
 ```
 
 <!-- test: error.a-generic-conformer-binding-an-interface-is-reported-once-however-many-instances -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 A generic conformer binds `Item` to an interface and is instantiated over two element types: the one binding is reported once.
 ```maxon
 interface Named
@@ -7720,7 +7720,7 @@ error E4006: <fragment>:40:14: Type 'Mode' has no method named 'collected'
 ```
 
 <!-- test: error.a-conformer-in-the-earlier-file-binding-an-interface-that-an-extension-in-a-later-file-stores-is-refused -->
-<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may -->
+<!-- skip: language difference: an interface value is one word that owns its value, so it may stand where any value may (README, Where it differs from Maxon: Interface values) -->
 <!-- positions: moved -->
 The conformer is declared in `a.maxon` and the extension in `main.maxon`: the one E2015 is at the conformer's binding.
 ```maxon

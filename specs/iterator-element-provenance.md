@@ -167,7 +167,7 @@ end 'main'
 ```
 
 <!-- test: the-current-element-of-a-cursor-over-a-let-array-is-written-by-a-callee -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 The element is passed straight to `bump`, which writes it.
 
 ```maxon
@@ -202,7 +202,7 @@ end 'main'
 ```
 
 <!-- test: an-element-read-out-of-a-let-moved-from-a-var-can-be-bound-to-a-var -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `get` on the `let` that took `items` over hands out an element of `frozen`. No cursor is involved.
 
 ```maxon

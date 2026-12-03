@@ -21,7 +21,7 @@ where the message takes `immutable` data and `E3200` where it takes `isolated` d
 ## Tests
 
 <!-- test: view-binding.a-let-sees-a-write-through-the-var-it-names -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `v` names the record `h.box` holds, so the write through `h` is read back through `v`.
 
 ```maxon
@@ -83,7 +83,7 @@ end 'main'
 ```
 
 <!-- test: view-binding.a-let-live-across-an-await-sees-the-coroutines-write -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The coroutine `bump` writes the record `v` names while `main` waits, and the read after the `await` sees it.
 
 ```maxon
@@ -128,7 +128,7 @@ end 'main'
 ```
 
 <!-- test: view-binding.a-write-through-a-let-is-legal -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A `let` may be written through; the write lands in the record `h.box` names.
 
 ```maxon
@@ -341,7 +341,7 @@ end 'main'
 ```
 
 <!-- test: view-binding.a-let-handed-to-a-function-that-writes-its-parameter-is-legal -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `bump` writes its parameter, and a `let` may be handed to it.
 
 ```maxon
@@ -510,7 +510,7 @@ end 'main'
 ```
 
 <!-- test: view-binding.error.a-let-sent-to-a-service-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A `let` names data its own green thread may write, so it is mutable data of its region: it cannot be frozen for a
 message that takes `immutable` data, and it cannot be given away to one that takes `isolated` data.

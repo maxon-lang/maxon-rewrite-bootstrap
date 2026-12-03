@@ -589,7 +589,7 @@ end 'main'
 ```
 
 <!-- test: inline-records.a-generic-type-stays-a-heap-record -->
-<!-- skip: language difference: a record of words is held in place, an array's element too, so making one and pushing it allocates nothing -->
+<!-- skip: language difference: a record of words is held in place, an array's element too, so making one and pushing it allocates nothing (README, Where it differs from Maxon: A record of words is not a heap allocation where a function holds it) -->
 CONTROL: a type with a type parameter never qualifies, even at an instance whose arguments would qualify
 on their own, so constructing one still takes a box. The control is read as an allocation rather than as a
 `sizeof`, because `sizeof` on a generic instance answers the SLOT that holds it — 8 either way — and says
@@ -679,7 +679,7 @@ error E3005: specs/inline-records/inline-records.field-range-check-at-the-door.m
 ```
 
 <!-- test: inline-records.runtime-field-range-check -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 CONTROL: a sum of two in-range values of the field's own alias, which the compiler cannot fold, panics at the field's
 door in the factory. The second field is checked as readily as the first.
 ```maxon
@@ -711,7 +711,7 @@ Stack trace:
 ```
 
 <!-- test: inline-records.runtime-first-field-range-check -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 CONTROL: the first field's door is the same door.
 ```maxon
 typealias Nib = int(0 to 15)

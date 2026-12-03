@@ -396,7 +396,7 @@ end 'main'
 ```
 
 <!-- test: error.an-immutable-result-choosing-a-parameter-or-a-constant-refuses-mutable-data -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `pick` may hand back `name` itself, and its result is `immutable`, so the caller's `live` has to be frozen: otherwise the result would change when `live` does.
 
@@ -418,7 +418,7 @@ error E3207: <fragment>:8:20: 'pick' needs 'name' frozen (line 3: `return name i
 ```
 
 <!-- test: error.an-immutable-result-rebinding-a-parameter-in-a-loop-refuses-mutable-data -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 The same holds when the choice is a variable rebound in a loop.
 
@@ -519,7 +519,7 @@ end 'main'
 ```
 
 <!-- test: a-getter-beside-its-own-frozen-data-is-not-writable-for-its-caller -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -564,7 +564,7 @@ error E3197: <fragment>:31:2: cannot write 'n' through 'picked', which is read-o
 ```
 
 <!-- test: a-getter-returning-only-its-own-frozen-data-must-declare-the-result-immutable -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -600,7 +600,7 @@ error E3209: <fragment>:20:10: a return does not fit the declared result: 'self.
 ```
 
 <!-- test: a-getter-beside-its-own-frozen-data-is-not-writable-through-a-local-var -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 The caller's receiver is a local `var`, not a parameter, and the mixed getter's result is still read-only.
 
@@ -685,7 +685,7 @@ end 'main'
 ```
 
 <!-- test: a-getter-of-only-writable-data-stays-writable-through-a-local-var -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 ```maxon
 typealias Tally = int(0 to u64.max)
 
@@ -725,7 +725,7 @@ end 'main'
 ```
 
 <!-- test: a-mixed-getter-result-is-refused-for-a-mutable-parameter-through-a-local-var -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -769,7 +769,7 @@ error E3207: <fragment>:35:8: 'reset' takes `mutable` 'box' (line 30: `box.n = 0
 ```
 
 <!-- test: a-ternary-of-frozen-and-writable-data-is-not-writable-for-its-caller -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 A single `return` whose ternary gives frozen data on one arm and writable data on the other.
 
@@ -813,7 +813,7 @@ error E3197: <fragment>:27:2: cannot write 'n' through 'picked', which is read-o
 ```
 
 <!-- test: a-match-of-frozen-and-writable-data-is-not-writable-for-its-caller -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -858,7 +858,7 @@ error E3197: <fragment>:30:2: cannot write 'n' through 'picked', which is read-o
 ```
 
 <!-- test: a-ternary-of-frozen-and-writable-data-is-not-writable-through-a-local-var -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -896,7 +896,7 @@ error E3197: <fragment>:28:2: cannot write 'n' through 'picked', which is read-o
 ```
 
 <!-- test: a-result-mixing-a-module-let-array-with-a-fresh-one-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 `get` hands back image data on one path and a fresh array on the other, so its result is read-only for every caller: the call's arguments are all values, and that does not make the result fresh.
 
@@ -926,7 +926,7 @@ error E3197: <fragment>:17:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-ternary-of-a-fresh-array-and-a-module-let-array-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -950,7 +950,7 @@ error E3197: <fragment>:13:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-match-arm-giving-a-module-let-array-beside-a-fresh-one-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -982,7 +982,7 @@ error E3197: <fragment>:21:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-map-miss-falling-back-to-a-module-let-array-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 `pick` builds its own map, so every argument it takes is a value; the `otherwise` fallback is the module `let` array, and the result mixes it with the stored one.
 
@@ -1014,7 +1014,7 @@ error E3197: <fragment>:18:7: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-static-let-array-beside-a-fresh-one-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1043,7 +1043,7 @@ error E3197: <fragment>:19:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-generic-function-handing-back-a-module-let-array-beside-a-fresh-one-is-not-writable -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1070,7 +1070,7 @@ error E3197: <fragment>:17:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-function-forwarding-a-mixed-result-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 `outer` returns `get`'s result unchanged, so it is as read-only as `get`'s.
 
@@ -1142,7 +1142,7 @@ error E3197: <fragment>:29:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-mixed-result-passed-straight-to-a-writing-function-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1169,7 +1169,7 @@ error E3207: <fragment>:16:10: 'writeIt' takes `mutable` 'd' (line 12: `d.push(1
 ```
 
 <!-- test: a-mixed-result-bound-to-a-var-is-not-writable-for-its-caller -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1194,7 +1194,7 @@ error E3197: <fragment>:13:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-mixed-result-is-not-isolated -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A fresh clean call may become `isolated`; the result of `get` may be image data, so it may not.
 
@@ -1306,7 +1306,7 @@ end 'main'
 ```
 
 <!-- test: a-static-let-record-beside-a-fresh-one-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -1338,7 +1338,7 @@ error E3197: <fragment>:24:2: cannot write 'n' through 'b', which is read-only
 ```
 
 <!-- test: a-method-of-a-fresh-receiver-handing-back-a-module-let-array-is-not-writable-for-its-caller -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 The receiver is a fresh value, so nothing about the call makes its result read-only except what `get` hands back.
 
@@ -1375,7 +1375,7 @@ error E3197: <fragment>:25:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-closure-built-by-a-clean-call-stays-callable-through-a-var-rebound-to-a-copy -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `relay` returns the closure `make` builds, so the closure is fresh on every path and a caller that calls it, rebinds a `var` to it or calls the `var` is calling writable data.
 
 ```maxon
@@ -1423,7 +1423,7 @@ end 'main'
 ```
 
 <!-- test: a-result-mixing-a-module-let-closure-with-a-fresh-one-is-not-callable-for-its-caller -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `pick` hands back a module `let` closure on one path and a closure `make` builds on the other, so its result is read-only for every caller and a `mutates captures` function cannot be called through it.
 
@@ -1471,7 +1471,7 @@ error E3211: <fragment>:35:11: 'Bump' mutates captures and cannot be called thro
 ```
 
 <!-- test: a-conformer-returning-a-receiver-field-through-a-frozen-holder-is-not-writable -->
-<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 `Shelf.part` hands back a field of its receiver without building a record, and `through` passes that result along from a frozen holder, so the caller holds frozen data.
 
@@ -1512,7 +1512,7 @@ error E3197: <fragment>:28:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-conformer-reached-through-an-interface-field-of-a-frozen-holder-is-not-writable -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 The call dispatches through a witness table, so the caller cannot see which conformer answers, and the holder is frozen all the same.
 

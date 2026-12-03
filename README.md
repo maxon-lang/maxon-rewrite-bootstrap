@@ -9140,6 +9140,18 @@ their rule).
   `Byte` 200 is past `Byte` and fails, where maxon's computes it in the 64-bit word and checks only the value's
   destination. A wider destination does not make one operation wider, so a program that means the wider shift widens the
   operand (`(b as Count) shl 10`); the spec tests that shift a narrow operand past its type are skipped with that reason.
+- **Arithmetic that can fail needs a proof or a `try`** (see "Checked arithmetic"). An operation whose range analysis
+  cannot prove it in range (an overflow, a division by zero, an access out of bounds, a cast that loses the value) is a compile
+  error until a condition rules the failure out or a `try` handles it, where maxon traps at run time; so a program that maxon
+  runs to its trap is refused here, and this compiler asks for the proof before what maxon reports at another place. The spec
+  tests that expect maxon's trap, or that meet that refusal first, are skipped with this reason.
+- **An interface whose requirement names `Self`, or is static, is a bound only** (see "Interface values", "Which
+  interfaces"): it constrains a type parameter and is never the type of a value (`E3905`), where maxon holds such a value
+  and checks the requirement at the call. The spec tests that hold one as a value are skipped with this reason.
+- **A destructor ends its receiver when it returns.** A method whose receiver is `destructs self` (maxon's `consuming self`
+  with a `destruct self` statement) ends `self` where its body ends (see "Capabilities and destructors"), and there is no
+  `destruct self` statement that ends it sooner; the conversion drops maxon's statement, and a test whose body reads the
+  receiver after it, or loops past it, is skipped with this reason.
 - **Signed arithmetic does not wrap.** `+`, `-`, `*`, `/` and unary `-` whose result is past the range of its type fail with
   `overflow` at the full word too, so `try a + b otherwise` of `int(i64.min to i64.max)` values handles `i64.max + 1`, where
   maxon's wraps it to `i64.min` as the instruction does. So is a cast between a signed and an unsigned integer type: `as`

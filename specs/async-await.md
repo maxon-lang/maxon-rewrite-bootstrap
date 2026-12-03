@@ -537,7 +537,7 @@ error E3005: specs/async-await/async-await.error.non-promise.maxon:4:16: 'await'
 ```
 
 <!-- test: async-await.error.no-yield -->
-<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it -->
+<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it (README, Where it differs from Maxon: `async` may start a function that never waits) -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2206,7 +2206,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.a-promise-stored-through-a-conditional-expression-is-refused -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 <!-- positions: moved -->
 A conditional expression joins two promise values with no single slot to empty, so storing its result is refused rather than leaving one branch unaccounted for.
 ```maxon
@@ -2293,7 +2293,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.propagate-type-mismatch -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, which minimaxon asks for before what maxon reports -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, which minimaxon asks for before what maxon reports (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- positions: moved -->
 Bare `try await p` re-throws the awaited thunk's error through the enclosing
 function's error-return ABI. If the two error types differ, the caller decodes
@@ -2460,7 +2460,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.double-await-through-alias -->
-<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 Linearity is a property of the GREEN THREAD, not of the identifier text. `let q = p` gives one
 green thread a second name; awaiting through both names awaits it twice, and the payload the
@@ -2487,7 +2487,7 @@ error E3142: specs/async-await/async-await.error.double-await-through-alias.maxo
 ```
 
 <!-- test: async-await.error.double-await-through-alias-in-branch -->
-<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 The same alias, made in a DIFFERENT BLOCK from the `async` that spawned the thread. This is why
 the key cannot be the promise value's SSA id either: a cross-block read of a promise variable
@@ -2518,7 +2518,7 @@ error E3142: specs/async-await/async-await.error.double-await-through-alias-in-b
 ```
 
 <!-- test: async-await.error.double-await-alias-outlives-rebind -->
-<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 Re-arming `p` does NOT end the first thread's life while `q` still names it. The walk that proves
 linearity therefore cannot stop at "the binding I started from was reassigned" — it stops only
@@ -2639,7 +2639,7 @@ end 'main'
 ```
 
 <!-- test: async-await.linear.await-aliased-in-ternary-arms -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same, through an ALIAS: `p` and `q` are one green thread under two names, and the two arms
 await it through different names. Linearity keys on the THREAD, so it sees one thread awaited in
 each of two exclusive arms — which is one await per path, and legal. This is the intersection of
@@ -3358,7 +3358,7 @@ error E3185: <fragment>:3:16: '__ManagedFile' named outside the library tiers: t
 ```
 
 <!-- test: async-await.error.qualified-spawn-compiler-owned-static -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 <!-- tier: stdlib -->
 A static on a compiler-owned surface is served by a runtime entry the compiler emits, so there is no
 declared function whose address the scheduler could be handed. The roster (`__ManagedFile`,
@@ -3375,7 +3375,7 @@ error E2015: <fragment>:3:16: Unsupported: `async __ManagedFile.…` — a stati
 ```
 
 <!-- test: async-await.error.qualified-spawn-compiler-owned-static-it-lacks -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 <!-- tier: stdlib -->
 The spawn reads the member through the one resolution a call reads it through, so a static the surface does
 not have is refused for that, before the spawn is.
@@ -3818,7 +3818,7 @@ end 'main'
 ```
 
 <!-- test: async-await.qualified-spawn-of-a-nested-directory-free-function -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 A free function two directories down is spawned through its whole qualifier, `outer.inner.six`.
 ```maxon
 // --- file: outer/inner/math.maxon
@@ -4521,7 +4521,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-match-payload-of-a-let-union-may-be-written-by-a-coroutine -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 `b` is bound out of `w`, which is a `let`; a `let` only forbids reassignment, so a coroutine that writes its parameter may be handed `b`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -4731,7 +4731,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.a-frozen-record-cannot-be-written-by-a-coroutine -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `b` names a frozen record, so a coroutine that writes its parameter may not be handed it.
 ```maxon
@@ -4839,7 +4839,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-value-a-closure-holds-a-field-of-is-shared-with-async -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `inner` is a field of `b`; the closure holds a reference of its own to it, so `b` is shared with the coroutine.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -4879,7 +4879,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-value-whose-field-is-read-after-the-call-is-shared-with-async -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 `inner` holds its own reference to a field of `b`, so `b` is shared with the coroutine and `inner` is still
 readable after the coroutine has released `b`.
 ```maxon

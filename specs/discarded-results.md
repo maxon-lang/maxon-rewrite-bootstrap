@@ -84,7 +84,7 @@ The variable name `_` is a special discard identifier. It does not create a bind
 ## Tests
 
 <!-- test: pure-function-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -103,7 +103,7 @@ error E3064: specs/discarded-results/pure-function-discarded.maxon:10:2: result 
 ```
 
 <!-- test: pure-function-let-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -122,7 +122,7 @@ error E3064: specs/discarded-results/pure-function-let-discard.maxon:10:2: resul
 ```
 
 <!-- test: pure-method-underscore-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A pure STDLIB method is under the same rule as a pure declaration: `_ =` does not license a discard of a
 result nobody reads.
 ```maxon
@@ -137,7 +137,7 @@ error E3064: specs/discarded-results/pure-method-underscore-discard.maxon:4:2: r
 ```
 
 <!-- test: fixed-array-create-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 Creating a `FixedArray` is a pure call, as creating an `Array` is: nothing is written but the record the call
 returns, so `_ =` does not license discarding it.
@@ -156,7 +156,7 @@ error E3064: specs/discarded-results/fixed-array-create-discard.maxon:6:2: resul
 ```
 
 <!-- test: fixed-array-static-factory-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A static that returns `Self{}` of a `FixedArray` is pure for the same reason.
 ```maxon
@@ -201,7 +201,7 @@ end 'main'
 ```
 
 <!-- test: impure-function-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 
@@ -223,7 +223,7 @@ error E3065: specs/discarded-results/impure-function-discarded.maxon:12:2: resul
 ```
 
 <!-- test: impure-method-statement-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A method that writes `self` is IMPURE, so its result may not fall off a statement: E3065, the same
 cure as a free function.
 
@@ -265,7 +265,7 @@ correctly from one that does not. `impure-function-discarded` is the plain call,
 `impure-static-member-statement-discarded` below is the static call.
 
 <!-- test: impure-field-chain-statement-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -301,7 +301,7 @@ error E3065: specs/discarded-results/impure-field-chain-statement-discarded.maxo
 ```
 
 <!-- test: impure-static-member-statement-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ⭐⭐ **A STATIC CALLED ON A LINE OF ITS OWN.** `Clock.tick()` is a statement, not
 `E2015: Unsupported: identifier statement` — the compiler lowers the same shape one line up in expression
@@ -330,7 +330,7 @@ error E3065: specs/discarded-results/impure-static-member-statement-discarded.ma
 ```
 
 <!-- test: pure-static-member-statement-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The PURE half of the same door, and the half that says the verdict is the discard rule's rather than the
 statement door's: a static with nothing to do but compute is E3064, which admits no `_ =` opt-out at all.
 Without it the door would be provable only in its impure direction.
@@ -482,7 +482,7 @@ end 'main'
 ```
 
 <!-- test: underscore-not-prefix-suppression -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 An unused BINDING is E3012 and has nothing to do with a discarded RESULT: the name is what went unread, not a
 call's answer, and a `_` prefix does not suppress it.
 ```maxon
@@ -528,7 +528,7 @@ end 'main'
 ```
 
 <!-- test: tuple-all-discard-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 
 typealias Small = int(0 to 100)
@@ -547,7 +547,7 @@ error E3064: specs/discarded-results/tuple-all-discard-pure.maxon:10:2: result o
 ```
 
 <!-- test: math-intrinsic-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ⭐ **A MATH INTRINSIC DISCARDED IN STATEMENT POSITION IS E3064, AND IT NEEDS NO PURITY ANALYSIS TO SAY SO.**
 `round`, `floor`, `ceil`, `sqrt`, `abs`, `trunc`, `min` and `max` are compiler-owned: each IS a machine
 instruction over its arguments, reading no memory and writing none. A statement that takes none of the
@@ -565,7 +565,7 @@ error E3064: specs/discarded-results/math-intrinsic-discarded.maxon:3:2: result 
 ```
 
 <!-- test: transitive-impure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -589,7 +589,7 @@ error E3065: specs/discarded-results/transitive-impure.maxon:15:2: result of 'co
 ```
 
 <!-- test: try-pure-let-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -707,7 +707,7 @@ symbol — so the discarded-result site names `__managed_first` where the author
 rule is the same one door over and the SUBJECT is the member, never the symbol.
 
 <!-- test: pure-array-read-underscore-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -753,7 +753,7 @@ the members that can fill the slot — so a probe that only reads the table is p
 license dropping its answer.
 
 <!-- test: map-get-underscore-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -772,7 +772,7 @@ error E3064: specs/discarded-results/map-get-underscore-discard.maxon:8:2: resul
 ```
 
 <!-- test: set-contains-underscore-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -819,7 +819,7 @@ so a pure callee reached that way is refused there too. The diagnostic anchors o
 than on the receiver (at `arr.count()`, `b.ops.count()` and `utils.twice(4)` alike).
 
 <!-- test: method-call-statement-discarded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -1037,7 +1037,7 @@ end 'main'
 ```
 
 <!-- test: error.pure-throwing-call-statement-in-a-test-body -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A bare call to a pure throwing function, written as a statement in a `test` body, takes the test's implied
 handler and still discards the value it produced. The discard is refused exactly as it is outside a test.
 ```maxon
@@ -1069,7 +1069,7 @@ error E3064: specs/discarded-results/error.pure-throwing-call-statement-in-a-tes
 ```
 
 <!-- test: try-pure-propagating-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The propagating twin of `try-pure-let-discard`: `_ = try parseNum("abc")` with no `otherwise`, inside a
 function that throws the same error, still discards a pure result.
 ```maxon
@@ -1102,7 +1102,7 @@ error E3064: specs/discarded-results/try-pure-propagating-discard.maxon:17:2: re
 ```
 
 <!-- test: try-block-pure-discard -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The try-block twin: a pure throwing call routed to a block-form `try`'s handler and discarded with `_ =`.
 ```maxon
@@ -1136,7 +1136,7 @@ error E3064: specs/discarded-results/try-block-pure-discard.maxon:18:3: result o
 ```
 
 <!-- test: error.try-otherwise-return-underscore-discard-of-a-pure-function -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A pure throwing function whose result is discarded is refused in every form the discard can take. A
 fallback that leaves the function (`otherwise return`, `otherwise panic(…)`) hands the value back from a
 block the failing arm never rejoins, but the call was still made for nothing but its result.
@@ -1171,7 +1171,7 @@ error E3064: specs/discarded-results/error.try-otherwise-return-underscore-disca
 ```
 
 <!-- test: error.try-otherwise-return-underscore-discard-of-a-pure-method -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A pure throwing function whose result is discarded is refused in every form the discard can take. A
 fallback that leaves the function (`otherwise return`, `otherwise panic(…)`) hands the value back from a
 block the failing arm never rejoins, but the call was still made for nothing but its result.
@@ -1223,7 +1223,7 @@ error E3064: specs/discarded-results/error.try-otherwise-return-underscore-disca
 ```
 
 <!-- test: error.try-otherwise-panic-underscore-discard-of-a-pure-function -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A pure throwing function whose result is discarded is refused in every form the discard can take. A
 fallback that leaves the function (`otherwise return`, `otherwise panic(…)`) hands the value back from a
 block the failing arm never rejoins, but the call was still made for nothing but its result.
@@ -1318,7 +1318,7 @@ error E3064: specs/discarded-results/error.pure-map-lookup-discarded-while-anoth
 ```
 
 <!-- test: error.filepath-keyed-map-lookup-discarded-is-refused-on-every-target -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A lookup in a `Map` keyed by `FilePath` is pure on every target. On Windows a `FilePath` compares in its lower-cased
 spelling, which `toLower` builds in a string the call created itself, so the verdict must not turn on the host.
@@ -1357,7 +1357,7 @@ error E3064: specs/discarded-results/error.filepath-keyed-map-lookup-discarded-i
 ```
 
 <!-- test: error.lowering-a-string-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 `toLower` writes only into the string it builds, so discarding its result is refused whatever the host.
 ```maxon
 function lowered(text String) returns String
@@ -1374,7 +1374,7 @@ error E3064: specs/discarded-results/error.lowering-a-string-is-pure.maxon:7:2: 
 ```
 
 <!-- test: error.a-builder-writing-only-its-own-array-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A function that fills an array it created and returns it has no effect beyond its result.
 ```maxon
@@ -1400,7 +1400,7 @@ error E3064: specs/discarded-results/error.a-builder-writing-only-its-own-array-
 ```
 
 <!-- test: error.a-method-writing-its-receiver-is-pure-when-the-receiver-is-the-callers-own -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A method that writes its receiver is an effect to a caller that was handed the receiver, and none to a caller that created it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1460,7 +1460,7 @@ end 'main'
 ```
 
 <!-- test: error.a-function-writing-an-array-it-was-handed-is-impure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1485,7 +1485,7 @@ error E3065: specs/discarded-results/error.a-function-writing-an-array-it-was-ha
 ```
 
 <!-- test: a-function-that-stores-a-fresh-array-into-its-argument-then-writes-it-is-impure -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 An array stored into a record the caller holds has left the function, so the later write is visible.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1529,7 +1529,7 @@ end 'main'
 ```
 
 <!-- test: error.a-search-over-a-pure-closure-literal-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A call through a closure whose identity is known where it is written is judged by the closure's own body.
 ```maxon
@@ -1571,7 +1571,7 @@ error E3064: specs/discarded-results/error.a-search-over-a-pure-closure-literal-
 ```
 
 <!-- test: error.a-search-over-a-named-function-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A named function passed as the predicate is as known as a closure literal.
 ```maxon
@@ -1660,7 +1660,7 @@ probe 2
 ```
 
 <!-- test: a-search-whose-predicate-writes-captured-state-keeps-its-result-droppable -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 A predicate that writes the receiver it captured writes state the caller can see.
 ```maxon
 typealias Position = int(0 to 1000)
@@ -1717,7 +1717,7 @@ end 'main'
 ```
 
 <!-- test: a-let-whose-method-hands-a-closure-writing-its-captured-self-is-written -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A `let` is a read-only place) -->
 The same program with the recorder bound by `let`: the closure writes the receiver it captured, and a `let` forbids only reassigning `recorder`, so the call is accepted and the writes land in the recorder.
 ```maxon
 typealias Position = int(0 to 1000)
@@ -1812,7 +1812,7 @@ end 'main'
 ```
 
 <!-- test: error.a-closure-handed-down-through-two-helpers-is-still-known -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A closure literal passed to a helper that forwards it to the search is judged by its own body at the end of the chain.
 The helper's own discard is left alone, because on its own the forwarded predicate is not known.
@@ -1853,7 +1853,7 @@ error E3064: specs/discarded-results/error.a-closure-handed-down-through-two-hel
 ```
 
 <!-- test: a-registering-factory-keeps-writes-to-its-product-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A function that registers the record it creates in a module-level array and then writes it changes state the caller can see,
 whatever it returns.
 ```maxon
@@ -1903,7 +1903,7 @@ end 'main'
 ```
 
 <!-- test: error.a-search-through-a-with-iterator-loop-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The iterator a `withIterator()` loop walks is created by the loop, so moving it is not an effect of the function.
 ```maxon
@@ -2004,7 +2004,7 @@ end 'main'
 ```
 
 <!-- test: error.a-with-iterator-search-stays-pure-beside-an-iterator-that-moves-records-between-its-fields -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 Another iterator type in the program that moves a record between its own fields does not make a search over an array effectful.
 ```maxon
@@ -2109,7 +2109,7 @@ error E3064: specs/discarded-results/error.a-search-through-a-with-iterator-loop
 ```
 
 <!-- test: error.a-search-through-a-for-loop-over-a-list-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same search through a plain `for ... in` loop.
 ```maxon
@@ -2255,7 +2255,7 @@ error E3064: specs/discarded-results/error.a-search-through-a-with-iterator-loop
 ```
 
 <!-- test: error.a-search-through-a-for-loop-over-a-fixed-array-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same search through a plain `for ... in` loop.
 ```maxon
@@ -2406,7 +2406,7 @@ error E3064: specs/discarded-results/error.a-search-through-a-with-iterator-loop
 ```
 
 <!-- test: error.a-search-through-a-for-loop-over-a-set-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same search through a plain `for ... in` loop.
 ```maxon
@@ -2552,7 +2552,7 @@ error E3064: specs/discarded-results/error.a-search-through-a-with-iterator-loop
 ```
 
 <!-- test: error.a-search-through-a-for-loop-over-a-map-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same search through a plain `for (key, value) in` loop.
 ```maxon
@@ -2658,7 +2658,7 @@ end 'main'
 ```
 
 <!-- test: error.a-record-holding-a-cursor-over-an-argument-takes-a-write-to-the-cursor-for-free -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A write to a cursor the function made is its own, even when the cursor reads an argument.
 ```maxon
@@ -2709,7 +2709,7 @@ error E3064: specs/discarded-results/error.a-record-holding-a-cursor-over-an-arg
 ```
 
 <!-- test: a-record-holding-a-cursor-over-an-argument-keeps-a-write-through-the-cursor-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A write through the cursor to the argument it reads is an effect.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2761,7 +2761,7 @@ end 'main'
 ```
 
 <!-- test: a-record-another-call-handed-a-foreign-record-keeps-a-write-through-it-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record stored below a record the function made is foreign afterwards, wherever it was reached from.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2820,7 +2820,7 @@ end 'main'
 ```
 
 <!-- test: error.a-record-no-call-handed-a-foreign-record-takes-a-write-through-it-for-free -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same program with the argument only read: what is stored below the record is made by the function.
 ```maxon
@@ -2866,7 +2866,7 @@ error E3064: specs/discarded-results/error.a-record-no-call-handed-a-foreign-rec
 ```
 
 <!-- test: a-write-two-levels-below-a-record-made-here-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record the function made holds an argument two levels down; a write that reaches it is an effect.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2910,7 +2910,7 @@ end 'main'
 ```
 
 <!-- test: a-call-two-levels-below-a-record-made-here-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same, reached through a call on the argument held two levels down.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2956,7 +2956,7 @@ end 'main'
 ```
 
 <!-- test: a-closure-calling-a-method-that-writes-two-levels-down-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same, reached from a closure that captured the record.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3006,7 +3006,7 @@ end 'main'
 ```
 
 <!-- test: a-write-through-records-holding-records-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same shape over records instead of arrays.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3056,7 +3056,7 @@ end 'main'
 ```
 
 <!-- test: an-argument-adopted-through-a-chain-of-calls-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record that adopts an argument several calls down is no longer made of what the function made, whatever else the chain does.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3119,7 +3119,7 @@ end 'main'
 ```
 
 <!-- test: a-record-adopting-an-argument-through-a-chain-keeps-a-later-write-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same shape over records instead of arrays.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3188,7 +3188,7 @@ end 'main'
 ```
 
 <!-- test: an-adoption-through-a-function-parameter-keeps-a-later-write-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record handed an argument by a function the caller passed in holds that argument afterwards, so a later write reaches it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3244,7 +3244,7 @@ end 'main'
 ```
 
 <!-- test: an-adoption-through-a-function-parameter-keeps-a-later-write-visible-over-records -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The same shape over records instead of arrays.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3302,7 +3302,7 @@ end 'main'
 ```
 
 <!-- test: an-adoption-in-a-generic-method-that-stops-at-a-drop-keeps-a-later-write-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A generic method whose body, read without its type arguments, stops at the drop of a local it may not own still stores its argument.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3358,7 +3358,7 @@ end 'main'
 ```
 
 <!-- test: moving-a-node-out-of-an-argument-chain-keeps-its-result-droppable -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 Reinserting a node moves it out of the chain it was in, which is the argument's chain, not the receiver's.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3386,7 +3386,7 @@ end 'main'
 ```
 
 <!-- test: moving-a-node-out-of-a-global-chain-keeps-its-result-droppable -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 The same move out of a module-level chain.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3414,7 +3414,7 @@ end 'main'
 ```
 
 <!-- test: a-loop-that-reaches-a-global-through-a-co-owned-copy-keeps-its-result-droppable -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 A record the first trip made and a later trip swapped for a global is not made by the function, however many names it passes through.
 ```maxon
 typealias Small = int(0 to 100)
@@ -3454,7 +3454,7 @@ end 'main'
 ```
 
 <!-- test: error.a-static-returning-another-instance-of-its-type-is-judged-on-its-own-body -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 A static of a generic type that returns a different instance than the one it was called on is read without the called instance.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3490,7 +3490,7 @@ error E3064: specs/discarded-results/error.a-static-returning-another-instance-o
 ```
 
 <!-- test: moving-a-node-out-of-a-field-chain-keeps-its-result-droppable -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced (README, Where it differs from Maxon: Maxon's raw memory surface is mapped onto `Array` where an operation has a counterpart, and is otherwise not provided) -->
 The same move out of a chain a record holds, where the method that moves it is the only thing that touches the chain.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3555,7 +3555,7 @@ end 'main'
 ```
 
 <!-- test: error.a-record-holding-only-what-the-function-made-takes-a-deep-write-for-free -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A record that holds nothing the function was handed may be written through its fields; one that holds an argument may not.
 ```maxon
@@ -3591,7 +3591,7 @@ error E3064: specs/discarded-results/error.a-record-holding-only-what-the-functi
 ```
 
 <!-- test: a-record-holding-an-argument-keeps-a-deep-write-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3630,7 +3630,7 @@ end 'main'
 ```
 
 <!-- test: a-record-given-an-argument-after-it-was-made-keeps-a-deep-write-visible -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3773,7 +3773,7 @@ end 'main'
 ```
 
 <!-- test: error.a-function-that-always-panics-dropped-from-a-statement -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The same call as a bare statement is E3065, with the `_ =` cure.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3827,7 +3827,7 @@ end 'main'
 ```
 
 <!-- test: error.a-wrapper-around-a-function-that-always-panics-dropped-from-a-statement -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The wrapper's bare call is E3065 like the panicking function's own, with the `_ =` cure.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3858,7 +3858,7 @@ error E3065: <fragment>:20:3: result of 'relay' is not used (use '_ = expr' to d
 ```
 
 <!-- test: error.a-function-that-advances-its-own-local-through-a-by-reference-argument-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 `firstWordEnd` hands its own local `var at` to a `mutable` parameter and writes nothing it was given, so it is pure and dropping its result is E3064.
 ```maxon
@@ -3892,7 +3892,7 @@ error E3064: <fragment>:25:2: result of pure function 'firstWordEnd' must be use
 ```
 
 <!-- test: error.a-static-of-a-generic-type-that-moves-a-local-cursor-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 `Probe.move` is a static of a generic type that seeks the cursor it is handed, and `head` hands it a cursor it created itself, so `head` is pure and dropping its result is E3064.
@@ -3929,7 +3929,7 @@ error E3064: <fragment>:24:2: result of pure function 'head' must be used
 ```
 
 <!-- test: error.a-generic-holder-that-moves-its-own-cursor-through-a-static-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 `Walker.rewind` moves the cursor it holds through a static of a generic type, and `first` builds its own `Walker`, so `first` is pure and dropping its result is E3064.
@@ -3985,7 +3985,7 @@ error E3064: <fragment>:44:2: result of pure function 'first' must be used
 ```
 
 <!-- test: error.a-static-of-a-generic-type-that-clears-a-local-array-is-pure -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 `Probe.empty` clears the array it is handed, and `head` hands it an array it built itself, so `head` is pure and dropping its result is E3064 although `Probe` is generic and `empty` does not return its own instance.
 ```maxon

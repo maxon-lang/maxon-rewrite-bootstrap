@@ -486,7 +486,7 @@ end 'main'
 ```
 
 <!-- test: error.if-try-redundant-contains-get -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 Pattern `if x.contains(k) ... try x.get(k) otherwise ...` performs two lookups when one
 suffices via `if let`/`if var`. Flagged as a compile-time error to push users toward the
 single-lookup form.
@@ -510,7 +510,7 @@ error E3087: specs/if-try/error.if-try-redundant-contains-get.maxon:8:7: redunda
 ```
 
 <!-- test: error.if-try-redundant-contains-get-field-receiver -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The double-lookup lint matches receivers structurally, so field-access chains
 (e.g. `holder.cache.contains(k)` paired with `holder.cache.get(k)`) are flagged
 the same as bare-local receivers.
@@ -546,7 +546,7 @@ error E3087: specs/if-try/error.if-try-redundant-contains-get-field-receiver.max
 ```
 
 <!-- test: error.if-try-non-throwing -->
-<!-- skip: language difference: a try that covers nothing that can fail is E3944 whatever it covers (a call that does not throw, a try block, an operation or an access the range analysis proves), where maxon names two of those with E3055 and E3083 -->
+<!-- skip: language difference: a try that covers nothing that can fail is E3944 whatever it covers (a call that does not throw, a try block, an operation or an access the range analysis proves), where maxon names two of those with E3055 and E3083 (README, Where it differs from Maxon: A `get`, a `set` or a `remove` of an array at an index that the range analysis proves inside the count) -->
 Using `if try` with a non-throwing function is a compile-time error.
 
 ```maxon

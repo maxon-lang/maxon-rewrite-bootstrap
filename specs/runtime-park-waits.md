@@ -42,7 +42,7 @@ error E3221: <fragment>:11:18: the message 'settle' may wait (it calls 'quiesce'
 ```
 
 <!-- test: runtime-park-waits.error.a-message-that-runs-the-cown-torture-is-refused -->
-<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once -->
+<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once (README, Where it differs from Maxon: There is no `acquire`, and no cown: a service is the unit of shared state) -->
 <!-- positions: moved -->
 `stress` joins the green threads the torture spawns while holding `Stresser`'s own service.
 
@@ -160,7 +160,7 @@ error E3205: <fragment>:16:27: cannot wait inside 'edit'; another coroutine coul
 ```
 
 <!-- test: runtime-park-waits.a-main-may-quiesce-and-run-the-cown-torture -->
-<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once -->
+<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once (README, Where it differs from Maxon: There is no `acquire`, and no cown: a service is the unit of shared state) -->
 `main` holds no service, so it may park on the scheduler and join the torture's green threads. The torture answers 0 when mutual exclusion held, and the quiesce answers how many other green threads are still owned.
 
 ```maxon
@@ -179,7 +179,7 @@ violations=0 outstanding=0
 ```
 
 <!-- test: runtime-park-waits.a-a-coroutine-of-main-may-run-the-cown-torture -->
-<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once -->
+<!-- skip: language difference: minimaxon has no cown or when: a service is the unit of shared state, one message holds one service, and nothing acquires several services at once (README, Where it differs from Maxon: There is no `acquire`, and no cown: a service is the unit of shared state) -->
 A coroutine of `main` holds no service either, so it may run the torture.
 
 ```maxon

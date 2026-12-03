@@ -2068,7 +2068,7 @@ rsa key with a 2 byte salt internalError
 
 <!-- test: tls-handshake.the-default-peer-trusts-the-operating-system-roots -->
 <!-- native: every test runs TLS handshakes, their key schedules, signatures and key exchanges over bignums and curves, which the interpreter runs past the run deadline of 10 seconds -->
-<!-- skip: language difference: system trust is verified through the platform, as current Go does: there is no pool of system roots to read (maxon's TrustStore.systemRoots and SystemRoots are left out) -->
+<!-- skip: language difference: system trust is verified through the platform, as current Go does: there is no pool of system roots to read (maxon's TrustStore.systemRoots and SystemRoots are left out) (README, Where it differs from Maxon: System trust is verified through the platform, as current Go does: there is no pool of system roots to read) -->
 <!-- tier: stdlib/helpers/tls -->
 `SystemRoots.authenticator` builds a peer that verifies a chain against the roots `TrustStore.systemRoots` returns, at the time and for the purpose it is given. The roots are the machine's own, so the case asserts that there are some.
 ```maxon

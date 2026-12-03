@@ -5483,7 +5483,7 @@ error E3005: <fragment>:40:11: argument type mismatch for 'other': expected 'Num
 ```
 
 <!-- test: an-inner-alias-field-crosses-into-a-parameter-of-its-own-instance -->
-<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may (README, Where it differs from Maxon: `resize` of an array whose element may have no zero value) -->
 ⭐⭐ **THE LEGAL COUNTERPART OF THE PAIR ABOVE.** The two cases above pin that
 `HoldA`'s `Items` and `HoldB`'s `Items` are DIFFERENT types and a diagnostic must say which. This one pins
 the other half of that sentence: **`HoldA`'s `Items` and `HoldA`'s `Items` are the SAME type**, so a value
@@ -6371,7 +6371,7 @@ error E3184: <fragment>:15:21: field 'next' of generic type 'A' is declared 'A.N
 ```
 
 <!-- test: error.generic-value-passed-at-two-consuming-arguments -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 A value of an opaque type parameter handed to two parameters that each keep it would be released twice, so the
 second argument is refused: it names a value the first already gave away.
 ```maxon
@@ -7124,7 +7124,7 @@ spare payload long enough to allocate
 ```
 
 <!-- test: error.a-generic-factory-over-a-promise-stores-its-argument-in-a-loop -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 A shared generic body means what it means at a concrete type: a `T` argument stored on every iteration of a loop is
 refused when some instantiation of `T` is a promise, exactly as the same body over a promise parameter is.
@@ -7202,7 +7202,7 @@ error E3102: <fragment>:19:23: use of moved value 'item': it was moved in an ear
 ```
 
 <!-- test: error.a-generic-factory-over-a-promise-stores-its-argument-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 A `T` argument stored in two records is refused when some instantiation of `T` is a promise, as a promise
 parameter stored twice is: a green thread has one owner.
@@ -7310,7 +7310,7 @@ error E3141: <fragment>:15:22: a promise cannot be borrowed through 'item': it o
 ```
 
 <!-- test: error.a-factory-reached-through-a-declaration-view-of-a-promise-stores-its-argument-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 A promise reaches a shared body only through a view: `Holder with U` inside `Outer uses U`, with `Holder` never
 written at a promise and no field of `Outer` holding one. Its factory storing the `T` argument twice is refused
@@ -7362,7 +7362,7 @@ error E3102: <fragment>:16:21: use of moved value 'item': its ownership moved to
 ```
 
 <!-- test: error.a-factory-reached-through-a-declaration-view-of-a-promise-stores-its-argument-in-a-loop -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 The loop twin of the case above: a `T` argument stored on every iteration is refused through the view with the
 sentence it gets when `Holder` is written at the promise.
@@ -7491,7 +7491,7 @@ end 'main'
 ```
 
 <!-- test: error.a-factory-reached-through-a-ring-of-flipped-declaration-views-of-a-promise-stores-its-argument-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 A promise reaches a shared body only around a ring: `RingLeft` and `RingRight` name each other at `(V, U)`, and
 `Holder with U` inside `RingLeft` is a promise only because `main` names `RingRight` with the promise second.
@@ -7559,7 +7559,7 @@ error E3102: <fragment>:16:21: use of moved value 'item': its ownership moved to
 ```
 
 <!-- test: error.a-factory-reached-through-a-ring-of-flipped-declaration-views-of-a-promise-in-another-file-stores-its-argument-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 The same ring with the promise named only in a second file: the generics' file names no promise, and the
 refusal still lands on the factory's second store.

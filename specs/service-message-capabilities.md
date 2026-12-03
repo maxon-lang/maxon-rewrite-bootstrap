@@ -22,7 +22,7 @@ factory that `spawn` names. A message parameter that is a promise, a function va
 ## Tests
 
 <!-- test: error.an-unmarked-record-parameter-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `plot` takes a `Point` with no capability word.
 
@@ -61,7 +61,7 @@ error E3217: <fragment>:26:16: parameter `point` of the message `Plotter.plot` i
 ```
 
 <!-- test: error.an-unmarked-record-reply-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `origin` returns a `Point` with no capability word.
 
@@ -100,7 +100,7 @@ error E3217: <fragment>:26:16: the message `Plotter.origin` returns a `Point` wi
 ```
 
 <!-- test: error.an-unmarked-union-reply-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A union that carries a `ByteArray` is data of the region like a record.
 
@@ -136,7 +136,7 @@ error E3217: <fragment>:23:15: the message `Finder.find` returns a `Outcome` wit
 ```
 
 <!-- test: error.an-unmarked-union-parameter-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 The same union as a parameter.
 
@@ -175,7 +175,7 @@ error E3217: <fragment>:27:15: parameter `outcome` of the message `Finder.record
 ```
 
 <!-- test: error.an-unmarked-array-of-records-parameter-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 An array is data of the region whatever its element.
 
@@ -215,7 +215,7 @@ error E3217: <fragment>:26:16: parameter `points` of the message `Plotter.plotAl
 ```
 
 <!-- test: error.an-unmarked-array-of-numbers-parameter-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 An array of numbers is still an array: the elements are values, the array is not.
 
@@ -293,7 +293,7 @@ error E3217: <fragment>:33:16: parameter `shape` of the message `Painter.paint` 
 ```
 
 <!-- test: error.an-unmarked-factory-parameter-is-refused -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 `create` takes a `Point` with no capability word, and the `spawn` names `create`.
 
@@ -331,7 +331,7 @@ error E3217: <fragment>:25:16: parameter `origin` of the factory `Plotter.create
 ```
 
 <!-- test: only-the-factory-the-spawn-names-is-judged -->
-<!-- skip: language difference: a static factory of a service is called only by a spawn, which starts the service whose handle the factory names as self.handle, where maxon calls it as a function too -->
+<!-- skip: language difference: a static factory of a service is called only by a spawn, which starts the service whose handle the factory names as self.handle, where maxon calls it as a function too (README, Where it differs from Maxon: A service's factory is called by a spawn alone) -->
 `fromPoint` takes an unmarked record but nothing spawns through it, so the roster of `Plotter` is as acceptable as its `create` is.
 
 ```maxon
@@ -555,7 +555,7 @@ end 'main'
 ```
 
 <!-- test: error.a-payload-free-union-takes-no-word -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A union whose cases carry nothing is a number to the checker, so it has no region for `isolated` to qualify.
 
@@ -807,7 +807,7 @@ handle
 ```
 
 <!-- test: a-record-holding-an-os-handle-needs-no-word -->
-<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse (README, Where it differs from Maxon: A type or a union opts out of copying with `is noncopyable`, and declares a destructor to opt out of dropping) -->
 <!-- procs: 4 -->
 A record with a field that is an OS handle is `unique` by that field, so it moves on a send and its parameter carries no capability word.
 ```maxon
@@ -853,7 +853,7 @@ true
 ```
 
 <!-- test: error.a-record-holding-no-handle-keeps-its-word-beside-a-handle -->
-<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 A `TcpListener` parameter is accepted unmarked, and the plain `Point` beside it is still refused.
 ```maxon
@@ -1264,7 +1264,7 @@ end 'main'
 ```
 
 <!-- test: error.a-record-read-from-an-isolated-parameter-keeps-self-read-only-in-its-statement -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: ownership is refused by another rule (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 A record read out of an `isolated` parameter is data its region still holds, so the statement that reads through it may not write the service's own field.
 

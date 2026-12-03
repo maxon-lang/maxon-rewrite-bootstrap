@@ -69,7 +69,7 @@ end 'main'
 ```
 
 <!-- test: an-unsigned-quantity-cast-to-a-signed-alias-reinterprets -->
-<!-- skip: language difference: a cast between a signed and an unsigned integer type is checked and fails with overflow where the value is outside the target, where maxon's reinterprets the bits -->
+<!-- skip: language difference: a cast between a signed and an unsigned integer type is checked and fails with overflow where the value is outside the target, where maxon's reinterprets the bits (README, Where it differs from Maxon: Signed arithmetic does not wrap) -->
 ### `int(0 to u64.max) as Integer` reinterprets too
 Unsigned → signed crosses no guard in either spelling: the target admits every pattern, so there is
 nothing a check could refuse.
@@ -138,7 +138,7 @@ end 'main'
 ```
 
 <!-- test: a-signed-negative-into-an-unsigned-quantity-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### ⭐ THE THESIS — a signed negative into an unsigned QUANTITY panics
 The same value, the same value set, the same eight bytes as the case above, and the opposite verdict —
 because `Count` says it holds a QUANTITY. `opaque` launders the `-1` past the compile-time refusal so
@@ -193,7 +193,7 @@ end 'main'
 ```
 
 <!-- test: a-whole-word-pattern-narrowed-to-32-bits-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### `bits(64) as bits(32)` panics — the WIDTH is the door
 Truncation is never implicit. A caller who wants the low 32 bits writes the mask.
 ⚠ The pattern is laundered through `opaque` so the value arrives at RUN TIME: a folded one is refused
@@ -226,7 +226,7 @@ Stack trace:
 ```
 
 <!-- test: a-signed-negative-into-a-narrow-pattern-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### `Integer as bits(32)` panics — `-1` does not fit 32 bits
 A pattern narrower than a word is guarded like any other narrow range, so the unguardedness of
 `bits(64)` is a property of the WIDTH and not of the spelling.
@@ -256,7 +256,7 @@ Stack trace:
 ```
 
 <!-- test: a-whole-word-pattern-into-a-signed-nonnegative-alias-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### `bits(64)` into a range that stops at `i64.max` panics on bit 63
 The control that a pattern is not waved into every target: `Small` genuinely excludes the value, and
 the ordinary containment check is what refuses it.
@@ -392,7 +392,7 @@ error E3011: specs/raw-bit-patterns/error.bare-bits-is-not-a-type.maxon:3:12: Un
 ```
 
 <!-- test: error.a-cast-to-a-values-own-pattern-alias-is-unneeded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### E3010 is unchanged — a pattern is an alias like any other
 ```maxon
 typealias Word = bits(64)
@@ -787,7 +787,7 @@ cc07060504030201
 ```
 
 <!-- test: a-shift-past-a-narrower-unsigned-ceiling-is-still-refused -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### A shift past a narrower unsigned ceiling is still refused
 The admission is the FULL-unsigned range's alone. An alias with a real upper bound keeps both of its
 checks, whichever operation produced the value.
@@ -815,7 +815,7 @@ Stack trace:
 ```
 
 <!-- test: a-loop-carried-signed-accumulator-is-still-refused-at-an-unsigned-quantity-return -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### A loop-carried SIGNED accumulator is still refused at an unsigned-quantity return
 What the merge admits is decided by the domain it was DECLARED over, so a signed accumulator keeps its
 underflow check however many times the loop turns.
@@ -897,7 +897,7 @@ error E3005: <fragment>:12:12: Value -2 is outside the range of 'Count' (int(0 t
 ```
 
 <!-- test: a-count-difference-through-a-function-value-panics-at-the-call -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### …and the run-time twin: the call site checks a difference it cannot evaluate
 The `Count` difference is unknown to the compiler, so the call through a function value checks it at the call, where the argument's domain is known, before the callee's entry takes a sign test that would refuse a large unsigned word.
 ```maxon
@@ -947,7 +947,7 @@ error E3005: <fragment>:12:11: Value 5 is outside the range of 'AboveTen' (int(1
 ```
 
 <!-- test: a-narrower-unsigned-topped-parameter-keeps-its-entry-guard -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### A narrower unsigned-topped range keeps its entry guard for a value that wears it without proving it
 `a - a` is a difference of `AboveTen`s, so it wears the alias and proves nothing about it; here it is `0`, below the floor. No cast stands at the call, so the guard that refuses it is `show`'s own, at its entry.
 ```maxon
@@ -975,7 +975,7 @@ Stack trace:
 ```
 
 <!-- test: a-subtraction-on-an-unsigned-quantity-argument-panics-at-the-call -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### A subtraction on an unsigned quantity can go below 0, so it is checked at the call
 `c - 5` wears `Count`, but a subtraction is not a source that cannot go negative. Only an unsigned value
 itself, or a shift, `and`, `or`, `+` or `*` of such values, reaches a full-unsigned quantity unchecked.
@@ -1046,7 +1046,7 @@ error E3005: <fragment>:24:13: Value -2 is outside the range of 'Count' (int(0 t
 ```
 
 <!-- test: a-count-difference-through-an-interface-panics-at-the-call -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### …and the run-time twin: the call through an interface checks a difference it cannot evaluate
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1454,7 +1454,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-literal-product-that-wraps-reaches-an-unsigned-quantity-parameter -->
-<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does -->
+<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does (README, Where it differs from Maxon: Signed arithmetic does not wrap) -->
 ### A product of two bare literals wraps as signed arithmetic, and the wrapped value reaches the parameter
 `0x100000000 * 0x100000000` is signed arithmetic over bare literals: it wraps (two's complement) to 0, and a fold
 agrees with what the running program computes.
@@ -1616,7 +1616,7 @@ end 'main'
 ```
 
 <!-- test: an-unsigned-subtraction-that-borrows-is-refused-at-a-return -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### …and a real borrow is refused, at a return
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1642,7 +1642,7 @@ Stack trace:
 ```
 
 <!-- test: an-unsigned-subtraction-that-borrows-is-refused-at-a-store -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### …and at a store
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1719,7 +1719,7 @@ error E3005: specs/raw-bit-patterns/an-unsigned-difference-that-borrows-is-refus
 ```
 
 <!-- test: an-unsigned-difference-that-borrows-is-refused-at-run-time -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ### …and at run time
 ```maxon
 typealias Count = int(0 to u64.max)

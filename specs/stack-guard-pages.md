@@ -348,7 +348,7 @@ end 'main'
 ```
 
 <!-- test: a-recursion-with-a-frame-over-16-kib-on-the-main-thread-panics-with-stack-overflow -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- unsupported-targets: wasm32-wasi -->
 `deep` keeps 2600 values live across its own call, so each of its frames is over 20 KiB — wider than
 the 16 KiB guard below arm64-macOS's main-thread stack. The program starts no green thread, so the recursion
@@ -3144,7 +3144,7 @@ Stack trace:
 ```
 
 <!-- test: a-guarded-recursion-on-a-grown-green-thread-stack-panics-with-stack-overflow -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 <!-- runs: alone -->
 ⭐ **WITH NO GUARD PAGE UNDER IT, A GREEN THREAD'S STACK OVERFLOWS AT ITS PROLOGUE GUARD.** `descend` is the
 program's own function, so every frame's prologue checks the stack, and the spawned green thread's stack is

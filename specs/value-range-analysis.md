@@ -206,7 +206,7 @@ end 'main'
 ```
 
 <!-- test: a-counter-walked-below-zero-still-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 Control. `i` is a loop-carried value that the loop's own test bounds to `[-1, 2]`, so its check is
 undecided and stays; the fourth iteration reaches the door with `-1` and the door refuses.
 ```maxon
@@ -242,7 +242,7 @@ Stack trace:
 ```
 
 <!-- test: an-increment-that-wraps-still-panics -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 Control for wrapping. `big` is loaded, then refined to `[1, i64.max]` by the branch; `big + 1` has a
 corner outside the range, so it is the whole range and the check on `wrapped` stays. The value is
 `i64.min`, and the door refuses it. An interval arithmetic that clamped instead of widening would
@@ -307,7 +307,7 @@ Stack trace:
 ```
 
 <!-- test: a-two-sided-alias-keeps-its-upper-check-under-a-runtime-bound -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 Control for the upper bound. `Small = int(0 to 100)` is two-sided; the counter proves the cast's lower
 check and nothing proves the upper one under a bound only known at run time. With `n = 150` the cast
 at `i = 101` is refused, so the program never reaches its return.

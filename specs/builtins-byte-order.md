@@ -485,7 +485,7 @@ end 'main'
 ```
 
 <!-- test: builtins-byte-order.a-file-read-into-a-let-binding-is-accepted -->
-<!-- skip: language difference: an open file is a linear value, and nothing closes it but its close -->
+<!-- skip: language difference: an open file is a linear value, and nothing closes it but its close (README, Where it differs from Maxon: An open file is a linear value, and nothing closes it but its close) -->
 <!-- tier: stdlib -->
 `read` and `readAppending` fill the buffer they are given, so a `let` binding is accepted for each. The function is not
 called: there is no input file, and the case pins that the program compiles.

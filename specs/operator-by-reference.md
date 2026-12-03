@@ -716,7 +716,7 @@ error E3187: <fragment>:16:11: 'Tagged.equals' writes its receiver, but a method
 ```
 
 <!-- test: operator-by-reference.error.a-comparison-method-may-not-write-its-operand-through-a-holder -->
-<!-- skip: language difference: a value has one owner, so storing a borrowed parameter stores a copy of it, and what writes the copy leaves the parameter as it was, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so storing a borrowed parameter stores a copy of it, and what writes the copy leaves the parameter as it was, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The operand is stored into a record whose method writes it.
 
 ```maxon
@@ -764,7 +764,7 @@ error E3187: <fragment>:16:11: 'Tagged.equals' writes its parameter 'other', but
 ```
 
 <!-- test: operator-by-reference.error.a-comparison-method-may-not-write-its-receiver-through-a-holder -->
-<!-- skip: language difference: a value has one owner, so storing a borrowed parameter stores a copy of it, and what writes the copy leaves the parameter as it was, where maxon shares it by a reference count -->
+<!-- skip: language difference: a value has one owner, so storing a borrowed parameter stores a copy of it, and what writes the copy leaves the parameter as it was, where maxon shares it by a reference count (README, Where it differs from Maxon: A value has one owner) -->
 The receiver is stored into a record whose method writes it.
 
 ```maxon

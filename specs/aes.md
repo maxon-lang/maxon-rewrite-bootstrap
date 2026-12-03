@@ -828,7 +828,7 @@ block block true
 ```
 
 <!-- test: aes.block-calls-grow-an-output-by-exactly-the-bytes-it-lacks -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 A block written at index 5 needs the output to reach 21 bytes. An output of 20 bytes is one short and grows to 21; one of 21 holds the block exactly and stays 21; one of 22 holds it with a byte to spare and stays 22. `Aes` (the hardware cipher where the host has one) and `AesBitsliced` answer alike, in both directions.
 ```maxon
 function filler(count Count) returns ByteArray
@@ -875,7 +875,7 @@ end 'main'
 ```
 
 <!-- test: aes.a-discarded-block-or-key-stream-result-is-refused-on-every-target -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 `Aes.encryptBlock`, `Aes.decryptBlock` and `Aes.xorKeyStream` write only the array they create, so they are pure on every
 target, the hardware ones included: discarding a result is E3064 whether the host has AES instructions or not.

@@ -1182,7 +1182,7 @@ error E3008: specs/export-keyword/error.non-exported-enum-cross-file.maxon:10:10
 ```
 
 <!-- test: error.a-non-exported-unions-case-spawned-across-files -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project (README, Where it differs from Maxon: Modules are Go's, not Maxon's) -->
 ```maxon
 // --- file: lib/shape.maxon
 typealias Radius = int(0 to 100)
@@ -1244,7 +1244,7 @@ end 'main'
 ```
 
 <!-- test: error.non-exported-typealias-cross-file -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 // --- file: types/types.maxon
 typealias InternalScore = int(0 to 100)
@@ -1407,7 +1407,7 @@ cannot drift unnoticed; the body-only order is pinned by
 `error.non-exported-typealias-cross-file` above.
 
 <!-- test: error.hidden-alias-const-and-body-cast -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 // --- file: types/types.maxon
 typealias Dead = int(0 to 100)

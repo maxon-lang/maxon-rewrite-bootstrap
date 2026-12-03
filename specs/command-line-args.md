@@ -260,7 +260,7 @@ two words|é|2
 ```
 
 <!-- test: reading-the-arguments-leaves-no-raw-allocation-live -->
-<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart (README, Where it differs from Maxon: HeapStats reads only what the heap counts) -->
 <!-- Args: a b c -->
 Whatever a lane holds the arguments in, reading them leaves the public raw-allocation counter at 0 on every
 lane, so `HeapStats` answers alike everywhere.
