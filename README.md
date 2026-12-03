@@ -1221,8 +1221,8 @@ tests`, and a Go generator's own tests in `Go tests`.
 | Generator | Source of truth | Writes |
 |---|---|---|
 | `gen/grammar` | `self/syntax/Maxon.g4` | `self/syntax/parser_gen.maxon`, `self/syntax/tokens_gen.maxon`, `self/ast/nodes_gen.maxon`, and the keywords the converter reserves, with those an operand may be (`convert/reserved_gen.maxon`) |
-| `internal/builtingen` (being ported to `gen/builtin`) | `self/ast/builtins_types.tsv`, the table of the built-in types, whose header says what each kind of row holds (read through `internal/builtintypes`, the Go reader of the table), and the function rows, runtime entries and runtime functions of `internal/builtingen/table.go` | `self/ast/builtins_gen.maxon`, `self/ast/builtins_record_gen.maxon` (the `Builtins` record, its `empty()` and `isCapability`: a field for each type row, function handle and primitive of the table, and the few fields the `extraField` rows list), `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon`, and the top-level names of the built-ins, which the converter leaves out of a converted library file (`convert/builtins_gen.maxon`) |
-| `gen/builtin` (the port of `internal/builtingen`, step 1 of 3) | `self/ast/builtins_types.tsv`, which it reads and checks (each typealias names types of the table, each view is of a generic built-in type, each library file declares the functions and types its rows name, each native drop is of a library type), and the runtime's files the interpreter and the lexer share | `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon`, `self/interp/hashfold_gen.maxon` |
+| `internal/builtingen` (being ported to `gen/builtin`) | `self/ast/builtins_types.tsv`, the table of the built-in types, whose header says what each kind of row holds (read through `internal/builtintypes`, the Go reader of the table), `self/ir/runtime_entries.tsv`, the runtime's units, entries and the functions of `runtime/` that define them (read through `internal/builtingen/table_entries.go`), and the function rows of `internal/builtingen/table.go` | `self/ast/builtins_gen.maxon`, `self/ast/builtins_record_gen.maxon` (the `Builtins` record, its `empty()` and `isCapability`: a field for each type row, function handle and primitive of the table, and the few fields the `extraField` rows list), `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon`, and the top-level names of the built-ins, which the converter leaves out of a converted library file (`convert/builtins_gen.maxon`) |
+| `gen/builtin` (the port of `internal/builtingen`, step 2 of 3) | `self/ast/builtins_types.tsv`, which it reads and checks (each typealias names types of the table, each view is of a generic built-in type, each library file declares the functions and types its rows name, each native drop is of a library type), `self/ir/runtime_entries.tsv`, which it reads and checks (each entry's unit, role and effect on arrays, each runtime function's signature, each native drop's entry internal), and the runtime's files the interpreter and the lexer share | `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon`, `self/interp/hashfold_gen.maxon` |
 | `gen/diag` | `self/diag/codes.tsv`, `self/diag/messages.tsv`, `self/driver/skips.tsv` (the code pairs and the tests `fix specs` skips; it names codes of the first) | `self/diag/codes_gen.maxon`, `self/diag/messages_gen.maxon`, `self/driver/skips_gen.maxon` |
 | `gen/library` | `stdlib/files.txt` | `self/driver/librarydirs_gen.maxon` (`libraryModuleOfDirectory`, the spec runner's tiers of the library's directories) |
 | `gen/ir` | `self/ir/ops.tsv`, the IR table, whose header says what each kind of row holds (the effects, the enums and what their cases compute, the flags, each instruction and terminator with its operands and what it computes); `gen/rule` checks the rewrite rules against it | `self/ir/ir_gen.maxon`, `self/ir/evaluate_gen.maxon` |
@@ -1265,9 +1265,10 @@ Code that handles every member of an IR instruction or terminator implements a g
 `ir.TermVisitor`, below), so a row added to the IR table fails the build wherever it is not handled. The tree's node sets
 (`Stmt`, `Expr`) have no generated visitor; the code that handles them dispatches on `NodeKind` and ends in a `panic`.
 
-**The built-ins** have two tables, `self/ast/builtins_types.tsv` (the built-in types) and `internal/builtingen/table.go`: the functions and methods on the types with
-their signatures and the intrinsic each lowers to, the runtime entries with the unit that defines each, and the functions of
-`runtime/` that define the entries (`runtimeFunctions`). From it the generator writes the declarations
+**The built-ins** have three tables, `self/ast/builtins_types.tsv` (the built-in types), `self/ir/runtime_entries.tsv` (the
+runtime entries with the unit that defines each, and the functions of `runtime/` that define the entries, its `function` rows)
+and `internal/builtingen/table.go`: the functions and methods on the types with their signatures and the intrinsic each lowers
+to. From them the generator writes the declarations
 (`self/ast/builtins_gen.maxon`), the `Intrinsic` and `Rt` enums, and the dispatch from each intrinsic and entry to its
 hand-written body: `checkIntrinsicArgs` in `self/check` calls `check<Intrinsic>Args` for an intrinsic the table marks checked,
 `ir.intrinsicCall` calls `lower<Intrinsic>`, and `interp`'s `runtimeEntry` calls `entry<Entry>`. A dispatch names a function
@@ -2827,7 +2828,7 @@ drop of one, a store into one or a move out of one as a violation.
 ### The primitives in the IR
 
 An `Array` (see "Primitives") is a heap box that only runtime entries touch, so the IR holds no
-layout of them: an operation is a `runtime` call of a named entry (`internal/builtingen/table.go`), and the interpreter and the
+layout of them: an operation is a `runtime` call of a named entry (`self/ir/runtime_entries.tsv`), and the interpreter and the
 runtime each implement the entries. The element is always visible in the call:
 
 - An entry that takes an element **moves it in** (`rt.array.insert`), one
@@ -2930,7 +2931,7 @@ whatever their buffers, counts one allocation for an array either way
 ### Frozen values and the engine under services in the IR
 
 A frozen value is a box with a count of owners, so it is the one kind of value that more than one place owns
-(`internal/builtingen/table.go`):
+(`self/ir/runtime_entries.tsv`):
 
 | Entry | Does |
 |---|---|
@@ -3861,8 +3862,8 @@ from `strword`, room an `rt.alloc` that `strmake` makes an owner of, `stringSize
 (`visitLoadRaw`, `visitStoreRaw`, `visitGlobalAddr`, `emitSyscall`, and `emitCallImport`, which aligns the stack itself, since a Maxon
 function's frame is not aligned, and keeps `rsp` in a value that allocation puts in a register Win64 keeps).
 
-**From an entry to a function.** The runtime entries the compiler calls are the rows of the table's `entries`
-(`ir.Rt`), and `runtimeFunctions` names the function of `runtime/` that defines each one with its signature
+**From an entry to a function.** The runtime entries the compiler calls are the `entry` rows of `self/ir/runtime_entries.tsv`
+(`ir.Rt`), and its `function` rows name the function of `runtime/` that defines each one with its signature
 (`alloc(bytes Count) Count`, `write(handle Count, text String)`, ...). From it the generator writes `ir.rtFunctions` and
 `ir.rtSymbol`, which gives a mapped entry its function's link name (`runtime::alloc`) and an entry that
 the stub or the linker defines its own symbol (`rt.entry`, `g.heap`); the linker resolves `rtSymbol(x)` by that text as

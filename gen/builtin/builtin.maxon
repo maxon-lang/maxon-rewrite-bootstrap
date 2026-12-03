@@ -1,12 +1,13 @@
-// The generator of the built-ins from the table of the built-in types, self/ast/builtins_types.tsv, which it reads and checks,
-// and of the copies of the runtime's files that the interpreter and the lexer share. internal/builtingen writes the rest of
-// the built-ins until its port (gen/README.md).
+// The generator of the built-ins from the table of the built-in types, self/ast/builtins_types.tsv, and the table of the
+// runtime's entries, self/ir/runtime_entries.tsv, which it reads and checks, and of the copies of the runtime's files that the
+// interpreter and the lexer share. internal/builtingen writes the rest of the built-ins until its port (gen/README.md).
 
 // BuiltinError is what stopped the generator.
 export union BuiltinError implements Error
 	argument(text String)
 	table(error TableError)
 	check(error CheckError)
+	entries(error EntriesError)
 	copy(error CopyError)
 	output(error output.OutputError)
 
@@ -15,6 +16,7 @@ export union BuiltinError implements Error
 			argument(text) gives "unknown argument {output.quoted(text)}; builtin takes none"
 			table(error) gives error.text()
 			check(error) gives error.text()
+			entries(error) gives error.text()
 			copy(error) gives error.text()
 			output(error) gives error.text()
 		end 'error'
@@ -38,6 +40,10 @@ function generate() returns output.Outputs throws BuiltinError
 	try checkTypes(types) otherwise (error) 'refused'
 		throw BuiltinError.check(error)
 	end 'refused'
+	let runtime = try readEntries()
+	_ = try checkEntries(types, t: runtime) otherwise (error) 'entries'
+		throw BuiltinError.entries(error)
+	end 'entries'
 	return try copied() otherwise (error) 'copy'
 		throw BuiltinError.copy(error)
 	end 'copy'
@@ -51,3 +57,12 @@ function readTypes() returns Types throws BuiltinError
 		throw BuiltinError.table(error)
 	end 'table'
 end 'readTypes'
+
+// readEntries is the rows of the table of the runtime's entries.
+function readEntries() returns RuntimeTable throws BuiltinError
+	let path = try FilePath.from(entriesPath) otherwise throw BuiltinError.entries(EntriesError.unreadable)
+	let src = try File.readText(path) otherwise throw BuiltinError.entries(EntriesError.unreadable)
+	return try parseEntries(src) otherwise (error) 'table'
+		throw BuiltinError.entries(error)
+	end 'table'
+end 'readEntries'

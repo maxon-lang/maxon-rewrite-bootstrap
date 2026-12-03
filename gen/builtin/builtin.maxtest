@@ -116,3 +116,68 @@ test 'a parameter cell is read with its convention, label and default'
 		panic("{text} was not refused")
 	end 'refusals'
 end 'a parameter cell is read with its convention, label and default'
+
+let smallEntries = "unit\tRuntime\tthe runtime unit\nentry\tAlloc\trt.alloc\tRuntime\tinternal\tchange\t(bytes) -> a box\nentry\tWrite\trt.write\tRuntime\tcall\tread\t(handle, byte)\nentry\tTable\tg.table\tRuntime\tglobal\tread\ta global\nfunction\tAlloc\talloc(bytes Byte) Byte\nfunction\tWrite\twrite(handle Byte, consumes b Byte)\n"
+
+// entriesTypes is the small table of types with the result of a runtime function that gives nothing.
+function entriesTypes() returns String
+	return "{smallTable}prim\tVoid\tb.voidTy\n"
+end 'entriesTypes'
+
+// entriesProblem is the refusal of a table of the runtime's entries beside the small table of types, or empty where it is read
+// and checked.
+function entriesProblem(src String) returns String
+	let types = try parseTypes(entriesTypes()) otherwise panic("the small table")
+	let t = try parseEntries(src) otherwise (error) 'table'
+		return error.text()
+	end 'table'
+	_ = try checkEntries(types, t: t) otherwise (error) 'check'
+		return error.text()
+	end 'check'
+	return ""
+end 'entriesProblem'
+
+function expectEntriesProblem(old String, new String, want String)
+	if not smallEntries.contains(old) then panic("the small entries have no {output.quoted(old)}")
+	let got = entriesProblem(smallEntries.replaceFirst(old, with: new))
+	if got != want then panic("{output.quoted(new)}: problem {output.quoted(got)}, want {output.quoted(want)}")
+end 'expectEntriesProblem'
+
+test 'the runtime entries are read with their functions in the order of the entries'
+	let types = try parseTypes(entriesTypes()) otherwise panic("the small table")
+	let t = try parseEntries(smallEntries) otherwise (error) 'refused'
+		panic("{error.text()}")
+	end 'refused'
+	let funcs = try checkEntries(types, t: t) otherwise (error) 'check'
+		panic("{error.text()}")
+	end 'check'
+	if t.units.count() != 1 or t.entries.count() != 3 or t.functions.count() != 2 then panic("the rows")
+	if funcs.count() != 2 or funcs.first().name != "alloc" or funcs.first().result.name != "Byte" then panic("the function of Alloc")
+	if funcs.last().entry.name != "Write" or funcs.last().params.count() != 2 or funcs.last().result.name != "Void" or funcs.last().params.last().conv != "consumes" then panic("the function of Write")
+end 'the runtime entries are read with their functions in the order of the entries'
+
+test 'a runtime entry or function the table cannot hold is refused'
+	expectEntriesProblem("unit\tRuntime", new: "units\tRuntime", want: "{entriesPath}:1: \"units\" is no kind of row")
+	expectEntriesProblem("\t(handle, byte)", new: "", want: "{entriesPath}:3: a entry row has 7 tab-separated columns, found 6")
+	expectEntriesProblem("rt.alloc\tRuntime", new: "rt.alloc\tRuntimes", want: "entry Alloc is in unit Runtimes, which the table does not have")
+	expectEntriesProblem("\tcall\t", new: "\tcalled\t", want: "entry Write has the role \"called\"")
+	expectEntriesProblem("\tcall\tread", new: "\tcall\treads", want: "entry Write says \"reads\" of the arrays it is given, which is none of [read write change]")
+	expectEntriesProblem("function\tWrite", new: "function\tAlloc", want: "entry Alloc has two runtime functions")
+	expectEntriesProblem("function\tWrite", new: "function\tTable", want: "entry Table is a global, which no function defines")
+	expectEntriesProblem("function\tWrite", new: "function\tWritten", want: "runtime function \"write(handle Byte, consumes b Byte)\" names the entry Written, which the table does not have")
+	expectEntriesProblem("alloc(bytes Byte) Byte", new: "alloc bytes", want: "runtime function \"alloc bytes\" is not 'name(param Type, ...) Result'")
+	expectEntriesProblem("alloc(bytes Byte) Byte", new: "(bytes Byte)", want: "runtime function \"(bytes Byte)\" is not 'name(param Type, ...) Result'")
+	expectEntriesProblem("consumes b Byte", new: "mutates b Byte", want: "runtime function \"write(handle Byte, mutates b Byte)\" takes b mutates: the compiler passes an entry values, never places")
+	expectEntriesProblem("alloc(bytes Byte) Byte", new: "alloc(bytes Byte) ByteArray", want: "runtime function \"alloc(bytes Byte) ByteArray\" names Array: a runtime function takes and gives only words, of a type of primTypes")
+	expectEntriesProblem("consumes b Byte", new: "b", want: "parameter \"b\" is not 'convention name Type'")
+end 'a runtime entry or function the table cannot hold is refused'
+
+test 'a native drop names an internal entry'
+	let types = try parseTypes("{entriesTypes()}nativeDrop\t__ManagedPages\tWrite\n") otherwise panic("the small table with a drop")
+	let t = try parseEntries(smallEntries) otherwise panic("the small entries")
+	_ = try checkEntries(types, t: t) otherwise (error) 'check'
+		if error.text() != "the native drop of __ManagedPages names Write, which is no internal entry" then panic("{error.text()}")
+		return
+	end 'check'
+	panic("a drop of a call entry was not refused")
+end 'a native drop names an internal entry'
