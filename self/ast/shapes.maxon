@@ -388,4 +388,8 @@ type ShapeIndex
 			i = i + shapeCell
 		end 'rehash'
 	end 'grow'
+
+	function cellAt(at Count) returns borrowed Count
+		return try cells.get(at) otherwise panic("ShapeIndex.cells: an index past the end")
+	end 'cellAt'
 end 'ShapeIndex'

@@ -50,7 +50,7 @@ type Fn
 	end 'param'
 
 	function load(mutates self, slot Count) returns ir.Reg
-		let kind = b.f.slots[slot]
+		let kind = b.f.slotAt(slot)
 		let d = self.reg(kind)
 		self.emit(ir.newLoadSlot(d, slot: slot))
 		return d
@@ -737,7 +737,7 @@ test 'a frozen value is freed with its last owner'
 	let out = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "", honoursHashEnvironment: false)
 	if out.violations.count() != 0 then panic("{out.violations.get(0)}")
 	if out.frees.count() != 3 or out.frees.get(0) != "frozen value" or out.frees.get(1) != "record" or out.frees.get(2) != "record" 'order'
-		panic("freed {out.frees.count()} values, the first {out.frees[0]}")
+		panic("freed {out.frees.count()} values, the first {out.freeAt(0)}")
 	end 'order'
 end 'a frozen value is freed with its last owner'
 

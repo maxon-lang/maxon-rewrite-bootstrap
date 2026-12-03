@@ -235,7 +235,7 @@ end 'callSibling'
 // methodAround is the function whose receiver a bare name reaches: the one being checked, or in a closure the function
 // around the outermost closure.
 function methodAround(c Checker) returns ast.FuncID
-	return c.outers[0].fn if c.inClosure else c.fn
+	return c.outerAt(0).fn if c.inClosure else c.fn
 end 'methodAround'
 
 // callStaticSpelling types `Type.method(value, rest...)`, an instance method of the type nt named statically, as maxon does:
@@ -251,7 +251,7 @@ function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	end 'rest'
 	if rest.count() > 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count() > 0 'firstLabel'
 		let first = rest.get(0) as ast.NodeID
-		if ast.argLabel(ms.tree(), id: first) == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].name 'ownLabel'
+		if ast.argLabel(ms.tree(), id: first) == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).paramAt(0).name 'ownLabel'
 			let bare = ast.newArg(ms.ownTree, start: ms.tree().startOf(first))
 			ast.setArgValue(ms.ownTree, id: bare, value: ast.argValue(ms.tree(), id: first))
 			rest.set(0, value: bare as diag.U32)
@@ -797,7 +797,7 @@ end 'nestedTypeNamed'
 function typeParamNamed(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
 	if ms.tree().kindOf(e) != ast.NodeKind.nameExpr then return ast.noType
 	let slot = try ast.resolutionOf(p, ms: ms).typeParamSlots.get(e as Count) otherwise return ast.noType
-	return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParams[slot].id)
+	return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParamAt(slot).id)
 end 'typeParamNamed'
 
 // callOnTypeParam refuses a call written on a type parameter's name: a static requirement has no receiver to dispatch
@@ -1229,7 +1229,7 @@ function expectedFrozenContents(c Checker, p ast.Project, ms ast.ModuleState) re
 		return ast.noType
 	end 'none'
 	if ast.typeEntry(ms.types, reads: p.types, t: c.expect).typeArgs.count() == 0 then return ast.noType
-	return ast.typeEntry(ms.types, reads: p.types, t: c.expect).typeArgs[0]
+	return ast.typeEntry(ms.types, reads: p.types, t: c.expect).typeArgAt(0)
 end 'expectedFrozenContents'
 
 // callGeneric types a call whose callee has type parameters. given are the arguments of the instance the callee is called
@@ -1365,7 +1365,7 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let orig = ast.originOf(ms.types, reads: p.types, t: ut)
 	let caseIndex = caseIndexNamed(p, ms: ms, orig: orig, name: caseName)
 	let unionName = nameOfType(p, ms: ms, t: ut)
-	if ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count() == 0 'noPayload'
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payload.count() == 0 'noPayload'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "case '{caseName}' carries no payload: write '{unionName}.{caseName}'", errs: errs)
 		return ast.noType
 	end 'noPayload'
@@ -1438,7 +1438,7 @@ end 'refusePayloadNames'
 function constructCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, ut ast.TypeID, caseIndex Count, consumes ordered ast.NodeIDList, bound bool, mutates errs diag.ErrorList) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: ut)
 	let unionName = nameOfType(p, ms: ms, t: ut)
-	let callee = "{unionName}.{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].name}"
+	let callee = "{unionName}.{ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).name}"
 	var info = ast.CallInfo.make(ast.CallKind.callUnionCtor, fn: ast.noFunc, receiverTy: ast.noType)
 	info.unionCase = caseIndex
 	var specs = payloadSpecs(p, ms: ms, ut: ut, caseIndex: caseIndex)
@@ -1474,11 +1474,11 @@ end 'caseIndexNamed'
 function payloadSpecs(p ast.Project, mutates ms ast.ModuleState, ut ast.TypeID, caseIndex Count) returns ast.ParamSpecList
 	let orig = ast.originOf(ms.types, reads: p.types, t: ut)
 	var specs = ast.ParamSpecList.create(0)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count() 'each'
-		let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload[i].name.clone()
+	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payload.count() 'each'
+		let name = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payloadAt(i).name.clone()
 		let t = ast.payloadType(ms.types, reads: p.types, owner: ut, caseIndex: caseIndex, index: i)
 		var spec = ast.ParamSpec.make(name, ty: t, conv: ast.Convention.convConsumes)
-		spec.brand = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload[i].brand
+		spec.brand = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payloadAt(i).brand
 		specs.push(spec)
 	end 'each'
 	return specs
@@ -1623,7 +1623,7 @@ end 'methodOperatorCall'
 // records the call at the operator, with the left operand as its receiver.
 function recordOperatorCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, callee String, consumes info ast.CallInfo, mutates errs diag.ErrorList) returns ast.TypeID
 	let right = ast.binaryExprR(ms.tree(), id: e)
-	if not coerceArg(c, p: p, ms: ms, call: e, value: right, callee: callee, spec: info.paramSpecs[0], payload: false, errs: errs) 'badArg'
+	if not coerceArg(c, p: p, ms: ms, call: e, value: right, callee: callee, spec: info.paramSpecAt(0), payload: false, errs: errs) 'badArg'
 		return ast.noType
 	end 'badArg'
 	var call = info

@@ -4,7 +4,7 @@
 // stringArg is the contents of a string that an entry is given.
 function stringArg(mutates vm Vm, f ir.IrFunction, x ir.Instr, i Count, what String) returns String throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: i), what: what)
-	return vm.h.texts[at].clone()
+	return vm.h.textAt(at).clone()
 end 'stringArg'
 
 function countArg(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count

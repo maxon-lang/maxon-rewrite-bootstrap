@@ -89,10 +89,10 @@ export type Expander
 	function spanned(mutates self, f ir.IrFunction, k Count)
 		if not f.keepsSpans then return
 		while spans.count() < f.instrs.count() 'out'
-			spans.push(f.spans[k])
+			spans.push(f.spanAt(k))
 		end 'out'
 		while trapSpans.count() < traps.count() 'traps'
-			trapSpans.push(f.spans[k])
+			trapSpans.push(f.spanAt(k))
 		end 'traps'
 	end 'spanned'
 

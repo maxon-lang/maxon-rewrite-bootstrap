@@ -507,15 +507,15 @@ function failure(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		end 'linear'
 	end 'inFlight'
 	let last = try o.catches.count() - 1 otherwise 0 as Count
-	if o.catches[last].propagates 'propagates'
+	if o.catchAt(last).propagates 'propagates'
 		leaveDrains(o, p: p, ms: ms, from: 0 as Count, site: site)
 		requireEnded(o, p: p, ms: ms, from: 0 as Count, s: s, site: site, kind: OwnDropKind.dropFailure)
 		return
 	end 'propagates'
-	let from = o.catches[last].obliged
+	let from = o.catchAt(last).obliged
 	leaveDrains(o, p: p, ms: ms, from: drainsLeftByFailure(o, catch: last), site: site)
 	let left = leave(o, p: p, ms: ms, from: from, s: s.clone(), site: site, kind: OwnDropKind.dropFailure)
-	let entry = exchange(o.catches[last].entry, value: OwnState.unreachable())
+	let entry = exchange(o.catchAt(last).entry, value: OwnState.unreachable())
 	let joined = join(o, p: p, ms: ms, a: entry, b: left)
 	(try o.catches.get(last) otherwise panic("ownership: no element {last} in catches")).entry = joined
 end 'failure'
@@ -759,18 +759,18 @@ function jumpOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	let frame = frameOf(o, target: ownJump(o, node: st))
 	var kind = OwnDropKind.dropContinue
 	if isBreak then kind = OwnDropKind.dropBreak
-	let from = o.frames[frame].obliged
+	let from = o.frameAt(frame).obliged
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	if not s.dead 'live'
 		leaveDrains(o, p: p, ms: ms, from: drainsLeftByJump(o, frame: frame, isBreak: isBreak), site: site)
 	end 'live'
 	let left = leave(o, p: p, ms: ms, from: from, s: s, site: site, kind: kind)
 	if isBreak 'breaks'
-		let breaks = exchange(o.frames[frame].breaks, value: OwnState.unreachable())
+		let breaks = exchange(o.frameAt(frame).breaks, value: OwnState.unreachable())
 		let joined = join(o, p: p, ms: ms, a: breaks, b: left)
 		(try o.frames.get(frame) otherwise panic("ownership: no element {frame} in frames")).breaks = joined
 	end 'breaks' else 'continues'
-		let continues = exchange(o.frames[frame].continues, value: OwnState.unreachable())
+		let continues = exchange(o.frameAt(frame).continues, value: OwnState.unreachable())
 		let joined = join(o, p: p, ms: ms, a: continues, b: left)
 		(try o.frames.get(frame) otherwise panic("ownership: no element {frame} in frames")).continues = joined
 	end 'continues'
@@ -793,7 +793,7 @@ function loopOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		let passMark = o.obliged.count()
 		if owned then oblige(o, p: p, ms: ms, l: fresh, site: offsetOfOwn(o, p: p, ms: ms, node: target))
 		after = walkScope(o, p: p, ms: ms, body: body, s: pass, mark: passMark)
-		let continues = o.frames[frame].continues.clone()
+		let continues = o.frameAt(frame).continues.clone()
 		let top = joinLoop(o, p: p, ms: ms, entry: entry.clone(), back: after.clone())
 		let next = joinLoop(o, p: p, ms: ms, entry: top, back: continues)
 		if sameState(next, b: entry) then break 'walks'
@@ -938,7 +938,7 @@ end 'drainOwn'
 // elements they have not reached are dropped, so they must be Droppable.
 function leaveDrains(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, from Count, site diag.U32)
 	for i in from upto o.linearDrains.count() 'each'
-		let d = o.linearDrains[i].clone()
+		let d = o.linearDrainAt(i).clone()
 		requireDroppable(o, p: p, ms: ms, site: site, t: d.ty, d: OwnDrop.make(OwnDropKind.dropDrained, name: d.name))
 	end 'each'
 end 'leaveDrains'
@@ -1070,7 +1070,7 @@ function consumingMatchFix(o Ownership, p ast.Project, ms ast.ModuleState, bindi
 	var i = o.borrowingMatches.count()
 	while i > 0 'matches'
 		i = i - 1
-		let core = o.borrowingMatches[i]
+		let core = o.borrowingMatchAt(i)
 		if bindsInMatch(o, ms: ms, core: core, l: binding) then return subjectConsumesFix(o, p: p, ms: ms, core: core)
 	end 'matches'
 	return diag.Fix.none()
@@ -1122,11 +1122,11 @@ function takeApart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 		if ast.patternForm(ms.tree(), id: pat) != ast.PatternKind.patCase then continue 'patterns'
 		let info = ownPattern(o, node: pat).clone()
 		let site = offsetOfOwn(o, p: p, ms: ms, node: pat)
-		for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.caseIdx].payload.count() 'payload'
+		for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(info.caseIdx).payload.count() 'payload'
 			if j < info.bindings.count() and info.bindings.get(j) != ast.noLocal 'named'
 				oblige(o, p: p, ms: ms, l: info.bindings.get(j), site: site)
 			end 'named' else 'dropped'
-				let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.caseIdx].payload[j].name.clone()
+				let name = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(info.caseIdx).payloadAt(j).name.clone()
 				let t = ast.payloadType(ms.types, reads: p.types, owner: u, caseIndex: info.caseIdx, index: j)
 				requireDroppable(o, p: p, ms: ms, site: site, t: t, d: OwnDrop.make(OwnDropKind.dropPayload, name: name))
 			end 'dropped'
@@ -1156,8 +1156,8 @@ function requireUnnamedCasesDroppable(mutates o Ownership, p ast.Project, mutate
 	let site = offsetOfOwn(o, p: p, ms: ms, node: arm)
 	for ci in 0 upto named.count() 'cases'
 		if named.get(ci) then continue 'cases'
-		for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
-			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name.clone()
+		for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payload.count() 'payload'
+			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payloadAt(pi).name.clone()
 			let t = ast.payloadType(ms.types, reads: p.types, owner: u, caseIndex: ci, index: pi)
 			requireDroppable(o, p: p, ms: ms, site: site, t: t, d: OwnDrop.make(OwnDropKind.dropPayload, name: name))
 		end 'payload'
@@ -1205,12 +1205,12 @@ function parallelAllows(o Ownership, place AccessPath) returns bool
 	var k = o.parallels.count()
 	while k > 0 'scopes'
 		k = k - 1
-		if (path.root as Count) >= (o.parallels[k].from as Count) then return true
-		if not o.parallels[k].hasOwn or o.parallels[k].own.root != path.root or o.parallels[k].own.steps.count() > path.steps.count() 'notOwn'
+		if (path.root as Count) >= (o.parallelAt(k).from as Count) then return true
+		if not o.parallelAt(k).hasOwn or o.parallelAt(k).own.root != path.root or o.parallelAt(k).own.steps.count() > path.steps.count() 'notOwn'
 			return false
 		end 'notOwn'
-		for i in 0 upto o.parallels[k].own.steps.count() 'steps'
-			if not sameStep(o.parallels[k].own.steps[i], b: path.steps[i]) then return false
+		for i in 0 upto o.parallelAt(k).own.steps.count() 'steps'
+			if not sameStep(o.parallelAt(k).own.stepAt(i), b: path.stepAt(i)) then return false
 		end 'steps'
 	end 'scopes'
 	return true

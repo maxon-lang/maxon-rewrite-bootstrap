@@ -94,7 +94,7 @@ end 'requestUnionOf'
 // the module of the service before its declare reached the message, the type its reference names there.
 function messageParamType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, service ast.TypeID, fid ast.FuncID, decl ast.DeclRef, param ast.Param, index Count) returns ast.TypeID
 	if fid != ast.noFunc and index < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'declared'
-		return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[index].ty
+		return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramAt(index).ty
 	end 'declared'
 	if decl.module != c.modID then return ast.noType
 	var probe = diag.ErrorList.create(0)

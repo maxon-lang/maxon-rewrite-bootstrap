@@ -242,6 +242,18 @@ export type Asm
 		useKind.clear()
 		usePrevious.clear()
 	end 'endLabels'
+
+	function dataFixupAt(at Count) returns borrowed DataFixup
+		return try dataFixups.get(at) otherwise panic("Asm.dataFixups: an index past the end")
+	end 'dataFixupAt'
+
+	function importFixupAt(at Count) returns borrowed ImportFixup
+		return try importFixups.get(at) otherwise panic("Asm.importFixups: an index past the end")
+	end 'importFixupAt'
+
+	function symbolFixupAt(at Count) returns borrowed SymbolFixup
+		return try symbolFixups.get(at) otherwise panic("Asm.symbolFixups: an index past the end")
+	end 'symbolFixupAt'
 end 'Asm'
 
 // patchLabelField makes the field of a kind at at of the code go to target, an offset of the same code.
@@ -498,6 +510,14 @@ export type DataSection
 		strings.insert(text.clone(), value: at)
 		return at
 	end 'countedTextOffset'
+
+	function readOnlyAt(at Count) returns borrowed bool
+		return try readOnly.get(at) otherwise panic("DataSection.readOnly: an index past the end")
+	end 'readOnlyAt'
+
+	function wideAt(at Count) returns borrowed bool
+		return try wide.get(at) otherwise panic("DataSection.wide: an index past the end")
+	end 'wideAt'
 end 'DataSection'
 
 // CodeUnit is the code and data of one module, of the routines of some types, or of the entry, with the symbols it defines.
@@ -668,6 +688,22 @@ export type CodeUnit
 	export function defineDatum(mutates self, d ir.Datum)
 		dataSymbols.push(SymbolDef.make(d.symbol.clone(), offset: layOutDatum(data, d: d), instance: true))
 	end 'defineDatum'
+
+	function codeSymbolAt(at Count) returns borrowed SymbolDef
+		return try codeSymbols.get(at) otherwise panic("CodeUnit.codeSymbols: an index past the end")
+	end 'codeSymbolAt'
+
+	function lineSpanAt(at Count) returns borrowed ir.Word
+		return try lineSpans.get(at) otherwise panic("CodeUnit.lineSpans: an index past the end")
+	end 'lineSpanAt'
+
+	function siteCalleeAt(at Count) returns borrowed String
+		return try siteCallees.get(at) otherwise panic("CodeUnit.siteCallees: an index past the end")
+	end 'siteCalleeAt'
+
+	function siteCallAt(at Count) returns borrowed ir.Word
+		return try siteCalls.get(at) otherwise panic("CodeUnit.siteCalls: an index past the end")
+	end 'siteCallAt'
 end 'CodeUnit'
 
 export typealias UnitList = Array with CodeUnit

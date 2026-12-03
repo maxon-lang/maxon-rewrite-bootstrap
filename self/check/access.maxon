@@ -85,7 +85,7 @@ function aliasDeclaredInOwner(c Checker, p ast.Project, ms ast.ModuleState, ref 
 	if ref.module != c.modID or c.owner == ast.noType then return false
 	var owner = c.owner
 	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.typeParam and ast.typeEntry(ms.types, reads: p.types, t: owner).bounds.count() > 0 'ofInterface'
-		owner = ast.typeEntry(ms.types, reads: p.types, t: owner).bounds[0].ifaceTy
+		owner = ast.typeEntry(ms.types, reads: p.types, t: owner).boundAt(0).ifaceTy
 	end 'ofInterface'
 	return ast.nestedIn(p, module: c.modID, ordinal: ref.ordinal, owner: ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).name)
 end 'aliasDeclaredInOwner'
@@ -126,21 +126,21 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	end 'given'
 	for fi in 0 upto fieldCount 'defaults'
 		if ordered[fi] == 0 'left'
-			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault and c.inRawValue 'backing'
-				refuseBackingField(c, p: p, ms: ms, rt: rt, field: ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name.clone(), fieldTy: ast.noType, given: false, errs: errs)
+			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).hasDefault and c.inRawValue 'backing'
+				refuseBackingField(c, p: p, ms: ms, rt: rt, field: ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name.clone(), fieldTy: ast.noType, given: false, errs: errs)
 				return ast.noType
 			end 'backing'
 			let deferred = deferredValueFor(c, rt: rt, field: fi)
-			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault and deferred != 0 'deferred'
+			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).hasDefault and deferred != 0 'deferred'
 				try ordered.set(fi, value: deferred) otherwise panic("check: a record has no field {fi}")
 				continue 'defaults'
 			end 'deferred'
-			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault 'required'
-				checkFail(c.modID, off: braceOffset(c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldNotInitialized(ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name, typeName: nameOfType(p, ms: ms, t: rt)), errs: errs)
+			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).hasDefault 'required'
+				checkFail(c.modID, off: braceOffset(c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldNotInitialized(ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).name, typeName: nameOfType(p, ms: ms, t: rt)), errs: errs)
 				return ast.noType
 			end 'required'
 			takePendingDefault(c, owner: orig, field: fi, at: offsetOf(c, p: p, ms: ms, node: e), errs: errs)
-			recordFieldUses(c, defaultExpr: ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].defaultExpr)
+			recordFieldUses(c, defaultExpr: ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(fi).defaultExpr)
 		end 'left'
 	end 'defaults'
 	c.typing.structLits.insert(e as Count, value: ast.StructLitInfo.make(rt, ordered: ordered))
@@ -183,7 +183,7 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	end 'backing' else if not coerce(c, p: p, ms: ms, node: value, at: fieldValueOffset(c, p: p, ms: ms, literal: literal, sf: sf, fieldTy: fieldTy), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
 		return false
 	end 'badType'
-	let fieldBrand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).fields[index].brand if ast.mayCarryBrand(p.types, t: fieldTy) else ast.noBrand
+	let fieldBrand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).fieldAt(index).brand if ast.mayCarryBrand(p.types, t: fieldTy) else ast.noBrand
 	if refusesBrand(c, p: p, ms: ms, e: value, expected: fieldBrand, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), at: fieldValueOffset(c, p: p, ms: ms, literal: literal, sf: sf, fieldTy: fieldTy), errs: errs) 'brand'
 		return false
 	end 'brand'
@@ -691,7 +691,7 @@ function checkCaseMember(mutates c Checker, p ast.Project, ms ast.ModuleState, e
 		some(i) then caseIndex = i
 		none then return unknownCase(c, off: exprOffset(c, p: p, ms: ms, node: e), word: word, member: member, errs: errs)
 	end 'found'
-	if not isEnum and ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count() > 0 'payload'
+	if not isEnum and ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payload.count() > 0 'payload'
 		checkFail(c.modID, off: off, code: diag.errCallArgCountMismatch, msg: "case '{member}' carries a payload: construct it with arguments", errs: errs)
 		return ast.noType
 	end 'payload'
@@ -836,7 +836,7 @@ end 'checkSelfHandle'
 function checkFieldMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, rt ast.TypeID, member String, mutates errs diag.ErrorList) returns ast.TypeID
 	let index = fieldIndexNamed(p, ms: ms, rt: rt, name: member)
 	let orig = ast.originOf(ms.types, reads: p.types, t: rt)
-	let level = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[index].level
+	let level = ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(index).level
 	let owner = ast.typeEntry(ms.types, reads: p.types, t: orig).decl.module
 	if not ast.isVisibleFrom(p, v: level, owner: owner, from: c.modID) 'hidden'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errFieldNotExported, msg: "field {ast.notVisible(p, name: "{nameOfType(p, ms: ms, t: rt)}.{member}", v: level, owner: owner, from: c.modID)}", errs: errs)

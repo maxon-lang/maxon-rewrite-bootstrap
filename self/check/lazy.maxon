@@ -43,7 +43,7 @@ end 'checkLazyDeclaration'
 function readsLazy(p ast.Project, ms ast.ModuleState, fid ast.FuncID, side ast.RequireSide) returns bool
 	if side.root != ast.RequireRoot.requireParam then return false
 	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count()
-	return side.param < params and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[side.param].has(ast.ParamFlag.lazy)
+	return side.param < params and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramAt(side.param).has(ast.ParamFlag.lazy)
 end 'readsLazy'
 
 // refusesLazyRequirement refuses a requirement of an interface, the signature m, that has a lazy parameter: a call through

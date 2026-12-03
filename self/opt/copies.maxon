@@ -212,7 +212,7 @@ export type Copies
 				successors.clear()
 				ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 				for e in 0 upto successors.out.count() 'edges'
-					if not self.enter(f, t: ir.blockIndex(successors.out[e])) then return false
+					if not self.enter(f, t: ir.blockIndex(successors.outAt(e))) then return false
 				end 'edges'
 			end 'onward'
 		end 'paths'
@@ -428,7 +428,7 @@ function projectsInsides(f ir.IrFunction, x ir.Instr) returns bool
 	let op = x.op
 	if op == ir.Opcode.opFieldAddr or op == ir.Opcode.opElemAddr or op == ir.Opcode.opElemAddrAt or op == ir.Opcode.opBuffer then return true
 	if op != ir.Opcode.opLoadField and op != ir.Opcode.opElemLoad and not loadsThrough(op) then return false
-	return f.regs[regIndex(x.dst)] != ir.IrKind.kindScalar
+	return f.regAt(regIndex(x.dst)) != ir.IrKind.kindScalar
 end 'projectsInsides'
 
 // loadsThrough is whether op only reads the words at an address it is given.

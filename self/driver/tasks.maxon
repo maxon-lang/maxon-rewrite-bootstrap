@@ -65,6 +65,10 @@ type Compile
 	function idOf(slot Count) returns diag.ModuleID
 		return try moduleOf(slot) as diag.ModuleID otherwise panic("driver: a module past the handles")
 	end 'idOf'
+
+	function libraryLaterAt(at Count) returns borrowed bool
+		return try libraryLater.get(at) otherwise panic("Compile.libraryLater: an index past the end")
+	end 'libraryLaterAt'
 end 'Compile'
 
 // ModuleWork is what the tasks of one module the compile compiles hold between them, which no other module's task reads:
@@ -297,7 +301,7 @@ type Outcome
 			known = other.known.clone()
 		end 'first' else 'later'
 			for k in 0 upto known.count() 'modules'
-				if supersedes(other.known[k], than: known.get(k)) then known.set(k, value: share(other.known[k]))
+				if supersedes(other.knownAt(k), than: known.get(k)) then known.set(k, value: share(other.knownAt(k)))
 			end 'modules'
 		end 'later'
 		if other.failed then noteFailure(other.failedPhase)
@@ -346,6 +350,10 @@ type Outcome
 	function refusedEarlier(stage Stage) returns bool
 		return recovered or failedEarlier(stage)
 	end 'refusedEarlier'
+
+	function knownAt(at Count) returns borrowed frozen with Product
+		return try known.get(at) otherwise panic("Outcome.known: an index past the end")
+	end 'knownAt'
 end 'Outcome'
 
 // TaskTiming is what a task times besides its wall time, which --timings reports: the phases of a lower and of an emit,
@@ -766,7 +774,7 @@ end 'libraryLaterOf'
 // it does not reach, and compiles none of them (reachedModules). Where a module of the library was not parsed by this compile,
 // what it names is not known, and every module of the library resolves for a program that names one.
 function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns bool
-	if not c.libraryLater[c.slotOf(m)] then return true
+	if not c.libraryLaterAt(c.slotOf(m)) then return true
 	var reached = Placed.create(0)
 	for _ in 0 upto c.modules 'none'
 		reached.push(false)
@@ -775,9 +783,9 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	for slot in 0 upto c.modules 'program'
 		let k = c.moduleOf(slot)
 		if p.moduleAt(k).isLibrary then continue 'program'
-		for dep in p.resolutions[k].deps 'deps'
+		for dep in p.resolutionAt(k).deps 'deps'
 			let d = ast.modIndex(dep.module)
-			if d >= c.first and c.libraryLater[c.slotOf(d)] and not reached[c.slotOf(d)] 'library'
+			if d >= c.first and c.libraryLaterAt(c.slotOf(d)) and not reached[c.slotOf(d)] 'library'
 				reached[c.slotOf(d)] = true
 				pending.push(d)
 			end 'library'
@@ -788,7 +796,7 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 		let slot = c.slotOf(d)
 		if not known[slot].namesRead then return true
 		for e in known[slot].named 'named'
-			if e >= c.first and c.libraryLater[c.slotOf(e)] and not reached[c.slotOf(e)] 'new'
+			if e >= c.first and c.libraryLaterAt(c.slotOf(e)) and not reached[c.slotOf(e)] 'new'
 				reached[c.slotOf(e)] = true
 				pending.push(e)
 			end 'new'
@@ -1045,6 +1053,10 @@ type Ordered
 	static function make(consumes order check.ModuleOrder, consumes deps ModuleDeps, consumes reads ModuleDeps, consumes plan check.EntryPlan, consumes starts Array with CheckStart) returns Ordered
 		return Ordered{order: order, deps: deps, reads: reads, plan: plan, starts: starts}
 	end 'make'
+
+	function startAt(at Count) returns borrowed CheckStart
+		return try starts.get(at) otherwise panic("Ordered.starts: an index past the end")
+	end 'startAt'
 end 'Ordered'
 
 // orderTask sorts the modules by what they name, each after the modules it names, from what their resolve recorded, which
@@ -1129,7 +1141,7 @@ function nameIdsOf(c Compile, p ast.Project) returns Array with ast.NameIds
 		nameIds.push(ast.NameIds.none())
 	end 'modules'
 	for m in 0 upto p.modules.count() 'numbered'
-		for name in p.resolutions[m].debugStreamNames 'names'
+		for name in p.resolutionAt(m).debugStreamNames 'names'
 			if not given.has(name) then given.insert(name.clone(), value: try given.count() + 1 otherwise panic("driver: more debug stream names than a word counts"))
 			if m >= c.first then nameIds[c.slotOf(m)].add(name, id: given.getOr(name, fallback: 0))
 		end 'names'
@@ -1153,7 +1165,7 @@ function reachedModules(c Compile, p ast.Project) returns Placed
 	end 'tested'
 	while pending.count() > 0 'closure'
 		let m = pending.pop()
-		for dep in p.resolutions[m].deps 'deps'
+		for dep in p.resolutionAt(m).deps 'deps'
 			let d = ast.modIndex(dep.module)
 			if not reached[d] 'new'
 				reached[d] = true
@@ -1177,7 +1189,7 @@ function moduleDeps(p ast.Project) returns ModuleDeps
 	var deps = ModuleDeps.create(0)
 	for m in 0 upto p.modules.count() 'modules'
 		var named = TaskIDs.create(0)
-		for dep in p.resolutions[m].deps 'deps'
+		for dep in p.resolutionAt(m).deps 'deps'
 			named.push(ast.modIndex(dep.module))
 		end 'deps'
 		deps.push(named)
@@ -1273,7 +1285,7 @@ end 'scheduled'
 
 // namedPlaced is whether every module that module m names and the compile compiles is placed.
 function namedPlaced(p ast.Project, m Count, first Count, placed Placed) returns bool
-	for dep in p.resolutions[m].deps 'deps'
+	for dep in p.resolutionAt(m).deps 'deps'
 		let d = ast.modIndex(dep.module)
 		if d >= first and not placed[d] then return false
 	end 'deps'
@@ -1352,7 +1364,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	for t in 0 upto states.count() 'phases'
 		recovered = recovered or states.get(t) == TaskState.recovered
 		if states.get(t) == TaskState.failed 'failed'
-			let phase = phaseOf(graph.tasks[t].stage)
+			let phase = phaseOf(graph.taskAt(t).stage)
 			if not failed or phase < failedPhase 'earliest'
 				failed = true
 				failedPhase = phase
@@ -1363,8 +1375,8 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	var hasReported = false
 	var reported = 0 as Count
 	for t in 0 upto states.count() 'first'
-		if isReported(graph, states: states, task: t, phase: failedPhase) and reportsFirstModule(graph.tasks[t].stage) 'candidate'
-			if not hasReported or graph.tasks[t].module < graph.tasks[reported].module 'earlier'
+		if isReported(graph, states: states, task: t, phase: failedPhase) and reportsFirstModule(graph.taskAt(t).stage) 'candidate'
+			if not hasReported or graph.taskAt(t).module < graph.taskAt(reported).module 'earlier'
 				hasReported = true
 				reported = t
 			end 'earlier'
@@ -1378,7 +1390,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		if not isReported(graph, states: states, task: t, phase: failedPhase) and states.get(t) != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
-		if reportsFirstModule(graph.tasks[t].stage) and t != reported then continue 'tasks'
+		if reportsFirstModule(graph.taskAt(t).stage) and t != reported then continue 'tasks'
 		for error in errors[t] 'errors'
 			if not refusedAlready(kept, e: error) then kept.push(error.clone())
 		end 'errors'
@@ -1409,7 +1421,7 @@ end 'refusedAlready'
 // failure in it (checksPastFailure).
 function isReported(graph TaskGraph, states TaskStates, task Count, phase Count) returns bool
 	if states[task] != TaskState.failed then return false
-	let stage = graph.tasks[task].stage
+	let stage = graph.taskAt(task).stage
 	if phaseOf(stage) == phase then return true
 	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase)
 end 'isReported'

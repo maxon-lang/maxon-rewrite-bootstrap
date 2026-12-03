@@ -994,6 +994,14 @@ type Parser
 	function textRef(t Token) returns diag.U32
 		return ast.textRef(t.start)
 	end 'textRef'
+
+	function errorAt(at Count) returns borrowed diag.CompileError
+		return try errors.get(at) otherwise panic("Parser.errors: an index past the end")
+	end 'errorAt'
+
+	function tokAt(at Count) returns borrowed Token
+		return try toks.get(at) otherwise panic("Parser.toks: an index past the end")
+	end 'tokAt'
 end 'Parser'
 
 // The conversions below turn a token into a field that is not its text, as Maxon.g4 declares.
@@ -1420,7 +1428,7 @@ end 'refuseAt'
 function parseTest(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 	let keyword = p.cur().clone()
 	let named = p.peekTok().clone()
-	let file = baseName(p.src.files[p.fileNumber()].path)
+	let file = baseName(p.src.fileAt(p.fileNumber()).path)
 	if not p.layoutOnly and not file.endsWith(testFileExtension) 'outside'
 		throw refuseAt(p, code: diag.errTestOutsideTestFile, message: diag.testOutsideTestFile(file, renamed: testFileName(file)), at: keyword.start as Count)
 	end 'outside'
@@ -1462,7 +1470,7 @@ function parseProgram(mutates p Parser) returns ast.DeclList
 		p.blanks = blanksBefore(count)
 		if not parsesDeclaration(p, decls: decls) 'refused'
 			failed = true
-			if p.errors[before(p.errors.count())].code.startsWith(lexicalCodePrefix) 'lexical'
+			if p.errorAt(before(p.errors.count())).code.startsWith(lexicalCodePrefix) 'lexical'
 				// A lexical error ends the lexing of the module, as maxon's does: nothing after it is read.
 				p.recovers = false
 			end 'lexical'
@@ -1638,7 +1646,7 @@ function noteRefusedBodies(mutates p Parser, decl ast.Decl, passed Offsets)
 		interfaceDecl(_) then panic("an interface holds no function body")
 	end 'k'
 	for body in passed 'bodies'
-		let at = p.toks[body].start
+		let at = p.tokAt(body).start
 		var owner = noOwner
 		for f in funcs 'funcs'
 			if p.tree.startOf(f.id) < at then owner = f.id
@@ -1659,8 +1667,8 @@ function abandonDeclaration(mutates p Parser, mutates decls ast.DeclList)
 	end 'modifiers'
 	let nameAt = after(i)
 	if nameAt >= p.toks.count() or p.toks.get(nameAt).kind != TokenKind.name then return
-	let start = p.toks[p.pos].start
-	let kind = p.toks[i].kind
+	let start = p.tokAt(p.pos).start
+	let kind = p.tokAt(i).kind
 	if kind == TokenKind.kw_function 'function'
 		var f = ast.newFuncDecl(p.tree, start: start)
 		f.name = p.text(p.toks.get(nameAt))
@@ -1693,8 +1701,8 @@ end 'startsDeclaration'
 function skipToNextDeclaration(mutates p Parser, from Count, start Count)
 	var depth = 0 as Count
 	while not p.atEndOfInput() 'tokens'
-		let kind = p.toks[p.pos].kind
-		if depth == 0 and p.pos >= from and p.pos > start and startsLine(p.toks[before(p.pos)].kind) and (startsDeclaration(kind) or p.atTestDecl()) 'next'
+		let kind = p.tokAt(p.pos).kind
+		if depth == 0 and p.pos >= from and p.pos > start and startsLine(p.tokAt(before(p.pos)).kind) and (startsDeclaration(kind) or p.atTestDecl()) 'next'
 			return
 		end 'next'
 		if kind == TokenKind.indent 'deeper'

@@ -531,7 +531,7 @@ function fixedProgram(source String, libraries FixLibraries, only Option with St
 	// A generated program is checked in the library tier (runGenerated), so its fixes are made there too.
 	prog.inLibrary = true
 	let outcome = fixProgram(prog, libraries: libraries, expected: Option.none, watches: ast.StringList.create(0), only: only)
-	return outcome.files[0].text.clone()
+	return outcome.fileAt(0).text.clone()
 end 'fixedProgram'
 
 // proofLibraries is the library that the fixes of a --proofs run share, prepared once: the first target's, which is the one a

@@ -163,6 +163,10 @@ export type WitnessTable
 	export static function make(consumes symbol String, concrete ast.TypeID, iface ast.TypeID, consumes methods ast.FuncIDList) returns WitnessTable
 		return WitnessTable{symbol: symbol, concrete: concrete, iface: iface, methods: methods}
 	end 'make'
+
+	export function methodAt(at Count) returns borrowed ast.FuncID
+		return try methods.get(at) otherwise panic("WitnessTable.methods: an index past the end")
+	end 'methodAt'
 end 'WitnessTable'
 
 export typealias WitnessTableList = Array with WitnessTable
@@ -509,6 +513,50 @@ export type IrFunction
 	export function argAt(at Count) returns borrowed Reg
 		return try args.get(at) otherwise panic("IrFunction.args: an index past the end")
 	end 'argAt'
+
+	export function blockParamAt(at Count) returns borrowed Reg
+		return try blockParams.get(at) otherwise panic("IrFunction.blockParams: an index past the end")
+	end 'blockParamAt'
+
+	export function bodyAt(at Count) returns borrowed IrFunction
+		return try bodies.get(at) otherwise panic("IrFunction.bodies: an index past the end")
+	end 'bodyAt'
+
+	export function captureTypeAt(at Count) returns borrowed ast.TypeID
+		return try captureTypes.get(at) otherwise panic("IrFunction.captureTypes: an index past the end")
+	end 'captureTypeAt'
+
+	export function datumAt(at Count) returns borrowed Datum
+		return try datums.get(at) otherwise panic("IrFunction.datums: an index past the end")
+	end 'datumAt'
+
+	export function debugAt(at Count) returns borrowed DebugEntry
+		return try debug.get(at) otherwise panic("IrFunction.debug: an index past the end")
+	end 'debugAt'
+
+	function floatMaskAt(at Count) returns borrowed FloatMask
+		return try floatMasks.get(at) otherwise panic("IrFunction.floatMasks: an index past the end")
+	end 'floatMaskAt'
+
+	export function lazyRegionAt(at Count) returns borrowed LazyRegion
+		return try lazyRegions.get(at) otherwise panic("IrFunction.lazyRegions: an index past the end")
+	end 'lazyRegionAt'
+
+	function refusalAt(at Count) returns borrowed Refusal
+		return try refusals.get(at) otherwise panic("IrFunction.refusals: an index past the end")
+	end 'refusalAt'
+
+	export function regAt(at Count) returns borrowed IrKind
+		return try regs.get(at) otherwise panic("IrFunction.regs: an index past the end")
+	end 'regAt'
+
+	export function slotAt(at Count) returns borrowed IrKind
+		return try slots.get(at) otherwise panic("IrFunction.slots: an index past the end")
+	end 'slotAt'
+
+	export function spanAt(at Count) returns borrowed Word
+		return try spans.get(at) otherwise panic("IrFunction.spans: an index past the end")
+	end 'spanAt'
 end 'IrFunction'
 
 export typealias IrFunctionList = Array with IrFunction

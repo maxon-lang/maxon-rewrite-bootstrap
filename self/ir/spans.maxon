@@ -78,13 +78,13 @@ end 'withSite'
 // spanAt is the span of instruction k of f, or noSpan when f keeps none.
 export function spanAt(f IrFunction, k Count) returns Word
 	if not f.keepsSpans then return noSpan
-	return f.spans[k]
+	return f.spanAt(k)
 end 'spanAt'
 
 // keepSpan puts the span of instruction k of f at the end of out, which a pass lays out beside the instructions it writes
 // again, when f keeps spans.
 export function keepSpan(mutates out SpanList, f IrFunction, k Count)
-	if f.keepsSpans then out.push(f.spans[k])
+	if f.keepsSpans then out.push(f.spanAt(k))
 end 'keepSpan'
 
 // addSpan puts the span of an instruction that a pass makes at the end of out, when f keeps spans.

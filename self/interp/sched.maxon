@@ -30,17 +30,17 @@ let burstLimitCount = 3 as Count
 
 // describeThread names a thread for a report.
 function describeThread(vm Vm, t Count) returns String
-	let name = vm.prog.symbols[vm.threadAt(t).name].clone()
+	let name = vm.prog.symbolAt(vm.threadAt(t).name).clone()
 	let b = vm.threadAt(t).behaviour
 	if vm.threadAt(t).job != 0 then return "{name} (a worker of a parallel loop)"
 	if vm.threadAt(t).promise != 0 then return "{name} (coroutine)"
 	if b == 0 then return name
-	return "{name} (behaviour #{vm.behaviours.seq[b]})"
+	return "{name} (behaviour #{vm.behaviours.seqAt(b)})"
 end 'describeThread'
 
 // runnable is whether a behaviour is first in the queue of its service.
 function runnable(vm Vm, b Count) returns bool
-	return vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.services[b])).queue[0] == b
+	return vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.serviceAt(b))).queueAt(0) == b
 end 'runnable'
 
 // A value belongs to the thread, the service or the frozen value that owns it, found by following its owners up to a frame's
@@ -69,31 +69,31 @@ end 'Domain'
 // domainOfCell is where a place belongs, when that is settled by the place alone: a slot of a frame, or a place in a frozen
 // value or a service. A place in any other object belongs wherever that object does, which is for the caller to ask.
 function domainOfCell(vm Vm, c Count) returns Domain
-	if vm.h.cellFrame[c] != 0 'slot'
+	if vm.h.cellFrameAt(c) != 0 'slot'
 		let frame = slotFrame(vm, c: c)
 		// A slot of a frame that has returned belongs to no thread: nothing owns through it, since the frame dropped what its
 		// slots owned to return, and an address of it is stale (slotHolds).
 		if frame == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
-		return Domain.make(domainThread, thread: vm.fr.thread[frame], svc: 0, settled: true)
+		return Domain.make(domainThread, thread: vm.fr.threadAt(frame), svc: 0, settled: true)
 	end 'slot'
-	let holder = vm.h.cellHolder[c]
+	let holder = vm.h.cellHolderAt(c)
 	if holder == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
-	if vm.h.oKind[holder] == kindFrozen then return Domain.make(domainFrozen, thread: 0, svc: 0, settled: true)
-	if vm.h.oKind[holder] == kindService then return Domain.make(domainService, thread: 0, svc: holder, settled: true)
+	if vm.h.oKindAt(holder) == kindFrozen then return Domain.make(domainFrozen, thread: 0, svc: 0, settled: true)
+	if vm.h.oKindAt(holder) == kindService then return Domain.make(domainService, thread: 0, svc: holder, settled: true)
 	return Domain.make(domainNone, thread: 0, svc: 0, settled: false)
 end 'domainOfCell'
 
 // domainOfObject is where an object belongs. A frozen value or a service, which any thread may hold a reference to, belongs to no
 // one: it is what is inside that belongs to it.
 function domainOfObject(vm Vm, o Count) returns Domain
-	if vm.h.oImmortal[o] or vm.h.isShared(o) then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
+	if vm.h.oImmortalAt(o) or vm.h.isShared(o) then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
 	var at = o
 	while true 'owners'
-		let c = vm.h.oOwner[at]
+		let c = vm.h.oOwnerAt(at)
 		if c == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
 		let d = domainOfCell(vm, c: c)
 		if d.settled then return d
-		at = vm.h.cellHolder[c]
+		at = vm.h.cellHolderAt(c)
 	end 'owners'
 	panic("interp: the owners of an object do not end")
 end 'domainOfObject'
@@ -101,7 +101,7 @@ end 'domainOfObject'
 function domainOfPlace(vm Vm, c Count) returns Domain
 	let d = domainOfCell(vm, c: c)
 	if d.settled then return d
-	return domainOfObject(vm, o: vm.h.cellHolder[c])
+	return domainOfObject(vm, o: vm.h.cellHolderAt(c))
 end 'domainOfPlace'
 
 // requireReachable is the rule against a data race: a thread touches only what it owns, the state of a service while its own
@@ -156,13 +156,13 @@ function behaviourService(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Co
 	vm.tracking = true
 	vm.concurrent = true
 	let o = try live(vm, o: vm.ref(ir.whenServiceRecord(f, x: x)), what: "a behaviour's service")
-	if vm.h.oKind[o] != kindService then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a service")
+	if vm.h.oKindAt(o) != kindService then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a service")
 	return o
 end 'behaviourService'
 
 // addBehaviour makes the row of the behaviour a `when` makes, with what it captured, whose service its caller then adds.
 function addBehaviour(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count throws Halt
-	let body = vm.prog.fnChildren[vm.curFn][ir.whenBody(f, x: x)]
+	let body = vm.prog.fnChildrenAt(vm.curFn)[ir.whenBody(f, x: x)]
 	let capturesStart = ir.whenCapturesStart(x)
 	let capturesCount = ir.whenCapturesCount(x)
 	var capturesN = ir.WordList.create(0)
@@ -171,14 +171,14 @@ function addBehaviour(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count 
 		let r = f.argAt(try capturesStart + i otherwise panic("interp: a capture past the pool"))
 		if isManaged(f, r: r) 'managed'
 			let o = try live(vm, o: vm.ref(r), what: "a captured value")
-			if not vm.h.oImmortal[o] and not vm.h.isShared(o) and vm.h.oOwner[o] != 0 'owned'
-				let message = "the behaviour captures {objectText(vm, o: o)}, which {cellText(vm, c: vm.h.oOwner[o])} still owns: the enclosing thread and the behaviour would both reach it"
+			if not vm.h.oImmortalAt(o) and not vm.h.isShared(o) and vm.h.oOwnerAt(o) != 0 'owned'
+				let message = "the behaviour captures {objectText(vm, o: o)}, which {cellText(vm, c: vm.h.oOwnerAt(o))} still owns: the enclosing thread and the behaviour would both reach it"
 				throw violation(vm, kind: race, message: message)
 			end 'owned'
 		end 'managed'
 		let at = vm.regAt(r)
-		capturesN.push(vm.regN[at])
-		capturesR.push(vm.regR[at])
+		capturesN.push(vm.regNAt(at))
+		capturesR.push(vm.regRAt(at))
 	end 'captures'
 	let b = vm.behaviours.body.count()
 	vm.behaviours.body.push(body)
@@ -199,7 +199,7 @@ end 'addBehaviour'
 // started. A `when` takes a count on the service now; a posted record took its own when it was made, and is counted among the
 // posted messages its service holds queued (posted), which a sender's mark counts.
 function queueBehaviour(mutates vm Vm, b Count, posted bool)
-	queueOn(vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.services[b])), b: b, posted: posted)
+	queueOn(vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.serviceAt(b))), b: b, posted: posted)
 	vm.pending.push(b)
 end 'queueBehaviour'
 
@@ -215,16 +215,16 @@ end 'queueOn'
 // beginBehaviour starts the thread of a behaviour that holds its service. The body takes access to the service's state, and
 // then what was captured. The thread's frame is made when it first has the turn.
 function beginBehaviour(mutates vm Vm, b Count) returns Count
-	vm.behaviours.started[b] = true
+	try vm.behaviours.started.set(b, value: true) otherwise panic("Behaviours.started: an index past the end")
 	for i in 0 upto vm.pending.count() 'pending'
-		if vm.pending[i] == b 'found'
+		if vm.pendingAt(i) == b 'found'
 			try vm.pending.remove(i) otherwise ignore
 			break 'pending'
 		end 'found'
 	end 'pending'
 	let t = vm.threads.count()
-	vm.threads.push(Thread.new(vm.behaviours.body[b], behaviour: b))
-	vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.services[b])).running = b
+	vm.threads.push(Thread.new(vm.behaviours.bodyAt(b), behaviour: b))
+	vm.h.sharedAt(vm.h.oDataAt(vm.behaviours.serviceAt(b))).running = b
 	return t
 end 'beginBehaviour'
 
@@ -243,9 +243,9 @@ end 'finishBehaviour'
 // behaviour held on it is given back, which frees a service that nothing else refers to. svc is the service whose message
 // the behaviour is, or 0, whose turn the release counts (countTurn).
 function releaseBehaviour(mutates vm Vm, b Count, svc Count) throws Halt
-	let c = vm.behaviours.services[b]
+	let c = vm.behaviours.serviceAt(b)
 	let at = vm.h.oDataAt(c)
-	if vm.h.sharedAt(at).queue[0] != b then panic("interp: a behaviour finished that was not first in the queue of its service")
+	if vm.h.sharedAt(at).queueAt(0) != b then panic("interp: a behaviour finished that was not first in the queue of its service")
 	try vm.h.sharedAt(at).queue.remove(0) otherwise ignore
 	vm.h.sharedAt(at).running = 0
 	if c == svc 'message'
@@ -274,7 +274,7 @@ function withNested(mutates job J, p ast.Project, f ir.IrFunction, path project.
 		job.run(p, f: f)
 		return
 	end 'found'
-	withNested(job, p: p, f: f.bodies[path.get(depth)], path: path, depth: depth + 1)
+	withNested(job, p: p, f: f.bodyAt(path.get(depth)), path: path, depth: depth + 1)
 end 'withNested'
 
 // Interp is a run: the Vm, with the machine that runs its operations.
@@ -303,10 +303,10 @@ end 'int32Of'
 function saveThread(mutates vm Vm)
 	let t = vm.cur
 	if vm.top != 0 'frame'
-		vm.fr.block[vm.top] = vm.curBlock
-		vm.fr.pc[vm.top] = vm.curPc
-		vm.fr.idx[vm.top] = vm.curIdx
-		vm.fr.post[vm.top] = vm.post
+		try vm.fr.block.set(vm.top, value: vm.curBlock) otherwise panic("Frames.block: an index past the end")
+		try vm.fr.pc.set(vm.top, value: vm.curPc) otherwise panic("Frames.pc: an index past the end")
+		try vm.fr.idx.set(vm.top, value: vm.curIdx) otherwise panic("Frames.idx: an index past the end")
+		try vm.fr.post.set(vm.top, value: vm.post) otherwise panic("Frames.post: an index past the end")
 	end 'frame'
 	(try vm.threads.get(t) otherwise panic("Vm.threads: an index past the end")).regN = exchange(vm.regN, value: ir.WordList.create(0))
 	(try vm.threads.get(t) otherwise panic("Vm.threads: an index past the end")).regR = exchange(vm.regR, value: ir.WordList.create(0))
@@ -349,13 +349,13 @@ function beginFrame(mutates vm Vm, t Count) throws Halt
 	clearArguments(vm)
 	let b = vm.threadAt(t).behaviour
 	if b != 0 'behaviour'
-		let svc = vm.behaviours.services[b]
+		let svc = vm.behaviours.serviceAt(b)
 		let cell = vm.h.field(svc, i: 0)
-		vm.argN.push(try vm.h.oVersion[svc] as ir.Word otherwise panic("interp: a version past a word"))
+		vm.argN.push(try vm.h.oVersionAt(svc) as ir.Word otherwise panic("interp: a version past a word"))
 		vm.argR.push(try 0 - (cell as ir.Word) otherwise panic("interp: a handle past a word"))
-		for i in 0 upto vm.behaviours.capturesN[b].count() 'captures'
-			vm.argN.push(vm.behaviours.capturesN[b][i])
-			vm.argR.push(vm.behaviours.capturesR[b][i])
+		for i in 0 upto vm.behaviours.capturesNAt(b).count() 'captures'
+			vm.argN.push(vm.behaviours.capturesNAt(b)[i])
+			vm.argR.push(vm.behaviours.capturesRAt(b)[i])
 		end 'captures'
 	end 'behaviour'
 	let body = vm.threadAt(t).name

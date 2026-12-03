@@ -27,7 +27,7 @@ function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.M
 		var info = ast.FieldInfo.make(f.name.clone(), ty: ft, isVar: f.isVar, exported: level != ast.Visibility.unexported, hasDefault: f.defaultRef != 0, defaultExpr: f.defaultRef, index: ast.typeEntry(ms.types, reads: p.types, t: tid).fields.count())
 		info.level = level
 		info.brand = brandOfFieldTypeRef(p, ms: ms, tr: f.typeRef, t: ft)
-		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].fields.push(info)
+		ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].fields.push(info)
 	end 'each'
 end 'declareRecordMembers'
 
@@ -139,7 +139,7 @@ function pushRawCase(p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, 
 	var info = ast.CaseInfo.make(name, payload: payload, hasRaw: st.explicit, rawValue: st.value.clone())
 	info.rawText = st.text.clone()
 	info.rawExpr = st.expr
-	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].cases.push(info)
+	ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].cases.push(info)
 	(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).rawKind = st.kind
 	if st.explicit and st.kind != ast.RawKind.value 'explicit'
 		(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).hasExplicitRaw = true
@@ -230,7 +230,7 @@ function declareParentsOf(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if state[ord] != parentsUnseen then return
 	try state.set(ord, value: parentsDeclaring) otherwise panic("check: no element {ord} in state")
 	let ref = ast.DeclRef.make(c.modID, ordinal: try ord as ast.DeclOrdinal otherwise panic("too many declarations"))
-	match p.moduleAt(c.modIdx).decls[ord].clone() 'k'
+	match p.moduleAt(c.modIdx).declAt(ord).clone() 'k'
 		interfaceDecl(ifd) then declareParentsOfInterface(c, p: p, ms: ms, ifd: ifd, tid: declTypeOf(p, ms: ms, ref: ref), state: state, errs: errs)
 		funcDecl(_) then break
 		typeDecl(_) then break
@@ -261,7 +261,7 @@ function declareParentsOfInterface(mutates c Checker, p ast.Project, mutates ms 
 		end 'cycle'
 		if refusesWrittenOverOwn(c, p: p, ms: ms, off: off, child: tid, written: parents.get(i), errs: errs) then return
 		let entry = parentEntry(p, ms: ms, child: tid, written: parents.get(i), parent: parent)
-		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].conforms.push(entry)
+		ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].conforms.push(entry)
 	end 'each'
 end 'declareParentsOfInterface'
 

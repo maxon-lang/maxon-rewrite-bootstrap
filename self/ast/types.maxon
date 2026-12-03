@@ -219,6 +219,10 @@ export type CaseInfo
 	export static function make(consumes name String, consumes payload CaseFieldList, hasRaw bool, consumes rawValue I128) returns CaseInfo
 		return CaseInfo{name: name, payload: payload, hasRaw: hasRaw, rawValue: rawValue, rawText: "", rawExpr: 0 as NodeID}
 	end 'make'
+
+	export function payloadAt(at Count) returns borrowed CaseFieldInfo
+		return try payload.get(at) otherwise panic("CaseInfo.payload: an index past the end")
+	end 'payloadAt'
 end 'CaseInfo'
 
 export typealias CaseInfoList = Array with CaseInfo
@@ -522,6 +526,38 @@ export type TypeEntry
 		if origin != noType then return origin
 		return id
 	end 'effectiveOrigin'
+
+	export function boundAt(at Count) returns borrowed ParamBound
+		return try bounds.get(at) otherwise panic("TypeEntry.bounds: an index past the end")
+	end 'boundAt'
+
+	export function caseAt(at Count) returns borrowed CaseInfo
+		return try cases.get(at) otherwise panic("TypeEntry.cases: an index past the end")
+	end 'caseAt'
+
+	export function conformAt(at Count) returns borrowed TypeID
+		return try conforms.get(at) otherwise panic("TypeEntry.conforms: an index past the end")
+	end 'conformAt'
+
+	export function fieldAt(at Count) returns borrowed FieldInfo
+		return try fields.get(at) otherwise panic("TypeEntry.fields: an index past the end")
+	end 'fieldAt'
+
+	export function methodAt(at Count) returns borrowed MethodRef
+		return try methods.get(at) otherwise panic("TypeEntry.methods: an index past the end")
+	end 'methodAt'
+
+	function paramConvAt(at Count) returns borrowed Convention
+		return try paramConvs.get(at) otherwise panic("TypeEntry.paramConvs: an index past the end")
+	end 'paramConvAt'
+
+	export function typeArgAt(at Count) returns borrowed TypeID
+		return try typeArgs.get(at) otherwise panic("TypeEntry.typeArgs: an index past the end")
+	end 'typeArgAt'
+
+	export function typeParamAt(at Count) returns borrowed TypeID
+		return try typeParams.get(at) otherwise panic("TypeEntry.typeParams: an index past the end")
+	end 'typeParamAt'
 end 'TypeEntry'
 
 export typealias TypeEntryList = Array with TypeEntry
@@ -730,6 +766,30 @@ export type FuncEntry
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
 		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, selfKeepsTables: false, selfStoresNoKeys: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
 	end 'make'
+
+	export function boundAt(at Count) returns borrowed ParamBound
+		return try bounds.get(at) otherwise panic("FuncEntry.bounds: an index past the end")
+	end 'boundAt'
+
+	function genericAt(at Count) returns borrowed TypeID
+		return try generics.get(at) otherwise panic("FuncEntry.generics: an index past the end")
+	end 'genericAt'
+
+	export function paramTypeAt(at Count) returns borrowed TypeID
+		return try paramTypes.get(at) otherwise panic("FuncEntry.paramTypes: an index past the end")
+	end 'paramTypeAt'
+
+	export function paramAt(at Count) returns borrowed ParamSpec
+		return try params.get(at) otherwise panic("FuncEntry.params: an index past the end")
+	end 'paramAt'
+
+	function typeArgAt(at Count) returns borrowed TypeID
+		return try typeArgs.get(at) otherwise panic("FuncEntry.typeArgs: an index past the end")
+	end 'typeArgAt'
+
+	function witnessAt(at Count) returns borrowed Witness
+		return try witnesses.get(at) otherwise panic("FuncEntry.witnesses: an index past the end")
+	end 'witnessAt'
 end 'FuncEntry'
 
 export typealias FuncEntryList = Array with FuncEntry
@@ -895,6 +955,18 @@ export type TypeSlot
 		end 'empty'
 		lists = rest
 	end 'seal'
+
+	export function listAt(at Count) returns borrowed TypeEntryList
+		return try lists.get(at) otherwise panic("TypeSlot.lists: an index past the end")
+	end 'listAt'
+
+	function readAt(at Count) returns borrowed Count
+		return try reads.get(at) otherwise panic("TypeSlot.reads: an index past the end")
+	end 'readAt'
+
+	function shellAt(at Count) returns borrowed Shell
+		return try shells.get(at) otherwise panic("TypeSlot.shells: an index past the end")
+	end 'shellAt'
 end 'TypeSlot'
 
 export typealias TypeSlots = Array with TypeSlot
@@ -930,7 +1002,7 @@ export type TypeTable
 
 	export static function new() returns TypeTable
 		var shared = TypeSlot.make(sharedSlot)
-		shared.lists[nominalTypes].push(TypeEntry.make(TypeKind.invalid, name: "<invalid>"))
+		shared.listAt(nominalTypes).push(TypeEntry.make(TypeKind.invalid, name: "<invalid>"))
 		var slots = TypeSlots.create(0)
 		slots.push(shared)
 		return TypeTable{slots: slots, kinds: TypeKind.allCases, verifies: false, visible: Inputs.new()}
@@ -939,6 +1011,14 @@ export type TypeTable
 	static function view(consumes slots TypeSlots, verifies bool, consumes visible Inputs) returns TypeTable
 		return TypeTable{slots: slots, kinds: TypeKind.allCases, verifies: verifies, visible: visible}
 	end 'view'
+
+	function kindAt(at Count) returns borrowed TypeKind
+		return try kinds.get(at) otherwise panic("TypeTable.kinds: an index past the end")
+	end 'kindAt'
+
+	function slotAt(at Count) returns borrowed TypeSlot
+		return try slots.get(at) otherwise panic("TypeTable.slots: an index past the end")
+	end 'slotAt'
 end 'TypeTable'
 
 // Inputs are what of each slot a task reads: by slot, how many of its segments, which are the products of the stages it
@@ -1124,7 +1204,7 @@ end 'heldTypeEntry'
 // typeKind is the kind of the type t, which a structural type's handle holds, so that reading it reads no entry.
 export function typeKind(tt TypeSlot, reads TypeTable, t TypeID) returns TypeKind
 	let h = t as Count
-	if (h and structuralBit) != 0 then return reads.kinds[(h shr shapeKindShift) and shapeKindMask]
+	if (h and structuralBit) != 0 then return reads.kindAt((h shr shapeKindShift) and shapeKindMask)
 	return typeEntry(tt, reads: reads, t: t).kind
 end 'typeKind'
 
@@ -1148,9 +1228,9 @@ function entryAt(tt TypeSlot, reads TypeTable, place Count) returns borrowed Typ
 	let s = handleSlot(place)
 	if s == tt.slot then return tt.entryIn(handleList(place), index: handleIndex(place))
 	if reads.verifies 'verify'
-		requireVisible(reads.visible, slot: s, list: handleList(place), index: handleIndex(place), count: reads.slots[s].listLength(handleList(place)))
+		requireVisible(reads.visible, slot: s, list: handleList(place), index: handleIndex(place), count: reads.slotAt(s).listLength(handleList(place)))
 	end 'verify'
-	return reads.slots[s].entryIn(handleList(place), index: handleIndex(place))
+	return reads.slotAt(s).entryIn(handleList(place), index: handleIndex(place))
 end 'entryAt'
 
 // shapeAt is the entry of the shape at place.
@@ -1174,7 +1254,7 @@ function readAt(tt TypeSlot, k Count) returns Count
 	if tt.slot == sharedSlot then return k
 	if k == 0 then return tt.slot
 	if k == 1 then return sharedSlot
-	return tt.reads[k - leadingReads]
+	return tt.readAt(k - leadingReads)
 end 'readAt'
 
 // findShape finds the entry of the structure under word in a slot the running task reads, and sets place to its slot and
@@ -1210,9 +1290,9 @@ end 'findShape'
 function shapePlace(tt TypeSlot, reads TypeTable, word Count) returns Count
 	let mask = tt.shapeIndex.mask
 	var at = word and mask
-	while tt.shapeIndex.cells[at] != emptyWord 'probe'
-		if tt.shapeIndex.cells[at] == word 'hit'
-			return tt.shapeIndex.cells[try at + 1 otherwise panic("a place past the cells of a shape index")]
+	while tt.shapeIndex.cellAt(at) != emptyWord 'probe'
+		if tt.shapeIndex.cellAt(at) == word 'hit'
+			return tt.shapeIndex.cellAt(try at + 1 otherwise panic("a place past the cells of a shape index"))
 		end 'hit'
 		at = (try at + shapeCell otherwise 0 as Count) and mask
 	end 'probe'
@@ -1237,7 +1317,7 @@ end 'openList'
 // openHandle is the handle of the next entry of the list at open in tt.lists.
 function openHandle(tt TypeSlot, open Count) returns Count
 	let list = try tt.sealed.count() + open otherwise panic("more lists than memory")
-	return handleWord(tt.slot, list: list, index: tt.lists[open].count())
+	return handleWord(tt.slot, list: list, index: tt.listAt(open).count())
 end 'openHandle'
 
 // allocType makes a nominal type that module declares, in the slot tt, which is its module's, and in the segment its task
@@ -1259,7 +1339,7 @@ function allocTypeIn(mutates tt TypeSlot, module diag.ModuleID, consumes e TypeE
 	let id = try openHandle(tt, open: open) as TypeID otherwise panic("a type handle past its bits")
 	var copyE = e
 	copyE.id = id
-	tt.lists[open].push(copyE)
+	tt.listAt(open).push(copyE)
 	return id
 end 'allocTypeIn'
 
@@ -1271,7 +1351,7 @@ function allocShape(mutates tt TypeSlot, consumes e TypeEntry, word Count) retur
 	let id = try word as TypeID otherwise panic("a structural word past the bits of a handle")
 	var copyE = e
 	copyE.id = id
-	tt.lists[open].push(copyE)
+	tt.listAt(open).push(copyE)
 	tt.shapeIndex.insert(word, place: place)
 	return id
 end 'allocShape'
@@ -1284,7 +1364,7 @@ function adoptShape(mutates tt TypeSlot, reads TypeTable, place Count, word Coun
 	let open = openList(tt, segment: segment, kind: shapeTypes)
 	let own = openHandle(tt, open: open)
 	let e = shapeAt(tt, reads: reads, place: place).clone()
-	tt.lists[open].push(e)
+	tt.listAt(open).push(e)
 	tt.shapeIndex.repoint(word, place: own)
 end 'adoptShape'
 
@@ -1313,11 +1393,11 @@ function importShapes(mutates tt TypeSlot, reads TypeTable, inputs Inputs)
 			tt.imported.push(0 as Count)
 		end 'mark'
 		let from = tt.imported.get(r)
-		let waited = inputs.of(r, present: reads.slots[r].segments())
+		let waited = inputs.of(r, present: reads.slotAt(r).segments())
 		for g in from upto waited 'segments'
 			let list = segmentList(g, kind: shapeTypes)
-			for i in 0 upto reads.slots[r].listLength(list) 'shapes'
-				let word = reads.slots[r].entryIn(list, index: i).id as Count
+			for i in 0 upto reads.slotAt(r).listLength(list) 'shapes'
+				let word = reads.slotAt(r).entryIn(list, index: i).id as Count
 				tt.shapeIndex.include(word, place: handleWord(r, list: list, index: i))
 			end 'shapes'
 		end 'segments'
@@ -1335,7 +1415,7 @@ end 'addSlots'
 // lendTypeSlot takes the slot of module out of the table for its task, which writes segment: the segments before it are
 // complete, so they are sealed, and its index finds the shapes of what the task waited on, inputs.
 export function lendTypeSlot(mutates tt TypeTable, module diag.ModuleID, segment Count, inputs Inputs) returns TypeSlot
-	var held = exchange(tt.slots[moduleSlot(module)], value: TypeSlot.none())
+	var held = exchange(tt.slotAt(moduleSlot(module)), value: TypeSlot.none())
 	beginTypeSegment(held, segment: segment, reads: tt, inputs: inputs)
 	return held
 end 'lendTypeSlot'
@@ -1353,7 +1433,7 @@ export function returnTypeSlot(mutates tt TypeTable, consumes held TypeSlot)
 	var back = held
 	endTypeSegment(back)
 	let s = back.slot
-	tt.slots[s] = back
+	try tt.slots.set(s, value: back) otherwise panic("TypeTable.slots: an index past the end")
 end 'returnTypeSlot'
 
 // endTypeSegment completes the segment that the task holding the slot wrote, once its stage ended, so the slot seals it, with
@@ -1376,7 +1456,7 @@ end 'endTypeSegment'
 // (outsideSegment), so it stays open.
 export function keepTypeSlot(mutates tt TypeTable, consumes held TypeSlot)
 	let s = held.slot
-	tt.slots[s] = held
+	try tt.slots.set(s, value: held) otherwise panic("TypeTable.slots: an index past the end")
 end 'keepTypeSlot'
 
 // sealTables seals every list of sharedSlot and of the slots of the modules before first, which a compile of the modules
@@ -1417,7 +1497,7 @@ function typeListsSeen(slot TypeSlot, waited Count) returns Array with frozen wi
 	for l in shared upto slot.listCount() 'later'
 		var shell as Count
 		if latestShell(slot, list: l, before: segments, at: shell) 'shell'
-			lists.push(share(slot.shells[shell].entries))
+			lists.push(share(slot.shellAt(shell).entries))
 		end 'shell' else 'none'
 			lists.push(share(empty))
 		end 'none'
@@ -1431,7 +1511,7 @@ function latestShell(slot TypeSlot, list Count, before Count, sets at Count) ret
 	var found = false
 	for k in 0 upto slot.shells.count() 'shells'
 		if slot.shells.get(k).list == list and slot.shells.get(k).stage < before 'earlier'
-			if not found or slot.shells.get(k).stage >= slot.shells[at].stage 'later'
+			if not found or slot.shells.get(k).stage >= slot.shellAt(at).stage 'later'
 				at = k
 				found = true
 			end 'later'
@@ -1463,7 +1543,7 @@ end 'funcListsSeen'
 function viewTypes(base TypeTable, firstSlot Count, products Array with frozen with ModuleProducts, held Count, visible Inputs, verifies bool) returns TypeTable
 	var slots = TypeSlots.create(0)
 	for s in 0 upto firstSlot 'base'
-		slots.push(TypeSlot.seen(s, lists: base.slots[s].sealed.clone()))
+		slots.push(TypeSlot.seen(s, lists: base.slotAt(s).sealed.clone()))
 	end 'base'
 	for k in 0 upto products.count() 'compiled'
 		let s = try firstSlot + k otherwise panic("a slot past memory")
@@ -1480,7 +1560,7 @@ end 'viewTypes'
 function viewFuncs(base FuncTable, firstSlot Count, products Array with frozen with ModuleProducts, held Count, visible Inputs, verifies bool) returns FuncTable
 	var slots = FuncSlots.create(0)
 	for s in 0 upto firstSlot 'base'
-		slots.push(FuncSlot.seen(s, lists: base.slots[s].sealed.clone()))
+		slots.push(FuncSlot.seen(s, lists: base.slotAt(s).sealed.clone()))
 	end 'base'
 	for k in 0 upto products.count() 'compiled'
 		let s = try firstSlot + k otherwise panic("a slot past memory")
@@ -1498,7 +1578,7 @@ end 'viewFuncs'
 function baseTypes(tt TypeTable, firstSlot Count) returns TypeTable
 	var slots = TypeSlots.create(0)
 	for s in 0 upto firstSlot 'base'
-		slots.push(TypeSlot.seen(s, lists: typeListsSeen(tt.slots[s], waited: everySegment)))
+		slots.push(TypeSlot.seen(s, lists: typeListsSeen(tt.slotAt(s), waited: everySegment)))
 	end 'base'
 	return TypeTable.view(slots, verifies: false, visible: Inputs.new())
 end 'baseTypes'
@@ -1507,7 +1587,7 @@ end 'baseTypes'
 function baseFuncs(ft FuncTable, firstSlot Count) returns FuncTable
 	var slots = FuncSlots.create(0)
 	for s in 0 upto firstSlot 'base'
-		slots.push(FuncSlot.seen(s, lists: funcListsSeen(ft.slots[s], waited: everySegment)))
+		slots.push(FuncSlot.seen(s, lists: funcListsSeen(ft.slotAt(s), waited: everySegment)))
 	end 'base'
 	return FuncTable.view(slots, verifies: false, visible: Inputs.new())
 end 'baseFuncs'
@@ -1517,8 +1597,8 @@ end 'baseFuncs'
 export function laterSegment(tt TypeTable, ft FuncTable, module diag.ModuleID, from Phase) returns Count
 	let slot = moduleSlot(module)
 	var segment = from.ordinal
-	if tt.slots[slot].segments() > segment then segment = tt.slots[slot].segments()
-	if ft.slots[slot].listCount() > segment then segment = ft.slots[slot].listCount()
+	if tt.slotAt(slot).segments() > segment then segment = tt.slotAt(slot).segments()
+	if ft.slotAt(slot).listCount() > segment then segment = ft.slotAt(slot).listCount()
 	return segment
 end 'laterSegment'
 
@@ -1530,7 +1610,7 @@ export function outsideSegment(tt TypeTable, ft FuncTable, module diag.ModuleID)
 	if later > Phase.project.ordinal 'after'
 		let last = later - 1
 		let slot = moduleSlot(module)
-		if tt.slots[slot].sealed.count() <= segmentList(last, kind: nominalTypes) and ft.slots[slot].sealed.count() <= last 'open'
+		if tt.slotAt(slot).sealed.count() <= segmentList(last, kind: nominalTypes) and ft.slotAt(slot).sealed.count() <= last 'open'
 			return last
 		end 'open'
 	end 'after'
@@ -1748,7 +1828,7 @@ export function instantiateType(mutates tt TypeSlot, reads TypeTable, origin Typ
 			unsized.push(args[i])
 		end 'elements'
 		let sup = instantiateType(tt, reads: reads, origin: baseOrigin, args: unsized)
-		tt.lists[typeList(tt, t: id)][typeIndex(tt, t: id)].supertype = sup
+		tt.listAt(typeList(tt, t: id))[typeIndex(tt, t: id)].supertype = sup
 	end 'counted'
 	return id
 end 'instantiateType'
@@ -1828,7 +1908,7 @@ end 'statesCount'
 export function statedCount(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 	if not statesCount(tt, reads: reads, t: t) then panic("the type {typeName(tt, reads: reads, t: t)} states no count")
 	let origin = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
-	let arg = typeEntry(tt, reads: reads, t: t).typeArgs[typeEntry(tt, reads: reads, t: origin).typeParams.count()]
+	let arg = typeEntry(tt, reads: reads, t: t).typeArgAt(typeEntry(tt, reads: reads, t: origin).typeParams.count())
 	return typeEntry(tt, reads: reads, t: arg).minVal.lo
 end 'statedCount'
 
@@ -1855,10 +1935,10 @@ export function tupleOrigin(mutates tt TypeSlot, reads TypeTable, arity Count) r
 	for i in 0 upto arity 'each'
 		var tp = TypeEntry.make(TypeKind.typeParam, name: "T{i}")
 		let param = allocShape(tt, e: tp, word: tupleParamWord(word, index: i))
-		tt.lists[typeList(tt, t: origin)][typeIndex(tt, t: origin)].typeParams.push(param)
+		tt.listAt(typeList(tt, t: origin))[typeIndex(tt, t: origin)].typeParams.push(param)
 		var field = FieldInfo.make("{i}", ty: param, isVar: true, exported: true, hasDefault: false, defaultExpr: 0 as NodeID, index: i)
 		field.level = Visibility.everyone
-		tt.lists[typeList(tt, t: origin)][typeIndex(tt, t: origin)].fields.push(field)
+		tt.listAt(typeList(tt, t: origin))[typeIndex(tt, t: origin)].fields.push(field)
 	end 'each'
 	return origin
 end 'tupleOrigin'
@@ -1892,9 +1972,9 @@ end 'typeArgsOf'
 // typeArgAt is the type argument at an index of what typeArgsOf gives, read in place.
 export function typeArgAt(tt TypeSlot, reads TypeTable, t TypeID, index Count) returns TypeID
 	if typeEntry(tt, reads: reads, t: t).typeArgs.count() > 0 'hasArgs'
-		return typeEntry(tt, reads: reads, t: t).typeArgs[index]
+		return typeEntry(tt, reads: reads, t: t).typeArgAt(index)
 	end 'hasArgs'
-	return typeEntry(tt, reads: reads, t: t).typeParams[index]
+	return typeEntry(tt, reads: reads, t: t).typeParamAt(index)
 end 'typeArgAt'
 
 export function originOf(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
@@ -2018,7 +2098,7 @@ end 'isBrandable'
 export function mayCarryBrand(reads TypeTable, t TypeID) returns bool
 	let h = t as Count
 	if (h and structuralBit) == 0 then return false
-	let kind = reads.kinds[(h shr shapeKindShift) and shapeKindMask]
+	let kind = reads.kindAt((h shr shapeKindShift) and shapeKindMask)
 	return kind != TypeKind.intRange and kind != TypeKind.constInt and kind != TypeKind.floatRange and kind != TypeKind.constFloat and kind != TypeKind.funcTy
 end 'mayCarryBrand'
 
@@ -2093,16 +2173,16 @@ export function funcParamCount(tt TypeSlot, reads TypeTable, t TypeID) returns C
 end 'funcParamCount'
 
 export function funcParamType(tt TypeSlot, reads TypeTable, t TypeID, index Count) returns TypeID
-	return typeEntry(tt, reads: reads, t: t).typeArgs[index]
+	return typeEntry(tt, reads: reads, t: t).typeArgAt(index)
 end 'funcParamType'
 
 export function funcParamConv(tt TypeSlot, reads TypeTable, t TypeID, index Count) returns Convention
-	return typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: t)).paramConvs[index]
+	return typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: t)).paramConvAt(index)
 end 'funcParamConv'
 
 // funcResult is what a function type returns, void for nothing.
 export function funcResult(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
-	return typeEntry(tt, reads: reads, t: t).typeArgs[funcParamCount(tt, reads: reads, t: t)]
+	return typeEntry(tt, reads: reads, t: t).typeArgAt(funcParamCount(tt, reads: reads, t: t))
 end 'funcResult'
 
 // funcTypeSpelling is how a message spells a function type, as maxon's do: its brand's name, or its shape.
@@ -2175,7 +2255,7 @@ export function hasTypeDepthOverflow(tt TypeSlot, reads TypeTable, t TypeID, dep
 	if n == 0 then return false
 	let nextDepth = depth + 1
 	for i in 0 upto n 'each'
-		let child = typeEntry(tt, reads: reads, t: t).typeArgs[i]
+		let child = typeEntry(tt, reads: reads, t: t).typeArgAt(i)
 		if hasTypeDepthOverflow(tt, reads: reads, t: child, depth: nextDepth) then return true
 	end 'each'
 	return false
@@ -2253,8 +2333,8 @@ export function tupleConverts(tt TypeSlot, reads TypeTable, src TypeID, target T
 	let n = typeEntry(tt, reads: reads, t: target).typeArgs.count()
 	if typeEntry(tt, reads: reads, t: src).typeArgs.count() != n then return false
 	for i in 0 upto n 'each'
-		let a = typeEntry(tt, reads: reads, t: src).typeArgs[i]
-		let b = typeEntry(tt, reads: reads, t: target).typeArgs[i]
+		let a = typeEntry(tt, reads: reads, t: src).typeArgAt(i)
+		let b = typeEntry(tt, reads: reads, t: target).typeArgAt(i)
 		if a != b and isNumberKind(typeKind(tt, reads: reads, t: a)) and isNumberKind(typeKind(tt, reads: reads, t: b)) 'number'
 			return true
 		end 'number'
@@ -2346,9 +2426,9 @@ export function contentType(tt TypeSlot, reads TypeTable, t TypeID) returns Type
 	var cur = t
 	while cur != noType and typeKind(tt, reads: reads, t: cur) == TypeKind.builtinFrozen 'unwrap'
 		if typeEntry(tt, reads: reads, t: cur).typeArgs.count() > 0 'arg'
-			cur = typeEntry(tt, reads: reads, t: cur).typeArgs[0]
+			cur = typeEntry(tt, reads: reads, t: cur).typeArgAt(0)
 		end 'arg' else if typeEntry(tt, reads: reads, t: cur).typeParams.count() > 0 'tp'
-			cur = typeEntry(tt, reads: reads, t: cur).typeParams[0]
+			cur = typeEntry(tt, reads: reads, t: cur).typeParamAt(0)
 		end 'tp' else 'stop'
 			break 'unwrap'
 		end 'stop'
@@ -2420,10 +2500,10 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 	let k = typeKind(tt, reads: reads, t: t)
 	if k == TypeKind.funcTy then return funcTypeSpelling(tt, reads: reads, t: t)
 	if k == TypeKind.builtinService and typeEntry(tt, reads: reads, t: t).typeArgs.count() == 1 'service'
-		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceHandleMember}"
+		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(0))}.{serviceHandleMember}"
 	end 'service'
 	if k == TypeKind.builtinOwner and typeEntry(tt, reads: reads, t: t).typeArgs.count() == 1 'owner'
-		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceOwnerMember}"
+		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(0))}.{serviceOwnerMember}"
 	end 'owner'
 	if k == TypeKind.intRange 'rng'
 		if typeEntry(tt, reads: reads, t: t).name != "" then return typeEntry(tt, reads: reads, t: t).name.clone()
@@ -2437,13 +2517,13 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 		parts.push(40 as Byte)
 		for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
 			if i > 0 then parts.append(", ".toByteArray())
-			parts.append(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]).toByteArray())
+			parts.append(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(i)).toByteArray())
 		end 'each'
 		parts.push(41 as Byte)
 		return String.from(parts)
 	end 'tuple'
 	if statesCount(tt, reads: reads, t: t) 'counted'
-		return countedSpelling(typeEntry(tt, reads: reads, t: t).name, count: "{statedCount(tt, reads: reads, t: t)}", element: typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0]))
+		return countedSpelling(typeEntry(tt, reads: reads, t: t).name, count: "{statedCount(tt, reads: reads, t: t)}", element: typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(0)))
 	end 'counted'
 	if typeEntry(tt, reads: reads, t: t).typeArgs.count() > 0 'inst'
 		var argNames = StringList.create(0)
@@ -2455,7 +2535,7 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 			return instanceSpelling(typeEntry(tt, reads: reads, t: t).name, args: argNames)
 		end 'table'
 		for i in 0 upto spelled 'each'
-			argNames.push(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]))
+			argNames.push(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgAt(i)))
 		end 'each'
 		return instanceSpelling(typeEntry(tt, reads: reads, t: t).name, args: argNames)
 	end 'inst'
@@ -2535,6 +2615,10 @@ export type FuncSlot
 		end 'empty'
 		lists = rest
 	end 'seal'
+
+	export function listAt(at Count) returns borrowed Array with FuncEntry
+		return try lists.get(at) otherwise panic("FuncSlot.lists: an index past the end")
+	end 'listAt'
 end 'FuncSlot'
 
 export typealias FuncSlots = Array with FuncSlot
@@ -2549,7 +2633,7 @@ export type FuncTable
 
 	export static function new() returns FuncTable
 		var shared = FuncSlot.make(sharedSlot)
-		shared.lists[0].push(FuncEntry.make("<invalid>", visibility: "", module: 0 as diag.ModuleID, nodeID: 0 as NodeID))
+		shared.listAt(0).push(FuncEntry.make("<invalid>", visibility: "", module: 0 as diag.ModuleID, nodeID: 0 as NodeID))
 		var slots = FuncSlots.create(0)
 		slots.push(shared)
 		return FuncTable{slots: slots, verifies: false, visible: Inputs.new()}
@@ -2558,6 +2642,10 @@ export type FuncTable
 	static function view(consumes slots FuncSlots, verifies bool, consumes visible Inputs) returns FuncTable
 		return FuncTable{slots: slots, verifies: verifies, visible: visible}
 	end 'view'
+
+	function slotAt(at Count) returns borrowed FuncSlot
+		return try slots.get(at) otherwise panic("FuncTable.slots: an index past the end")
+	end 'slotAt'
 end 'FuncTable'
 
 // funcEntry is the entry of the function f, read in place: in ft, the slot the task holds, or in another slot of the
@@ -2567,9 +2655,9 @@ export function funcEntry(ft FuncSlot, funcReads FuncTable, f FuncID) returns bo
 	let s = handleSlot(h)
 	if s == ft.slot then return ft.entryIn(handleList(h), index: handleIndex(h))
 	if funcReads.verifies 'verify'
-		requireVisible(funcReads.visible, slot: s, list: handleList(h), index: handleIndex(h), count: funcReads.slots[s].listLength(handleList(h)))
+		requireVisible(funcReads.visible, slot: s, list: handleList(h), index: handleIndex(h), count: funcReads.slotAt(s).listLength(handleList(h)))
 	end 'verify'
-	return funcReads.slots[s].entryIn(handleList(h), index: handleIndex(h))
+	return funcReads.slotAt(s).entryIn(handleList(h), index: handleIndex(h))
 end 'funcEntry'
 
 // funcList is the index in ft.lists of the list that holds the entry of the function f, which a task writes: one of the
@@ -2656,17 +2744,17 @@ function allocFuncIn(mutates ft FuncSlot, consumes f FuncEntry) returns FuncID
 		ft.lists.push(FuncEntryList.create(0))
 	end 'room'
 	let open = try list - ft.sealed.count() otherwise panic("a function is made in list {list} of slot {ft.slot} after its segment was sealed")
-	let id = try handleWord(ft.slot, list: list, index: ft.lists[open].count()) as FuncID otherwise panic("a function handle past its bits")
+	let id = try handleWord(ft.slot, list: list, index: ft.listAt(open).count()) as FuncID otherwise panic("a function handle past its bits")
 	var copyF = f
 	copyF.id = id
-	ft.lists[open].push(copyF)
+	ft.listAt(open).push(copyF)
 	return id
 end 'allocFuncIn'
 
 // lendFuncSlot takes the slot of module out of the table for its task, which writes segment: the segments before it are
 // complete, so they are sealed.
 export function lendFuncSlot(mutates ft FuncTable, module diag.ModuleID, segment Count) returns FuncSlot
-	var held = exchange(ft.slots[moduleSlot(module)], value: FuncSlot.none())
+	var held = exchange(ft.slotAt(moduleSlot(module)), value: FuncSlot.none())
 	beginFuncSegment(held, segment: segment)
 	return held
 end 'lendFuncSlot'
@@ -2683,7 +2771,7 @@ export function returnFuncSlot(mutates ft FuncTable, consumes held FuncSlot)
 	var back = held
 	endFuncSegment(back)
 	let s = back.slot
-	ft.slots[s] = back
+	try ft.slots.set(s, value: back) otherwise panic("FuncTable.slots: an index past the end")
 end 'returnFuncSlot'
 
 // endFuncSegment seals the segment that the task holding the slot wrote, once its stage ended.
@@ -2695,7 +2783,7 @@ end 'endFuncSegment'
 // keepFuncSlot puts back a slot that work outside the tasks lent, which stays open, as keepTypeSlot does.
 export function keepFuncSlot(mutates ft FuncTable, consumes held FuncSlot)
 	let s = held.slot
-	ft.slots[s] = held
+	try ft.slots.set(s, value: held) otherwise panic("FuncTable.slots: an index past the end")
 end 'keepFuncSlot'
 
 // typeParamOwnerName is the name of the generic type or function that declares the type parameter param, for a message.
@@ -2800,13 +2888,13 @@ end 'memberType'
 
 // fieldType is the type of the field at index of the record owner, an instance's with its arguments applied.
 export function fieldType(mutates tt TypeSlot, reads TypeTable, owner TypeID, index Count) returns TypeID
-	let declared = typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: owner)).fields[index].ty
+	let declared = typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: owner)).fieldAt(index).ty
 	return memberType(tt, reads: reads, owner: owner, declared: declared)
 end 'fieldType'
 
 // payloadType is the type of the payload at index of a case of the union owner, an instance's with its arguments applied.
 export function payloadType(mutates tt TypeSlot, reads TypeTable, owner TypeID, caseIndex Count, index Count) returns TypeID
-	let declared = typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: owner)).cases[caseIndex].payload[index].ty
+	let declared = typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: owner)).caseAt(caseIndex).payloadAt(index).ty
 	return memberType(tt, reads: reads, owner: owner, declared: declared)
 end 'payloadType'
 
@@ -2869,7 +2957,7 @@ end 'packedFieldBits'
 // a word to an element. Every operation on an array asks this, so the two boxes are never mistaken for each other.
 export function packsBytes(tt TypeSlot, reads TypeTable, b Builtins, t TypeID) returns bool
 	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray then return false
-	return packsByte(tt, reads: reads, b: b, elem: typeEntry(tt, reads: reads, t: t).typeArgs[0])
+	return packsByte(tt, reads: reads, b: b, elem: typeEntry(tt, reads: reads, t: t).typeArgAt(0))
 end 'packsBytes'
 
 // packsByte is whether a collection of elements of type elem holds each in one byte (packsBytes): an array, and the
@@ -3229,13 +3317,13 @@ end 'isPromiseType'
 
 // promiseResult is the type of what the function of a promise's coroutine returns, which its await gives.
 export function promiseResult(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
-	return typeEntry(tt, reads: reads, t: t).typeArgs[0]
+	return typeEntry(tt, reads: reads, t: t).typeArgAt(0)
 end 'promiseResult'
 
 // promiseError is the error the function of a promise's coroutine throws, which its await fails with: noType for a
 // `Promise with T`, whose error argument is void.
 export function promiseError(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
-	let e = typeEntry(tt, reads: reads, t: t).typeArgs[1]
+	let e = typeEntry(tt, reads: reads, t: t).typeArgAt(1)
 	if typeKind(tt, reads: reads, t: e) == TypeKind.primVoid then return noType
 	return e
 end 'promiseError'
@@ -3259,7 +3347,7 @@ end 'isOwnerType'
 
 // serviceState is the type of the state of the service a handle reaches: the type the service was spawned from.
 export function serviceState(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
-	return typeEntry(tt, reads: reads, t: t).typeArgs[0]
+	return typeEntry(tt, reads: reads, t: t).typeArgAt(0)
 end 'serviceState'
 
 // requirementRequiresService is whether owner, the interface that declares a requirement, was declared with `requires

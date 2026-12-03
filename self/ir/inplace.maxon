@@ -198,9 +198,9 @@ end 'placeLocal'
 // localArea is the frame area of the local slot slot, which holds a value held in place of words words: the same words at
 // every store to the slot, so that the slot holds their address.
 function localArea(mutates l Lowerer, slot Count, words Count) returns Reg
-	if l.slotAreas[slot] == noArea then l.slotAreas[slot] = indexOf(l.b.f.newFrameBoxes(frameAreaBoxes(words)))
+	if l.slotAreaAt(slot) == noArea then try l.slotAreas.set(slot, value: indexOf(l.b.f.newFrameBoxes(frameAreaBoxes(words)))) otherwise panic("Lowerer.slotAreas: an index past the end")
 	let area = newReg(l, kind: IrKind.kindScalar)
-	emit(l, i: newFrameArea(area, words: words, box: slotIndex(l.slotAreas[slot])))
+	emit(l, i: newFrameArea(area, words: words, box: slotIndex(l.slotAreaAt(slot))))
 	return area
 end 'localArea'
 

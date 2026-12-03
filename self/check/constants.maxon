@@ -15,6 +15,10 @@ type ConstOrder
 	static function make(declCount Count) returns ConstOrder
 		return ConstOrder{state: ByteArray.create(declCount), order: ast.OrdinalList.create(0), path: ast.OrdinalList.create(0)}
 	end 'make'
+
+	function stateAt(at Count) returns borrowed Byte
+		return try state.get(at) otherwise panic("ConstOrder.state: an index past the end")
+	end 'stateAt'
 end 'ConstOrder'
 
 // ConstReads is what the expressions of a constant read: the declarations of the module that the constants stage types, so
@@ -34,7 +38,7 @@ end 'ConstReads'
 function typedByConstants(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
 	if ast.declIsConst(p, ref: ref) then return true
 	if ref.module == diag.stdlibID then return false
-	if not isNominalDecl(p.moduleAt(ast.modIndex(ref.module)).decls[ref.ordinal as Count]) then return false
+	if not isNominalDecl(p.moduleAt(ast.modIndex(ref.module)).declAt(ref.ordinal as Count)) then return false
 	return ast.typeEntry(ms.types, reads: p.types, t: declTypeOf(p, ms: ms, ref: ref)).rawKind == ast.RawKind.value
 end 'typedByConstants'
 
@@ -245,7 +249,7 @@ function constReadsOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) return
 		panic("the constants stage of module {ms.module} orders a constant of module {ref.module}")
 	end 'other'
 	if ast.declIsConst(p, ref: ref) 'constant'
-		match p.moduleAt(modIdx).decls[ref.ordinal as Count] 'k'
+		match p.moduleAt(modIdx).declAt(ref.ordinal as Count) 'k'
 			constDecl(cd) then constRefsUnlessAbandoned(p, ms: ms, cd: cd, out: out)
 			funcDecl(_) then panic("the constant at ordinal {ref.ordinal} is a function")
 			typeDecl(_) then panic("the constant at ordinal {ref.ordinal} is a type")
@@ -270,7 +274,7 @@ function constCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) ret
 	var buf = ByteArray.create(0)
 	for i in first upto path.count() 'each'
 		if i > first then buf.append(", ".toByteArray())
-		buf.append(m.decls[path.get(i) as Count].name().toByteArray())
+		buf.append(m.declAt(path.get(i) as Count).name().toByteArray())
 	end 'each'
 	return String.from(buf)
 end 'constCycle'
@@ -278,13 +282,13 @@ end 'constCycle'
 // visitConst puts the constant at ord in the order after the constants of the module that its value names, and gives
 // whether it could: a constant that names itself through others is refused.
 function visitConst(mutates w ConstOrder, c Checker, p ast.Project, ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
-	let st = w.state[ord as Count]
+	let st = w.stateAt(ord as Count)
 	if st == constDone then return true
 	if st == constVisiting 'cycle'
 		// maxon reports the cycle at the last constant of the path, the one whose value names the constant found again.
 		let lastAt = try w.path.count() - 1 otherwise panic("a constant is visited with no path")
 		let namer = try w.path.get(lastAt) otherwise panic("a constant is visited with no path")
-		let off = p.moduleAt(c.modIdx).decls[namer as Count].offset(ms.tree())
+		let off = p.moduleAt(c.modIdx).declAt(namer as Count).offset(ms.tree())
 		checkFail(c.modID, off: off, code: diag.errDependsOnItself, msg: diag.circularConstants(constCycle(p.moduleAt(c.modIdx), path: w.path, ord: ord)), errs: errs)
 		return false
 	end 'cycle'
@@ -406,7 +410,7 @@ end 'constRefsUnlessAbandoned'
 // integer aliases that agree, whose value their alias holds, is of that alias, as maxon folds it.
 function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	var cd as ast.ConstDecl
-	match p.moduleAt(c.modIdx).decls[ord as Count].clone() 'k'
+	match p.moduleAt(c.modIdx).declAt(ord as Count).clone() 'k'
 		constDecl(v) then cd = v.clone()
 		funcDecl(_) then panic("the declaration at ordinal {ord} is no constant")
 		typeDecl(_) then panic("the declaration at ordinal {ord} is no constant")
@@ -548,7 +552,7 @@ end 'checkConstOrRefuse'
 export function checkConstants(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, order ast.OrdinalList, mutates errs diag.ErrorList)
 	for i in 0 upto order.count() 'each'
 		let ref = ast.DeclRef.make(c.modID, ordinal: order.get(i))
-		match p.moduleAt(c.modIdx).decls[order.get(i) as Count].clone() 'k'
+		match p.moduleAt(c.modIdx).declAt(order.get(i) as Count).clone() 'k'
 			constDecl(_) then checkConstOrRefuse(c, p: p, ms: ms, ref: ref, errs: errs)
 			enumDecl(ed) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: enumRawCases(ed), errs: errs)
 			unionDecl(ud) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: unionRawCases(ud), errs: errs)
@@ -629,7 +633,7 @@ function isLiteralFactory(p ast.Project, ms ast.ModuleState, fn ast.FuncID) retu
 	end 'own'
 	let mi = ast.modIndex(module)
 	p.moduleAt(mi).tables.requireHeld()
-	return returnsLiteral(p, ms: ms, tree: p.moduleAt(mi).tree, res: p.resolutions[mi], body: body)
+	return returnsLiteral(p, ms: ms, tree: p.moduleAt(mi).tree, res: p.resolutionAt(mi), body: body)
 end 'isLiteralFactory'
 
 // returnsLiteral is whether the body, in tree, is one `return` of a record literal whose fields run no code.

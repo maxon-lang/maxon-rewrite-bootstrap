@@ -88,8 +88,8 @@ end 'declaredHere'
 // declFileName is the name of the file of the module that declares the type t, without its directory.
 function declFileName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
 	let m = ast.modIndex(ms.module)
-	let off = p.moduleAt(m).decls[ast.typeEntry(ms.types, reads: p.types, t: t).decl.ordinal as Count].offset(ms.tree())
-	return ast.fileNameOf(p.moduleAt(m).files[ast.findFileIndex(p.moduleAt(m).files, offset: off)].path).clone()
+	let off = p.moduleAt(m).declAt(ast.typeEntry(ms.types, reads: p.types, t: t).decl.ordinal as Count).offset(ms.tree())
+	return ast.fileNameOf(p.moduleAt(m).fileAt(ast.findFileIndex(p.moduleAt(m).files, offset: off)).path).clone()
 end 'declFileName'
 
 // joinFunctions is the type of a conditional or a match whose values are function values: the brand where one value
@@ -251,8 +251,8 @@ function enterClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	for i in 0 upto types.count() 'params'
 		let param = ms.tree().listAt(paramsRef, index: i) as ast.NodeID
 		let name = ast.closureParamName(ms.tree(), id: param).clone()
-		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].params.push(ast.ParamSpec.make(name.clone(), ty: types.get(i), conv: convs[i]))
-		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].paramTypes.push(types.get(i))
+		ms.funcs.listAt(ast.funcList(ms.funcs, f: fid))[ast.funcIndex(ms.funcs, f: fid)].params.push(ast.ParamSpec.make(name.clone(), ty: types.get(i), conv: convs[i]))
+		ms.funcs.listAt(ast.funcList(ms.funcs, f: fid))[ast.funcIndex(ms.funcs, f: fid)].paramTypes.push(types.get(i))
 		if name == "_" 'anonymous'
 			ast.pushParamLocal(ms, f: fid, l: ast.noLocal)
 			continue 'params'

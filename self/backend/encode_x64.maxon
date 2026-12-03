@@ -36,7 +36,7 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 		_ = u.asm.newLabel()
 	end 'labels'
 	for pos in 0 upto lay.order.count() 'blocks'
-		let b = lay.order[pos]
+		let b = lay.orderAt(pos)
 		if measure 'note'
 			lay.starts.push(u.sectionOffset())
 		end 'note' else 'pad'
@@ -55,7 +55,7 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 			k = encodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blockAt(b as Count).endAt, next: next)
 			if notes then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
-		if notes then lay.codeEnd[b as Count] = u.asm.pos()
+		if notes then try lay.codeEnd.set(b as Count, value: u.asm.pos()) otherwise panic("BlockLayout.codeEnd: an index past the end")
 	end 'blocks'
 	if measure then lay.starts.push(u.sectionOffset())
 end 'encodeBlocks'
@@ -80,12 +80,12 @@ function encodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k
 			u.asm.useLabel(lay.label(fn, edge: refIndex(fn.instrAt(after))))
 			return nextCount(after)
 		end 'overJump'
-		if isCopyAdded(fn.instrAt(k), add: fn.instrAt(after)) and not lay.flagsLiveAfter[after] 'lea'
+		if isCopyAdded(fn.instrAt(k), add: fn.instrAt(after)) and not lay.flagsLiveAfterAt(after) 'lea'
 			encodeLeaRegBaseDisp(u.asm.code, dest: generalRegister(fn.instrAt(after).a), base: generalRegister(fn.instrAt(k).b), disp: addedDisp(fn.instrAt(after)))
 			return nextCount(after)
 		end 'lea'
 	end 'pair'
-	if isZeroConstant(fn.instrAt(k)) and not lay.flagsLiveAfter[k] 'zero'
+	if isZeroConstant(fn.instrAt(k)) and not lay.flagsLiveAfterAt(k) 'zero'
 		let r = generalRegister(fn.instrAt(k).a)
 		encodeXorReg32Reg32(u.asm.code, dest: r, src: r)
 		return after
@@ -274,9 +274,9 @@ function encodeTargetInstr(mutates u CodeUnit, fn MirFunction, mutates lay Block
 	match x.ref 'ref'
 		none then return
 		edge then u.asm.useLabel(lay.label(fn, edge: refIndex(x)))
-		symbol then u.asm.noteSymbolFixup(fn.symbols[refIndex(x)])
+		symbol then u.asm.noteSymbolFixup(fn.symbolAt(refIndex(x)))
 		data then u.asm.noteDataFixup(refIndex(x))
-		importSlot then u.asm.noteImportFixup(fn.symbols[refIndex(x)])
+		importSlot then u.asm.noteImportFixup(fn.symbolAt(refIndex(x)))
 		table then useTable(u, lay: lay)
 	end 'ref'
 end 'encodeTargetInstr'

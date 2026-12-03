@@ -158,7 +158,7 @@ function lowerSendStub(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID,
 	let mark = l.pending.count()
 	var captures = RegList.create(0)
 	for i in 0 upto stub.params.count() 'params'
-		let ty = stub.paramTypes[i]
+		let ty = stub.paramTypeAt(i)
 		let kind = holderKind(l, p: p, ms: ms, t: ty)
 		let v = paramReg(l, index: i + 1, kind: kind)
 		if owning(kind) 'owned'

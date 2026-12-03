@@ -159,6 +159,10 @@ export type MarkdownEdits
 	static function new() returns MarkdownEdits
 		return MarkdownEdits{edits: Edits.create(0), refused: 0 as Count, firstRefusal: diag.ErrorList.create(0)}
 	end 'new'
+
+	export function firstRefusalAt(at Count) returns borrowed diag.CompileError
+		return try firstRefusal.get(at) otherwise panic("MarkdownEdits.firstRefusal: an index past the end")
+	end 'firstRefusalAt'
 end 'MarkdownEdits'
 
 // holdsBytes is whether the text from begin until until holds needle.

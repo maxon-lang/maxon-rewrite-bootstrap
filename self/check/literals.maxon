@@ -110,7 +110,7 @@ function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let keysRef = ast.collectionLitExprElemsRef(ms.tree(), id: e)
 	let valuesRef = ast.collectionLitExprValuesRef(ms.tree(), id: e)
 	var origin = ast.noType
-	let ref = try p.resolutions[ast.modIndex(c.modID)].decls.get(e as Count) otherwise return ast.noType
+	let ref = try p.resolutionAt(ast.modIndex(c.modID)).decls.get(e as Count) otherwise return ast.noType
 	origin = declTypeOf(p, ms: ms, ref: ref)
 	var given = ast.TypeIDList.create(0)
 	if want != ast.noType and ast.originOf(ms.types, reads: p.types, t: want) == origin 'expected'
@@ -163,7 +163,7 @@ let rangeBounds = 2 as Count
 // converted to its parameter, so what a range is and which bounds it takes are the library's to say.
 function checkRangeExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	var t = ast.noType
-	let ref = try p.resolutions[ast.modIndex(c.modID)].decls.get(e as Count) otherwise return ast.noType
+	let ref = try p.resolutionAt(ast.modIndex(c.modID)).decls.get(e as Count) otherwise return ast.noType
 	t = declTypeOf(p, ms: ms, ref: ref)
 	let create = methodNamed(p, ms: ms, t: t, name: ast.rangeCreateName)
 	if create == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: create).isStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: create).params.count() != rangeBounds 'noCreate'
