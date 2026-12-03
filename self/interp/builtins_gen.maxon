@@ -1639,49 +1639,49 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryUcdI64At(vm, f: f, x: x)
 		return
 	end 'rtUcdI64At'
-	if symbol == ir.Rt.rtEntry or symbol == ir.Rt.rtAlloc or symbol == ir.Rt.rtFree or symbol == ir.Rt.rtCheckSimpleBytes 'internal0'
+	if symbol == ir.Rt.rtEntry or symbol == ir.Rt.rtAlloc or symbol == ir.Rt.rtFree or symbol == ir.Rt.rtAllocUncounted 'internal0'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal0'
-	if symbol == ir.Rt.rtPanicIndex or symbol == ir.Rt.rtHeap or symbol == ir.Rt.rtStdout or symbol == ir.Rt.rtStderr 'internal1'
+	if symbol == ir.Rt.rtFreeUncounted or symbol == ir.Rt.rtCheckSimpleBytes or symbol == ir.Rt.rtPanicIndex or symbol == ir.Rt.rtHeap 'internal1'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal1'
-	if symbol == ir.Rt.rtReportBoundsTests or symbol == ir.Rt.rtBoundsTestsAtExit or symbol == ir.Rt.rtCheckLeaks or symbol == ir.Rt.rtTlsSlot 'internal2'
+	if symbol == ir.Rt.rtStdout or symbol == ir.Rt.rtStderr or symbol == ir.Rt.rtReportBoundsTests or symbol == ir.Rt.rtBoundsTestsAtExit 'internal2'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal2'
-	if symbol == ir.Rt.rtTlsOffset or symbol == ir.Rt.rtMainContext or symbol == ir.Rt.rtProcessStart or symbol == ir.Rt.rtBoundsTests 'internal3'
+	if symbol == ir.Rt.rtCheckLeaks or symbol == ir.Rt.rtTlsSlot or symbol == ir.Rt.rtTlsOffset or symbol == ir.Rt.rtMainContext 'internal3'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal3'
-	if symbol == ir.Rt.rtCpuFeatures or symbol == ir.Rt.rtThreadStart or symbol == ir.Rt.rtStackSwitch or symbol == ir.Rt.rtCopyBytes 'internal4'
+	if symbol == ir.Rt.rtProcessStart or symbol == ir.Rt.rtBoundsTests or symbol == ir.Rt.rtCpuFeatures or symbol == ir.Rt.rtThreadStart 'internal4'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal4'
-	if symbol == ir.Rt.rtStackWipe or symbol == ir.Rt.rtVectorRegistersStore or symbol == ir.Rt.rtGreenStart or symbol == ir.Rt.rtAsyncPreempt 'internal5'
+	if symbol == ir.Rt.rtStackSwitch or symbol == ir.Rt.rtCopyBytes or symbol == ir.Rt.rtStackWipe or symbol == ir.Rt.rtVectorRegistersStore 'internal5'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal5'
-	if symbol == ir.Rt.rtPreemptHandler or symbol == ir.Rt.rtSigreturn or symbol == ir.Rt.rtPreemptibleCode or symbol == ir.Rt.rtSchedDrain 'internal6'
+	if symbol == ir.Rt.rtGreenStart or symbol == ir.Rt.rtAsyncPreempt or symbol == ir.Rt.rtPreemptHandler or symbol == ir.Rt.rtSigreturn 'internal6'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal6'
-	if symbol == ir.Rt.rtWorkerMain or symbol == ir.Rt.rtEnterBlocking or symbol == ir.Rt.rtExitBlocking or symbol == ir.Rt.rtExitClaim 'internal7'
+	if symbol == ir.Rt.rtPreemptibleCode or symbol == ir.Rt.rtSchedDrain or symbol == ir.Rt.rtWorkerMain or symbol == ir.Rt.rtEnterBlocking 'internal7'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal7'
-	if symbol == ir.Rt.rtServiceAcquire or symbol == ir.Rt.rtBehaviourRelease or symbol == ir.Rt.rtServicePostedTake or symbol == ir.Rt.rtServicePostedPark 'internal8'
+	if symbol == ir.Rt.rtExitBlocking or symbol == ir.Rt.rtExitClaim or symbol == ir.Rt.rtServiceAcquire or symbol == ir.Rt.rtBehaviourRelease 'internal8'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal8'
-	if symbol == ir.Rt.rtBehaviourResumed or symbol == ir.Rt.rtPinUnheld or symbol == ir.Rt.rtMainRun or symbol == ir.Rt.rtMainRunCounted 'internal9'
+	if symbol == ir.Rt.rtServicePostedTake or symbol == ir.Rt.rtServicePostedPark or symbol == ir.Rt.rtBehaviourResumed or symbol == ir.Rt.rtPinUnheld 'internal9'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal9'
-	if symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtPagesDrop 'internal10'
+	if symbol == ir.Rt.rtMainRun or symbol == ir.Rt.rtMainRunCounted or symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew 'internal10'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal10'
-	if symbol == ir.Rt.rtHandleDrop or symbol == ir.Rt.rtShmDrop or symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken 'internal11'
+	if symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtPagesDrop or symbol == ir.Rt.rtHandleDrop or symbol == ir.Rt.rtShmDrop 'internal11'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal11'
-	if symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking or symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored 'internal12'
+	if symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken or symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking 'internal12'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal12'
-	if symbol == ir.Rt.rtPreemptSlice or symbol == ir.Rt.rtPreemptSliceFast or symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart 'internal13'
+	if symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored or symbol == ir.Rt.rtPreemptSlice or symbol == ir.Rt.rtPreemptSliceFast 'internal13'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal13'
-	if symbol == ir.Rt.rtProcessHashState or symbol == ir.Rt.rtLogStandardWrite 'internal14'
+	if symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart or symbol == ir.Rt.rtProcessHashState or symbol == ir.Rt.rtLogStandardWrite 'internal14'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal14'
 	panic("interp: a call of no runtime entry")

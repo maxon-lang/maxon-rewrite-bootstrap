@@ -1680,19 +1680,20 @@ end 'replyDropString'
 // a park on a service that has ended keeps the record until the service's free. Whatever thread runs a post or a thunk,
 // the word is taken by one exchange and filled by one compare-exchange from 0, so a record is never both kept and taken,
 // and a post or a park can race neither the free, since each holds a hold on the service through it. It is the same memory
-// that the free and a new alloc would have given, the heap's slots being reused last in first out, with the alloc's count
-// left out: what HeapStats counts.
+// that the free and a new alloc would have given, the heap's slots being reused last in first out. A record, kept or new, comes
+// and goes through the heap's uncounted doors (allocUncounted, freeUncounted), as every behaviour's record does, so HeapStats
+// counts none of them.
 let noSpare = 0 as Count
 
 // servicePostedTake is the room of a posted message's record to a service, of a number of bytes, zeroed: the record the
 // service kept, where it kept one of the class of those bytes, and else a new box.
 function servicePostedTake(handle Count, bytes Count) returns Count
-	if __Raw.loadAcquire(handle, offset: serviceSpareOffset) == noSpare then return alloc(bytes)
+	if __Raw.loadAcquire(handle, offset: serviceSpareOffset) == noSpare then return allocUncounted(bytes)
 	let kept = __Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare)
-	if kept == noSpare then return alloc(bytes)
+	if kept == noSpare then return allocUncounted(bytes)
 	if __Raw.loadWord(kept, offset: 0) != bytes 'other'
-		free(kept)
-		return alloc(bytes)
+		freeUncounted(kept)
+		return allocUncounted(bytes)
 	end 'other'
 	var at = 0 as Count
 	while at < bytes 'zero'
@@ -1710,6 +1711,6 @@ function servicePostedPark(record Count, bytes Count)
 	let handle = __Raw.loadWord(record, offset: recordWordOffset(0))
 	__Raw.storeWord(record, offset: 0, value: bytes)
 	if __Raw.compareExchange(handle, offset: serviceSpareOffset, expected: noSpare, desired: record) != noSpare 'kept'
-		free(record)
+		freeUncounted(record)
 	end 'kept'
 end 'servicePostedPark'

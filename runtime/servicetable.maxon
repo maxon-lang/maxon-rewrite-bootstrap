@@ -215,7 +215,7 @@ function sweepServiceTable(context Count)
 	freePendingOf(__Raw.loadWord(table, offset: svcTableReadyOffset))
 	freePendingOf(__Raw.loadWord(table, offset: svcTablePendingOffset))
 	freePendingOf(__Raw.loadWord(table, offset: svcTableSealedOffset))
-	free(__Raw.atomicExchange(__Raw.loadWord(table, offset: svcTableEndedOffset), offset: serviceSpareOffset, value: noSpare))
+	freeUncounted(__Raw.atomicExchange(__Raw.loadWord(table, offset: svcTableEndedOffset), offset: serviceSpareOffset, value: noSpare))
 end 'sweepServiceTable'
 
 // freePendingOf frees the pending words of each record of a free list.
@@ -324,7 +324,7 @@ end 'serviceCompleted'
 // a send that found the service live reads them with no place taken (servicePutPending), so they are freed only once the grace
 // period has passed, as the record is reused only then.
 function serviceFreed(record Count)
-	free(__Raw.atomicExchange(record, offset: serviceSpareOffset, value: noSpare))
+	freeUncounted(__Raw.atomicExchange(record, offset: serviceSpareOffset, value: noSpare))
 	if (__Raw.atomicAdd(record, offset: serviceChildrenOffset, value: serviceReleased) and serviceDone) != 0 'done'
 		tableRelease(record)
 	end 'done'

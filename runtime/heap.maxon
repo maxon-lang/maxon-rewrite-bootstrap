@@ -163,6 +163,57 @@ function allocFirst(bytes Count) returns Count
 	return alloc(bytes)
 end 'allocFirst'
 
+// The uncounted doors: allocUncounted and freeUncounted are alloc and free of a record that is the runtime's own scaffolding,
+// a behaviour's record (the record of a message), which the counters that HeapStats reads leave out, as maxon's slab of kind
+// cownBehaviour is outside its process totals (SlabRuntime.slabCountingOf: scaffolding). A message's record is freed by the
+// thread that ran it, after its reply has woken the sender, so a count of it would land in the totals by chance. A slot
+// they give or take is still carved and freed, so heapOutOffset and the leak check of --count-allocations (liveBoxes) hold it
+// as any box. The heap's own frees of the boxes other threads freed of it (takeRemote), which those threads counted, and the
+// alloc that follows them (allocFresh) take these doors too, so no box is counted twice.
+
+// allocUncounted is alloc of a box that no counter counts.
+function allocUncounted(bytes Count) returns Count
+	let heap = __Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset)
+	if heap == noHeap 'first'
+		_ = newHeapRecord()
+		return allocUncounted(bytes)
+	end 'first'
+	var key = __Raw.wrappingAdd(bytes, right: classStepBytes - 1) and wordRoundMask
+	if bytes > linearLimitBytes 'above'
+		if bytes > largestSmallBytes then return allocLarge(heap, bytes: largeBytesOf(bytes), zeroed: true)
+		key = doublingKey(bytes)
+	end 'above'
+	let top = __Raw.loadWord(heap, offset: key)
+	let box = __Raw.loadWord(top, offset: 0)
+	if box == noBox then return allocFresh(heap, key: key, bytes: bytes)
+	__Raw.storeWord(heap, offset: key, value: __Raw.wrappingSub(top, right: wordBytes))
+	var done = 0 as Count
+	while done < bytes 'zero'
+		__Raw.storeWord(box, offset: done, value: 0)
+		done = __Raw.wrappingAdd(done, right: wordBytes)
+	end 'zero'
+	return box
+end 'allocUncounted'
+
+// freeUncounted is free of a box that no counter counts.
+function freeUncounted(box Count)
+	if box == noBox then return
+	let heap = __Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset)
+	let header = __Raw.loadWord(__Raw.wrappingSub(box, right: boxHeaderBytes), offset: 0)
+	if (header and heapRecordMask) != heap 'other'
+		freeOther(heap, box: box, header: header, counted: false)
+		return
+	end 'other'
+	let key = header and heapKeyMask
+	let top = __Raw.wrappingAdd(__Raw.loadWord(heap, offset: key), right: wordBytes)
+	if top == __Raw.loadWord(heap, offset: __Raw.wrappingAdd(key, right: heapLimitsOffset)) 'full'
+		freeFull(heap, key: key, box: box)
+		return
+	end 'full'
+	__Raw.storeWord(top, offset: 0, value: box)
+	__Raw.storeWord(heap, offset: key, value: top)
+end 'freeUncounted'
+
 // grownBox is a buffer of bytes that holds the first kept bytes of box, a buffer of held bytes or noBox: box itself where
 // its run grows in place (growInPlace), and else a new box with them copied in, the old one the caller's to free, since
 // what is written next may be read from it. Its bytes past kept are not zeroed: a buffer's room past its length is written
@@ -214,7 +265,7 @@ function free(box Count)
 	let heap = __Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset)
 	let header = __Raw.loadWord(__Raw.wrappingSub(box, right: boxHeaderBytes), offset: 0)
 	if (header and heapRecordMask) != heap 'other'
-		freeOther(heap, box: box, header: header)
+		freeOther(heap, box: box, header: header, counted: true)
 		return
 	end 'other'
 	__Raw.storeWord(heap, offset: heapFreesOffset, value: __Raw.wrappingAdd(__Raw.loadWord(heap, offset: heapFreesOffset), right: 1))
@@ -241,10 +292,11 @@ function freeFull(heap Count, key Count, box Count)
 end 'freeFull'
 
 // freeOther frees a box that the running thread's heap (heap, or noHeap before its first alloc) did not make: a large box's
-// block goes back from the running thread, and a slot onto the list of the heap that owns it.
-function freeOther(heap Count, box Count, header Count)
+// block goes back from the running thread, and a slot onto the list of the heap that owns it. The running thread counts the
+// free where counted says (free, and not freeUncounted).
+function freeOther(heap Count, box Count, header Count, counted bool)
 	let mine = heapMade(heap)
-	addHeapWord(mine, offset: heapFreesOffset, change: 1)
+	if counted then addHeapWord(mine, offset: heapFreesOffset, change: 1)
 	if (header and heapKeyMask) == heapLargeKey 'large'
 		freeLarge(mine, box: box)
 		return
@@ -281,13 +333,13 @@ function flushBatch(heap Count)
 end 'flushBatch'
 
 // takeRemote frees into their classes the boxes that other threads freed of heap, the running thread's, and says whether
-// there were any.
+// there were any. The threads that freed them counted the frees, so they go back uncounted.
 function takeRemote(heap Count) returns bool
 	if __Raw.loadWord(heap, offset: heapRemoteOffset) == noBox then return false
 	var box = __Raw.atomicExchange(heap, offset: heapRemoteOffset, value: noBox)
 	while box != noBox 'each'
 		let next = __Raw.loadWord(box, offset: 0)
-		free(box)
+		freeUncounted(box)
 		box = next
 	end 'each'
 	return true
@@ -485,10 +537,10 @@ end 'doublingKey'
 
 // allocFresh is a new box of a class whose stack is empty: one that another thread freed, once the heap has taken its
 // list, or else the next slot of the chunk, which starts zeroed. A chunk too short for the slot is left, its tail with it,
-// for a new one.
+// for a new one. Its caller counted the alloc, if it counts it, so the box taken after the list is taken uncounted.
 function allocFresh(heap Count, key Count, bytes Count) returns Count
 	if takeRemote(heap) and __Raw.loadWord(__Raw.loadWord(heap, offset: key), offset: 0) != noBox 'freed'
-		return alloc(bytes)
+		return allocUncounted(bytes)
 	end 'freed'
 	let slotBytes = __Raw.wrappingAdd(boxHeaderBytes, right: __Raw.loadWord(heap, offset: __Raw.wrappingAdd(key, right: heapBoxBytesOffset)))
 	var slot = __Raw.loadWord(heap, offset: heapNextOffset)

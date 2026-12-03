@@ -37,6 +37,8 @@ unit	Source	the runtime's Maxon source (runtime/), which the compiler compiles w
 entry	Entry	rt.entry	Runtime	internal	change	the executable's entry point, which calls main
 entry	Alloc	rt.alloc	Runtime	internal	change	(ByteArray) -> a zeroed box
 entry	Free	rt.free	Runtime	internal	change	(box): 0 is skipped
+entry	AllocUncounted	rt.allocUncounted	Runtime	internal	change	(bytes) -> a zeroed box that the counters of HeapStats leave out: a behaviour's record, the runtime's scaffolding
+entry	FreeUncounted	rt.freeUncounted	Runtime	internal	change	(box): the free of a box that allocUncounted gave, which the counters leave out
 entry	Write	rt.write	Runtime	call	change	(handle, text String)
 entry	Panic	rt.panic	Runtime	call	change	(message String): exits
 entry	PanicAt	rt.panicAt	Runtime	call	change	(location String, message String): exits, saying where the program's panic is
@@ -523,6 +525,8 @@ entry	UcdI64At	rt.ucd.i64At	Runtime	call	read	(index) -> the packed supplementar
 
 function	Alloc	alloc(bytes Count) Count
 function	Free	free(box Count)
+function	AllocUncounted	allocUncounted(bytes Count) Count
+function	FreeUncounted	freeUncounted(box Count)
 function	Write	write(handle Count, text String)
 function	Panic	panicWith(message String)
 function	PanicAt	panicAt(location String, message String)

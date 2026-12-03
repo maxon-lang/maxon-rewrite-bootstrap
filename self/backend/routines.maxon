@@ -1426,12 +1426,13 @@ function finishSymbol(thunk String) returns String
 end 'finishSymbol'
 
 // dropHoldsAndRecord drops a behaviour's hold on its service, which may end the service on this thread, and frees the
-// record, which is the routine's argument.
+// record, which is the routine's argument, through the uncounted door its `when` allocated it by (emitWhen).
 function dropHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(start))
 	dropServiceHold(u, a: a, p: p, ms: ms, ty: body.serviceType)
-	freeArgument(u, a: a)
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtFreeUncounted)
 end 'dropHoldsAndRecord'
 
 // emitAsyncThunk writes the thunk a coroutine runs, which greenMain calls with the coroutine by the internal convention: it

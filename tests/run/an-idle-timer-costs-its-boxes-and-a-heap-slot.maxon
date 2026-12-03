@@ -1,17 +1,22 @@
-// 100k armed timers that post to one service hold no green thread: each costs four heap boxes, the timer's record, the posted
-// record, its union's box and the handle's, with their headers, beside its 16-byte slot of the timers' heap (counted with the
-// heap's doubling slack, at most half again), at most 256 bytes in all. The frames of main hold the timers and cancel each as
+// 100k armed timers that post to one service hold no green thread: each costs three heap boxes that HeapStats counts, the
+// timer's record, its union's box and the handle's, with their headers, and the posted record, a behaviour's record, which the
+// heap's uncounted doors leave out of the totals as maxon's behaviour slab is (runtime/heap.maxon) and which is added here at
+// its size, beside its 16-byte slot of the timers' heap (counted with the heap's doubling slack, at most half again), at most
+// 256 bytes in all. The frames of main hold the timers and cancel each as
 // the chain returns, so the program ends with nothing left.
 // Not interpreted: it measures the runtime's boxes and heap slots, which the interpreter's timers and posted records are
 // not.
 // native-only
-//> 100000 idle timers: 4 boxes each, at most 256 bytes each with a heap slot
+//> 100000 idle timers: 3 counted boxes each, at most 256 bytes each with a heap slot
 export typealias Amount = int(0 to 1000000)
 
 // slotBytes is a timer's slot of the timers' heap with its doubling slack.
 let slotBytes = 24 as Count
 
 let headerBytes = 8 as Count
+
+// postedRecordBytes is the posted record of a timer's message, 96 bytes and its header, which the totals leave out.
+let postedRecordBytes = 104 as Count
 
 let mostBytes = 256 as Count
 
@@ -34,10 +39,10 @@ function hold(w Idle.handle, left Amount, before HeapActivity)
 		let after = HeapStats.process()
 		let boxes = try (after.allocations - after.frees) - (before.allocations - before.frees) otherwise 0
 		let asked = try after.bytes - before.bytes otherwise 0
-		let each = try (asked + boxes * headerBytes) / timers + slotBytes otherwise 0
+		let each = try (asked + boxes * headerBytes) / timers + slotBytes + postedRecordBytes otherwise 0
 		let boxesEach = boxes / timers
 		if each <= mostBytes 'small'
-			print("{timers} idle timers: {boxesEach} boxes each, at most {mostBytes} bytes each with a heap slot\n")
+			print("{timers} idle timers: {boxesEach} counted boxes each, at most {mostBytes} bytes each with a heap slot\n")
 		end 'small' else 'large'
 			print("{timers} idle timers: {each} bytes each\n")
 		end 'large'

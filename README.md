@@ -9222,7 +9222,9 @@ their rule).
   (`runtime/heap.maxon`, `runtime/pages.maxon`), so maxon's slab, census and raw-allocation figures have no counterpart:
   `HeapStats` (module `heap`) gives the allocations made, freed and live and their bytes, for the running thread and the
   process, each heap counting its own thread's with a plain add and a reading summing the heaps, and `scavenge()`, a release
-  pass of the page heap. The counts by tag are 0, as maxon's are outside a `--debugstream` build. `slab()`, `census(mode)`
+  pass of the page heap. A behaviour's record, the record of a message, is left out of the counts as maxon's behaviour slab
+  is (its scaffolding): it is allocated and freed through the heap's uncounted doors (`allocUncounted`, `freeUncounted`),
+  and only the leak check of `--count-allocations`, which counts live slots, holds it. The counts by tag are 0, as maxon's are outside a `--debugstream` build. `slab()`, `census(mode)`
   and the raw allocations are left out, with `HeapCensusMode`, `SlabUsage` and `SlabCensus` (`stdlib/system/heap/HeapStats.maxon`
   has graduated without them: it declares what minimaxon's heap counts), and the spec tests that read them are skipped with that reason.
 - **A frame area allocates nothing.** An array that a function makes only to read and write, and lends no further than calls

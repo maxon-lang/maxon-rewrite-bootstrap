@@ -579,11 +579,17 @@ export type Selector
 
 	// allocInto allocates a box of a number of bytes into dst.
 	function allocInto(mutates self, dst MReg, bytes Count)
+		self.allocWith(dst, bytes: bytes, entry: ir.Rt.rtAlloc)
+	end 'allocInto'
+
+	// allocWith is allocInto through the allocator's entry given: rt.alloc, or rt.allocUncounted for a record of the runtime's
+	// own that the counters of HeapStats leave out.
+	function allocWith(mutates self, dst MReg, bytes Count, entry ir.Rt)
 		let size = self.constant(try bytes as FullRangeInt otherwise panic("backend: a box past memory"))
 		self.addArg(size, float: false)
-		self.callSymbol(ir.rtSymbol(ir.Rt.rtAlloc))
+		self.callSymbol(ir.rtSymbol(entry))
 		self.copy(dst, src: physOfNumber(internalResultOf(arch)))
-	end 'allocInto'
+	end 'allocWith'
 
 	// jumpWith jumps to a block that takes one parameter, passing it value.
 	function jumpWith(mutates self, block MBlockID, value MReg)
@@ -1516,8 +1522,10 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.callSymbol(ir.rtSymbol(ir.Rt.rtServicePostedTake))
 		sel.copy(record, src: physOfNumber(internalResultOf(sel.arch)))
 	end 'given' else 'temp'
+		// A behaviour's record is the runtime's scaffolding, which the counters leave out (runtime/heap.maxon, the uncounted
+		// doors), as maxon's behaviour slab is outside its process totals; its thunk frees it through the same door.
 		record = sel.newTemp()
-		sel.allocInto(record, bytes: bytes)
+		sel.allocWith(record, bytes: bytes, entry: ir.Rt.rtAllocUncounted)
 	end 'temp'
 	let thunk = sel.address(thunkSymbol(bodySymbol(sel.fnSymbol, index: index)))
 	sel.store(record, disp: imm32Of(behaviourRunOffset), src: thunk)
