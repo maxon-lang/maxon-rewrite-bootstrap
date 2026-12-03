@@ -121,7 +121,7 @@ unset or empty, and keeps its build cache in maxon's cache root as macOS has it 
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in nine
-jobs. `main` batches, as the maxon repository's CI does: a run that has started always finishes and a push replaces only the run that is
+jobs. While the repository variable `MACOS_CI` is `fix-only`, the two macOS jobs run only for the branches of an open macOS fix (`eric-pc/...`) and are skipped elsewhere, `main` included, so that the macOS runners go to that fix; deleting the variable restores them. `main` batches, as the maxon repository's CI does: a run that has started always finishes and a push replaces only the run that is
 waiting, so a run covers every commit since the last one and its summary names them (as does the issue a red run opens); on any other
 branch a newer push replaces the older run. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `gate/suites`; the parts together are the whole
 gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the Go checks and every
