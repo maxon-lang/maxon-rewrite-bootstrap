@@ -505,10 +505,13 @@ end 'entryPath'
 // readEntry is the entry of the cache at dir under key, or nothing when there is none, or a file there that is no whole entry
 // of this layout under that key, which is then no entry.
 function readEntry(setup CacheSetup, key table.Digest) returns Option with CachedEntry
-	let dir = setup.dir.clone()
-	let path = try FilePath.from(entryPath(dir, key: key)) otherwise return Option.none
-	let text = try File.readText(path) otherwise return Option.none
-	markUsed(setup.now, path: entryPath(dir, key: key), bytes: text)
+	let path = entryPath(setup.dir, key: key)
+	var text = ""
+	match consumes readCacheFile(path) 'read'
+		some(t) then text = t
+		none then return Option.none
+	end 'read'
+	markUsed(setup.now, path: path, bytes: text)
 	var r = table.ByteReader.of(text)
 	let magic = r.text()
 	let format = r.count()
@@ -517,13 +520,14 @@ function readEntry(setup CacheSetup, key table.Digest) returns Option with Cache
 	let check = r.digest()
 	let payload = r.text()
 	if r.broken or not r.atEnd() or magic != entryMagic or format != entryFormat or not found.equals(key) 'none'
+		dropMissed(path)
 		return Option.none
 	end 'none'
 	return Option.some(CachedEntry.make(summary, check: check, payload: payload))
 end 'readEntry'
 
 // writeEntry keeps unit, of a module whose summary is summary, in the cache at dir under key: written whole to a file of its
-// own and renamed over the entry's name, so that no reader meets half of it. An entry that another compile wrote first is
+// own and moved to the entry's name (writeWhole), so that no reader meets half of it. An entry that another compile wrote first is
 // the same bytes, and is kept.
 function writeEntry(dir String, key table.Digest, summary table.Digest, unit backend.CodeUnit)
 	var body = table.ByteWriter.new()
@@ -728,19 +732,25 @@ end 'speculationPath'
 
 // readSpeculation is the summary kept under key, or nothing.
 function readSpeculation(setup CacheSetup, key table.Digest) returns Option with table.Digest
-	let dir = setup.dir.clone()
-	let path = try FilePath.from(speculationPath(dir, key: key)) otherwise return Option.none
-	let text = try File.readText(path) otherwise return Option.none
-	markUsed(setup.now, path: speculationPath(dir, key: key), bytes: text)
+	let path = speculationPath(setup.dir, key: key)
+	var text = ""
+	match consumes readCacheFile(path) 'read'
+		some(t) then text = t
+		none then return Option.none
+	end 'read'
+	markUsed(setup.now, path: path, bytes: text)
 	var r = table.ByteReader.of(text)
 	let magic = r.text()
 	let found = r.digest()
 	let summary = r.digest()
-	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) then return Option.none
+	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) 'none'
+		dropMissed(path)
+		return Option.none
+	end 'none'
 	return Option.some(summary)
 end 'readSpeculation'
 
-// writeSpeculation keeps the summary a module made under key, written whole and renamed over its name.
+// writeSpeculation keeps the summary a module made under key, written whole (writeWhole).
 function writeSpeculation(dir String, key table.Digest, summary table.Digest)
 	var w = table.ByteWriter.new()
 	w.text(entryMagic)
@@ -749,16 +759,69 @@ function writeSpeculation(dir String, key table.Digest, summary table.Digest)
 	writeWhole(speculationPath(dir, key: key), bytes: w.bytes)
 end 'writeSpeculation'
 
-// writeWhole writes bytes to a file of its own beside path and renames it over path, so that no reader meets half of it; a
-// file that another compile wrote there first holds the same bytes, and is kept.
+// Every file of the cache is written whole to a file of its own beside its name and then renamed to the name, so that a reader
+// meets no file or a whole one; and a file that is there is written again only to set its time (rewriteWhole), as the Go
+// command's cache never writes an entry it has again: a reader on Windows that opens a file while a rename replaces it is
+// refused, and a rename over a file that a reader holds open is. Every read goes through readCacheFile, which reads a refused
+// file again, so the rare rename that replaces a file, of two compiles that wrote it at once, costs a reader a pause.
+
+// writeWhole writes bytes as the file at path where there is none yet: a file that another compile wrote there first holds the
+// same bytes, and is kept.
 function writeWhole(path String, bytes ByteArray)
-	let temporary = "{path}{temporarySuffix()}"
-	let temporaryPath = try FilePath.from(temporary) otherwise return
+	if fileTime(path).isSome() then return
+	rewriteWhole(path, bytes: bytes)
+end 'writeWhole'
+
+// rewriteWhole writes bytes to a file of its own beside path and renames it over path, which, where it is there, holds the same
+// bytes: markUsed does it to set the file's time. A rename that a reader holding the file refuses deletes the file it wrote and
+// leaves the use unrecorded.
+function rewriteWhole(path String, bytes ByteArray)
+	let temporaryPath = try FilePath.from("{path}{temporarySuffix()}") otherwise return
 	let finalPath = try FilePath.from(path) otherwise return
 	try File.writeBinary(temporaryPath.clone(), content: bytes) otherwise return
-	try File.rename(temporaryPath.clone(), to: finalPath) otherwise ignore
-	try File.delete(temporaryPath) otherwise ignore
-end 'writeWhole'
+	try File.rename(temporaryPath.clone(), to: finalPath) otherwise 'refused'
+		try File.delete(temporaryPath) otherwise ignore
+	end 'refused'
+end 'rewriteWhole'
+
+// readRetryMilliseconds bounds how long readCacheFile reads a refused file again, and firstReadPauseMilliseconds is its first
+// pause, each later one twice the last: the Go command's robustio, which retries for two seconds from a pause of a millisecond.
+let readRetryMilliseconds = 2000 as Count
+
+let firstReadPauseMilliseconds = 1 as Count
+
+// readCacheFile is the whole text of the cache's file at path, or none where there is none or it cannot be read. A read that
+// the system refuses for a moment, busy (a sharing violation on Windows, which a rename replacing the file causes) or denied
+// (a file being deleted or replaced on Windows), is made again after a pause, as robustio reads on Windows: a file that is
+// not there is not waited for, since it may never be.
+function readCacheFile(path String) returns Option with String
+	let at = try FilePath.from(path) otherwise return Option.none
+	var waited = 0 as Count
+	var pause = firstReadPauseMilliseconds
+	while true 'attempts'
+		let text = try File.readText(at.clone()) otherwise (e) 'refused'
+			if e != FileReadError.busy and e != FileReadError.accessDenied then return Option.none
+			let after = try waited + pause otherwise return Option.none
+			if after > readRetryMilliseconds then return Option.none
+			sleep(pause as Milliseconds)
+			waited = after
+			pause = try pause + pause otherwise readRetryMilliseconds
+			continue 'attempts'
+		end 'refused'
+		return Option.some(text)
+	end 'attempts'
+	panic("driver: a read of the cache left its attempts")
+end 'readCacheFile'
+
+// dropMissed deletes the file of the cache at path, which a read takes for a miss that no compile will make a hit of as it is:
+// one that is no whole file of its kind under its name, which is damage, since every write is whole (writeWhole), or the
+// library's names index begun too soon after a file of the library was written (indexSettled). writeWhole would keep it
+// otherwise; this way the compile that misses it writes a whole file in its place. One that another process holds open is
+// left.
+function dropMissed(path String)
+	let at = try FilePath.from(path) otherwise return
+	try File.delete(at) otherwise ignore
+end 'dropMissed'
 
 // temporarySuffix ends the name of a file that one write makes and renames or deletes: the process's id and the clock's
 // nanoseconds, so that two writes share one only when they are of one process and start within one tick of its clock, as two
@@ -809,7 +872,7 @@ function markUsed(at Option with Count, path String, bytes String)
 		some(t) then written = t
 		none then return
 	end 'w'
-	if needsRefresh(written, now: now) then writeWhole(path, bytes: bytes.toByteArray())
+	if needsRefresh(written, now: now) then rewriteWhole(path, bytes: bytes.toByteArray())
 end 'markUsed'
 
 // trimDue is whether a trim that was last done at stamp, where there was one, is due at now (trimIntervalSeconds).
@@ -1029,19 +1092,21 @@ end 'CheckedEntry'
 // readChecked is the checked state that the cache holds under key, or none where it holds none, or a file there that is no
 // whole entry of this layout under that key.
 function readChecked(setup CacheSetup, key table.Digest) returns Option with CheckedEntry
-	let dir = setup.dir.clone()
-	let path = try FilePath.from(checkedPath(dir, key: key)) otherwise return Option.none
-	let text = try File.readText(path) otherwise return Option.none
-	markUsed(setup.now, path: checkedPath(dir, key: key), bytes: text)
-	var r = table.ByteReader.of(text)
-	var check = table.Digest.none()
-	match consumes checkedPayload(r, key: key) 'payload'
-		some(d) then check = d
+	let path = checkedPath(setup.dir, key: key)
+	var text = ""
+	match consumes readCacheFile(path) 'read'
+		some(t) then text = t
 		none then return Option.none
-	end 'payload'
+	end 'read'
+	markUsed(setup.now, path: path, bytes: text)
+	var r = table.ByteReader.of(text)
+	var check = checkedPayload(r, key: key)
 	let payload = r.text()
-	if r.broken or not r.atEnd() then return Option.none
-	return Option.some(CheckedEntry.make(check, payload: payload))
+	if not check.isSome() or r.broken or not r.atEnd() 'none'
+		dropMissed(path)
+		return Option.none
+	end 'none'
+	return Option.some(CheckedEntry.make(check.unwrap(), payload: payload))
 end 'readChecked'
 
 // findChecked is the file of the checked state that the cache holds under key, or none, for the bodies of the module to read
@@ -1064,9 +1129,10 @@ end 'findChecked'
 
 function refreshChecked(path String, written Count, now Count)
 	if not needsRefresh(written, now: now) then return
-	let file = try FilePath.from(path) otherwise return
-	let text = try File.readText(file) otherwise return
-	writeWhole(path, bytes: text.toByteArray())
+	match consumes readCacheFile(path) 'read'
+		some(text) then rewriteWhole(path, bytes: text.toByteArray())
+		none then return
+	end 'read'
 end 'refreshChecked'
 
 // checkedPayload reads the head of a checked state's file under key, up to its payload, which is left as the rest of the
@@ -1080,7 +1146,7 @@ function checkedPayload(mutates r table.ByteReader, key table.Digest) returns Op
 	return Option.some(check)
 end 'checkedPayload'
 
-// writeChecked keeps the checked state payload under key, written whole and renamed over its name, as every entry is.
+// writeChecked keeps the checked state payload under key, written whole (writeWhole), as every entry is.
 function writeChecked(dir String, key table.Digest, payload ByteArray)
 	var check = table.Hasher.new()
 	check.addBytes(payload)
@@ -1129,31 +1195,37 @@ type Restored
 	end 'make'
 end 'Restored'
 
-// restoreChecked makes the checked state that the file the order found holds the module's: its home's parts at once, and
-// what its verify and its lower give in work.restored. A file that is gone, or whose bytes are no whole entry under its key
-// or not those it was written with, is damage of the cache that no compile can go on from, as the stages that would make
-// the state did not run; its digest and its sizes are checked before any of its values is read, and every value is checked
-// against its type as it is read.
-function restoreChecked(mutates work ModuleWork)
+// restoreChecked makes the checked state that the file the order found holds the module's, and is whether it did: its home's
+// parts at once, and what its verify and its lower give in work.restored. A file that is gone or cannot be read (readCacheFile),
+// or whose bytes are no whole entry under its key or not those it was written with, is a miss, which the module's own stages
+// make again (moduleTask); its digest and its sizes are checked before any of its values is read, so a miss changes nothing,
+// and every value is checked against its type as it is read, a value that is not being a fault of the compiler that wrote or
+// reads it, since the digest held.
+function restoreChecked(mutates work ModuleWork) returns bool
 	var found = exchange(work.checkedFound, value: FoundChecked.none)
 	let path = match consumes found 'f'
 		some(file) gives file.path
 		none panic("driver: the checked state of a module that the cache holds none of")
 	end 'f'
-	let file = try FilePath.from(path) otherwise panic("driver: the build cache's entry {path} has no path")
-	let text = try File.readText(file) otherwise panic("driver: the build cache's entry {path} could not be read; build again")
+	var text = ""
+	match consumes readCacheFile(path) 'read'
+		some(t) then text = t
+		none then return false
+	end 'read'
 	var head = table.ByteReader.of(text)
-	var check = table.Digest.none()
-	match consumes checkedPayload(head, key: work.checkedKey) 'payload'
-		some(d) then check = d
-		none then panic("driver: the build cache's entry {path} is damaged; delete it")
-	end 'payload'
+	let check = checkedPayload(head, key: work.checkedKey)
 	let start = head.runStart()
-	if head.broken or not head.atEnd() then panic("driver: the build cache's entry {path} is damaged; delete it")
+	if not check.isSome() or head.broken or not head.atEnd() 'damaged'
+		dropMissed(path)
+		return false
+	end 'damaged'
 	let source = head.takeSource()
 	var digest = table.Hasher.new()
 	digest.addRange(source, begin: start, finish: source.byteLength())
-	if not digest.digest().equals(check) then panic("driver: the build cache's entry {path} is damaged; delete it")
+	if not digest.digest().equals(check.unwrap()) 'changed'
+		dropMissed(path)
+		return false
+	end 'changed'
 	var r = table.CacheReader.from(source, start: start)
 	work.home.loadChecked(r)
 	let checked = check.ModuleChecked.cacheLoad(r)
@@ -1168,8 +1240,9 @@ function restoreChecked(mutates work ModuleWork)
 			code.push(ir.IrFunction.new(decl, name: "", paramCount: 0 as Count))
 		end 'other'
 	end 'functions'
-	if r.broken or not r.atEnd() then panic("driver: the build cache's entry {path} is damaged; delete it")
+	if r.broken or not r.atEnd() then panic("driver: the build cache's entry {path} holds the bytes it was written with and does not load as a checked state")
 	work.restored = Restored.make(checked, code: code, leaves: leaves)
+	return true
 end 'restoreChecked'
 
 // keepChecked keeps the checked state that the lower of a settled module made (keepsChecked), under the checked key the order

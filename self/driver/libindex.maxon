@@ -142,18 +142,21 @@ end 'indexPath'
 // not a whole index of this layout under that key.
 function readIndex(setup IndexSetup) returns LibraryIndex
 	if not setup.enabled() then return LibraryIndex.absent()
-	let path = try FilePath.from(indexPath(setup)) otherwise return LibraryIndex.absent()
-	let text = try File.readText(path) otherwise return LibraryIndex.absent()
+	var text = ""
+	match consumes readCacheFile(indexPath(setup)) 'read'
+		some(t) then text = t
+		none then return LibraryIndex.absent()
+	end 'read'
 	markUsed(Option.some(setup.stamp), path: indexPath(setup), bytes: text)
 	var r = table.ByteReader.of(text)
 	let magic = r.text()
 	let format = r.count()
 	let key = r.digest()
 	let stamp = r.count()
-	if r.broken or magic != indexMagic or format != indexFormat or not key.equals(setup.key) 'foreign'
+	if r.broken or magic != indexMagic or format != indexFormat or not key.equals(setup.key) or not indexSettled(setup.newest, stamp: stamp) 'missed'
+		dropMissed(indexPath(setup))
 		return LibraryIndex.absent()
-	end 'foreign'
-	if not indexSettled(setup.newest, stamp: stamp) then return LibraryIndex.absent()
+	end 'missed'
 	var modules = IndexedModules.create(0)
 	let count = r.items()
 	for _ in 0 upto count 'modules'
@@ -166,17 +169,20 @@ function readIndex(setup IndexSetup) returns LibraryIndex
 		let namedCount = r.items()
 		for _ in 0 upto namedCount 'named'
 			let ordinal = r.count()
-			if ordinal >= count then return LibraryIndex.absent()
+			if ordinal >= count then r.broken = true
 			named.push(ordinal)
 		end 'named'
 		modules.push(IndexedModule.make(words, named: named))
 	end 'modules'
-	if r.broken or not r.atEnd() then return LibraryIndex.absent()
+	if r.broken or not r.atEnd() 'damaged'
+		dropMissed(indexPath(setup))
+		return LibraryIndex.absent()
+	end 'damaged'
 	return LibraryIndex.of(modules)
 end 'readIndex'
 
-// writeIndex keeps the index of the library modules in the cache under the setup's key, written whole and renamed over its
-// name.
+// writeIndex keeps the index of the library modules in the cache under the setup's key, written whole
+// (writeWhole).
 function writeIndex(setup IndexSetup, modules IndexedModules)
 	var w = table.ByteWriter.new()
 	w.text(indexMagic)

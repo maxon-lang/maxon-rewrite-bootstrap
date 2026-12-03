@@ -423,6 +423,7 @@ end 'testsOf'
 // product of the module's stages up to it, which the tasks that wait on it read. memory holds the files that the parse reads
 // from memory rather than disk.
 function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, known Known, failedBefore bool, memory project.SourceFiles, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
+	if work.reach == Reach.restored and stage == Stage.bodies and not restoreChecked(work) then work.reach = Reach.whole
 	if not runs(work.reach, stage: stage) 'beyond'
 		if work.reach == Reach.loaded and stage == Stage.bodies then return endLoadedCheck(c, work: work, known: known)
 		if work.reach == Reach.restored then return restoredTask(c, work: work, stage: stage)
@@ -719,19 +720,17 @@ function endLoadedCheck(c Compile, mutates work ModuleWork, known Known) returns
 end 'endLoadedCheck'
 
 // restoredTask is the bodies, the verify, the lower or the inline of a module whose checked state the cache holds: the bodies
-// load it, which makes the module's home what its inline left the last time, the verify ends the check with what it ended
-// with then, the lower gives its leaves and their code, and the inline nothing more; each gives the product of the stages up
-// to its own, as the stage would.
+// loaded it (moduleTask, which runs the module's own stages where it could not), which made the module's home what its
+// inline left the last time, the verify ends the check with what it ended with then, the lower gives its leaves and their
+// code, and the inline nothing more; each gives the product of the stages up to its own, as the stage would.
 function restoredTask(c Compile, mutates work ModuleWork, stage Stage) returns frozen with Product
-	if stage == Stage.bodies 'bodies'
-		restoreChecked(work)
-	end 'bodies' else if stage == Stage.verify 'verify'
+	if stage == Stage.verify 'verify'
 		work.checked = exchange(work.restored.checked, value: check.ModuleChecked.none())
 		work.checkEnded = true
 	end 'verify' else if stage == Stage.lower 'lower'
 		work.code = freeze(exchange(work.restored.code, value: ir.IrFunctionList.create(0)))
 		work.leaves = freeze(exchange(work.restored.leaves, value: opt.Leaves.empty()))
-	end 'lower' else if stage != Stage.inline 'other'
+	end 'lower' else if stage != Stage.bodies and stage != Stage.inline 'other'
 		panic("driver: the {stage} of a restored module runs as it always does")
 	end 'other'
 	return work.product(try phaseOfStage(stage).ordinal + 1 otherwise panic("driver: a phase past memory"))

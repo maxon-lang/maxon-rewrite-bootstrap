@@ -1989,17 +1989,21 @@ cache's directory itself (the gate, `selfab`, `selftouch` and CI's cross-builds 
 - **An entry** (`<key>.entry`) holds a magic text, the layout's version, the key, the module's summary, the digest of the unit's
   bytes and the unit (`backend.writeUnit`: its code, fixups, data, pieces, pointers, symbols and sections, each array written
   straight). A unit carries its drop and copy routines (`backend.carryRoutines`), so it holds no handle and nothing is relocated
-  when it is read back (`backend.readUnit`). Entries are written to a file of their own and renamed over their name, so a reader
-  never meets half of one; a file that is no whole entry of this layout under its key is no entry, and one whose unit's bytes
-  differ from their digest stops the compile, naming the file to delete.
+  when it is read back (`backend.readUnit`). Every file of the cache is written to a file of its own and renamed to its name,
+  and only where nothing is there yet (`writeWhole`), so a reader never meets half of one and a file a reader found is replaced
+  under it only when two compiles wrote it at once; a file that is no whole entry of this layout under its key is no entry, and one whose unit's bytes differ
+  from their digest stops the compile, naming the file to delete.
 - **Eviction** is Go's: a file's time on the file system says when a compile last used it. A compile that reads an entry, a
   checked state, a summary or the library's names index whose time is more than an hour old writes it again whole (`markUsed`), so a use costs one `File.info` and, at
   most once an hour, a write; the end of a compile that used the cache, when `trim.txt` is a day old, writes `trim.txt`
   first and then deletes every entry, checked state, summary, names index and temporary file unused for five days (`trimWhenDue`; the periods are named
   constants of `cache.maxon`). Every time is the file system's own: a compile reads "now" as the time of a file it writes
-  and deletes, so no clock of the machine is held against a file's. Several compilers at once are safe: a write is a rename
-  over the name, an entry is read whole when it is probed, and a delete that meets a file another process holds open, or
-  one that is gone, is left; at worst a compile misses an entry and makes it again. `minimaxon cache` reports, `cache trim`
+  and deletes, so no clock of the machine is held against a file's. Several compilers at once are safe, as the Go command's are:
+  a file is replaced only by the write that sets its time (`rewriteWhole`), every read goes through `readCacheFile`, which reads
+  again for up to two seconds a file that Windows refuses for a moment (busy or denied: a rename replacing it, as robustio
+  does), a delete that meets a file another process holds open, or one that is gone, is left, and a checked state that cannot be
+  read, or is no whole one of its key, is a miss whose module runs its own stages (`moduleTask`); at worst a compile misses an
+  entry and makes it again. `minimaxon cache` reports, `cache trim`
   trims now and `cache clear` deletes everything.
 - **The order decides** (`planModules`), in the modules' order: a module is *settled* when every module it names is and the
   cache holds an entry under its key, whose summary it then has. A module that is not settled, and every module it names,
@@ -2014,7 +2018,7 @@ cache's directory itself (the gate, `selfab`, `selftouch` and CI's cross-builds 
   leaves alone). `publish` cuts a slot by segment and picks shells by stage, so the home as the inline left it gives each of
   those stages' products exactly: the order only finds the file (`findChecked`, which writes again one that `markUsed` would,
   so that no trim takes it first), and a restored module's bodies read and load it on the module's own core (`restoreChecked`:
-  its head, sizes and digest before any value, and each value against its type), its verify gives what its check
+  its head, sizes and digest before any value, a file that fails them being a miss, and each value against its type), its verify gives what its check
   ended with and its lower its leaves, and none of them, nor its inline, checks or lowers anything. It is written only by a settled module
   that ran its check because a module that names it did not settle, the one place it is needed, so a compile of new source,
   one with an empty cache among them, writes none. Its values are stored by the functions `gen/cache` generates from
