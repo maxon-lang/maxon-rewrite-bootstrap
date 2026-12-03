@@ -567,6 +567,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 76d40e13 | On macOS an end of the descendants finds the orphans launchd adopted by the tracking's variable in their environment, as maxon's does | 209584 | 1780 | 1777 | 1774 | 8597636 | 819.7 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
 | 2026-12-03 | f0fc7007 | The ABI table names flock: macOS's libSystem import and Linux's call, the lock open's flags and flock's operations | 209585 | 2693 | 2659 | 2581 | 8873525 | 828.5 | 859.9 | desky x64-windows |  | 1793 |
 | 2026-12-03 | da58537a | The machine's name as a built-in: __Builtins.hostname over rt.os.hostname, as Go's os.Hostname finds it | 209619 | 3594 | 3525 | 3555 | 8874933 | 814.3 | 845.0 | eric-pc x64-windows |  | 2427 |
+| 2026-12-03 | 61a12c85 | envrun is a Maxon program, envrun/, which the gate builds with the compiler of the run in place of go build ./cmd/envrun | 209619 | 2636 | 2582 | 2572 | 8874933 | 823.3 | 854.5 | desky x64-windows |  | 1768 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
