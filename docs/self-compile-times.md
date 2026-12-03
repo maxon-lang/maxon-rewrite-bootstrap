@@ -556,6 +556,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 3cc80921 | runtime: a traced child spawn works on Windows, as maxon's | 208735 | 3570 | 3484 | 3501 | 8828853 | 802.0 | 831.2 | eric-pc x64-windows | C2 +3.6% | 2428 |
 | 2026-12-03 | 01ecca08 | Build maxon's open range patterns, terminal try handlers, discard parameters, shebang and spanning byte strings | 208865 | 2561 | 2587 | 2534 | 8836213 | 824.1 | 855.0 | desky x64-windows |  | 1771 |
 | 2026-12-03 | d1e8f27c | minimaxon monitor reads the debug stream's ring, and the spec runner runs the LogTrace tests | 209292 | 1783 | 1817 | 1765 | 8583556 | 815.9 | — | joyces-macbook-pro.local arm64-macos |  | 1143 |
+| 2026-12-03 | c064dbd2 | The coordinator's rulings: the after-cutover entries, a generic service method is no message, no per-allocation trace | 209312 | 1725 | 1737 | 1760 | 8583812 | 815.9 | — | joyces-macbook-pro.local arm64-macos |  | 1141 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
