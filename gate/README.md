@@ -29,8 +29,10 @@ every other command uses: it builds and stamps `bin/minimaxon` (`compilers/`) an
 (`maxonGate`): `go run ./cmd/gate selfab ...`, and asks it what it shares with commands still in Go: the compiler
 (`gate compiler`), the converter, `envrun/` and `fuzzshards/` (`gate program convert`, `gate program <source> <compiler>`), the arguments of a build of `self/` (`gate selfargs`) and the digest
 of a stamp (`gate digest`); a recording run of the suites has `gate convertspecs` convert and fix the specs, its spec step is `gate specstep`, and a landing's rebase merges a conflict in `specs/passed.txt` with `gate passedrows union`. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
-child inherits; a command of `gate/` started without a live holder there refuses to run (`hosts.requireHeavyLock`; `passedrows`, a merge of text that a landing's rebase runs without the lock, needs none), since
-taking the lock itself needs a library surface that does not exist yet (a named mutex on Windows, `flock` elsewhere). The
+child inherits; a command of `gate/` started on its own takes the lock itself (`sys.holdMachineLock`: the library's `FileLock` of
+`minimaxon-heavy.lock` in the directory of temporary files, the same lock that `internal/heavylock` takes, so the two exclude
+each other), saying `waiting for another gate/build on this machine` when another holds it, and names itself to the programs it
+starts (`passedrows`, a merge of text that a landing's rebase runs without the lock, takes none). The
 gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
 
 A ported command's Go is deleted in the landing that ports it; Go that a command still in Go shares with a ported one calls

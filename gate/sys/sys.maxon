@@ -65,7 +65,9 @@ end 'commandText'
 export function ran(dir String, env EnvMap, name String, args StringArray) returns Ran throws Failure
 	var config = Configuration.create(try executableOf(name))
 	config.arguments = args.clone()
-	config.environment = Environment.inheritUpdating(env.clone())
+	var updated = env.clone()
+	underThisProcess(updated)
+	config.environment = Environment.inheritUpdating(updated)
 	if dir != "" then config.workingDirectory = WorkingDirectory.at(try FilePath.from(dir) otherwise throw fail("{dir} is not a path"))
 	let out = try config.run() otherwise (e) 'unstarted'
 		throw fail("{commandText(name, args: args)}: {e.displayReason()}")

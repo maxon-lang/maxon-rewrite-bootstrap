@@ -550,8 +550,8 @@ worker (`async-a-cancelled-coroutine...`, when the behaviours reruns shared the 
 and a gate that fails now and then costs more than the minutes it saves. A program whose interpreter runs would each cost seconds says so
 with `// schedules: N` (the two programs that wait for four children); that keeps the gate from spending a minute and a half on twenty schedules of them.
 
-Every command of `cmd/gate` (and so of `gate/`, which it runs) takes the machine-wide lock for its whole run, `selftime` among them (the landing holds it only while a step or the timing runs): on Windows the named mutex
-`Global\minimaxon-heavy`, on Linux a lock of `minimaxon-heavy.lock` in the directory of temporary files, so that one gate or build runs on the machine
+Every command of `cmd/gate` and of `gate/` takes the machine-wide lock for its whole run, `selftime` among them (the landing holds it only while a step or the timing runs): the lock of
+`minimaxon-heavy.lock` in the directory of temporary files, as the library's `FileLock` takes it (`LockFileEx` of every byte on Windows, `flock` elsewhere; `internal/heavylock` for the Go, `gate/sys/machinelock.maxon` for `gate/`), so that one gate or build runs on the machine
 at a time, in whichever checkout (two at once take every core each and fail the tests that have deadlines). A process started under the holder,
 which inherits `MINIMAXON_HEAVY_OWNER`, does not wait for it; a lock that its holder died with is taken over; and a command that has to wait prints
 `waiting for another gate/build on this machine`.

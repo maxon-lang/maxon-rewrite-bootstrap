@@ -69,12 +69,18 @@ function main() returns ExitCode
 		return exitUsage
 	end 'unknown'
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
-	if command != passedRowsCommand 'heavy'
-		try hosts.requireHeavyLock() otherwise (error) 'unlocked'
-			printError("{error.text()}\n")
-			return exitFailed
-		end 'unlocked'
-	end 'heavy'
+	if command == passedRowsCommand then return ended(ran(command, args: rest))
+	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
+		printError("{error.text()}\n")
+		return exitFailed
+	end 'unlocked'
+	let code = dispatched(command, rest: rest)
+	sys.releaseMachineLock(held)
+	return code
+end 'main'
+
+// dispatched runs the command.
+function dispatched(command String, rest StringArray) returns ExitCode
 	if command == selfabCommand then return selfab.run(rest)
 	if command == stdlibCommand then return library.run(rest)
 	if command == preemptCommand then return preempt.run(rest)
@@ -83,7 +89,7 @@ function main() returns ExitCode
 	if command == specStepCommand then return specs.runStep(rest)
 	if command == cachedRebuildCommand then return cachedRebuild(rest)
 	return ended(ran(command, args: rest))
-end 'main'
+end 'dispatched'
 
 // ended is the exit of a command that ran to its end or failed, saying the failure.
 function ended(failure String) returns ExitCode

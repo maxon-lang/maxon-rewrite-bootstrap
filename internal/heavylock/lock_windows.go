@@ -2,62 +2,51 @@ package heavylock
 
 import (
 	"errors"
-	"runtime"
+	"os"
 	"syscall"
 	"unsafe"
 )
 
-// heavyMutexName is lock.ps1's named mutex, so that the scripts that take it and the gate exclude each other.
-const heavyMutexName = `Global\minimaxon-heavy`
-
 const (
-	waitObject0   = 0x0
-	waitAbandoned = 0x80
-	waitTimeout   = 0x102
-	waitInfinite  = 0xFFFFFFFF
-	noWait        = 0
+	// lockfileExclusiveLock and lockfileFailImmediately are LockFileEx's flags: a lock that keeps every other one out, and one
+	// that fails with errorLockViolation rather than waiting while another holds it.
+	lockfileExclusiveLock   = 0x2
+	lockfileFailImmediately = 0x1
+	errorLockViolation      = syscall.Errno(33)
+	// lockEveryByte is the low and the high word of the length of a lock of every byte of the file from its start, as Go's
+	// filelock and the library's FileLock lock a whole file: Windows has no lock of a file, only of a range.
+	lockEveryByte = 0xFFFFFFFF
 	stillActive   = 259
 	queryLimited  = 0x1000
 )
 
 var (
 	kernel32           = syscall.NewLazyDLL("kernel32.dll")
-	createMutex        = kernel32.NewProc("CreateMutexW")
-	waitForObject      = kernel32.NewProc("WaitForSingleObject")
-	releaseMutex       = kernel32.NewProc("ReleaseMutex")
+	lockFileEx         = kernel32.NewProc("LockFileEx")
+	unlockFileEx       = kernel32.NewProc("UnlockFileEx")
 	getExitCodeProcess = kernel32.NewProc("GetExitCodeProcess")
 )
 
-// takeHeavyLock takes the named mutex on the thread that will let it go: a Windows mutex belongs to a thread, so the
-// goroutine is wired to its thread until the release.
-func takeHeavyLock(waiting func() (ended func())) (func(), error) {
-	runtime.LockOSThread()
-	name, err := syscall.UTF16PtrFromString(heavyMutexName)
-	if err != nil {
-		runtime.UnlockOSThread()
-		return nil, err
+// lockFile takes the lock of every byte of the open file, exclusive, waiting for it or failing at once with errorLockViolation.
+func lockFile(file *os.File, wait bool) error {
+	flags := uintptr(lockfileExclusiveLock)
+	if !wait {
+		flags |= lockfileFailImmediately
 	}
-	handle, _, callErr := createMutex.Call(0, 0, uintptr(unsafe.Pointer(name)))
-	if handle == 0 {
-		runtime.UnlockOSThread()
-		return nil, errors.Join(errors.New("gate: cannot open the machine's lock "+heavyMutexName), callErr)
+	var overlapped syscall.Overlapped
+	if r, _, err := lockFileEx.Call(file.Fd(), flags, 0, lockEveryByte, lockEveryByte, uintptr(unsafe.Pointer(&overlapped))); r == 0 {
+		return err
 	}
-	got, _, _ := waitForObject.Call(handle, noWait)
-	if got == waitTimeout {
-		ended := waiting()
-		got, _, _ = waitForObject.Call(handle, waitInfinite)
-		ended()
-	}
-	if got != waitObject0 && got != waitAbandoned {
-		syscall.CloseHandle(syscall.Handle(handle))
-		runtime.UnlockOSThread()
-		return nil, errors.New("gate: cannot take the machine's lock " + heavyMutexName)
-	}
-	return func() {
-		releaseMutex.Call(handle)
-		syscall.CloseHandle(syscall.Handle(handle))
-		runtime.UnlockOSThread()
-	}, nil
+	return nil
+}
+
+func unlockFile(file *os.File) {
+	var overlapped syscall.Overlapped
+	unlockFileEx.Call(file.Fd(), 0, lockEveryByte, lockEveryByte, uintptr(unsafe.Pointer(&overlapped)))
+}
+
+func heldByAnother(err error) bool {
+	return errors.Is(err, errorLockViolation)
 }
 
 func processAlive(pid int) bool {

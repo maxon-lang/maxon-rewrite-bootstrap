@@ -1,5 +1,4 @@
-// The systems the repository is built on, the committed compiler that builds self/ on each, and the machine's lock of the
-// heavy commands.
+// The systems the repository is built on and the committed compiler that builds self/ on each.
 
 // macOSSeedName is the macOS seed's file name. A Mach-O executable is signed under the name it is built as, so every compiler
 // that is compared with it is built under this name too, each in a directory of its own (gate seed).
@@ -78,16 +77,3 @@ export function outputArgs(spelling OutputSpelling, path String) returns StringA
 	end 'spelling'
 	return args
 end 'outputArgs'
-
-// heavyOwnerVariable names the process that holds the machine's lock of the heavy commands, which the processes it starts
-// inherit: one gate or build runs on a machine at a time, because each takes every core.
-let heavyOwnerVariable = "MINIMAXON_HEAVY_OWNER"
-
-// requireHeavyLock fails unless the process that started the gate holds the machine's lock: the Go gate takes it and starts this
-// one under it (gate/README.md).
-export function requireHeavyLock() throws sys.Failure
-	let named = try Process.environmentVariable(heavyOwnerVariable) otherwise ""
-	let owner = try Count.fromString(named) otherwise 0
-	if owner != 0 and Process.isAlive(owner as Pid) then return
-	throw sys.fail("gate: run this command as go run ./cmd/gate <command>, which holds the machine's lock of the heavy commands")
-end 'requireHeavyLock'
