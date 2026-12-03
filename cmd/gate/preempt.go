@@ -43,7 +43,7 @@ func preemptMain(h host, args []string) error {
 	}
 	// The compiler finds runtime/ and stdlib/ by walking up from its own executable, so it is built inside the tree.
 	fast := h.compiler("preempt-fast")
-	args2, err := buildArgs(compiler, fast, hashEnvFlag, "self", fastPreemptionFlag)
+	args2, err := selfBuildArgs(compiler, fast, fastPreemptionFlag)
 	if err != nil {
 		return err
 	}
@@ -57,7 +57,7 @@ func preemptMain(h host, args []string) error {
 	}
 	defer os.RemoveAll(dir)
 	failures := preemptBuilds(*runs, func(i int) error {
-		buildArgs, err := buildArgs(fast, filepath.Join(dir, fmt.Sprintf("self%d%s", i%preemptAtOnce, h.exe)), hashEnvFlag, "self")
+		buildArgs, err := selfBuildArgs(fast, filepath.Join(dir, fmt.Sprintf("self%d%s", i%preemptAtOnce, h.exe)))
 		if err != nil {
 			return err
 		}

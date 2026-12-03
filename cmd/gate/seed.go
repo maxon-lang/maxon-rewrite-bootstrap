@@ -59,7 +59,7 @@ func renewSeeds(h host, opts seedOptions) error {
 		return err
 	}
 	linuxSeed := filepath.Join(binDirName, "seed-x64-linux")
-	linuxArgs, err := buildArgs(abs(c2), linuxSeed, hashEnvFlag, "self", "--target=x64-linux")
+	linuxArgs, err := selfBuildArgs(abs(c2), linuxSeed, "--target=x64-linux")
 	if err != nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func renewSeeds(h host, opts seedOptions) error {
 	if err := os.MkdirAll(filepath.Dir(macSeed), 0o755); err != nil {
 		return err
 	}
-	macArgs, err := buildArgs(abs(c2), macSeed, hashEnvFlag, "self", "--target=arm64-macos")
+	macArgs, err := selfBuildArgs(abs(c2), macSeed, "--target=arm64-macos")
 	if err != nil {
 		return err
 	}
@@ -289,7 +289,7 @@ func chain(seed, c1, c2, c3 string) error {
 	c3 = filepath.Join(c3, filepath.Base(c2))
 	for _, s := range [][2]string{{seed, c1}, {c1, c2}, {c2, c3}} {
 		name := s[0]
-		args, err := buildArgs(name, s[1], hashEnvFlag, "self")
+		args, err := selfBuildArgs(name, s[1])
 		if err != nil {
 			return err
 		}

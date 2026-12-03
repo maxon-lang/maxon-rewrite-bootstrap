@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"minimaxon/internal/hosts"
 )
@@ -36,7 +37,7 @@ func compilerStampOf(h host, method buildMethod) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("built %s\nsources %s", method, sources), nil
+	return fmt.Sprintf("built %s\nsources %s\ndefines %s", method, sources, strings.Join(versionDefines(), " ")), nil
 }
 
 // compilerBuiltBy is whether bin/minimaxon is there and was built from the sources as they are by one of the methods.
@@ -137,9 +138,60 @@ func buildArgs(compiler, path string, args ...string) ([]string, error) {
 	return append(append([]string{"build"}, args...), out...), nil
 }
 
+// The constants of self/commandline that a build of the compiler stamps, as maxon-bin/maxon.maxproj stamps maxon's: the
+// version (a tag `v<version>` of HEAD, or a branch `release/<version>`, and otherwise the source's default `dev`), the commit
+// and the day it was committed.
+const (
+	versionDefineName    = "commandline.compilerVersion"
+	commitDefineName     = "commandline.compilerCommit"
+	commitDateDefineName = "commandline.compilerCommitDate"
+	releaseTagPrefix     = "v"
+	releaseBranchPrefix  = "release/"
+)
+
+// versionDefines are the --define flags of every build of the compiler. They are of HEAD alone, never of the time or the
+// machine, so every compiler built of one commit says the same and C2 and C3 stay the same bytes. Where git cannot answer,
+// as in a tree with no repository, a value keeps the source's default.
+var versionDefines = sync.OnceValue(func() []string {
+	git := func(args ...string) (string, bool) {
+		out, err := output(nil, "", gitCommand, args...)
+		return strings.TrimSpace(out), err == nil && strings.TrimSpace(out) != ""
+	}
+	var defines []string
+	if version, ok := releaseVersion(git); ok {
+		defines = append(defines, "--define="+versionDefineName+"="+version)
+	}
+	if commit, ok := git("rev-parse", "--short", "HEAD"); ok {
+		defines = append(defines, "--define="+commitDefineName+"="+commit)
+	}
+	if date, ok := git("log", "-1", "--format=%cd", "--date=short"); ok {
+		defines = append(defines, "--define="+commitDateDefineName+"="+date)
+	}
+	return defines
+})
+
+// releaseVersion is the version that HEAD is a release of: its tag `v<version>`, checked first because CI builds a tag on a
+// detached HEAD, or its branch `release/<version>`.
+func releaseVersion(git func(args ...string) (string, bool)) (string, bool) {
+	if tag, ok := git("describe", "--exact-match", "--tags"); ok && strings.HasPrefix(tag, releaseTagPrefix) && len(tag) > len(releaseTagPrefix) {
+		return strings.TrimPrefix(tag, releaseTagPrefix), true
+	}
+	if branch, ok := git("rev-parse", "--abbrev-ref", "HEAD"); ok && strings.HasPrefix(branch, releaseBranchPrefix) && len(branch) > len(releaseBranchPrefix) {
+		return strings.TrimPrefix(branch, releaseBranchPrefix), true
+	}
+	return "", false
+}
+
+// selfBuildArgs are the arguments that have the compiler build self/ to the executable at path, with the flags every build of
+// the compiler takes and then extra.
+func selfBuildArgs(compiler, path string, extra ...string) ([]string, error) {
+	args := append([]string{hashEnvFlag, "self"}, versionDefines()...)
+	return buildArgs(compiler, path, append(args, extra...)...)
+}
+
 // buildSelfWith has the compiler build self/ to the executable at path.
 func buildSelfWith(compiler, path string) error {
-	args, err := buildArgs(compiler, path, hashEnvFlag, "self")
+	args, err := selfBuildArgs(compiler, path)
 	if err != nil {
 		return err
 	}

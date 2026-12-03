@@ -516,7 +516,7 @@ func (r suiteRun) otherSelftest(t string) error {
 		return err
 	}
 	defer removeStepOutputs(binDirName, filepath.Dir(compiler))
-	args, err := buildArgs(r.compiler, compiler, hashEnvFlag, "self", "--target="+t)
+	args, err := selfBuildArgs(r.compiler, compiler, "--target="+t)
 	if err != nil {
 		return err
 	}
@@ -628,7 +628,7 @@ func selfCompilesForArm64(compiler string) error {
 	}
 	defer os.RemoveAll(dir)
 	for _, t := range []string{"arm64-linux", "arm64-macos"} {
-		args, err := buildArgs(compiler, filepath.Join(dir, "minimaxon"), hashEnvFlag, "self", "--target="+t, "--verify-ir")
+		args, err := selfBuildArgs(compiler, filepath.Join(dir, "minimaxon"), "--target="+t, "--verify-ir")
 		if err != nil {
 			return err
 		}
