@@ -71,7 +71,7 @@ function machineProcesses() returns Processes throws sys.Failure
 	end 'unlisted'
 	var procs = Processes.create(0)
 	for entry in listed 'entries'
-		procs.push(Running.make(entry.pid as Count, parent: entry.parent as Count, name: entry.name))
+		procs.push(Running.make(entry.pid as Count, parent: entry.parent as Count, name: entry.name()))
 	end 'entries'
 	return procs
 end 'machineProcesses'

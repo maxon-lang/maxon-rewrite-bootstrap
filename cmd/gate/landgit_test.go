@@ -102,7 +102,7 @@ func commitFile(t *testing.T, repo landGit, name, text, message string) {
 }
 
 // The tests that run git: they hold the real commands of landGit to what the fake of the landing's logic assumes of them.
-// The union of specs/passed.txt is gate/'s (gate passedrows union): the build that the gate which runs these tests made
+// The unions of specs/passed.txt and of the self compile times are gate/'s (gate passedrows union, gate selftime union): the build that the gate which runs these tests made
 // (testGate).
 func init() {
 	passedRowsUnion = func(base, ours, theirs string) (string, error) {
@@ -110,7 +110,14 @@ func init() {
 		if err != nil {
 			return "", err
 		}
-		return passedRowsUnionBy(gate, base, ours, theirs)
+		return unionBy(gate, []string{passedRowsCommand, "union"}, base, ours, theirs)
+	}
+	unionSelfTimeRows = func(base, ours, theirs string) (string, error) {
+		gate, err := testGate()
+		if err != nil {
+			return "", err
+		}
+		return unionBy(gate, []string{selfTimeCommand, "union"}, base, ours, theirs)
 	}
 }
 
@@ -238,8 +245,9 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 	// own commit changes that file alone.
 	t.Run("the self compile times", func(t *testing.T) {
 		t.Parallel()
-		ours := rowOf("eric-pc x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2200*time.Millisecond).row()
-		theirs := rowOf("mac arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 1900*time.Millisecond).row()
+		ours := selfTimeRow("eric-pc x64-windows", "2026-11-29", "aaaaaaaa", 2200)
+		theirs := selfTimeRow("mac arm64-macos", "2026-11-29", "bbbbbbbb", 1900)
+		legacyRow := selfTimeRow("x64-windows", "2026-11-28", "1234567", 2000)
 		repo, resolved := conflictingRepo(t, map[string]string{selfTimesPath: tableOf(legacyRow), baseFile: "base\n"},
 			[]map[string]string{{selfTimesPath: tableOf(legacyRow, ours)}},
 			map[string]string{selfTimesPath: tableOf(legacyRow, theirs)})
@@ -253,8 +261,7 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		table := filepath.Join(repo.dir, filepath.FromSlash(selfTimesPath))
 		text, err := os.ReadFile(table)
 		must(t, "reading the table", err)
-		added, err := insertSelfTimeRow(string(text), rowOf("cloud x64-linux", "2026-11-30", "cccccccc", 190000, 2100*time.Millisecond))
-		must(t, "adding a row", err)
+		added := strings.Replace(string(text), theirs+"\n"+ours+"\n", theirs+"\n"+ours+"\n"+selfTimeRow("cloud x64-linux", "2026-11-30", "cccccccc", 2100)+"\n", 1)
 		must(t, "writing the table", os.WriteFile(table, []byte(added), 0o644))
 		must(t, "committing the row", repo.commitSelfTimes(testCtx, "Self compile time of cccccccc"))
 		files, err := repo.run(testCtx, "show", "--name-only", "--format=%s", landHead)
@@ -392,4 +399,15 @@ func conflictingRepo(t *testing.T, base map[string]string, landing []map[string]
 	must(t, "the rebase over the files", err)
 	slices.Sort(resolved)
 	return repo, resolved
+}
+
+// selfTimeRow is a row of the table of the self compile times, as gate selftime writes it.
+func selfTimeRow(host, date, commit string, c2 int) string {
+	return fmt.Sprintf("| %s | %s | note %s | 190000 | 1000 | 1500 | %d | 4000000 | 500.0 | — | %s |  | — |", date, commit, commit, c2, host)
+}
+
+// tableOf is the file of the self compile times with the rows in its table.
+func tableOf(rows ...string) string {
+	return "# Self compile times\n\n| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch | Cached ms |\n|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|\n" +
+		strings.Join(rows, "\n") + "\n\nNotes.\n"
 }

@@ -39,8 +39,8 @@ func fromLaunchDirFlags(args []string, flags ...string) []string {
 	out := make([]string, 0, len(args))
 	for _, a := range args {
 		for _, f := range flags {
-			if strings.HasPrefix(a, f) {
-				a = f + fromLaunchDir(strings.TrimPrefix(a, f))
+			if after, ok := strings.CutPrefix(a, f); ok {
+				a = f + fromLaunchDir(after)
 			}
 		}
 		out = append(out, a)
