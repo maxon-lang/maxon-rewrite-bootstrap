@@ -44,6 +44,7 @@ var binOwners = []binOwner{
 	{[]string{"envrun", "envrun.exe"}, "suites.go: cmd/envrun, built for each run of the spec tests and the behaviours", keptByOwner},
 	{[]string{converterSource, converterSource + ".exe"}, "converter.go: convert/, built once in each run of the gate that converts the library or the specs", keptByOwner},
 	{[]string{generatorsSource, generatorsSource + ".exe"}, "converter.go: gen/, the generators written in Maxon, built once in each run of the generators", keptByOwner},
+	{[]string{gateSource, gateSource + ".exe"}, "converter.go: gate/, the gate written in Maxon, built in each run of a command of it", keptByOwner},
 	{[]string{"spec-results.txt", "spec-results.stamp"}, "suites.go (specRun): the results of the last full spec run and what they follow", keptByOwner},
 	{[]string{"specs-conversion.stamp"}, "seed.go (convertSpecsIfStale): what the last conversion of specs/ read and wrote", keptByOwner},
 	{[]string{"specs-fixed"}, "fixcache.go: what fix made of each spec file, one generation of it, replaced in place", keptByOwner},
@@ -57,6 +58,7 @@ var binOwners = []binOwner{
 	{[]string{"specs-fix-stage"}, "fixcache.go: the spec files that go through fix together", perStep},
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},
 	{[]string{"selftime-*"}, "selftime.go: the compilers of a timing run", perStep},
+	{[]string{"selfab-c1", "selfab-c1.exe", "selfab-out*"}, "gate/selfab: the compiler of each version that selfab compares, and what it builds", perStep},
 }
 
 // ownerOf is the owner of an entry of bin/ by its name, or false when none owns it.

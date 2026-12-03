@@ -149,8 +149,7 @@ Always, on the rebased tip: build from the seed, `fmt --check self runtime tests
 as the gate runs it, the spec step (`spec-test specs --require-passed`) and the chain (C2 identical to C3).
 
 By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for windows, linux
-and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them: the stage rule of
-`internal/entryreads`); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
+and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
 `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators, which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the
 behaviours (`--worker-counts=1,2,4`); `convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, `self/driver/fix*.maxon`,
 `qualify.maxon`, `self/check/` or `self/diag/codes.tsv`/`messages.tsv` (what `fix` writes them by) adds the regeneration of
@@ -164,7 +163,7 @@ of `stdlib/files.txt` that have not graduated and runs the curves' generated tab
 `self/backend/`, `self/mxdbg/` or `self/debugger/` adds the debug info. The run prints which steps it chose and the paths that
 called for them, then each step's time, then `gate time: total X min; slowest: ...`. Not in it, and named in one line:
 the cross-target lanes and compiles, fuzz and the cache. CI runs them. The
-self-build comparison (`cmd/selfab`) is not a step either: run it by hand when a layout, a lock or a hot path of the back end,
+self-build comparison (`gate selfab`) is not a step either: run it by hand when a layout, a lock or a hot path of the back end,
 the IR or the runtime moved.
 Main's last finished CI run is printed as a NOTE when it is red, which does not stop the landing.
 

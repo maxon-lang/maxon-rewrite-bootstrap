@@ -18,6 +18,7 @@
 //	go run ./cmd/gate build
 //	go run ./cmd/gate compiler
 //	go run ./cmd/gate generate
+//	go run ./cmd/gate selfab [--base=<rev>] [--base-compiler=<exe>] [--runs=N] [--full] [--root=.] [--note=TEXT]
 package main
 
 import (
@@ -77,6 +78,9 @@ const usage = `usage:
   gate preempt [--runs=<n>]          the stress of fast preemption, run by hand: the compiler built with --fast-preemption builds
                                      self/ n times (30 by default), uncached, three at once, and each build that fails is named
   gate generate                      run every generator: the Go ones of internal/ and gen/, built by bin/minimaxon (README, "Generated code")
+  gate selfab [--base=<rev>] [--base-compiler=<exe>] [--runs=N] [--full] [--root=.] [--note=TEXT]
+                                     compare the build of self/ by two versions of the compiler, A (a revision, HEAD by default)
+                                     and B (the working tree), run by hand on a quiet machine (gate/selfab, README "Tools")
 `
 
 func main() {
@@ -200,6 +204,8 @@ func gate() {
 		err = regenerateGenerated(h)
 	case preemptCommand:
 		err = preemptMain(h, args)
+	case selfabCommand:
+		err = maxonGate(h, selfabCommand, args)
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

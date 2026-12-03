@@ -110,9 +110,8 @@ var (
 	// hostSkippedChange is what the compile of the programs that the host does not run reads: the front end, the lowering and
 	// those programs.
 	hostSkippedChange = either(frontEndChange, loweringChange, hostSkippedTest)
-	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads' and cmd/gate's tests read from
-	// self/, runtime/, stdlib/ and convert/ (a stage rule of self/ is a Go test, and the reach of the converter's
-	// tables is one of cmd/gate's).
+	// goTestsChange is what a Go test reads: Go, and the sources that cmd/gate's tests read from self/, runtime/, stdlib/ and
+	// convert/ (the reach of the converter's tables is one of them).
 	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/", "convert/"))
 	goChange      = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
 	// realGitChange is what the test that runs git reads: the real git commands of the landing and the test itself. The rest of
@@ -197,6 +196,7 @@ var focusedRules = map[string]focusRule{
 	"self":                       always,
 	"converter":                  always,
 	generatorsTestStep:           when(generatorsTestChange),
+	gateTestStep:                 always,
 	"runtime":                    always,
 	"stdlib":                     always,
 	"selftest":                   always,

@@ -10,7 +10,7 @@ import (
 
 // The watch of the self compile time. A landing that measures the build of self/ (selftime.go) compares C2's time, which is the
 // compiler that the code generator of the landed code made, with the last rows of its own machine (the whole Host cell, never the target alone), and says so when it is slower: a
-// landing's build is compared with its parent's to within 1.5% by `cmd/selfab`, which cannot see a slow drift over many landings,
+// landing's build is compared with its parent's to within 1.5% by `gate selfab`, which cannot see a slow drift over many landings,
 // and this can. C2's cached rebuild after a touch in one module, the time an edit costs, is watched the same way.
 
 const (

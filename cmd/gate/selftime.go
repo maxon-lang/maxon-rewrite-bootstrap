@@ -9,10 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
-
-	"minimaxon/internal/selftouch"
 )
 
 // `gate selftime` records how long the compiler takes to build self/, so that the cost of the compiler's own build is on record
@@ -175,11 +174,16 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 		return selfTimeRecord{}, err
 	}
 	defer os.RemoveAll(work)
+	// gate/ is built before the measurement, which it would otherwise take part in.
+	gate, err := gateProgram(h)
+	if err != nil {
+		return selfTimeRecord{}, err
+	}
 	if err := checkQuietMachine(); err != nil {
 		return selfTimeRecord{}, err
 	}
 	watch := watchQuietMachine()
-	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, rebuild: timeCachedRebuild, out: out})
+	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, rebuild: timeCachedRebuild(gate), out: out})
 	if quietErr := watch.stop(); quietErr != nil {
 		return selfTimeRecord{}, quietErr
 	}
@@ -251,31 +255,32 @@ type cachedRebuilder func(tree, compiler string, out io.Writer) (time.Duration, 
 // driver name and which names the front end, so that the rebuild compiles it again and links every module.
 const cachedModule = "check"
 
-// timeCachedRebuild builds self/ in a copy of the tree with a build cache of the copy's own, which fills it, then touches
-// cachedModule and builds again, selfTimeRuns times, and gives the fastest rebuild.
-func timeCachedRebuild(tree, compiler string, out io.Writer) (time.Duration, error) {
-	var log bytes.Buffer
-	copied, err := selftouch.New(tree, compiler, []string{cachedModule}, &log)
-	if err != nil {
-		return 0, err
-	}
-	defer copied.Remove()
-	if _, err := copied.Build(); err != nil {
-		return 0, fmt.Errorf("%w\n%s", err, log.String())
-	}
-	var best time.Duration
-	for run := 1; run <= selfTimeRuns; run++ {
-		rebuilt, err := copied.Touch(0)
+// timeCachedRebuild is the cached rebuilder of gate/ (gate cachedrebuild, gate/selftouch): it builds self/ in a copy of the tree
+// with a build cache of the copy's own, which fills it, then touches cachedModule and builds again, selfTimeRuns times, says
+// each rebuild and gives the fastest.
+func timeCachedRebuild(gate string) cachedRebuilder {
+	return func(tree, compiler string, out io.Writer) (time.Duration, error) {
+		said, err := output(nil, "", gate, cachedRebuildCommand, tree, compiler, cachedModule, strconv.Itoa(selfTimeRuns))
 		if err != nil {
-			return 0, fmt.Errorf("%w\n%s", err, log.String())
+			return 0, fmt.Errorf("%w\n%s", err, said)
 		}
-		fmt.Fprintf(out, "C2 rebuilds self/ with its cache after a touch of %s in %d ms (run %d of %d)\n", cachedModule, rebuilt.Milliseconds(), run, selfTimeRuns)
-		if run == 1 || rebuilt < best {
-			best = rebuilt
+		body := strings.TrimSuffix(said, "\n")
+		runs, last := "", body
+		if i := strings.LastIndex(body, "\n"); i >= 0 {
+			runs, last = body[:i+1], body[i+1:]
 		}
+		nanos, ok := strings.CutPrefix(last, cachedRebuildBest)
+		best, err := strconv.ParseInt(nanos, 10, 64)
+		if !ok || err != nil {
+			return 0, fmt.Errorf("gate %s: no line %q<nanoseconds> ends\n%s", cachedRebuildCommand, cachedRebuildBest, said)
+		}
+		fmt.Fprint(out, runs)
+		return time.Duration(best), nil
 	}
-	return best, nil
 }
+
+// cachedRebuildBest starts the last line of gate cachedrebuild, which gives the fastest rebuild in nanoseconds.
+const cachedRebuildBest = "best "
 
 // buildSelf is the builder of a measurement: the compiler as a process, its wall time and the peaks of its memory.
 func buildSelf(tree, compiler, output string) (buildTime, error) {

@@ -40,7 +40,7 @@ func TestEveryFocusedRuleNamesAStep(t *testing.T) {
 // The steps that a landing always runs are there whatever changed, and in the order of the lists.
 func TestFocusedAlwaysRunsTheCoreSteps(t *testing.T) {
 	got := chosenNames(t, "README.md")
-	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "converter", "layout", singleLineIfStep, "specs", specsUnsharedStep, "corpus", "compiler reproduces itself"}
+	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "converter", gateTestStep, "layout", singleLineIfStep, "specs", specsUnsharedStep, "corpus", "compiler reproduces itself"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("a change of README.md chose %v, want %v", got, want)
 	}
@@ -58,8 +58,7 @@ func TestFocusedChoosesGoStepsForGoChanges(t *testing.T) {
 	}
 }
 
-// The Go tests read self/, runtime/ and stdlib/ (internal/entryreads holds the stage rule of self/'s entries), so a change
-// of them alone runs the Go tests, and vet does not run for it.
+// The Go tests read self/, runtime/ and stdlib/, so a change of them alone runs the Go tests, and vet does not run for it.
 func TestFocusedChoosesTheGoTestsForTheSourcesTheyRead(t *testing.T) {
 	for _, path := range []string{"self/check/policies.maxon", "runtime/socket.maxon", "stdlib/bytes/bytes.maxon"} {
 		got := chosenNames(t, path)
