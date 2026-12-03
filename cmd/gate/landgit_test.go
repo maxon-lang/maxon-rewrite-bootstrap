@@ -102,10 +102,14 @@ func commitFile(t *testing.T, repo landGit, name, text, message string) {
 	}
 }
 
-// The tests that run git: they hold the real commands of landGit to what the fake of the landing's logic assumes of them. The
-// The union of specs/passed.txt is gate/'s (gate passedrows union), built once by the host's seed for these tests.
+// The tests that run git: they hold the real commands of landGit to what the fake of the landing's logic assumes of them.
+// The union of specs/passed.txt is gate/'s (gate passedrows union): the build that the gate which runs these tests made
+// (gateProgramVariable), or one that the host's seed makes once for them when they run alone.
 func init() {
 	built := sync.OnceValues(func() (string, error) {
+		if _, exe, ok := strings.Cut(os.Getenv(gateProgramVariable), " "); ok && isFile(exe) {
+			return exe, nil
+		}
 		h, err := currentHost()
 		if err != nil {
 			return "", err

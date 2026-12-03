@@ -189,7 +189,12 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 			return quiet(nil, "go", "test", "./...")
 		}}, "checks"},
 		// The one test that runs git is built only with its tag, so that the Go tests above do not pay for it at each run.
+		// Its union of specs/passed.txt runs gate/, which the tests take from the build this gate made (gateProgramVariable): on
+		// a host with no seed, as arm64 Linux, that is the only compiler to build it with.
 		{step{realGitStep, func() error {
+			if _, err := gateProgram(); err != nil {
+				return err
+			}
 			return quiet(nil, "go", "test", "-tags="+realGitTag, "-run", realGitTests, "./cmd/gate")
 		}}, "checks"},
 		{step{"selftest", func() error { return mm("selftest") }}, "checks"},
