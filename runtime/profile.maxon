@@ -5,8 +5,8 @@
 // - Pages of their own (rt.pages.reserve, release and drop), reserved and committed from the system for a scratch region and
 //   given back to it, so that a read of them after the release faults: they never come from the page heap. The drop of a
 //   __ManagedPages, which the compiler emits (internal/builtingen's libraryNativeDrops), gives back what its box still holds.
-// - The close of a handle of the sampler (rt.handle.close and drop): CloseHandle on Windows and the release of a Mach port's
-//   right on macOS. Linux's sampler holds no handle of the system's.
+// - The close of a handle of the sampler (rt.handle.close and drop): CloseHandle on Windows, the release of a Mach port's
+//   right on macOS, and on Linux the release of the sampler's seized table (rt.profile.seizedOpen and seizedKill).
 // - A word read or written at an address and a byte offset (rt.profile.readWord, writeWord), which the caller has bounded.
 // - A POSIX signal sent to a process (rt.os.processSignal), on Linux and macOS.
 // - The debug port's Win32 calls (rt.port.*), on Windows, and the process trace's ptrace, process_vm_readv, wait4 and tgkill
@@ -58,7 +58,8 @@ function pagesDrop(box Count)
 	pagesRelease(__Raw.loadWord(box, offset: pagesBaseOffset), bytes: __Raw.loadWord(box, offset: pagesBytesOffset))
 end 'pagesDrop'
 
-// handleClose closes a handle of the sampler: a Win32 handle on Windows, a send right of a Mach port on macOS; 0 is none.
+// handleClose closes a handle of the sampler: a Win32 handle on Windows, a send right of a Mach port on macOS, and on Linux a
+// seized table, whose close detaches its threads and lifts its pin (maxon's emitProfileHandleClose); 0 is none.
 function handleClose(handle Count)
 	if handle == 0 then return
 	#if os(Windows)
@@ -69,7 +70,7 @@ function handleClose(handle Count)
 		_ = __Raw.callImport2("mach_port_deallocate", arg1: task, arg2: handle)
 	#endif
 	#if os(Linux)
-		panic("a handle of the sampler was closed on Linux, whose sampler holds none of the system's")
+		seizedRelease(handle)
 	#endif
 end 'handleClose'
 
@@ -784,3 +785,101 @@ function profileClose(a0 Count)
 		panic("a Win32 handle was closed on a system that has none")
 	#endif
 end 'profileClose'
+
+#if os(Linux)
+	// The seized table of Linux's sampler (maxon's HostContextLayout and Sampler.maxon): the traced process at its first word,
+	// the count of threads it holds (the library's SeizedTableCountOffset), the token of the MachinePin the caller surrendered,
+	// whether a kill ended the process, and the threads from SeizedTableThreadsOffset, a word each, in SeizedTableBytes of pages
+	// of their own.
+	let seizedTableBytes = 32768 as Count
+
+	let seizedPidOffset = 0 as Count
+
+	let seizedCountOffset = 8 as Count
+
+	let seizedPinOffset = 16 as Count
+
+	let seizedKilledOffset = 24 as Count
+
+	let seizedThreadsOffset = 32 as Count
+
+	let seizedWordBytes = 8 as Count
+
+	// What the release asks of ptrace (the library's PtraceDetach and PtraceInterrupt) and how long it waits for a thread it
+	// interrupted to stop (the library's TraceStopBudgetMillis), and the signal that kills a process whose thread stays seized.
+	let seizedPtraceDetach = 17 as Count
+
+	let seizedPtraceInterrupt = 0x4207 as Count
+
+	let seizedStopBudgetMillis = 10000 as Count
+
+	let seizedKillSignal = 9 as Count
+#endif
+
+// profileSeizedOpen is maxon's __prof_seized_open(pid, pin token): the seized table of a traced process, which holds the token
+// of the MachinePin its caller surrendered, or 0 where the system refuses its pages, with the pin lifted then.
+function profileSeizedOpen(a0 Count, a1 Count) returns Count
+	#if os(Linux)
+		let base = pagesReserve(seizedTableBytes)
+		if base == 0 'refused'
+			seizedUnpin(a1)
+			return 0
+		end 'refused'
+		__Raw.storeWord(base, offset: seizedPidOffset, value: a0)
+		__Raw.storeWord(base, offset: seizedCountOffset, value: 0)
+		__Raw.storeWord(base, offset: seizedPinOffset, value: a1)
+		return base
+	#else
+		panic("a seized table was asked of a system whose sampler seizes no thread")
+	#endif
+end 'profileSeizedOpen'
+
+// profileSeizedKill is maxon's __prof_seized_kill(table, thread): the process of a thread the table cannot detach is killed
+// rather than left stopped, and said so on standard error, once a table, since after the first kill every thread it holds is
+// of a dead process. Its words are pinned by specs/debuggee-sampler.md.
+function profileSeizedKill(a0 Count, a1 Count)
+	#if os(Linux)
+		if __Raw.loadWord(a0, offset: seizedKilledOffset) != 0 then return
+		__Raw.storeWord(a0, offset: seizedKilledOffset, value: 1)
+		let pid = __Raw.loadWord(a0, offset: seizedPidOffset)
+		let thread = concat("sampler: thread ", right: itoa(a1, unsigned: true))
+		let process = concat(thread, right: concat(" of process ", right: itoa(pid, unsigned: true)))
+		let budget = concat(" could not be detached within ", right: itoa(seizedStopBudgetMillis, unsigned: true))
+		let line = concat(process, right: concat(budget, right: " ms, so the process was killed rather than left stopped\n"))
+		writeHandle(standardError(), text: line)
+		_ = osProcessSignal(pid, signal: seizedKillSignal)
+	#else
+		panic("a seized table was asked of a system whose sampler seizes no thread")
+	#endif
+end 'profileSeizedKill'
+
+#if os(Linux)
+	// seizedRelease is maxon's __prof_seized_release, the close of a seized table: every thread it holds is detached, the last
+	// first, then the pin is lifted and the pages given back. The unpin comes after the detaches since ptrace answers only the
+	// OS thread that attached: unpinned first, the green thread could move to a machine whose detach the kernel refuses, leaving
+	// the tracees stopped. A detach is refused while a tracee runs, so a refused one is interrupted, awaited and asked again,
+	// and a thread that still refuses and is still there has its process killed.
+	function seizedRelease(base Count)
+		let status = alloc(8)
+		var remaining = __Raw.loadWord(base, offset: seizedCountOffset)
+		while remaining != 0 and __Raw.loadWord(base, offset: seizedKilledOffset) == 0 'eachSeized'
+			remaining = __Raw.wrappingSub(remaining, right: 1)
+			let thread = __Raw.loadWord(base, offset: __Raw.wrappingAdd(seizedThreadsOffset, right: try remaining * seizedWordBytes otherwise panic("a seized table holds more threads than its pages")))
+			if traceRequest(seizedPtraceDetach, a1: thread, a2: 0, a3: 0) != 0 then continue 'eachSeized'
+			_ = traceRequest(seizedPtraceInterrupt, a1: thread, a2: 0, a3: 0)
+			__Raw.storeWord(status, offset: 0, value: 0)
+			_ = traceAwait(status, a1: seizedStopBudgetMillis, a2: thread)
+			if traceRequest(seizedPtraceDetach, a1: thread, a2: 0, a3: 0) != 0 then continue 'eachSeized'
+			let pid = __Raw.loadWord(base, offset: seizedPidOffset)
+			if traceThreadSignal(pid, a1: thread, a2: 0) != 0 then profileSeizedKill(base, a1: thread)
+		end 'eachSeized'
+		free(status)
+		seizedUnpin(__Raw.loadWord(base, offset: seizedPinOffset))
+		pagesRelease(base, bytes: seizedTableBytes)
+	end 'seizedRelease'
+
+	// seizedUnpin lifts the pin a table holds by its token; 0 is a pin that had no machine to hold.
+	function seizedUnpin(token Count)
+		if token != 0 then schedUnpinToken(token)
+	end 'seizedUnpin'
+#endif

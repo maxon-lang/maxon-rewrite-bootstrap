@@ -1970,6 +1970,7 @@ debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
 debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one
 debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one
+debuggee-sampler.md: a-closed-sampled-process-dropped-leaks-nothing @arm64-macos
 debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing
 debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed
 debuggee-sampler.md: a-debug-port-with-no-debuggee-times-out
@@ -1977,6 +1978,7 @@ debuggee-sampler.md: a-dropped-adopted-handle-closes-the-handle-it-held
 debuggee-sampler.md: a-dropped-page-reservation-releases-its-pages
 debuggee-sampler.md: a-function-lending-a-page-reservations-address-accepts-a-let-holder
 debuggee-sampler.md: a-function-reading-a-page-reservations-base-accepts-a-let-holder
+debuggee-sampler.md: a-just-spawned-childs-module-list-holds-the-system-library @arm64-macos
 debuggee-sampler.md: a-process-trace-dropped-without-close-leaks-nothing
 debuggee-sampler.md: a-process-trace-moves-at-most-the-transfer-window
 debuggee-sampler.md: a-register-block-offset-outside-the-block-throws-out-of-bounds
@@ -1984,6 +1986,14 @@ debuggee-sampler.md: a-register-block-reads-the-registers-of-a-context
 debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-receiver
 debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once
 debuggee-sampler.md: a-released-timer-reads-as-empty-and-releases-once
+debuggee-sampler.md: a-sample-timer-dropped-without-close-leaks-nothing @arm64-macos
+debuggee-sampler.md: a-sample-timer-ticks-and-closes @arm64-macos
+debuggee-sampler.md: a-sampled-child-yields-its-threads-and-a-stack @arm64-macos
+debuggee-sampler.md: a-sampled-process-dropped-without-close-leaks-nothing @arm64-macos
+debuggee-sampler.md: a-sampled-process-lists-its-threads-and-modules @arm64-macos
+debuggee-sampler.md: a-sampled-process-that-does-not-exist-throws-no-such-process @arm64-macos
+debuggee-sampler.md: a-sampled-process-with-a-released-thread-dropped-leaks-nothing @arm64-macos
+debuggee-sampler.md: a-stack-window-outlives-a-sampled-process-dropped-without-close @arm64-macos
 debuggee-sampler.md: an-adopted-handle-reads-as-empty-once-released
 debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing
 debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused
@@ -7576,6 +7586,7 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parame
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-resource-release-is-a-write.md: a-let-pin-is-released
+raw-resource-release-is-a-write.md: a-let-sample-timer-is-closed @arm64-macos
 raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner

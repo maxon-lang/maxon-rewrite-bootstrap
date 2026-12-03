@@ -194,3 +194,11 @@ end 'lowerProfileReadRemote'
 function lowerProfileClose(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileClose, args: args, result: false)
 end 'lowerProfileClose'
+
+function lowerProfileSeizedOpen(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileSeizedOpen, args: args, result: true)
+end 'lowerProfileSeizedOpen'
+
+function lowerProfileSeizedKill(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileSeizedKill, args: args, result: false)
+end 'lowerProfileSeizedKill'

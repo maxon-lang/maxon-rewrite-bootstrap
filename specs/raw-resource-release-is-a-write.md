@@ -114,7 +114,7 @@ A `SampleTimer`'s `close()` writes it — it marks the timer closed, and on Wind
 
 ```maxon
 function main() returns ExitCode
-	let timer = SampleTimer.create(1000000)
+	var timer = SampleTimer.create(1000000)
 	timer.close()
 	return 0
 end 'main'

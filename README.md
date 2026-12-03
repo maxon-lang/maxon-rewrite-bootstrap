@@ -5602,7 +5602,8 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   is such a type, so code that lets a `T` die writes `where T implements Droppable`. At a `return`, a `break`, a
   `continue` or a `throw` statement that leaves a local holding such a value, `minimaxon fix` (kind `ending`) writes the call that ends it before
   the exit, where its type has one way to end it that takes nothing: its one destructor without parameters, its `close`
-  where it has other destructors without parameters too (a `TlsStream`'s `closeAfterDraining`), or, for a record without
+  where it has other destructors without parameters too (a `TlsStream`'s `closeAfterDraining`), else its one destructor
+  without parameters that gives nothing (a `MachinePin`'s `release`, beside the `surrender` that gives its token), or, for a record without
   destructors, that of its one part that cannot be dropped (`h.file.close()`), a destructor that throws
   called `try ... otherwise ignore`. The exit's own line takes the call before it, and the handler of a `try` on one line
   (`otherwise return 1`) becomes a block that ends the value and then leaves, as a single-line if does (`if c then return
@@ -6547,8 +6548,9 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   `sync()` too, which forces what it has written to the device and throws `FileWriteError.failed` where the system refuses or
   fails it, the writer left open (see "Where it differs from Maxon", a file's sync). The library's page reservations and the sampler's OS handles
   (`__ManagedPages`, `__ManagedHandle`) are not linear: their last owner's drop releases them, as maxon's does, because their
-  release can neither fail nor report anything and belongs to no thread (a file's close reports what the system says, and a
-  pin is released by the green thread that took it).
+  release cannot fail (a file's close reports what the system says). On Linux the sampler's handle is its seized table, whose
+  release detaches the threads it holds, kills the process of one it cannot detach (with a line on standard error) and lifts
+  the MachinePin its table took over by token, as maxon's does.
 - **A shared segment is not linear either.** `SharedSegment` (`stdlib/system/sharedmemory`, maxon's `SharedMemory.maxon`)
   is a noncopyable record whose `close()` is a write (`mutates self`) and idempotent, as maxon's is: it unmaps the view,
   closes the handle and, for the segment that published the name, withdraws it, and `readWord`, `writeWord` and `copyOut`

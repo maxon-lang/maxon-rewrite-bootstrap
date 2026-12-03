@@ -853,6 +853,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 		return lowerProfileReadRemote(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProfileReadRemote'
 	if op == ast.Intrinsic.intrProfileClose then return lowerProfileClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrProfileSeizedOpen 'intrProfileSeizedOpen'
+		return lowerProfileSeizedOpen(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileSeizedOpen'
+	if op == ast.Intrinsic.intrProfileSeizedKill 'intrProfileSeizedKill'
+		return lowerProfileSeizedKill(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileSeizedKill'
 	if op == ast.Intrinsic.intrTraceRequest then return lowerTraceRequest(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTraceeRead then return lowerTraceeRead(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTraceAwait then return lowerTraceAwait(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1924,6 +1930,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProfileQueryProcess then return false
 	if op == ast.Intrinsic.intrProfileReadRemote then return false
 	if op == ast.Intrinsic.intrProfileClose then return false
+	if op == ast.Intrinsic.intrProfileSeizedOpen then return false
+	if op == ast.Intrinsic.intrProfileSeizedKill then return false
 	if op == ast.Intrinsic.intrTraceRequest then return false
 	if op == ast.Intrinsic.intrTraceeRead then return false
 	if op == ast.Intrinsic.intrTraceAwait then return false

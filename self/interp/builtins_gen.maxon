@@ -1039,6 +1039,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryProfileClose(vm, f: f, x: x)
 		return
 	end 'rtProfileClose'
+	if symbol == ir.Rt.rtProfileSeizedOpen 'rtProfileSeizedOpen'
+		try entryProfileSeizedOpen(vm, f: f, x: x)
+		return
+	end 'rtProfileSeizedOpen'
+	if symbol == ir.Rt.rtProfileSeizedKill 'rtProfileSeizedKill'
+		try entryProfileSeizedKill(vm, f: f, x: x)
+		return
+	end 'rtProfileSeizedKill'
 	if symbol == ir.Rt.rtPortReadMemory 'rtPortReadMemory'
 		try entryPortReadMemory(vm, f: f, x: x)
 		return

@@ -957,8 +957,10 @@ end 'endingCall'
 let endingParts = 4 as Count
 
 // endingOf is the one way to end a value of type t that takes nothing: its one destructor without parameters (`.close()`),
-// its `close` where it has others without parameters too (a TlsStream's closeAfterDraining), or, for a record without
-// destructors, the ending of its one part that cannot be dropped (`.file.close()`); none where there is no single such way.
+// its `close` where it has others without parameters too (a TlsStream's closeAfterDraining), else its one destructor without
+// parameters that gives nothing, where the others give what the caller takes on (a MachinePin's release beside the surrender
+// that gives its token), or, for a record without destructors, the ending of its one part that cannot be dropped
+// (`.file.close()`); none where there is no single such way.
 function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, depth Count) returns Option with Ending
 	if depth >= endingParts or ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.record 'opaque'
 		return Option.none
@@ -969,6 +971,8 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	var throwing = false
 	var closes = false
 	var closeThrows = false
+	var silent = ast.StringList.create(0)
+	var silentThrows = false
 	for m in ast.typeEntry(ms.types, reads: p.types, t: orig).methods 'methods'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).isDestructor 'destructor'
 			ended = true
@@ -979,11 +983,20 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 					closes = true
 					closeThrows = throwing
 				end 'close'
+				if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).retTy == p.builtins.voidTy 'givesNothing'
+					silent.push(m.name.clone())
+					silentThrows = throwing
+				end 'givesNothing'
 			end 'nullary'
 		end 'destructor'
 	end 'methods'
 	if ended 'destructors'
 		if nullary.count() > 1 and closes then return Option.some(Ending.make(".close()", fails: closeThrows))
+		if nullary.count() > 1 and silent.count() == 1 'silentOne'
+			for only in silent 'onlySilent'
+				return Option.some(Ending.make(".{only}()", fails: silentThrows))
+			end 'onlySilent'
+		end 'silentOne'
 		if nullary.count() != 1 then return Option.none
 		for only in nullary 'only'
 			return Option.some(Ending.make(".{only}()", fails: throwing))

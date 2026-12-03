@@ -309,3 +309,11 @@ end 'entryProfileReadRemote'
 function entryProfileClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltSamplerRow(vm, row: "__Builtins.profileClose")
 end 'entryProfileClose'
+
+function entryProfileSeizedOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSamplerRow(vm, row: "__Builtins.profileSeizedOpen")
+end 'entryProfileSeizedOpen'
+
+function entryProfileSeizedKill(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSamplerRow(vm, row: "__Builtins.profileSeizedKill")
+end 'entryProfileSeizedKill'

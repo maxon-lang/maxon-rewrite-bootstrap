@@ -106,8 +106,7 @@ var rawLibraryTypes = []struct {
 // libraryNativeDrops are the types of rawLibraryTypes whose drop the compiler emits as maxon's does: their last owner's drop
 // releases what they hold, as an array's drop frees its buffer, where every other type of the library that holds an OS
 // resource has a destructor and no drop. Each is a record whose first word is 0 once it holds nothing (its release writes the
-// 0, so a drop after a release does nothing more), whose release can neither fail nor report anything and belongs to no
-// thread. Entry is the runtime's entry (an entry's Name) that the drop routine calls with the record's box before it frees
+// 0, so a drop after a release does nothing more) and whose release cannot fail. Entry is the runtime's entry (an entry's Name) that the drop routine calls with the record's box before it frees
 // the box, which reads the record's words; the interpreter runs the same release over its model of the resource.
 var libraryNativeDrops = []struct {
 	Name  string
@@ -1725,7 +1724,7 @@ var tableFunctions = []function{
 	// maxon's machine-word intrinsics are, each argument a MachineWord, which any integer goes into as its bits, and each result a
 	// signed word. pagesReserve reserves and commits pages of their own for a number of bytes and gives their base, 0 where the
 	// system refuses; pagesRelease gives them back, so a read of them afterwards faults. handleClose closes a handle of the
-	// sampler (CloseHandle on Windows, a Mach port's right on macOS). profileReadWord and profileWriteWord read and write the
+	// sampler (CloseHandle on Windows, a Mach port's right on macOS, the seized table on Linux). profileReadWord and profileWriteWord read and write the
 	// word at an address and a byte offset, which the caller has bounded. debugProcessSignal sends a POSIX signal to a process
 	// and gives 1 where the system took it, else 0. The debug* rows of the debug port are the Win32 debug API's calls over
 	// words, the addresses of the caller's scratch region among them, each giving what its call returns, and the trace rows
@@ -1754,8 +1753,9 @@ var tableFunctions = []function{
 	// The floors of maxon's sampler (stdlib/Sampler.maxon over Compiler/Runtime/ProfileRuntime.maxon and MachHostRuntime.maxon):
 	// the Mach calls of macOS's (profileMach*, the sample routine profileMachSample that suspends a thread, reads its state and
 	// copies its stack, and resumes it on every path), Windows' process and thread walk, cycle counter, sample routine,
-	// waitable timer and module list, and the microsecond sleep of macOS and Linux; each panics on a system that has no such
-	// call, where maxon's library calls none.
+	// waitable timer and module list, Linux's seized table (profileSeizedOpen, which holds the token of the MachinePin its caller
+	// surrendered, and profileSeizedKill; handleClose of a table detaches its threads and lifts the pin), and the microsecond
+	// sleep of macOS and Linux; each panics on a system that has no such call, where maxon's library calls none.
 	{Owner: "Builtins", Name: "profileMachSelfTask", Static: true, Result: "FullRangeInt", Intrinsic: "ProfileMachSelfTask", Instead: "SampledProcess"},
 	{Owner: "Builtins", Name: "profileMachTaskForPid", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileMachTaskForPid", Instead: "SampledProcess"},
 	{Owner: "Builtins", Name: "profileMachTaskThreads", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileMachTaskThreads", Instead: "SampledProcess"},
@@ -1779,6 +1779,8 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "profileQueryProcess", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileQueryProcess", Instead: "SampledProcess"},
 	{Owner: "Builtins", Name: "profileReadRemote", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileReadRemote", Instead: "SampledProcess"},
 	{Owner: "Builtins", Name: "profileClose", Static: true, Params: []string{"_ MachineWord"}, Intrinsic: "ProfileClose", Instead: "SampledProcess"},
+	{Owner: "Builtins", Name: "profileSeizedOpen", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileSeizedOpen", Instead: "SampledProcess"},
+	{Owner: "Builtins", Name: "profileSeizedKill", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Intrinsic: "ProfileSeizedKill", Instead: "SampledProcess"},
 	{Owner: "Builtins", Name: "debugTraceRequest", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceRequest", Instead: "ProcessTrace"},
 	{Owner: "Builtins", Name: "debugTraceeRead", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceeRead", Instead: "ProcessTrace"},
 	{Owner: "Builtins", Name: "debugAwaitTracee", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceAwait", Instead: "ProcessTrace"},
@@ -2462,6 +2464,8 @@ var entries = []entry{
 	{"ProfileQueryProcess", "rt.profile.queryProcess", "Os", roleCall, "maxon's __Builtins.profileQueryProcess, over words (runtime/profile.maxon)", arraysChange},
 	{"ProfileReadRemote", "rt.profile.readRemote", "Os", roleCall, "maxon's __Builtins.profileReadRemote, over words (runtime/profile.maxon)", arraysChange},
 	{"ProfileClose", "rt.profile.close", "Os", roleCall, "maxon's __Builtins.profileClose, over words (runtime/profile.maxon)", arraysChange},
+	{"ProfileSeizedOpen", "rt.profile.seizedOpen", "Os", roleCall, "maxon's __Builtins.profileSeizedOpen, over words (runtime/profile.maxon)", arraysChange},
+	{"ProfileSeizedKill", "rt.profile.seizedKill", "Os", roleCall, "maxon's __Builtins.profileSeizedKill, over words (runtime/profile.maxon)", arraysChange},
 	{"PortReadMemory", "rt.port.readMemory", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugReadMemory, over words", arraysChange},
 	{"PortWriteMemory", "rt.port.writeMemory", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugWriteMemory, over words", arraysChange},
 	{"PortReadContext", "rt.port.readContext", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugReadContext, over words", arraysChange},
@@ -2915,6 +2919,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"ProfileQueryProcess", "profileQueryProcess(a0 Count, a1 Count, a2 Count, a3 Count) Count"},
 	{"ProfileReadRemote", "profileReadRemote(a0 Count, a1 Count, a2 Count, a3 Count) Count"},
 	{"ProfileClose", "profileClose(a0 Count)"},
+	{"ProfileSeizedOpen", "profileSeizedOpen(a0 Count, a1 Count) Count"},
+	{"ProfileSeizedKill", "profileSeizedKill(a0 Count, a1 Count)"},
 	{"PortReadMemory", "portReadMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
 	{"PortWriteMemory", "portWriteMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
 	{"PortReadContext", "portReadContext(a0 Count, a1 Count) Count"},
