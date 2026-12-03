@@ -21,19 +21,27 @@ export type Graph
 		end 'init'
 		return Graph{deps: d, dependents: dt}
 	end 'new'
+
+	function dependentAt(at Count) returns borrowed ModIDList
+		return try dependents.get(at) otherwise panic("Graph.dependents: an index past the end")
+	end 'dependentAt'
+
+	function depAt(at Count) returns borrowed ast.ModuleDepList
+		return try deps.get(at) otherwise panic("Graph.deps: an index past the end")
+	end 'depAt'
 end 'Graph'
 
 export function newGraph(p ast.Project) returns Graph
 	let n = p.modules.count()
 	var g = Graph.new(n)
 	for i in 0 upto n 'copyDeps'
-		let mDepsCount = p.resolutions[i].deps.count()
+		let mDepsCount = p.resolutionAt(i).deps.count()
 		for j in 0 upto mDepsCount 'each'
-			let depMod = p.resolutions[i].deps[j].module
-			let depOff = p.resolutions[i].deps[j].offset
-			g.deps[i].push(ast.ModuleDep.make(depMod, offset: depOff))
+			let depMod = p.resolutionAt(i).deps[j].module
+			let depOff = p.resolutionAt(i).deps[j].offset
+			g.depAt(i).push(ast.ModuleDep.make(depMod, offset: depOff))
 			let iMod = try i as diag.ModuleID otherwise panic("too many modules")
-			g.dependents[ast.modIndex(depMod)].push(iMod)
+			g.dependentAt(ast.modIndex(depMod)).push(iMod)
 		end 'each'
 	end 'copyDeps'
 	return g
@@ -51,9 +59,9 @@ export function topoOrder(g Graph) returns ModIDList
 	var next = 0 as Count
 	while next < order.count() 'kahn'
 		let cur = ast.modIndex(order.get(next))
-		let dCount = g.dependents[cur].count()
+		let dCount = g.dependentAt(cur).count()
 		for i in 0 upto dCount 'notify'
-			let dependent = g.dependents[cur][i]
+			let dependent = g.dependentAt(cur)[i]
 			let depIdx = ast.modIndex(dependent)
 			let w = waiting[depIdx]
 			if w > 0 'dec'
@@ -69,9 +77,9 @@ end 'topoOrder'
 
 function edgeOffset(g Graph, fromMod diag.ModuleID, target diag.ModuleID) returns diag.U32
 	let fIdx = ast.modIndex(fromMod)
-	let n = g.deps[fIdx].count()
+	let n = g.depAt(fIdx).count()
 	for i in 0 upto n 'each'
-		if g.deps[fIdx][i].module == target then return g.deps[fIdx][i].offset
+		if g.depAt(fIdx)[i].module == target then return g.depAt(fIdx)[i].offset
 	end 'each'
 	panic("graph: missing dependency edge")
 end 'edgeOffset'
@@ -98,7 +106,7 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		let last = ast.modIndex(path.get(path.count() - 1))
 		var found = false
 		var nextMod = 0 as diag.ModuleID
-		for edge in g.deps[last] 'out'
+		for edge in g.depAt(last) 'out'
 			let cand = edge.module
 			if not done[ast.modIndex(cand)] 'firstNotDone'
 				nextMod = cand

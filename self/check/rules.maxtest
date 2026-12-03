@@ -185,7 +185,7 @@ end 'spanOf'
 // holdsIn is whether a valuation is one the state describes.
 function holdsIn(st RangeState, v Ints) returns bool
 	if st.dead then return false
-	if not st.spans[0].has(ast.I128.fromCount(v[0])) or not st.spans[quantityPlace(second).root].has(ast.I128.fromCount(v[second])) 'local'
+	if not st.spanAt(0).has(ast.I128.fromCount(v[0])) or not st.spanAt(quantityPlace(second).root).has(ast.I128.fromCount(v[second])) 'local'
 		return false
 	end 'local'
 	for i in 0 upto st.fields.count() 'fields'
@@ -213,7 +213,7 @@ end 'spanText'
 
 function stateText(st RangeState) returns String
 	if st.dead then return "dead"
-	var text = "a in {spanText(st.spans[0])}, n in {spanText(st.spans[quantityPlace(second).root])}"
+	var text = "a in {spanText(st.spanAt(0))}, n in {spanText(st.spanAt(quantityPlace(second).root))}"
 	for i in 0 upto st.fields.count() 'fields'
 		text = "{text}, {quantityText(st.fields.get(i).at)} in {spanText(st.fields.get(i).span)}"
 	end 'fields'
@@ -938,7 +938,7 @@ type Bounds
 		var out = Bounds{dead: st.dead, qs: Ints.create(0), lows: Smalls.create(0), highs: Smalls.create(0), nonZero: ByteArray.create(0), his: Ints.create(0), los: Ints.create(0), gaps: Smalls.create(0), spanFacts: 0, gapFacts: 0}
 		if st.dead then return out
 		for q in 0 upto quantities 'locals'
-			if isLocalQuantity(q) then out.addSpan(q, s: st.spans[quantityPlace(q).root])
+			if isLocalQuantity(q) then out.addSpan(q, s: st.spanAt(quantityPlace(q).root))
 		end 'locals'
 		for i in 0 upto st.fields.count() 'fields'
 			out.addSpan(quantityIn(st.fields.get(i).at, places: places), s: st.fields.get(i).span)
@@ -1360,8 +1360,8 @@ test 'a join keeps only what both paths know'
 				for q in 0 upto quantities 'value'
 					try v.set(q, value: values[k * quantities + q]) otherwise panic("rules: no element {q} in v")
 				end 'value'
-				if not holdsIn(states.list[joined], v: v) 'lost'
-					panic("rules: the join of {stateText(starts.get(i))} and {stateText(starts.get(j))} is {stateText(states.list[joined])}, which leaves out {valuationText(v)}")
+				if not holdsIn(states.listAt(joined), v: v) 'lost'
+					panic("rules: the join of {stateText(starts.get(i))} and {stateText(starts.get(j))} is {stateText(states.listAt(joined))}, which leaves out {valuationText(v)}")
 				end 'lost'
 			end 'values'
 			states.release(m)

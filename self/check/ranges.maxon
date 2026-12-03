@@ -111,6 +111,18 @@ type Ranges
 	static function make(modID diag.ModuleID, modIdx Count, consumes typing ast.Typing) returns Ranges
 		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0), keyMentions: BoolIntMap.new(), tables: true}
 	end 'make'
+
+	function boundAt(at Count) returns borrowed AccBound
+		return try bounds.get(at) otherwise panic("Ranges.bounds: an index past the end")
+	end 'boundAt'
+
+	function frameAt(at Count) returns borrowed RangeFrame
+		return try frames.get(at) otherwise panic("Ranges.frames: an index past the end")
+	end 'frameAt'
+
+	function handlerAt(at Count) returns borrowed RangeHandler
+		return try handlers.get(at) otherwise panic("Ranges.handlers: an index past the end")
+	end 'handlerAt'
 end 'Ranges'
 
 // checkRanges analyses the defaults of the module's record fields and its other values where values, then the bodies of
@@ -169,11 +181,11 @@ end 'rangeParamValues'
 // rangeCheckValues analyses the defaults of a record's fields, and the raw values of an enum or a union that are no literal,
 // which no function holds.
 function rangeCheckValues(mutates r Ranges, p ast.Project, ms ast.ModuleState, ord ast.DeclOrdinal)
-	if isNominalDecl(p.moduleAt(r.modIdx).decls[ord as Count]) 'raws'
+	if isNominalDecl(p.moduleAt(r.modIdx).declAt(ord as Count)) 'raws'
 		rangeRawValues(r, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(r.modID, ordinal: ord)))
 		return
 	end 'raws'
-	if not isRecordDecl(p.moduleAt(r.modIdx).decls[ord as Count]) then return
+	if not isRecordDecl(p.moduleAt(r.modIdx).declAt(ord as Count)) then return
 	let tid = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(r.modID, ordinal: ord))
 	for field in ast.typeEntry(ms.types, reads: p.types, t: tid).fields 'fields'
 		if field.hasDefault 'default'
@@ -271,7 +283,7 @@ function rangeFunction(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid 
 			try (try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).spans.set(slot, value: typeSpan(ms.types, reads: p.types, t: ty)) otherwise panic("ranges: no element {slot} in spans")
 		end 'int'
 	end 'locals'
-	let outerWide = exchange(r.wide, value: r.states.list[r.st].spans.clone())
+	let outerWide = exchange(r.wide, value: r.states.listAt(r.st).spans.clone())
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isTest 'test'
 		// A test handles every error its body raises: the failure of any call, of any error type, ends the test.
 		r.handlers.push(RangeHandler.make(false, takes: ast.noType, site: 0 as ast.NodeID))
@@ -380,7 +392,7 @@ function typeOf(r Ranges, e ast.NodeID) returns ast.TypeID
 end 'typeOf'
 
 function isDead(r Ranges, s Count) returns bool
-	return r.states.list[s].dead
+	return r.states.listAt(s).dead
 end 'isDead'
 
 // rangeKeep marks the current state as one that something comes back to, and gives it.
@@ -393,7 +405,7 @@ end 'rangeKeep'
 // rangeOwn makes the current state one that can be changed in place.
 function rangeOwn(mutates r Ranges)
 	let st = r.st
-	if r.states.list[st].kept then r.st = r.states.copyOf(st)
+	if r.states.listAt(st).kept then r.st = r.states.copyOf(st)
 end 'rangeOwn'
 
 function rangeBlock(mutates r Ranges, p ast.Project, ms ast.ModuleState, body diag.U32)
@@ -407,9 +419,9 @@ end 'rangeBlock'
 function rangeWrite(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, s Span, t ast.TypeID)
 	if not rangeTouch(r, place: place) then return
 	let st = r.st
-	r.states.list[st].drop(Gone.overlapping(place.clone()))
+	r.states.listAt(st).drop(Gone.overlapping(place.clone()))
 	if ast.isIntType(ms.types, reads: p.types, t: t) 'int'
-		r.states.list[st].refine(place, v: s.clamp(typeSpan(ms.types, reads: p.types, t: t)))
+		r.states.listAt(st).refine(place, v: s.clamp(typeSpan(ms.types, reads: p.types, t: t)))
 	end 'int'
 end 'rangeWrite'
 
@@ -418,7 +430,7 @@ end 'rangeWrite'
 function rangeAffect(mutates r Ranges, place Place, effect ast.CountEffect)
 	if not rangeTouch(r, place: place) then return
 	let st = r.st
-	r.states.list[st].affectCollection(place, effect: effect)
+	r.states.listAt(st).affectCollection(place, effect: effect)
 end 'rangeAffect'
 
 // rangeTouch notes that a place changes, in a state of its own to change, and says whether a path reaches the change.
@@ -498,7 +510,7 @@ end 'nodeLocalOf'
 function rangeSpanAt(r Ranges, p ast.Project, ms ast.ModuleState, s Count, place Place, t ast.TypeID) returns Span
 	let typed = typeSpan(ms.types, reads: p.types, t: t)
 	if isDead(r, s: s) then return typed
-	return match consumes r.states.list[s].at(place) 'known'
+	return match consumes r.states.listAt(s).at(place) 'known'
 		some(v) gives v
 		none gives typed.clamp(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount))) if place.counted else typed
 	end 'known'
@@ -698,7 +710,7 @@ end 'rangeAssignComputed'
 
 function rangeRelateMidpoint(mutates r Ranges, place Place, m Midpoint)
 	let st = r.st
-	r.states.list[st].relateMidpoint(place, low: m.low.place(), high: m.high.place())
+	r.states.listAt(st).relateMidpoint(place, low: m.low.place(), high: m.high.place())
 end 'rangeRelateMidpoint'
 
 function rangeAssignOffset(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, o Offset, v Span, t ast.TypeID)
@@ -709,14 +721,14 @@ function rangeAssignOffset(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 	if o.at.same(place) 'moved'
 		if not rangeTouch(r, place: place) then return
 		let st = r.st
-		r.states.list[st].shiftPlace(place, by: o.by)
-		r.states.list[st].refine(place, v: v.clamp(typeSpan(ms.types, reads: p.types, t: t)))
+		r.states.listAt(st).shiftPlace(place, by: o.by)
+		r.states.listAt(st).refine(place, v: v.clamp(typeSpan(ms.types, reads: p.types, t: t)))
 		return
 	end 'moved'
 	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
 	if not isDead(r, s: r.st) and not o.at.overlaps(place) 'related'
 		let st = r.st
-		r.states.list[st].equate(place, w: o.at, by: o.by)
+		r.states.listAt(st).equate(place, w: o.at, by: o.by)
 	end 'related'
 end 'rangeAssignOffset'
 
@@ -903,7 +915,7 @@ function rangeLoopBody(mutates r Ranges, p ast.Project, ms ast.ModuleState, s as
 		(try r.states.list.get(body) otherwise panic("ranges: no element {body} in list")).dead = true
 	end 'never' else 'runs'
 		let counter = Place.local(slotOf(r, local: local))
-		r.states.list[body].refine(counter, v: v)
+		r.states.listAt(body).refine(counter, v: v)
 		match consumes rangeOffsetOf(r, p: p, ms: ms, e: ast.forStmtTo(ms.tree(), id: s)) 'bound'
 			some(bound) then rangeRelateBound(r, p: p, ms: ms, s: s, body: body, bound: bound, counter: counter)
 			none then break
@@ -922,7 +934,7 @@ end 'rangeLoopBody'
 function rangeRelateBound(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, body Count, bound Offset, counter Place)
 	if not risesOnly(rangeLoopMoves(r, p: p, ms: ms, s: s, q: bound.at)) then return
 	match consumes boundGap(bound.by, exact: bound.exact, inclusive: ast.forStmtInclusive(ms.tree(), id: s)) 'gap'
-		some(gap) then r.states.list[body].relate(bound.at, lo: counter, gap: gap)
+		some(gap) then r.states.listAt(body).relate(bound.at, lo: counter, gap: gap)
 		none then break
 	end 'gap'
 end 'rangeRelateBound'
@@ -932,7 +944,7 @@ end 'rangeRelateBound'
 function rangeRelateStart(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, body Count, start Offset, counter Place)
 	if not fallsOnly(rangeLoopMoves(r, p: p, ms: ms, s: s, q: start.at)) then return
 	match consumes startGap(start.by, exact: start.exact) 'gap'
-		some(gap) then r.states.list[body].relate(counter, lo: start.at, gap: gap)
+		some(gap) then r.states.listAt(body).relate(counter, lo: start.at, gap: gap)
 		none then break
 	end 'gap'
 end 'rangeRelateStart'
@@ -967,9 +979,9 @@ end 'rangeEnterTry'
 function rangeCheckTry(mutates r Ranges, p ast.Project, ms ast.ModuleState, entered RangeTry)
 	if r.failed or r.probing or not entered.reached then return
 	let covering = try r.handlers.count() - 1 otherwise panic("ranges: a try ended outside every handler")
-	if r.handlers[covering].failures != entered.failures then return
+	if r.handlerAt(covering).failures != entered.failures then return
 	var access = 0 as ast.NodeID
-	if r.handlers[covering].proofs != entered.proofs then access = r.handlers[covering].proven
+	if r.handlerAt(covering).proofs != entered.proofs then access = r.handlerAt(covering).proven
 	checkFailFixed(r.modID, off: ms.tree().startOf(entered.site), code: diag.errNeedlessTry, msg: needlessTryText(ms.tree(), site: entered.site, access: access), fix: untryFix(ms.tree(), site: entered.site), errs: r.needless)
 end 'rangeCheckTry'
 
@@ -1077,9 +1089,9 @@ function rangeBreakStmt(mutates r Ranges, s ast.NodeID)
 	var i = r.frames.count()
 	while i > 0 'frames'
 		i = i - 1
-		if r.frames[i].node == target 'found'
+		if r.frameAt(i).node == target 'found'
 			let kept = rangeKeep(r)
-			let breaks = r.frames[i].breaks
+			let breaks = r.frameAt(i).breaks
 			let joined = r.states.joined(breaks, b: kept)
 			(try r.frames.get(i) otherwise panic("ranges: no element {i} in frames")).breaks = joined
 			break 'frames'
@@ -1094,8 +1106,8 @@ function rangeContinueStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 	var i = r.frames.count()
 	while i > 0 'frames'
 		i = i - 1
-		if r.frames[i].node == target 'found'
-			let invariant = r.frames[i].invariant
+		if r.frameAt(i).node == target 'found'
+			let invariant = r.frameAt(i).invariant
 			if invariant != 0 'requires'
 				rangeRequireInvariant(r, p: p, ms: ms, loop: target, at: s, where: "at this 'continue': keep it true on every path back to the top of the loop")
 			end 'requires'
@@ -1214,7 +1226,7 @@ function rangeArmState(mutates r Ranges, p ast.Project, ms ast.ModuleState, star
 	if narrowedTo.isEmpty() 'never'
 		(try r.states.list.get(out) otherwise panic("ranges: no element {out} in list")).dead = true
 	end 'never' else 'matches'
-		r.states.list[out].refine(subject, v: narrowedTo)
+		r.states.listAt(out).refine(subject, v: narrowedTo)
 	end 'matches'
 	return out
 end 'rangeArmState'

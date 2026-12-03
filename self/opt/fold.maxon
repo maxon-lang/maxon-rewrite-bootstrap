@@ -184,9 +184,9 @@ export type Fold
 			for i in 0 upto f.blockAt(b).paramCount 'params'
 				let e = sum(f.blockAt(b).params, b: i)
 				paramBlock[e] = b
-				let r = regIndex(f.blockParams[e])
+				let r = regIndex(f.blockParamAt(e))
 				paramOf[r] = plusOne(e)
-				defs.defined[r] = true
+				try defs.defined.set(r, value: true) otherwise panic("Defs.defined: an index past the end")
 			end 'params'
 			for k in f.blockAt(b).first upto f.blockAt(b).endAt 'instrs'
 				instrBlock[k] = b
@@ -196,8 +196,8 @@ export type Fold
 				ir.instrWrites(f.instrAt(k), out: regs)
 				for w in 0 upto regs.count() 'writes'
 					let r = regIndex(regs.get(w))
-					defs.defined[r] = true
-					defs.instr[r] = ir.indexOf(k)
+					try defs.defined.set(r, value: true) otherwise panic("Defs.defined: an index past the end")
+					try defs.instr.set(r, value: ir.indexOf(k)) otherwise panic("Defs.instr: an index past the end")
 				end 'writes'
 				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock then self.addEdge(fail)
@@ -212,8 +212,8 @@ export type Fold
 			ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 			let firstPair = pairFrom.count()
 			for e in 0 upto successors.out.count() 'edges'
-				let t = ir.blockIndex(successors.out[e])
-				let operand = successors.out[e]
+				let t = ir.blockIndex(successors.outAt(e))
+				let operand = successors.outAt(e)
 				self.addEdge(operand)
 				var seen = false
 				for q in firstPair upto pairFrom.count() 'seen'
@@ -309,7 +309,7 @@ export type Fold
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 		for e in 0 upto successors.out.count() 'edges'
-			let operand = successors.out[e]
+			let operand = successors.outAt(e)
 			self.dropEdge(f, target: operand)
 		end 'edges'
 	end 'dropTermEdges'
@@ -320,7 +320,7 @@ export type Fold
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: t)
 		for e in 0 upto successors.out.count() 'add'
-			let operand = successors.out[e]
+			let operand = successors.outAt(e)
 			self.addEdge(operand)
 		end 'add'
 		self.dropTermEdges(f, b: b)
@@ -666,10 +666,10 @@ export type Fold
 		let b = instrBlock[k]
 		let firstPre = f.instrs.count()
 		for i in 0 upto rewrite.pre.count() 'pre'
-			if ir.instrCanFail(rewrite.pre[i]) 'fails'
+			if ir.instrCanFail(rewrite.preAt(i)) 'fails'
 				panic("opt: a rule puts an instruction that can fail before another")
 			end 'fails'
-			let j = self.insert(f, x: rewrite.pre[i].clone(), b: b, anchor: anchorOf(k), span: ir.spanAt(f, k: k))
+			let j = self.insert(f, x: rewrite.preAt(i).clone(), b: b, anchor: anchorOf(k), span: ir.spanAt(f, k: k))
 			self.addUses(f, k: j)
 		end 'pre'
 		let lastPre = f.instrs.count()
@@ -717,8 +717,8 @@ export type Fold
 		putCount(chainFirst, at: anchorOf(j), v: noLink)
 		putCount(chainLast, at: anchorOf(j), v: noLink)
 		putCount(chainNext, at: j, v: noLink)
-		defs.defined[r] = true
-		defs.instr[r] = ir.indexOf(j)
+		try defs.defined.set(r, value: true) otherwise panic("Defs.defined: an index past the end")
+		try defs.instr.set(r, value: ir.indexOf(j)) otherwise panic("Defs.instr: an index past the end")
 		self.chainPush(anchor, j: j)
 		return j
 	end 'insert'
@@ -761,10 +761,10 @@ export type Fold
 				let first = ir.switchCasesStart(t)
 				for i in 0 upto ir.switchCasesCount(t) 'cases'
 					let at = try first + i otherwise panic("opt: a case list is out of range")
-					if f.cases[at].value == self.valueOf(v) 'match'
-						target = f.cases[at].target
-						start = f.cases[at].argsStart()
-						count = f.cases[at].argsCount()
+					if f.caseAt(at).value == self.valueOf(v) 'match'
+						target = f.caseAt(at).target
+						start = f.caseAt(at).argsStart()
+						count = f.caseAt(at).argsCount()
 						break 'cases'
 					end 'match'
 				end 'cases'
@@ -775,7 +775,7 @@ export type Fold
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 		for e in 0 upto successors.out.count() 'edges'
-			self.queueParams(f, b: ir.blockIndex(successors.out[e]))
+			self.queueParams(f, b: ir.blockIndex(successors.outAt(e)))
 		end 'edges'
 	end 'visitTerm'
 
@@ -792,7 +792,7 @@ export type Fold
 	function visitParam(mutates self, mutates f ir.IrFunction, e Count)
 		let b = paramBlock[e]
 		if paramGone[e] or blockDead[b] then return
-		let p = f.blockParams[e]
+		let p = f.blockParamAt(e)
 		let i = try e - f.blockAt(b).params otherwise panic("opt: a parameter before its block's")
 		var one = ir.noReg
 		var same = true
@@ -834,7 +834,7 @@ export type Fold
 			successors.clear()
 			ir.visitTerm(successors, f: f, t: f.blockAt(q).term)
 			for edge in 0 upto successors.out.count() 'edges'
-				if ir.blockIndex(successors.out.get(edge)) == b then into.push(successors.argsStart[edge])
+				if ir.blockIndex(successors.out.get(edge)) == b then into.push(successors.argsStartAt(edge))
 			end 'edges'
 		end 'preds'
 	end 'edgesInto'
@@ -858,7 +858,7 @@ export type Fold
 			successors.clear()
 			ir.visitTerm(successors, f: f, t: f.blockAt(b).term)
 			for e in 0 upto successors.out.count() 'edges'
-				self.reach(ir.blockIndex(successors.out[e]))
+				self.reach(ir.blockIndex(successors.outAt(e)))
 			end 'edges'
 		end 'walk'
 		var killed = false
@@ -927,7 +927,7 @@ export type Fold
 			marksTop = marksTop - 1
 			let r = marks[marksTop]
 			let i = regIndex(r)
-			let def = defs.instr[i]
+			let def = defs.instrAt(i)
 			if def != ir.noDef 'instr'
 				self.markInstr(f, k: def as Count)
 				continue 'marks'
@@ -965,7 +965,7 @@ export type Fold
 
 	// keeps is whether the parameter blockParams[e] stays: it is not gone and something reads it.
 	function keeps(f ir.IrFunction, e Count) returns bool
-		return not paramGone[e] and regLive[regIndex(f.blockParams[e])]
+		return not paramGone[e] and regLive[regIndex(f.blockParamAt(e))]
 	end 'keeps'
 
 	// compact lays out the blocks that live, numbered again in their order, with the instructions that are read or have an
@@ -1000,7 +1000,7 @@ export type Fold
 			let firstParam = blockParams.count()
 			for i in 0 upto f.blockAt(b).paramCount 'params'
 				let e = sum(f.blockAt(b).params, b: i)
-				if self.keeps(f, e: e) then blockParams.push(f.blockParams[e])
+				if self.keeps(f, e: e) then blockParams.push(f.blockParamAt(e))
 			end 'params'
 			let term = self.newTerm(f, t: f.blockAt(b).term.clone())
 			blockList.push(ir.Block.make(first, endAt: source.count(), params: firstParam, paramCount: blockParams.count() - firstParam, term: term))
@@ -1042,9 +1042,9 @@ export type Fold
 			let cases = f.cases.count()
 			for i in 0 upto count 'cases'
 				let at = try first + i otherwise panic("opt: a case list is out of range")
-				let target = f.cases[at].target
-				let caseValue = f.cases[at].value
-				let start = self.edgeArgs(f, target: target, start: f.cases[at].argsStart(), count: f.cases[at].argsCount())
+				let target = f.caseAt(at).target
+				let caseValue = f.caseAt(at).value
+				let start = self.edgeArgs(f, target: target, start: f.caseAt(at).argsStart(), count: f.caseAt(at).argsCount())
 				f.cases.push(ir.SwitchCase.make(caseValue, target: newID[ir.blockIndex(target)], args: ir.indexOf(start), argCount: ir.indexOf(try f.args.count() - start otherwise panic("opt: arguments out of order"))))
 			end 'cases'
 			let fallback = ir.switchFallback(t)

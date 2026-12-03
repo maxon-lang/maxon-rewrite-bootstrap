@@ -165,8 +165,8 @@ type Operands
 		let start = refIndex(x)
 		for i in 0 upto copyCount(x) 'pairs'
 			let at = addCounts(start, b: i)
-			self.addRead(fn.copies[at].src, slot: addCounts(firstListUse, b: i))
-			self.addWrite(fn.copies[at].dst)
+			self.addRead(fn.copyAt(at).src, slot: addCounts(firstListUse, b: i))
+			self.addWrite(fn.copyAt(at).dst)
 		end 'pairs'
 	end 'gatherParallelCopy'
 
@@ -183,9 +183,9 @@ type Operands
 		end 'uses'
 		if x.ref == MRef.edge 'edge'
 			let edge = refIndex(x)
-			let args = fn.edges[edge].args
-			for i in 0 upto fn.edges[edge].argCount 'args'
-				self.addRead(fn.edgeArgs[addCounts(args, b: i)], slot: addCounts(firstListUse, b: i))
+			let args = fn.edgeAt(edge).args
+			for i in 0 upto fn.edgeAt(edge).argCount 'args'
+				self.addRead(fn.edgeArgAt(addCounts(args, b: i)), slot: addCounts(firstListUse, b: i))
 			end 'args'
 		end 'edge'
 		// The stack and frame pointers are never a value's, so nothing counts them as held.
@@ -199,23 +199,35 @@ type Operands
 	function load(mutates self, lv Liveness, k Count)
 		readLen = 0
 		writeLen = 0
-		for rec in lv.readFrom[k] upto lv.readTo[k] 'reads'
-			self.addRead(lv.recordReg[rec], slot: lv.recordSlot[rec])
+		for rec in lv.readFromAt(k) upto lv.readToAt(k) 'reads'
+			self.addRead(lv.recordRegAt(rec), slot: lv.recordSlotAt(rec))
 		end 'reads'
-		for d in lv.writeFrom[k] upto lv.writeTo[k] 'writes'
-			self.addWrite(lv.writeList[d])
+		for d in lv.writeFromAt(k) upto lv.writeToAt(k) 'writes'
+			self.addWrite(lv.writeListAt(d))
 		end 'writes'
-		physReads = lv.physIn[k]
-		physWrites = lv.physOut[k]
+		physReads = lv.physInAt(k)
+		physWrites = lv.physOutAt(k)
 	end 'load'
+
+	function readAt(at Count) returns borrowed MReg
+		return try reads.get(at) otherwise panic("Operands.reads: an index past the end")
+	end 'readAt'
+
+	function slotAt(at Count) returns borrowed Count
+		return try slots.get(at) otherwise panic("Operands.slots: an index past the end")
+	end 'slotAt'
+
+	function writeAt(at Count) returns borrowed MReg
+		return try writes.get(at) otherwise panic("Operands.writes: an index past the end")
+	end 'writeAt'
 end 'Operands'
 
 // useOperand is the register a use of slot slot names in the instruction at k.
 function useOperand(fn MirFunction, k Count, slot Count) returns MReg
 	if slot < firstListUse then return operandAt(fn.instrAt(k), index: slot)
 	let i = slot - firstListUse
-	if fn.instrAt(k).kind == MKind.parallelCopy then return fn.copies[addCounts(refIndex(fn.instrAt(k)), b: i)].src
-	return fn.edgeArgs[addCounts(fn.edges[refIndex(fn.instrAt(k))].args, b: i)]
+	if fn.instrAt(k).kind == MKind.parallelCopy then return fn.copyAt(addCounts(refIndex(fn.instrAt(k)), b: i)).src
+	return fn.edgeArgAt(addCounts(fn.edgeAt(refIndex(fn.instrAt(k))).args, b: i))
 end 'useOperand'
 
 // renameUse makes the use of slot slot in the instruction at k name r.
@@ -227,11 +239,11 @@ function renameUse(mutates fn MirFunction, k Count, slot Count, r MReg)
 	let i = slot - firstListUse
 	if fn.instrAt(k).kind == MKind.parallelCopy 'copy'
 		let at = addCounts(refIndex(fn.instrAt(k)), b: i)
-		fn.copies[at].src = r
+		fn.copyAt(at).src = r
 		return
 	end 'copy'
-	let at = addCounts(fn.edges[refIndex(fn.instrAt(k))].args, b: i)
-	fn.edgeArgs[at] = r
+	let at = addCounts(fn.edgeAt(refIndex(fn.instrAt(k))).args, b: i)
+	try fn.edgeArgs.set(at, value: r) otherwise panic("MirFunction.edgeArgs: an index past the end")
 end 'renameUse'
 
 // MirGraph is the blocks of a function as a graph: the edges by source and by target, the reverse postorder with the
@@ -276,7 +288,7 @@ type MirGraph
 			for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 				if fn.instrAt(k).ref == MRef.edge 'edge'
 					edgeFrom.push(b)
-					edgeTo.push(fn.edges[refIndex(fn.instrAt(k))].target as Count)
+					edgeTo.push(fn.edgeAt(refIndex(fn.instrAt(k))).target as Count)
 				end 'edge'
 			end 'instrs'
 		end 'blocks'
@@ -314,7 +326,7 @@ type MirGraph
 	function findPreheaders(mutates self)
 		preheader.clear()
 		for l in 0 upto loops.loopCount() 'loops'
-			let head = loops.header[l]
+			let head = loops.headerAt(l)
 			var found = head
 			var outside = 0 as Count
 			for e in predStart[head] upto predStart[nextCount(head)] 'preds'
@@ -339,13 +351,49 @@ type MirGraph
 
 	// isHot is whether a block is on a loop's hot path: in a loop and not cold.
 	function isHot(b Count) returns bool
-		return loops.depth[b] > 0 and not cold[b]
+		return loops.depthAt(b) > 0 and not cold[b]
 	end 'isHot'
 
 	// loopHolds is whether the loop l holds the block b.
 	function loopHolds(l Count, b Count) returns bool
 		return loops.holds(l, node: b)
 	end 'loopHolds'
+
+	function blockAtAt(at Count) returns borrowed Count
+		return try blockAt.get(at) otherwise panic("MirGraph.blockAt: an index past the end")
+	end 'blockAtAt'
+
+	function coldAt(at Count) returns borrowed bool
+		return try cold.get(at) otherwise panic("MirGraph.cold: an index past the end")
+	end 'coldAt'
+
+	function predAt(at Count) returns borrowed Count
+		return try pred.get(at) otherwise panic("MirGraph.pred: an index past the end")
+	end 'predAt'
+
+	function predStartAt(at Count) returns borrowed Count
+		return try predStart.get(at) otherwise panic("MirGraph.predStart: an index past the end")
+	end 'predStartAt'
+
+	function preheaderAt(at Count) returns borrowed Count
+		return try preheader.get(at) otherwise panic("MirGraph.preheader: an index past the end")
+	end 'preheaderAt'
+
+	function reachedAt(at Count) returns borrowed bool
+		return try reached.get(at) otherwise panic("MirGraph.reached: an index past the end")
+	end 'reachedAt'
+
+	function rpoAt(at Count) returns borrowed Count
+		return try rpo.get(at) otherwise panic("MirGraph.rpo: an index past the end")
+	end 'rpoAt'
+
+	function succAt(at Count) returns borrowed Count
+		return try succ.get(at) otherwise panic("MirGraph.succ: an index past the end")
+	end 'succAt'
+
+	function succStartAt(at Count) returns borrowed Count
+		return try succStart.get(at) otherwise panic("MirGraph.succStart: an index past the end")
+	end 'succStartAt'
 end 'MirGraph'
 
 // newEdgeBlock adds a block that only jumps along a new edge to target with the arguments of the edge `from`, and makes
@@ -353,17 +401,17 @@ end 'MirGraph'
 function newEdgeBlock(mutates fn MirFunction, from Count, likelihood Likelihood) returns MBlockID
 	let id = blockIdOf(fn.blocks.count())
 	let first = fn.instrs.count()
-	let target = fn.edges[from].target
+	let target = fn.edgeAt(from).target
 	let jump = fn.addEdge(target, args: MRegList.create(0))
 	let at = try jump as Count otherwise panic("backend: an edge below 0")
-	fn.edges[at].args = fn.edges[from].args
-	fn.edges[at].argCount = fn.edges[from].argCount
+	fn.edgeAt(at).args = fn.edgeAt(from).args
+	fn.edgeAt(at).argCount = fn.edgeAt(from).argCount
 	fn.emit(newMachineReferring(jumpForm(fn.arch), a: noMReg, ref: MRef.edge, aux: jump))
 	var block = MBlock.make(first, params: fn.blockParams.count())
 	block.endAt = fn.instrs.count()
 	block.likelihood = likelihood
 	fn.blocks.push(block)
-	fn.edges[from] = MEdge.make(id, args: 0, argCount: 0)
+	try fn.edges.set(from, value: MEdge.make(id, args: 0, argCount: 0)) otherwise panic("MirFunction.edges: an index past the end")
 	return id
 end 'newEdgeBlock'
 
@@ -375,7 +423,7 @@ end 'colder'
 // entryFirst makes the function's entry, the block laid out first, block 0, which the graph takes as its entry:
 // selection numbers its prologue block after the IR's blocks, so that IR block b stays machine block b.
 function entryFirst(mutates fn MirFunction)
-	let entry = fn.order[0] as Count
+	let entry = fn.orderAt(0) as Count
 	if entry == 0 then return
 	let moved = exchange(fn.blockAt(0), value: MBlock.make(0, params: 0))
 	let first = exchange(fn.blockAt(entry), value: moved)
@@ -408,7 +456,7 @@ function prepareBlocks(mutates fn MirFunction, mutates g MirGraph)
 		fn.order.push(blockIdOf(g.order.get(i)))
 	end 'order'
 	for b in 0 upto fn.blocks.count() 'depth'
-		fn.blocks.get(b).loopDepth = g.loops.depth[b]
+		fn.blocks.get(b).loopDepth = g.loops.depthAt(b)
 	end 'depth'
 	writeLayout(fn)
 	g.locate(fn)
@@ -464,12 +512,12 @@ function splitEdges(mutates fn MirFunction, g MirGraph) returns bool
 	var any = false
 	let blocks = fn.blocks.count()
 	for b in 0 upto blocks 'blocks'
-		if not g.reached[b] or g.succCount(b) < 2 then continue 'blocks'
+		if not g.reachedAt(b) or g.succCount(b) < 2 then continue 'blocks'
 		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 			if fn.instrAt(k).ref != MRef.edge then continue 'instrs'
 			let edge = refIndex(fn.instrAt(k))
-			let target = fn.edges[edge].target as Count
-			if g.predCount(target) > 1 or fn.edges[edge].argCount > 0 'critical'
+			let target = fn.edgeAt(edge).target as Count
+			if g.predCount(target) > 1 or fn.edgeAt(edge).argCount > 0 'critical'
 				_ = newEdgeBlock(fn, from: edge, likelihood: colder(fn.blockAt(b).likelihood, b: fn.blockAt(target).likelihood))
 				any = true
 			end 'critical'
@@ -483,8 +531,8 @@ end 'splitEdges'
 function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 	var any = false
 	for l in 0 upto g.loops.loopCount() 'loops'
-		let head = g.loops.header[l]
-		if g.preheader[l] != head then continue 'loops'
+		let head = g.loops.headerAt(l)
+		if g.preheaderAt(l) != head then continue 'loops'
 		if head == 0 then panic("backend: the entry block is the header of a loop")
 		any = true
 		let id = blockIdOf(fn.blocks.count())
@@ -492,7 +540,7 @@ function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 		let params = fn.blockParams.count()
 		var args = MRegList.create(0)
 		for i in 0 upto fn.blockAt(head).paramCount 'params'
-			let like = fn.blockParams[addCounts(fn.blockAt(head).params, b: i)]
+			let like = fn.blockParamAt(addCounts(fn.blockAt(head).params, b: i))
 			let r = fn.newVRegLike(like)
 			fn.blockParams.push(r)
 			args.push(r)
@@ -504,12 +552,12 @@ function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 		block.endAt = fn.instrs.count()
 		block.likelihood = fn.blockAt(head).likelihood
 		fn.blocks.push(block)
-		for e in g.predStart[head] upto g.predStart[nextCount(head)] 'preds'
-			let p = g.pred[e]
-			if not g.reached[p] or g.loopHolds(l, b: p) then continue 'preds'
+		for e in g.predStartAt(head) upto g.predStartAt(nextCount(head)) 'preds'
+			let p = g.predAt(e)
+			if not g.reachedAt(p) or g.loopHolds(l, b: p) then continue 'preds'
 			for k in fn.blockAt(p).first upto fn.blockAt(p).endAt 'instrs'
-				if fn.instrAt(k).ref == MRef.edge and fn.edges[refIndex(fn.instrAt(k))].target as Count == head 'into'
-					fn.edges[refIndex(fn.instrAt(k))].target = id
+				if fn.instrAt(k).ref == MRef.edge and fn.edgeAt(refIndex(fn.instrAt(k))).target as Count == head 'into'
+					fn.edgeAt(refIndex(fn.instrAt(k))).target = id
 				end 'into'
 			end 'instrs'
 		end 'preds'
@@ -641,10 +689,10 @@ type Liveness
 				end 'kept'
 				ops.gather(fn, x: fn.instrAt(k), convs: convs)
 				for u in 0 upto ops.readLen 'reads'
-					touchValue(touched, v: vregIndex(ops.reads[u]))
+					touchValue(touched, v: vregIndex(ops.readAt(u)))
 				end 'reads'
 				for d in 0 upto ops.writeLen 'writes'
-					touchValue(touched, v: vregIndex(ops.writes[d]))
+					touchValue(touched, v: vregIndex(ops.writeAt(d)))
 				end 'writes'
 				self.takeGathered(b, k: k)
 			end 'instrs'
@@ -678,7 +726,7 @@ type Liveness
 
 	function defineParams(mutates self, fn MirFunction, b Count)
 		for p in 0 upto fn.blockAt(b).paramCount 'params'
-			let r = fn.blockParams[addCounts(fn.blockAt(b).params, b: p)]
+			let r = fn.blockParamAt(addCounts(fn.blockAt(b).params, b: p))
 			self.define(r, block: b, at: noDef)
 		end 'params'
 	end 'defineParams'
@@ -687,14 +735,14 @@ type Liveness
 	function takeGathered(mutates self, b Count, k Count)
 		writeFrom[k] = writeList.count()
 		for d in 0 upto ops.writeLen 'defs'
-			let r = ops.writes[d]
+			let r = ops.writeAt(d)
 			self.takeDef(r, b: b, k: k)
 		end 'defs'
 		writeTo[k] = writeList.count()
 		readFrom[k] = recordAt.count()
 		for u in 0 upto ops.readLen 'uses'
-			let r = ops.reads[u]
-			let slot = ops.slots[u]
+			let r = ops.readAt(u)
+			let slot = ops.slotAt(u)
 			self.takeUse(r, slot: slot, k: k)
 		end 'uses'
 		readTo[k] = recordAt.count()
@@ -773,14 +821,14 @@ type Liveness
 			let mark = nextCount(v)
 			work.clear()
 			for e in first upto stop 'uses'
-				let b = g.blockAt[recordAt[useList[e]]]
+				let b = g.blockAtAt(recordAt[useList[e]])
 				if b != home and stamp[b] != mark then self.markLive(b, v: v, mark: mark)
 			end 'uses'
 			while work.count() > 0 'walk'
 				let b = work.pop()
-				for e in g.predStart[b] upto g.predStart[nextCount(b)] 'preds'
-					let p = g.pred[e]
-					if g.reached[p] and p != home and stamp[p] != mark then self.markLive(p, v: v, mark: mark)
+				for e in g.predStartAt(b) upto g.predStartAt(nextCount(b)) 'preds'
+					let p = g.predAt(e)
+					if g.reachedAt(p) and p != home and stamp[p] != mark then self.markLive(p, v: v, mark: mark)
 				end 'preds'
 			end 'walk'
 		end 'values'
@@ -795,4 +843,76 @@ type Liveness
 		pairBlock.push(b)
 		pairReg.push(v)
 	end 'markLive'
+
+	function defAtAt(at Count) returns borrowed ir.Index
+		return try defAt.get(at) otherwise panic("Liveness.defAt: an index past the end")
+	end 'defAtAt'
+
+	function defBlockAt(at Count) returns borrowed ir.Index
+		return try defBlock.get(at) otherwise panic("Liveness.defBlock: an index past the end")
+	end 'defBlockAt'
+
+	function liveInAt(at Count) returns borrowed Count
+		return try liveIn.get(at) otherwise panic("Liveness.liveIn: an index past the end")
+	end 'liveInAt'
+
+	function liveInStartAt(at Count) returns borrowed Count
+		return try liveInStart.get(at) otherwise panic("Liveness.liveInStart: an index past the end")
+	end 'liveInStartAt'
+
+	function physInAt(at Count) returns borrowed RegMask
+		return try physIn.get(at) otherwise panic("Liveness.physIn: an index past the end")
+	end 'physInAt'
+
+	function physOutAt(at Count) returns borrowed RegMask
+		return try physOut.get(at) otherwise panic("Liveness.physOut: an index past the end")
+	end 'physOutAt'
+
+	function readFromAt(at Count) returns borrowed Count
+		return try readFrom.get(at) otherwise panic("Liveness.readFrom: an index past the end")
+	end 'readFromAt'
+
+	function readToAt(at Count) returns borrowed Count
+		return try readTo.get(at) otherwise panic("Liveness.readTo: an index past the end")
+	end 'readToAt'
+
+	function recordAtAt(at Count) returns borrowed Count
+		return try recordAt.get(at) otherwise panic("Liveness.recordAt: an index past the end")
+	end 'recordAtAt'
+
+	function recordRegAt(at Count) returns borrowed MReg
+		return try recordReg.get(at) otherwise panic("Liveness.recordReg: an index past the end")
+	end 'recordRegAt'
+
+	function recordSlotAt(at Count) returns borrowed Count
+		return try recordSlot.get(at) otherwise panic("Liveness.recordSlot: an index past the end")
+	end 'recordSlotAt'
+
+	function useListAt(at Count) returns borrowed Count
+		return try useList.get(at) otherwise panic("Liveness.useList: an index past the end")
+	end 'useListAt'
+
+	function useStartAt(at Count) returns borrowed Count
+		return try useStart.get(at) otherwise panic("Liveness.useStart: an index past the end")
+	end 'useStartAt'
+
+	function valueLiveAt(at Count) returns borrowed Count
+		return try valueLive.get(at) otherwise panic("Liveness.valueLive: an index past the end")
+	end 'valueLiveAt'
+
+	function valueLiveStartAt(at Count) returns borrowed Count
+		return try valueLiveStart.get(at) otherwise panic("Liveness.valueLiveStart: an index past the end")
+	end 'valueLiveStartAt'
+
+	function writeFromAt(at Count) returns borrowed Count
+		return try writeFrom.get(at) otherwise panic("Liveness.writeFrom: an index past the end")
+	end 'writeFromAt'
+
+	function writeListAt(at Count) returns borrowed MReg
+		return try writeList.get(at) otherwise panic("Liveness.writeList: an index past the end")
+	end 'writeListAt'
+
+	function writeToAt(at Count) returns borrowed Count
+		return try writeTo.get(at) otherwise panic("Liveness.writeTo: an index past the end")
+	end 'writeToAt'
 end 'Liveness'

@@ -691,7 +691,7 @@ test 'equal vector constants share one piece on a vector boundary'
 	if first mod vectorAlignment != 0 or swapped mod vectorAlignment != 0 'aligned'
 		panic("a vector constant at {first} or {swapped} is off its boundary")
 	end 'aligned'
-	if data.pieces.count() != 3 or not data.wide[1] or not data.readOnly[1] or data.wide[0] 'pieces'
+	if data.pieces.count() != 3 or not data.wideAt(1) or not data.readOnlyAt(1) or data.wideAt(0) 'pieces'
 		panic("the vector constants are not two read-only pieces on a vector boundary beside the word")
 	end 'pieces'
 end 'equal vector constants share one piece on a vector boundary'

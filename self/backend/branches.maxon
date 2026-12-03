@@ -143,7 +143,7 @@ export type BlockLayout
 		end 'fallsThrough' else 'reordered'
 			self.resolveJumps(fn)
 			self.findExits(fn)
-			order.push(fn.order[0])
+			order.push(fn.orderAt(0))
 			self.place(fn, placement: Placement.usual)
 			self.place(fn, placement: Placement.exit)
 			self.place(fn, placement: Placement.cold)
@@ -164,7 +164,7 @@ export type BlockLayout
 			if fn.blockAt(b).likelihood == Likelihood.cold then continue 'blocks'
 			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 				if fn.instrAt(k).kind == MKind.target and fn.instrAt(k).ref == MRef.edge 'branch'
-					let target = resolved[fn.edges[refIndex(fn.instrAt(k))].target as Count] as Count
+					let target = resolved[fn.edgeAt(refIndex(fn.instrAt(k))).target as Count] as Count
 					if position[target] <= pos and fn.blockAt(target).loopDepth > 0 'back'
 						loopEnd[target] = nextCount(pos)
 						heads = true
@@ -192,13 +192,13 @@ export type BlockLayout
 
 	// label is the label a branch along an edge goes to.
 	function label(fn MirFunction, edge Count) returns LabelID
-		if fn.edges[edge].argCount != 0 then panic("backend: an edge keeps its arguments past allocation")
-		return resolved[fn.edges[edge].target as Count] as LabelID
+		if fn.edgeAt(edge).argCount != 0 then panic("backend: an edge keeps its arguments past allocation")
+		return resolved[fn.edgeAt(edge).target as Count] as LabelID
 	end 'label'
 
 	// goesTo is whether a branch along an edge goes to the block b.
 	function goesTo(fn MirFunction, edge Count, b ir.Index) returns bool
-		return resolved[fn.edges[edge].target as Count] as ir.Index == b
+		return resolved[fn.edgeAt(edge).target as Count] as ir.Index == b
 	end 'goesTo'
 
 	// resolveJumps finds the blocks that only jump on, and where each chain of them ends. A chain that comes back to
@@ -214,7 +214,7 @@ export type BlockLayout
 			var at = b
 			var steps = 0 as Count
 			while forwards[at] and steps <= blocks 'follow'
-				at = fn.edges[refIndex(fn.instrAt(fn.blockAt(at).first))].target as Count
+				at = fn.edgeAt(refIndex(fn.instrAt(fn.blockAt(at).first))).target as Count
 				steps = nextCount(steps)
 			end 'follow'
 			if steps > blocks 'cycle'
@@ -411,6 +411,22 @@ export type BlockLayout
 			end 'instrs'
 		end 'blocks'
 	end 'findFlags'
+
+	function codeAtAt(at Count) returns borrowed Count
+		return try codeAt.get(at) otherwise panic("BlockLayout.codeAt: an index past the end")
+	end 'codeAtAt'
+
+	function codeEndAt(at Count) returns borrowed Count
+		return try codeEnd.get(at) otherwise panic("BlockLayout.codeEnd: an index past the end")
+	end 'codeEndAt'
+
+	function flagsLiveAfterAt(at Count) returns borrowed bool
+		return try flagsLiveAfter.get(at) otherwise panic("BlockLayout.flagsLiveAfter: an index past the end")
+	end 'flagsLiveAfterAt'
+
+	function orderAt(at Count) returns borrowed MBlockID
+		return try order.get(at) otherwise panic("BlockLayout.order: an index past the end")
+	end 'orderAt'
 end 'BlockLayout'
 
 // isEdgeJump is whether an instruction always goes along an edge.

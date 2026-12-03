@@ -254,10 +254,10 @@ end 'startElement'
 // noReg for any other variable.
 function parallelElementPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, slot Count) returns Reg
 	for k in 0 upto l.parallelSlots.count() 'loops'
-		if l.parallelSlots[k].local == local 'loop'
-			let box = l.parallelSlots[k].box.clone()
-			let held = l.parallelSlots[k].held
-			let index = l.parallelSlots[k].index
+		if l.parallelSlotAt(k).local == local 'loop'
+			let box = l.parallelSlotAt(k).box.clone()
+			let held = l.parallelSlotAt(k).held
+			let index = l.parallelSlotAt(k).index
 			let arr = load(l, slot: held)
 			let at = load(l, slot: index)
 			let place = arrayPlace(l, p: p, ms: ms, box: box, arr: arr, index: at, checked: false)
@@ -283,7 +283,7 @@ function chunkLowerer(mutates l Lowerer, p ast.Project, ms ast.ModuleState, oute
 	c.b.keepsSpans = l.b.keepsSpans
 	c.b.start(l.fn, name: closureBodyName(irSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.b.f), index: l.b.f.bodies.count()), paramCount: 1)
 	for k in 0 upto outerSlots 'slots'
-		_ = c.b.f.newSlot(l.b.f.slots[k])
+		_ = c.b.f.newSlot(l.b.f.slotAt(k))
 	end 'slots'
 	for k in 0 upto l.slotWords.count() 'placed'
 		if l.slotWords.get(k) > 0 then placeLocal(c, slot: k, words: l.slotWords.get(k))
@@ -318,7 +318,7 @@ function chunkParam(mutates l Lowerer, index Count, kind IrKind) returns Reg
 	end 'grow'
 	if l.chunk.paramSlots.get(index) == noSlot then l.chunk.paramSlots.set(index, value: indexOf(l.b.f.newSlot(kind)))
 	let d = newReg(l, kind: kind)
-	emit(l, i: newLoadSlot(d, slot: slotIndex(l.chunk.paramSlots[index])))
+	emit(l, i: newLoadSlot(d, slot: slotIndex(l.chunk.paramSlotAt(index))))
 	return d
 end 'chunkParam'
 

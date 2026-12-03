@@ -101,7 +101,7 @@ function asyncExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
 	var out = passArguments(o, p: p, ms: ms, site: site, call: info, receiver: 0 as ast.NodeID, fails: false, s: s)
 	for i in 0 upto info.ordered.count() 'args'
-		let spec = info.paramSpecs[i].clone()
+		let spec = info.paramSpecAt(i).clone()
 		if info.ordered.get(i) == 0 'defaulted'
 			if spec.conv == ast.Convention.convLet and isManagedOwn(p, ms: ms, t: spec.ty) 'temporary'
 				fail(o, p: p, site: site, code: diag.errUnsupportedFeature, msg: "the coroutine of this `async` call reads its parameter '{spec.name}' until the promise is awaited, and its default is a value the statement makes and drops: pass the argument from a local")
@@ -181,9 +181,9 @@ end 'lendToChange'
 function lend(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, root ast.LocalID, exclusive bool, site diag.U32, argSite diag.U32, consumes s OwnState) returns OwnState
 	let name = o.c.typing.localAt(root as Count).name.clone()
 	for h in 0 upto o.holders.count() 'holders'
-		for i in 0 upto o.holders[h].borrows.roots.count() 'roots'
-			if o.holders[h].borrows.roots[i] == root and (exclusive or o.holders[h].borrows.mutable[i]) 'held'
-				let holder = o.c.typing.localAt(o.holders[h].local as Count).name.clone()
+		for i in 0 upto o.holderAt(h).borrows.roots.count() 'roots'
+			if o.holderAt(h).borrows.rootAt(i) == root and (exclusive or o.holderAt(h).borrows.mutableAt(i)) 'held'
+				let holder = o.c.typing.localAt(o.holderAt(h).local as Count).name.clone()
 				fail(o, p: p, site: argSite, code: diag.errExclusivity, msg: "'{name}' is borrowed by '{holder}', a function value that lives while the coroutine of this `async` call has it, and could reach it then; pass the coroutine a copy, or end the function value's scope first")
 				return s
 			end 'held'

@@ -374,7 +374,7 @@ function checkPostedMessage(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	var posted = PostedKindList.create(0)
 	for i in 0 upto cases 'cases'
 		if named != noWrittenCase and named != i then continue 'cases'
-		let kind = ast.typeEntry(ms.types, reads: p.types, t: messages).cases[i].name.clone()
+		let kind = ast.typeEntry(ms.types, reads: p.types, t: messages).caseAt(i).name.clone()
 		let handler = methodNamed(p, ms: ms, t: decl, name: kind)
 		if handler != ast.noFunc and ast.hasReply(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler), voidTy: p.builtins.voidTy) 'replies'
 			let which = "'{stateName}.{kind}'" if named != noWrittenCase else "'{stateName}.{kind}', a kind the message may be,"
@@ -454,8 +454,8 @@ end 'isMessage'
 function requireNoFrozenContents(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, info ast.CallInfo, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto info.ordered.count() 'args'
 		let arg = info.ordered.get(i)
-		if arg != 0 and lendsContents(p, ms: ms, t: ast.nodeType(c.typing, node: arg), want: info.paramSpecs[i].ty) 'lends'
-			failAt(c, p: p, ms: ms, node: arg, code: diag.errNotSendable, msg: "the parameter '{info.paramSpecs[i].name}' of a message takes a '{nameOfType(p, ms: ms, t: info.paramSpecs[i].ty)}', which moves into the service, and the contents of a frozen value are lent, never given: send a copy, 'thaw(...)', or declare the parameter 'frozen with {nameOfType(p, ms: ms, t: info.paramSpecs[i].ty)}' to share it", errs: errs)
+		if arg != 0 and lendsContents(p, ms: ms, t: ast.nodeType(c.typing, node: arg), want: info.paramSpecAt(i).ty) 'lends'
+			failAt(c, p: p, ms: ms, node: arg, code: diag.errNotSendable, msg: "the parameter '{info.paramSpecAt(i).name}' of a message takes a '{nameOfType(p, ms: ms, t: info.paramSpecAt(i).ty)}', which moves into the service, and the contents of a frozen value are lent, never given: send a copy, 'thaw(...)', or declare the parameter 'frozen with {nameOfType(p, ms: ms, t: info.paramSpecAt(i).ty)}' to share it", errs: errs)
 			return false
 		end 'lends'
 	end 'args'
@@ -761,7 +761,7 @@ end 'requireServiceState'
 function requireMessages(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, state ast.TypeID, mutates errs diag.ErrorList)
 	let orig = ast.originOf(ms.types, reads: p.types, t: state)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).methods.count() 'methods'
-		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methods[i].func
+		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methodAt(i).func
 		if isMessage(p, ms: ms, method: method) 'message'
 			let site = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).nodeID
 			requireMessage(c, p: p, ms: ms, e: site, method: method, errs: errs)
@@ -917,7 +917,7 @@ function holdsPromise(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, m
 		end 'fields'
 	end 'record' else if kind == ast.TypeKind.unionTy 'union'
 		for ci in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'cases'
-			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
+			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(ci).payload.count() 'payload'
 				held.push(ast.payloadType(ms.types, reads: p.types, owner: t, caseIndex: ci, index: pi))
 			end 'payload'
 		end 'cases'
@@ -942,7 +942,7 @@ end 'holdsPromise'
 // module spawns it.
 function verifyHolders(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto c.services.count() 'declared'
-		let state = c.services[i]
+		let state = c.serviceAt(i)
 		verifyHoldersOf(c, p: p, ms: ms, state: state, errs: errs)
 	end 'declared'
 end 'verifyHolders'
@@ -956,7 +956,7 @@ function verifyHoldersOf(mutates c Checker, p ast.Project, mutates ms ast.Module
 		finish = ast.finishOf(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, nt: state)
 	end 'ends'
 	for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).methods.count() 'methods'
-		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methods[j].func
+		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methodAt(j).func
 		let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).clone()
 		let factory = isServiceFactory(p, ms: ms, f: method)
 		if not isMessage(p, ms: ms, method: method) and not factory and method != finish then continue 'methods'

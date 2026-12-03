@@ -580,6 +580,34 @@ export type MirFunction
 	function blockAt(at Count) returns borrowed MBlock
 		return try blocks.get(at) otherwise panic("MirFunction.blocks: an index past the end")
 	end 'blockAt'
+
+	function blockParamAt(at Count) returns borrowed MReg
+		return try blockParams.get(at) otherwise panic("MirFunction.blockParams: an index past the end")
+	end 'blockParamAt'
+
+	function classAt(at Count) returns borrowed RegClass
+		return try classes.get(at) otherwise panic("MirFunction.classes: an index past the end")
+	end 'classAt'
+
+	function copyAt(at Count) returns borrowed MCopy
+		return try copies.get(at) otherwise panic("MirFunction.copies: an index past the end")
+	end 'copyAt'
+
+	function edgeArgAt(at Count) returns borrowed MReg
+		return try edgeArgs.get(at) otherwise panic("MirFunction.edgeArgs: an index past the end")
+	end 'edgeArgAt'
+
+	function edgeAt(at Count) returns borrowed MEdge
+		return try edges.get(at) otherwise panic("MirFunction.edges: an index past the end")
+	end 'edgeAt'
+
+	function orderAt(at Count) returns borrowed MBlockID
+		return try order.get(at) otherwise panic("MirFunction.order: an index past the end")
+	end 'orderAt'
+
+	function symbolAt(at Count) returns borrowed String
+		return try symbols.get(at) otherwise panic("MirFunction.symbols: an index past the end")
+	end 'symbolAt'
 end 'MirFunction'
 
 export typealias MirFunctionList = Array with MirFunction
@@ -599,7 +627,7 @@ end 'copyCount'
 // keepSpan puts the span of instruction k of fn at the end of out, which a pass lays out beside the instructions it writes
 // again, when fn keeps spans.
 function keepSpan(mutates out ir.SpanList, fn MirFunction, k Count)
-	if fn.keepsSpans then out.push(fn.spans[k])
+	if fn.keepsSpans then out.push(fn.spanAt(k))
 end 'keepSpan'
 
 // padSpans gives the instructions a pass has added since the last whose span it kept, up to count of them, no span, when
@@ -616,7 +644,7 @@ end 'padSpans'
 // at on, and notes where their code starts in lay.
 function noteSpans(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, from Count, upTo Count, at Count)
 	for j in from upto upTo 'each'
-		u.noteSpan(fn.spans[j], at: at)
-		lay.codeAt[j] = at
+		u.noteSpan(fn.spanAt(j), at: at)
+		try lay.codeAt.set(j, value: at) otherwise panic("BlockLayout.codeAt: an index past the end")
 	end 'each'
 end 'noteSpans'

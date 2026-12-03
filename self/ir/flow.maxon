@@ -55,6 +55,26 @@ export type Defs
 		if at == noDef then return 0
 		return plusOne(at as Count)
 	end 'place'
+
+	function againRegAt(at Count) returns borrowed Reg
+		return try againReg.get(at) otherwise panic("Defs.againReg: an index past the end")
+	end 'againRegAt'
+
+	function againSegAt(at Count) returns borrowed Count
+		return try againSeg.get(at) otherwise panic("Defs.againSeg: an index past the end")
+	end 'againSegAt'
+
+	export function definedAt(at Count) returns borrowed bool
+		return try defined.get(at) otherwise panic("Defs.defined: an index past the end")
+	end 'definedAt'
+
+	export function instrAt(at Count) returns borrowed Index
+		return try instr.get(at) otherwise panic("Defs.instr: an index past the end")
+	end 'instrAt'
+
+	export function segAt(at Count) returns borrowed Count
+		return try seg.get(at) otherwise panic("Defs.seg: an index past the end")
+	end 'segAt'
 end 'Defs'
 
 // Flow is the segments of a function, where each register is defined, the edges between the segments, the reverse
@@ -180,7 +200,7 @@ export type Flow
 			successors.clear()
 			visitTerm(successors, f: f, t: f.blockAt(b).term)
 			for e in 0 upto successors.out.count() 'successor'
-				let target = segBase[blockIndex(successors.out[e])]
+				let target = segBase[blockIndex(successors.outAt(e))]
 				self.edge(s, dest: target)
 			end 'successor'
 		end 'segs'
@@ -208,6 +228,54 @@ export type Flow
 	export function dominates(a Count, b Count) returns bool
 		return graphDominates(rpo, idom: idom, a: a, b: b)
 	end 'dominates'
+
+	export function idomAt(at Count) returns borrowed Count
+		return try idom.get(at) otherwise panic("Flow.idom: an index past the end")
+	end 'idomAt'
+
+	export function predAt(at Count) returns borrowed Count
+		return try pred.get(at) otherwise panic("Flow.pred: an index past the end")
+	end 'predAt'
+
+	export function predStartAt(at Count) returns borrowed Count
+		return try predStart.get(at) otherwise panic("Flow.predStart: an index past the end")
+	end 'predStartAt'
+
+	export function reachedAt(at Count) returns borrowed bool
+		return try reached.get(at) otherwise panic("Flow.reached: an index past the end")
+	end 'reachedAt'
+
+	export function retreatFromAt(at Count) returns borrowed Count
+		return try retreatFrom.get(at) otherwise panic("Flow.retreatFrom: an index past the end")
+	end 'retreatFromAt'
+
+	export function retreatToAt(at Count) returns borrowed Count
+		return try retreatTo.get(at) otherwise panic("Flow.retreatTo: an index past the end")
+	end 'retreatToAt'
+
+	export function segBaseAt(at Count) returns borrowed Count
+		return try segBase.get(at) otherwise panic("Flow.segBase: an index past the end")
+	end 'segBaseAt'
+
+	export function segBlockAt(at Count) returns borrowed Count
+		return try segBlock.get(at) otherwise panic("Flow.segBlock: an index past the end")
+	end 'segBlockAt'
+
+	export function segEndAt(at Count) returns borrowed Count
+		return try segEnd.get(at) otherwise panic("Flow.segEnd: an index past the end")
+	end 'segEndAt'
+
+	export function segFirstAt(at Count) returns borrowed Count
+		return try segFirst.get(at) otherwise panic("Flow.segFirst: an index past the end")
+	end 'segFirstAt'
+
+	export function succAt(at Count) returns borrowed Count
+		return try succ.get(at) otherwise panic("Flow.succ: an index past the end")
+	end 'succAt'
+
+	export function succStartAt(at Count) returns borrowed Count
+		return try succStart.get(at) otherwise panic("Flow.succStart: an index past the end")
+	end 'succStartAt'
 end 'Flow'
 
 // buildCsr groups the edges sources[i] to targets[i] by their source, over nodes numbered from 0 up to nodes: list[starts[n]] up

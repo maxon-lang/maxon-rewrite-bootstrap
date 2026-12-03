@@ -12,8 +12,8 @@ function idomText(flow ir.Flow) returns String
 	var text = ""
 	for s in 0 upto flow.segCount() 'each'
 		if s > 0 then text = "{text} "
-		if flow.reached[s] 'reached'
-			text = "{text}{flow.idom[s]}"
+		if flow.reachedAt(s) 'reached'
+			text = "{text}{flow.idomAt(s)}"
 		end 'reached' else 'dead'
 			text = "{text}-"
 		end 'dead'
@@ -26,12 +26,12 @@ function frontText(a Analysis) returns String
 	var text = ""
 	for s in 0 upto a.flow.segCount() 'each'
 		if s > 0 then text = "{text} "
-		let first = a.frontStart[s]
-		let stop = a.frontStart[s + 1]
+		let first = a.frontStartAt(s)
+		let stop = a.frontStartAt(s + 1)
 		if first == stop then text = "{text}-"
 		for e in first upto stop 'members'
 			if e > first then text = "{text},"
-			text = "{text}{a.front[e]}"
+			text = "{text}{a.frontAt(e)}"
 		end 'members'
 	end 'each'
 	return text

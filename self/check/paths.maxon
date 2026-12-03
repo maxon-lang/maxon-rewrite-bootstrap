@@ -97,18 +97,22 @@ export type AccessPath
 	export function contains(q AccessPath) returns bool
 		return self.isPlace() and steps.count() <= q.steps.count() and self.overlaps(q)
 	end 'contains'
+
+	function stepAt(at Count) returns borrowed PathStep
+		return try steps.get(at) otherwise panic("AccessPath.steps: an index past the end")
+	end 'stepAt'
 end 'AccessPath'
 
 export typealias AccessPaths = Array with AccessPath
 
 // fieldName is the name of the field a step selects.
 function fieldName(p ast.Project, ms ast.ModuleState, step PathStep) returns String
-	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: step.owner)).fields[step.field].name.clone()
+	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: step.owner)).fieldAt(step.field).name.clone()
 end 'fieldName'
 
 // fieldIsVar is whether the field a step selects may be assigned.
 function fieldIsVar(p ast.Project, ms ast.ModuleState, step PathStep) returns bool
-	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: step.owner)).fields[step.field].isVar
+	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: step.owner)).fieldAt(step.field).isVar
 end 'fieldIsVar'
 
 function pathText(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPath) returns String
@@ -278,7 +282,7 @@ function lenders(o Ownership, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		out.push(receiver)
 	end 'receiver'
 	for i in 0 upto info.ordered.count() 'args'
-		if info.ordered.get(i) != 0 and lends(info.paramSpecs[i].conv) and mayLend(o, p: p, ms: ms, arg: info.ordered.get(i), managed: managed) 'lent'
+		if info.ordered.get(i) != 0 and lends(info.paramSpecAt(i).conv) and mayLend(o, p: p, ms: ms, arg: info.ordered.get(i), managed: managed) 'lent'
 			out.push(info.ordered.get(i))
 		end 'lent'
 	end 'args'

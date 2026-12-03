@@ -72,7 +72,7 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 		if ofInterface 'self'
 			generics.push(nt)
 			if ast.familyOfSelf(ms.types, reads: p.types, t: nt) == ast.noType 'interface'
-				generics.append(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).bounds[0].ifaceTy).typeArgs.clone())
+				generics.append(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).boundAt(0).ifaceTy).typeArgs.clone())
 			end 'interface'
 		end 'self'
 		var own = ast.TypeIDList.create(0)
@@ -275,7 +275,7 @@ function addMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'dup'
 	let fid = newFuncEntry(c, p: p, ms: ms, f: m, ownerTy: nt, ref: ast.DeclRef.make(c.modID, ordinal: 0 as ast.DeclOrdinal))
-	ms.types.lists[ast.typeList(ms.types, t: nt)][ast.typeIndex(ms.types, t: nt)].methods.push(ast.MethodRef.make(m.name.clone(), func: fid))
+	ms.types.listAt(ast.typeList(ms.types, t: nt))[ast.typeIndex(ms.types, t: nt)].methods.push(ast.MethodRef.make(m.name.clone(), func: fid))
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isDestructor 'destructor'
 		(try (try ms.types.lists.get(ast.typeList(ms.types, t: nt)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: nt)) otherwise panic("check: a type is not in its list")).dropFunc = fid
 	end 'destructor'
@@ -286,7 +286,7 @@ end 'addMethod'
 // that name.
 function mainDecl(p ast.Project, modIdx Count) returns Option with ast.FuncDecl
 	match consumes entryOrdinal(p, modIdx: modIdx) 'named'
-		some(ord) then return functionOf(p.moduleAt(modIdx).decls[ord as Count].clone())
+		some(ord) then return functionOf(p.moduleAt(modIdx).declAt(ord as Count).clone())
 		none then return Option.none
 	end 'named'
 end 'mainDecl'
@@ -298,7 +298,7 @@ function entryOrdinal(p ast.Project, modIdx Count) returns Option with ast.DeclO
 end 'entryOrdinal'
 
 function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns Option with ast.DeclOrdinal
-	if functionOf(p.moduleAt(modIdx).decls[ord as Count].clone()).isSome() then return Option.some(ord)
+	if functionOf(p.moduleAt(modIdx).declAt(ord as Count).clone()).isSome() then return Option.some(ord)
 	return Option.none
 end 'onlyIfFunction'
 
@@ -414,8 +414,8 @@ export function entryOrder(p ast.Project, modIdx Count) returns String
 		some(o) gives o
 		none panic("entryOrder: module {modIdx} declares no {p.entry.name}")
 	end 'found'
-	let at = p.moduleAt(modIdx).decls[ord as Count].offset(p.moduleAt(modIdx).tree)
-	let path = p.moduleAt(modIdx).files[ast.findFileIndex(p.moduleAt(modIdx).files, offset: at)].path.clone()
+	let at = p.moduleAt(modIdx).declAt(ord as Count).offset(p.moduleAt(modIdx).tree)
+	let path = p.moduleAt(modIdx).fileAt(ast.findFileIndex(p.moduleAt(modIdx).files, offset: at)).path.clone()
 	var key = ByteArray.create(0)
 	for i in 0 upto path.byteLength() 'bytes'
 		var c = path.byteAt(i)
@@ -436,7 +436,7 @@ export function reportSecondEntry(mutates c Checker, p ast.Project, ms ast.Modul
 		some(o) gives o
 		none panic("reportSecondEntry: module {c.modID} declares no {p.entry.name}")
 	end 'found'
-	let off = p.moduleAt(c.modIdx).decls[ord as Count].offset(ms.tree())
+	let off = p.moduleAt(c.modIdx).declAt(ord as Count).offset(ms.tree())
 	checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateDefinition(p.entry.name, keyword: "function"), errs: errs)
 end 'reportSecondEntry'
 
@@ -475,7 +475,7 @@ function declarePolicy(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			return
 		end 'missing'
 		let i = found.unwrap()
-		policy = ast.typeEntry(ms.types, reads: p.types, t: nt).fields[i].ty
+		policy = ast.typeEntry(ms.types, reads: p.types, t: nt).fieldAt(i).ty
 		field = try i + 1 otherwise panic("check: more fields than a word")
 	end 'field' else 'type'
 		at = offsetOf(c, p: p, ms: ms, node: f.policy)
@@ -763,7 +763,7 @@ function declareSendError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	for param in f.params 'params'
 		payload.push(ast.CaseFieldInfo.make(param.name.clone(), ty: param.ty))
 	end 'params'
-	ms.types.lists[ast.typeList(ms.types, t: made)][ast.typeIndex(ms.types, t: made)].cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
+	ms.types.listAt(ast.typeList(ms.types, t: made))[ast.typeIndex(ms.types, t: made)].cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
 	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).sendErrTy = made
 	c.capKnown = LackMap.new()
 end 'declareSendError'

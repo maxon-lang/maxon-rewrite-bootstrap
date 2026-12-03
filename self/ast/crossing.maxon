@@ -70,7 +70,7 @@ function nominalHoldsBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, muta
 		if holdsBorrowWithin(tt, reads: reads, t: field, visiting: visiting) then return true
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
-		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
+		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).caseAt(ci).payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
 			if holdsBorrowWithin(tt, reads: reads, t: payload, visiting: visiting) then return true
 		end 'payload'
@@ -154,7 +154,7 @@ function partsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Type
 		if holdsKindWithin(tt, reads: reads, t: field, kind: kind, visiting: visiting) then return true
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
-		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
+		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).caseAt(ci).payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
 			if holdsKindWithin(tt, reads: reads, t: payload, kind: kind, visiting: visiting) then return true
 		end 'payload'
@@ -270,7 +270,7 @@ function partsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, functio
 		end 'fields'
 	end 'record' else 'union'
 		for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
-			for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
+			for pi in 0 upto typeEntry(tt, reads: reads, t: orig).caseAt(ci).payload.count() 'payload'
 				let part = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
 				why = unsendableWithin(tt, reads: reads, t: part, functions: functions, borrows: borrows, visiting: visiting)
 				if why != "" then break 'cases'

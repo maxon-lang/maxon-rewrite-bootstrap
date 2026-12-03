@@ -49,7 +49,7 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 		_ = u.asm.newLabel()
 	end 'labels'
 	for pos in 0 upto lay.order.count() 'blocks'
-		let b = lay.order[pos]
+		let b = lay.orderAt(pos)
 		u.asm.bind(b as LabelID)
 		if fn.keepsSpans and lay.startsExit(b as Count) then u.noteBlockStart()
 		lay.encodingPos = pos
@@ -62,7 +62,7 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 			k = arm64EncodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blockAt(b as Count).endAt, next: next)
 			if fn.keepsSpans then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
-		if fn.keepsSpans then lay.codeEnd[b as Count] = u.asm.pos()
+		if fn.keepsSpans then try lay.codeEnd.set(b as Count, value: u.asm.pos()) otherwise panic("BlockLayout.codeEnd: an index past the end")
 	end 'blocks'
 end 'arm64EncodeBlocks'
 
@@ -452,9 +452,9 @@ function arm64EncodeTarget(mutates u CodeUnit, fn MirFunction, mutates lay Block
 	match x.ref 'ref'
 		none then return
 		edge then u.asm.arm64UseLabel(lay.label(fn, edge: refIndex(x)), kind: arm64FixupKindOf(x))
-		symbol then u.asm.arm64NoteSymbol(arm64FixupKindOf(x), symbol: fn.symbols[refIndex(x)])
+		symbol then u.asm.arm64NoteSymbol(arm64FixupKindOf(x), symbol: fn.symbolAt(refIndex(x)))
 		data then u.asm.arm64NoteData(arm64FixupKindOf(x), dataOffset: refIndex(x))
-		importSlot then u.asm.arm64NoteImport(arm64FixupKindOf(x), name: fn.symbols[refIndex(x)])
+		importSlot then u.asm.arm64NoteImport(arm64FixupKindOf(x), name: fn.symbolAt(refIndex(x)))
 		table then arm64UseTable(u, lay: lay)
 	end 'ref'
 end 'arm64EncodeTarget'

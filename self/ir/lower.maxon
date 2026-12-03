@@ -75,7 +75,7 @@ function declareSlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 				panic("lower: local slots of {funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: l.fn)} are not dense")
 			end 'dense'
 			filled[slotOf(loc)] = true
-			l.b.f.slots[slotOf(loc)] = kindOf(l, p: p, ms: ms, t: loc.ty)
+			try l.b.f.slots.set(slotOf(loc), value: kindOf(l, p: p, ms: ms, t: loc.ty)) otherwise panic("IrFunction.slots: an index past the end")
 			// A local that borrows (a binding of a part, a let of a lent result) holds the lender's address as it is.
 			if not loc.projected 'owns'
 				match held(l, p: p, ms: ms, t: loc.ty) 'holding'
@@ -156,8 +156,8 @@ function adoptParams(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	end 'self'
 	let first = ast.leadingParams(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn))
 	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).params.count() 'each'
-		let ty = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).paramTypes[i]
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).params[i].conv != ast.Convention.convConsumes 'lent'
+		let ty = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).paramTypeAt(i)
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.fn).paramAt(i).conv != ast.Convention.convConsumes 'lent'
 			continue 'each'
 		end 'lent'
 		let slot = adoptOwned(l, p: p, ms: ms, index: try first + i otherwise panic("ir: too many parameters"), t: ty)
@@ -234,7 +234,7 @@ function jumpsOf(l Lowerer, node ast.NodeID) returns JumpFrame
 	var i = l.jumps.count()
 	while i > 0 'back'
 		i = pred(i)
-		if l.jumps[i].node == node then return l.jumps[i].clone()
+		if l.jumpAt(i).node == node then return l.jumpAt(i).clone()
 	end 'back'
 	panic("lower: a break or a continue names a loop or a match that is not being lowered")
 end 'jumpsOf'
@@ -575,7 +575,7 @@ function lentTuple(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	end 'written'
 	let box = lowerExpr(l, p: p, ms: ms, e: value)
 	for i in 0 upto l.lentElements 'words'
-		let element = ast.typeEntry(ms.types, reads: p.types, t: tuple).typeArgs[i]
+		let element = ast.typeEntry(ms.types, reads: p.types, t: tuple).typeArgAt(i)
 		let word = newReg(l, kind: kindOf(l, p: p, ms: ms, t: element))
 		let offset = recordFieldOffset(ms.types, reads: p.types, owner: tuple, index: i)
 		emit(l, i: newLoadField(word, obj: box, offset: offset))
@@ -894,10 +894,10 @@ end 'visitForEach'
 // false for any other variable.
 function assignParallelElement(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, v Reg, loc ast.LocalEntry) returns bool
 	for k in 0 upto l.parallelSlots.count() 'loops'
-		if l.parallelSlots[k].local == local 'loop'
-			let box = l.parallelSlots[k].box.clone()
-			let held = l.parallelSlots[k].held
-			let index = l.parallelSlots[k].index
+		if l.parallelSlotAt(k).local == local 'loop'
+			let box = l.parallelSlotAt(k).box.clone()
+			let held = l.parallelSlotAt(k).held
+			let index = l.parallelSlotAt(k).index
 			let stored = arrayHeld(l, p: p, ms: ms, v: v, t: loc.ty, holder: box.ty)
 			let arr = load(l, slot: held)
 			let at = load(l, slot: index)
@@ -1035,7 +1035,7 @@ function visitForCursor(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 		emit(l, i: newStoreSlot(cursor, src: made, borrow: false))
 		let top = pred(l.scopes.count())
 		let ty = dropType(l, p: p, ms: ms, t: info.cursorTy)
-		l.scopes[top].drops.push(PendingDrop.ofSlot(cursor, ty: ty))
+		l.scopeAt(top).drops.push(PendingDrop.ofSlot(cursor, ty: ty))
 	end 'factory' else 'itself'
 		emit(l, i: newStoreSlot(cursor, src: collection, borrow: true))
 	end 'itself'

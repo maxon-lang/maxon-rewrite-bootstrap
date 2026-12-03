@@ -53,8 +53,8 @@ end 'bindExtensionParams'
 function bindParamsFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, first Count, count Count, nt ast.TypeID)
 	for i in 0 upto count 'params'
 		let slot = try first + i otherwise panic("too many type parameters")
-		let node = ast.resolutionOf(p, ms: ms).typeParams[slot].id
-		let name = ast.resolutionOf(p, ms: ms).typeParams[slot].name.clone()
+		let node = ast.resolutionOf(p, ms: ms).typeParamAt(slot).id
+		let name = ast.resolutionOf(p, ms: ms).typeParamAt(slot).name.clone()
 		match paramNamed(p, ms: ms, owner: nt, name: name) 'shell'
 			some(tid) then ast.setParamType(ms, module: c.modID, node: node, t: tid)
 			none then panic("the type parameter '{name}' of an extension is not one of '{ast.typeEntry(ms.types, reads: p.types, t: nt).name}'")
@@ -173,7 +173,7 @@ function declareInterfaceExtension(mutates c Checker, p ast.Project, mutates ms 
 	end 'conforms'
 	let selfParam = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: "Self"))
 	let bound = ast.selfType(ms.types, reads: p.types, declTy: iface)
-	ms.types.lists[ast.typeList(ms.types, t: selfParam)][ast.typeIndex(ms.types, t: selfParam)].bounds.push(ast.ParamBound.make(selfParam, ifaceTy: bound))
+	ms.types.listAt(ast.typeList(ms.types, t: selfParam))[ast.typeIndex(ms.types, t: selfParam)].bounds.push(ast.ParamBound.make(selfParam, ifaceTy: bound))
 	(try (try ms.types.lists.get(ast.typeList(ms.types, t: selfParam)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: selfParam)) otherwise panic("check: a type is not in its list")).mayBorrow = true
 	for i in 0 upto xd.methods.count() 'methods'
 		addExtensionMethod(c, p: p, ms: ms, xd: xd, method: xd.methods.get(i).clone(), nt: selfParam, key: iface, declared: declared, errs: errs)
@@ -275,8 +275,8 @@ end 'bodyDeclares'
 // bindMemberRefs binds once the others are filed, and the extension is refused (E2015) as an extension of any typealias.
 export function declareExtensionAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, memberTargets bool, mutates errs diag.ErrorList)
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'each'
-		if p.moduleAt(c.modIdx).decls[i].isExtension() 'extension'
-			match p.moduleAt(c.modIdx).decls[i].clone() 'k'
+		if p.moduleAt(c.modIdx).declAt(i).isExtension() 'extension'
+			match p.moduleAt(c.modIdx).declAt(i).clone() 'k'
 				extensionDecl(xd) then declareAliasesOfTarget(c, p: p, ms: ms, xd: xd, memberTargets: memberTargets, errs: errs)
 				funcDecl(_) then panic("the extension at ordinal {i} is a function")
 				constDecl(_) then panic("the extension at ordinal {i} is a constant")
@@ -365,7 +365,7 @@ end 'refuseExtensionAlias'
 // declaration declares, or one that an extension seen from the module adds, as its methods are found.
 export function bindMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
-		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
+		let ref = ast.resolutionOf(p, ms: ms).memberRefAt(i).clone()
 		let mark = errs.count()
 		bindMemberRef(c, p: p, ms: ms, ref: ref, errs: errs)
 		if failedSince(errs, mark: mark) then ms.tables.refuseMember(ref.node)
@@ -401,9 +401,9 @@ end 'isHandleRef'
 // Small`), as any generic type's instance is written; written bare inside the type, it is at the type's own parameters.
 function handleTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns Option with ast.TypeID
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
-		if ast.resolutionOf(p, ms: ms).memberRefs[i].node == tr and isHandleRef(p, ref: ast.resolutionOf(p, ms: ms).memberRefs[i]) 'hit'
-			let owner = ast.resolutionOf(p, ms: ms).memberRefs[i].owner.clone()
-			let isOwner = ast.resolutionOf(p, ms: ms).memberRefs[i].member == ast.serviceOwnerMember
+		if ast.resolutionOf(p, ms: ms).memberRefAt(i).node == tr and isHandleRef(p, ref: ast.resolutionOf(p, ms: ms).memberRefAt(i)) 'hit'
+			let owner = ast.resolutionOf(p, ms: ms).memberRefAt(i).owner.clone()
+			let isOwner = ast.resolutionOf(p, ms: ms).memberRefAt(i).member == ast.serviceOwnerMember
 			var declared = ast.noType
 			match consumes typeOfDecl(p, ms: ms, ref: owner) 'state'
 				some(t) then declared = t

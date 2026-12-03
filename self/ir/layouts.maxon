@@ -194,7 +194,7 @@ function fieldHolding(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID, owner 
 	// box of its words would be a box that the record's drop routine, which drops nothing of a view, never frees.
 	if ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.builtinView then return Holding.heldInline(viewWords)
 	if ast.isTupleType(tt, reads: reads, t: owner) then return formHolding(tt, reads: reads, t: t)
-	let declared = ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).fields[index].ty
+	let declared = ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).fieldAt(index).ty
 	let field = boundType(tt, reads: reads, owner: owner, declared: declared)
 	if ast.typeKind(tt, reads: reads, t: field) == ast.TypeKind.record and heldInPlace(tt, reads: reads, t: field) 'inline'
 		return Holding.heldInline(inPlaceWords(tt, reads: reads, t: field))
@@ -337,7 +337,7 @@ export function unionForm(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) re
 	let cases = ast.typeEntry(tt, reads: reads, t: origin).cases.count()
 	var carrier = cases
 	for c in 0 upto cases 'cases'
-		let payloads = ast.typeEntry(tt, reads: reads, t: origin).cases[c].payload.count()
+		let payloads = ast.typeEntry(tt, reads: reads, t: origin).caseAt(c).payload.count()
 		if payloads > 1 or (payloads == 1 and cases != 2) then return UnionForm.unionBoxed
 		if payloads == 1 'one'
 			if carrier != cases then return UnionForm.unionBoxed
@@ -345,7 +345,7 @@ export function unionForm(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) re
 		end 'one'
 	end 'cases'
 	if carrier == cases then return UnionForm.unionCases
-	let declared = ast.typeEntry(tt, reads: reads, t: origin).cases[carrier].payload[0].ty
+	let declared = ast.typeEntry(tt, reads: reads, t: origin).caseAt(carrier).payloadAt(0).ty
 	let payload = boundType(tt, reads: reads, owner: t, declared: declared)
 	if scalarNiche(tt, reads: reads, t: payload) != Niche.nicheNone then return UnionForm.unionNiche
 	let kind = ast.typeKind(tt, reads: reads, t: payload)
@@ -362,8 +362,8 @@ function boundType(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID, decla
 	let origin = ast.originOf(tt, reads: reads, t: owner)
 	let params = ast.typeEntry(tt, reads: reads, t: origin).typeParams.count()
 	for i in 0 upto params 'params'
-		if ast.typeEntry(tt, reads: reads, t: origin).typeParams[i] == declared and i < ast.typeEntry(tt, reads: reads, t: owner).typeArgs.count() 'bound'
-			return ast.typeEntry(tt, reads: reads, t: owner).typeArgs[i]
+		if ast.typeEntry(tt, reads: reads, t: origin).typeParamAt(i) == declared and i < ast.typeEntry(tt, reads: reads, t: owner).typeArgs.count() 'bound'
+			return ast.typeEntry(tt, reads: reads, t: owner).typeArgAt(i)
 		end 'bound'
 	end 'params'
 	return declared
@@ -371,7 +371,7 @@ end 'boundType'
 
 // nichePayload is the type of the one payload of the case caseIndex of the union owner, as boundType gives it.
 function nichePayload(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID, caseIndex Count) returns ast.TypeID
-	let declared = ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).cases[caseIndex].payload[0].ty
+	let declared = ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).caseAt(caseIndex).payloadAt(0).ty
 	return boundType(tt, reads: reads, owner: owner, declared: declared)
 end 'nichePayload'
 
@@ -451,7 +451,7 @@ end 'casesOf'
 
 // payloadsOf is how many values the case caseIndex of the union owner carries.
 export function payloadsOf(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID, caseIndex Count) returns Count
-	return ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).cases[caseIndex].payload.count()
+	return ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).caseAt(caseIndex).payload.count()
 end 'payloadsOf'
 
 // fieldWordsBefore is how many words the fields of the record owner before index take.
@@ -459,7 +459,7 @@ function fieldWordsBefore(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID
 	let origin = ast.originOf(tt, reads: reads, t: owner)
 	var words = 0 as Count
 	for i in 0 upto index 'each'
-		let field = boundType(tt, reads: reads, owner: owner, declared: ast.typeEntry(tt, reads: reads, t: origin).fields[i].ty)
+		let field = boundType(tt, reads: reads, owner: owner, declared: ast.typeEntry(tt, reads: reads, t: origin).fieldAt(i).ty)
 		let n = holdingWords(fieldHolding(tt, reads: reads, t: field, owner: owner, index: i))
 		words = try words + n otherwise panic("ir: a box past memory")
 	end 'each'
@@ -471,7 +471,7 @@ function payloadWordsBefore(tt ast.TypeSlot, reads ast.TypeTable, owner ast.Type
 	let origin = ast.originOf(tt, reads: reads, t: owner)
 	var words = 0 as Count
 	for i in 0 upto index 'each'
-		let payload = boundType(tt, reads: reads, owner: owner, declared: ast.typeEntry(tt, reads: reads, t: origin).cases[caseIndex].payload[i].ty)
+		let payload = boundType(tt, reads: reads, owner: owner, declared: ast.typeEntry(tt, reads: reads, t: origin).caseAt(caseIndex).payloadAt(i).ty)
 		words = try words + valueWords(tt, reads: reads, t: payload) otherwise panic("ir: a box past memory")
 	end 'each'
 	return words
@@ -487,7 +487,7 @@ export function recordDrops(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins
 	let origin = ast.originOf(tt, reads: reads, t: t)
 	let generic = ast.typeEntry(tt, reads: reads, t: origin).typeParams.count() > 0
 	for i in 0 upto fieldsOf(tt, reads: reads, owner: t) 'fields'
-		let declared = ast.typeEntry(tt, reads: reads, t: origin).fields[i].ty
+		let declared = ast.typeEntry(tt, reads: reads, t: origin).fieldAt(i).ty
 		// An instance the field declares over the record's parameters (Array with T) is the instance's own type only once
 		// its arguments are applied, which makes a type: the drop routine does it.
 		if generic and ast.typeKind(tt, reads: reads, t: declared) != ast.TypeKind.typeParam and ast.typeEntry(tt, reads: reads, t: declared).typeArgs.count() > 0 'instance'

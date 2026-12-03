@@ -169,7 +169,7 @@ function lendsElementToChange(l Lowerer, p ast.Project, target ast.NodeID) retur
 	let name = nameInfoAt(p, module: l.module, node: target)
 	if name.kind != ast.NameKind.nameLocal then return false
 	for k in 0 upto l.parallelSlots.count() 'loops'
-		if l.parallelSlots[k].local == name.local then return true
+		if l.parallelSlots.get(k).local == name.local then return true
 	end 'loops'
 	return false
 end 'lendsElementToChange'

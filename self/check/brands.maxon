@@ -322,7 +322,7 @@ function memberBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 	let index = c.typing.members.valueAt(slot).fieldIndex
 	if ast.isTupleType(ms.types, reads: p.types, t: c.typing.members.valueAt(slot).ownerTy) then return itemBrandOf(c, p: p, ms: ms, b: brandOf(c, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e)), index: index)
 	if index >= ast.typeEntry(ms.types, reads: p.types, t: owner).fields.count() then return ast.noBrand
-	return ast.typeEntry(ms.types, reads: p.types, t: owner).fields[index].brand
+	return ast.typeEntry(ms.types, reads: p.types, t: owner).fieldAt(index).brand
 end 'memberBrand'
 
 // brandsConflict is whether a value of brand got may not go where brand expected is declared, as maxon's: only where both
@@ -669,7 +669,7 @@ end 'functionOfValue'
 // value calls, which the argument there may not differ from.
 function valueParamBrand(p ast.Project, ms ast.ModuleState, fn ast.FuncID, index Count) returns ast.Brand
 	if fn == ast.noFunc or index >= ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() then return ast.noBrand
-	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[index].brand
+	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).paramAt(index).brand
 end 'valueParamBrand'
 
 enum LinkState
@@ -734,7 +734,7 @@ end 'findLink'
 function resolveBrandLinks(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
 	if c.brandLinks.count() == 0 then return
 	for i in 0 upto c.brandLinks.count() 'links'
-		let target = c.brandLinks[i].target
+		let target = c.brandLinkAt(i).target
 		_ = settledBrand(c, p: p, ms: ms, local: target)
 	end 'links'
 	let stores = exchange(c.brandStores, value: BrandStoreList.create(0))
@@ -748,10 +748,10 @@ end 'resolveBrandLinks'
 function settledBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, local ast.LocalID) returns ast.Brand
 	var k as Count
 	if not findLink(c, target: local, slot: k) then return c.typing.localAt(local as Count).brand
-	if c.brandLinks[k].state == LinkState.resolved then return c.typing.localAt(local as Count).brand
-	if c.brandLinks[k].state == LinkState.resolving then return ast.noBrand
+	if c.brandLinkAt(k).state == LinkState.resolved then return c.typing.localAt(local as Count).brand
+	if c.brandLinkAt(k).state == LinkState.resolving then return ast.noBrand
 	(try c.brandLinks.get(k) otherwise panic("check: no element {k} in brandLinks")).state = LinkState.resolving
-	let source = c.brandLinks[k].source
+	let source = c.brandLinkAt(k).source
 	var b = settledBrand(c, p: p, ms: ms, local: source)
 	for store in c.brandStores 'stores'
 		if b != ast.noBrand then break 'stores'

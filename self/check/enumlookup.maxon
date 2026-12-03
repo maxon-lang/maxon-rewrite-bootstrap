@@ -43,11 +43,11 @@ end 'callEnumFromName'
 // found by the lookup, which a name that is not literal takes too.
 function fromNameOfCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, caseIndex Count, mutates errs diag.ErrorList) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
-	let payloads = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count()
+	let payloads = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).payload.count()
 	let args = ast.callExprArgsRef(ms.tree(), id: call)
 	let given = ms.tree().listLen(args)
 	if given != (payloads + 1) 'arity'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "wrong argument count: 'case '{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].name}' requires {payloads} associated value(s)'", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "wrong argument count: 'case '{ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(caseIndex).name}' requires {payloads} associated value(s)'", errs: errs)
 		return ast.noType
 	end 'arity'
 	if payloads == 0 then return fromNameLookup(c, p: p, ms: ms, call: call, nt: nt, errs: errs)

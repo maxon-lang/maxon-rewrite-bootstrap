@@ -554,7 +554,7 @@ function functionSource(p ast.Project, ms ast.ModuleState, fid ast.FuncID) retur
 	if module < 0 or node == 0 or p.moduleAt(ast.modIndex(module)).files.count() == 0 then return SourceRange.none()
 	let m = ast.modIndex(module)
 	let file = ast.findFileIndex(p.moduleAt(m).files, offset: p.moduleAt(m).tree.startOf(node))
-	return declaredSource(p.moduleAt(m).tree.text, module: module, start: p.moduleAt(m).tree.startOf(node) as Count, fileEnd: p.moduleAt(m).files[file].endOff as Count)
+	return declaredSource(p.moduleAt(m).tree.text, module: module, start: p.moduleAt(m).tree.startOf(node) as Count, fileEnd: p.moduleAt(m).fileAt(file).endOff as Count)
 end 'functionSource'
 
 // declaredSource is functionSource of a declaration that starts at start of text, in a file that ends at fileEnd.

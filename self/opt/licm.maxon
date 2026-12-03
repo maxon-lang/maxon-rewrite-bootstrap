@@ -122,13 +122,13 @@ export type Licm
 		ir.resetCounts(home, n: n)
 		ir.resetCounts(witness, n: n)
 		for r in 0 upto n 'regs'
-			if analysis.flow.defs.defined[r] then home[r] = analysis.flow.defs.seg[r]
+			if analysis.flow.defs.definedAt(r) then home[r] = analysis.flow.defs.segAt(r)
 		end 'regs'
 		ir.resetCounts(runsAt, n: f.instrs.count())
 		ir.resetCounts(target, n: f.instrs.count())
 		ir.resetCounts(lastAt, n: f.instrs.count())
 		for s in 0 upto analysis.flow.segCount() 'segs'
-			for i in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+			for i in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
 				runsAt[i] = s
 			end 'instrs'
 		end 'segs'
@@ -174,24 +174,24 @@ export type Licm
 
 	// fromLoop decides what leaves loop l, whose inner loops are decided already.
 	function fromLoop(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts)
-		let head = facts.loops.header[l]
+		let head = facts.loops.headerAt(l)
 		let mark = plusOne(l)
 		self.findMustSeg(l, analysis: analysis, facts: facts)
 		guardFirst[l] = guardBlock.count()
 		chain = 0
 		// The prefix first, from the header's block on.
-		var b = analysis.flow.segBlock[head]
+		var b = analysis.flow.segBlockAt(head)
 		var prefix = true
 		var stored = false
 		var walking = true
 		while walking 'walk'
 			walked[b] = mark
-			for s in analysis.flow.segBase[b] upto analysis.flow.segBase[plusOne(b)] 'segs'
+			for s in analysis.flow.segBaseAt(b) upto analysis.flow.segBaseAt(plusOne(b)) 'segs'
 				if not facts.loops.holds(l, node: s) 'outside'
 					prefix = false
 					break 'segs'
 				end 'outside'
-				for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+				for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
 					if not self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: prefix, stored: stored, analysis: analysis, facts: facts) and prefix 'stays'
 						let m = motionOf(f.instrAt(k))
 						if m == Motion.clobber and storesElement(f, defs: analysis.flow.defs, x: f.instrAt(k)) 'element'
@@ -215,14 +215,14 @@ export type Licm
 			anyLeft[l] = true
 			self.findMustSeg(l, analysis: analysis, facts: facts)
 		end 'guarded'
-		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
-			let s = facts.member[m]
-			if walked[analysis.flow.segBlock[s]] == mark then continue 'members'
-			let inner = facts.headerOf[s]
+		for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
+			let s = facts.memberAt(m)
+			if walked[analysis.flow.segBlockAt(s)] == mark then continue 'members'
+			let inner = facts.headerOfAt(s)
 			if inner != ir.noLoop and loopIndex(inner) != l 'innerHeader'
 				self.fromInner(f, inner: loopIndex(inner), l: l, analysis: analysis, facts: facts)
 			end 'innerHeader'
-			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+			for k in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
 				if target[k] == noTarget 'inPlace'
 					_ = self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 				end 'inPlace'
@@ -272,9 +272,9 @@ export type Licm
 		end 'notGuard'
 		let cont = ifTrue if contTrue else ifFalse
 		let fail = ifFalse if contTrue else ifTrue
-		let last = try analysis.flow.segBase[plusOne(b)] - 1 otherwise panic("opt: a block with no segment")
+		let last = try analysis.flow.segBaseAt(plusOne(b)) - 1 otherwise panic("opt: a block with no segment")
 		guardSegLoop[last] = plusOne(l)
-		guardSegFail[last] = analysis.flow.segBase[ir.blockIndex(fail)]
+		guardSegFail[last] = analysis.flow.segBaseAt(ir.blockIndex(fail))
 		guardBlock.push(b)
 		guardCond.push(c)
 		guardFail.push(fail)
@@ -291,8 +291,8 @@ export type Licm
 	// and that heads no loop.
 	function prefixGoesTo(b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
 		let at = ir.blockIndex(b)
-		let s = analysis.flow.segBase[at]
-		return facts.loops.holds(l, node: s) and walked[at] != plusOne(l) and facts.headerOf[s] == ir.noLoop
+		let s = analysis.flow.segBaseAt(at)
+		return facts.loops.holds(l, node: s) and walked[at] != plusOne(l) and facts.headerOfAt(s) == ir.noLoop
 	end 'prefixGoesTo'
 
 	// onlyFails is whether block b is outside loop l and only fails: it and the blocks it jumps on to, at most
@@ -301,7 +301,7 @@ export type Licm
 	function onlyFails(mutates self, f ir.IrFunction, b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
 		var at = ir.blockIndex(b)
 		for _ in 0 upto maxFailPathSegments 'path'
-			if facts.loops.holds(l, node: analysis.flow.segBase[at]) then return false
+			if facts.loops.holds(l, node: analysis.flow.segBaseAt(at)) then return false
 			for k in f.blockAt(at).first upto f.blockAt(at).endAt 'instrs'
 				if ir.failTarget(f.instrAt(k)) != ir.noBlock then return false
 				regs.clear()
@@ -345,7 +345,7 @@ export type Licm
 		let mark = plusOne(l)
 		target[k] = mark
 		chainOf[k] = chain
-		runsAt[k] = facts.loops.header[l]
+		runsAt[k] = facts.loops.headerAt(l)
 		order.push(k)
 		leftNext.push(noChain)
 		let link = order.count()
@@ -362,7 +362,7 @@ export type Licm
 		if box != ir.noReg then witness[regIndex(box)] = mark
 		regs.clear()
 		ir.instrWrites(x, out: regs)
-		let outside = analysis.flow.idom[facts.loops.header[l]]
+		let outside = analysis.flow.idomAt(facts.loops.headerAt(l))
 		for i in 0 upto regs.count() 'writes'
 			if regs.get(i) != ir.noReg then home[regIndex(regs.get(i))] = outside
 		end 'writes'
@@ -383,7 +383,7 @@ export type Licm
 			return false
 		end 'variable'
 		let next = plusOne(k)
-		if next >= f.instrs.count() or readCount[regIndex(x.dst)] != 1 or not analysis.flow.defs.defined[regIndex(x.dst)] or next >= analysis.flow.segEnd[analysis.flow.defs.seg[regIndex(x.dst)]] 'apart'
+		if next >= f.instrs.count() or readCount[regIndex(x.dst)] != 1 or not analysis.flow.defs.definedAt(regIndex(x.dst)) or next >= analysis.flow.segEndAt(analysis.flow.defs.segAt(regIndex(x.dst))) 'apart'
 			return false
 		end 'apart'
 		let op = f.instrs.get(next).op
@@ -409,7 +409,7 @@ export type Licm
 
 	// isConstant is whether an instruction that motion.maxon calls constant defines r.
 	function isConstant(f ir.IrFunction, r ir.Reg, analysis Analysis, facts LoopFacts) returns bool
-		let at = analysis.flow.defs.instr[regIndex(r)]
+		let at = analysis.flow.defs.instrAt(regIndex(r))
 		if at == ir.noDef then return false
 		return motionOf(f.instrAt(at as Count)) == Motion.constant
 	end 'isConstant'
@@ -417,7 +417,7 @@ export type Licm
 	// failStaysOut is whether the failure block of the check x is outside loop l and what it dominates reads only what is
 	// defined outside l, within maxFailPathSegments segments.
 	function failStaysOut(mutates self, f ir.IrFunction, x ir.Instr, l Count, analysis Analysis, facts LoopFacts) returns bool
-		let fail = analysis.flow.segBase[ir.blockIndex(ir.failTarget(x))]
+		let fail = analysis.flow.segBaseAt(ir.blockIndex(ir.failTarget(x)))
 		if facts.loops.holds(l, node: fail) then return false
 		stack.clear()
 		stack.push(fail)
@@ -426,18 +426,18 @@ export type Licm
 			let s = stack.pop()
 			seen = plusOne(seen)
 			if seen > maxFailPathSegments then return false
-			for i in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+			for i in analysis.flow.segFirstAt(s) upto analysis.flow.segEndAt(s) 'instrs'
 				regs.clear()
 				ir.instrReads(f, x: f.instrAt(i), out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				regs.clear()
-				ir.termReads(f, t: f.blockAt(analysis.flow.segBlock[s]).term, out: regs)
+				ir.termReads(f, t: f.blockAt(analysis.flow.segBlockAt(s)).term, out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'last'
-			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
-				let child = analysis.domChild[c]
+			for c in analysis.domStartAt(s) upto analysis.domStartAt(plusOne(s)) 'children'
+				let child = analysis.domChildAt(c)
 				stack.push(child)
 			end 'children'
 		end 'walk'
@@ -483,7 +483,7 @@ export type Licm
 	// it, going on to a new block laid out before the header that ends as ph did, and the loop's own branch of it becomes
 	// a jump on.
 	function chainGuards(mutates self, mutates f ir.IrFunction, l Count, ph Count, analysis Analysis, facts LoopFacts)
-		let hb = analysis.flow.segBlock[facts.loops.header[l]]
+		let hb = analysis.flow.segBlockAt(facts.loops.headerAt(l))
 		chainStart[l] = chainBlock.count()
 		chainBlock.push(ph)
 		var last = ph
@@ -522,8 +522,8 @@ export type Licm
 		for i in 0 upto regs.count() 'reads'
 			let r = regs.get(i)
 			if facts.loops.holds(l, node: home[regIndex(r)]) and names[regIndex(r)] == r 'constant'
-				let def = try analysis.flow.defs.instr[regIndex(r)] as Count otherwise panic("opt: a constant with no definition")
-				let kind = f.regs[regIndex(r)]
+				let def = try analysis.flow.defs.instrAt(regIndex(r)) as Count otherwise panic("opt: a constant with no definition")
+				let kind = f.regAt(regIndex(r))
 				let copy = f.newReg(kind)
 				names.push(copy)
 				var c = f.instrAt(def).clone()
@@ -547,15 +547,15 @@ export type Licm
 	// preheaderOf is the block before the header of loop l that runs once each time the loop is entered: the one block
 	// that enters it, when its only edge is to the header, or a block made for it on the edges that enter it.
 	function preheaderOf(mutates self, mutates f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns Count
-		let head = facts.loops.header[l]
-		let hb = analysis.flow.segBlock[head]
+		let head = facts.loops.headerAt(l)
+		let hb = analysis.flow.segBlockAt(head)
 		let header = ir.blockOf(hb)
 		stack.clear()
 		var edges = 0 as Count
-		for e in analysis.flow.predStart[head] upto analysis.flow.predStart[plusOne(head)] 'preds'
-			let p = analysis.flow.pred[e]
-			if analysis.flow.reached[p] and not facts.loops.holds(l, node: p) 'entering'
-				let pb = analysis.flow.segBlock[p]
+		for e in analysis.flow.predStartAt(head) upto analysis.flow.predStartAt(plusOne(head)) 'preds'
+			let p = analysis.flow.predAt(e)
+			if analysis.flow.reachedAt(p) and not facts.loops.holds(l, node: p) 'entering'
+				let pb = analysis.flow.segBlockAt(p)
 				if not self.listed(pb) 'new'
 					stack.push(pb)
 					editor.loadEdges(f, b: pb)
@@ -575,11 +575,11 @@ export type Licm
 			var start = 0 as Count
 			var count = 0 as Count
 			for i in 0 upto editor.edges.out.count() 'find'
-				if editor.edges.out[i] == header 'in'
-					start = editor.edges.argsStart[i]
-					count = editor.edges.argsCount[i]
-					editor.edges.out[i] = made
-					editor.edges.argsCount[i] = 0
+				if editor.edges.outAt(i) == header 'in'
+					start = editor.edges.argsStartAt(i)
+					count = editor.edges.argsCountAt(i)
+					try editor.edges.out.set(i, value: made) otherwise panic("SuccessorVisitor.out: an index past the end")
+					try editor.edges.argsCount.set(i, value: 0) otherwise panic("SuccessorVisitor.argsCount: an index past the end")
 				end 'in'
 			end 'find'
 			editor.storeEdges(f, b: pb)
@@ -589,7 +589,7 @@ export type Licm
 		params.clear()
 		for i in 0 upto f.blockAt(hb).paramCount 'params'
 			let p = f.blockParam(hb, i: i)
-			let kind = f.regs[regIndex(p)]
+			let kind = f.regAt(regIndex(p))
 			let r = f.newReg(kind)
 			params.push(r)
 		end 'params'
@@ -599,7 +599,7 @@ export type Licm
 			let pb = stack.get(j)
 			editor.loadEdges(f, b: pb)
 			for i in 0 upto editor.edges.out.count() 'edges'
-				if editor.edges.out[i] == header then editor.edges.out[i] = made
+				if editor.edges.outAt(i) == header then try editor.edges.out.set(i, value: made) otherwise panic("SuccessorVisitor.out: an index past the end")
 			end 'edges'
 			editor.storeEdges(f, b: pb)
 		end 'enter'

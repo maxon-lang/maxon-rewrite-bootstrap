@@ -281,7 +281,7 @@ function entryServicePostedHold(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 			panic("interp: a posted record made for one service is held through the handle of another")
 		end 'other'
 		try vm.posted.services.set(record, value: svc) otherwise panic("interp: no posted record {record}")
-		vm.behaviours.services[record] = svc
+		try vm.behaviours.services.set(record, value: svc) otherwise panic("Behaviours.services: an index past the end")
 	end 'moved'
 	addOwner(vm, svc: svc)
 	giveNum(vm, x: x, n: argNum(vm, f: f, x: x, i: 0))

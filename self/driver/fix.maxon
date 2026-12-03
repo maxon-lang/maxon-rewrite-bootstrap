@@ -281,6 +281,10 @@ type FixProgram
 		end 'files'
 		return Option.none
 	end 'fileIndex'
+
+	function fileAt(at Count) returns borrowed project.SourceFile
+		return try files.get(at) otherwise panic("FixProgram.files: an index past the end")
+	end 'fileAt'
 end 'FixProgram'
 
 // FixOutcome is what fixing a program came to: its files, which files changed, the kinds of fix it applied, each once, the
@@ -318,6 +322,14 @@ type FixOutcome
 		end 'each'
 		return false
 	end 'anyChanged'
+
+	function changedAt(at Count) returns borrowed bool
+		return try changed.get(at) otherwise panic("FixOutcome.changed: an index past the end")
+	end 'changedAt'
+
+	function fileAt(at Count) returns borrowed project.SourceFile
+		return try files.get(at) otherwise panic("FixOutcome.files: an index past the end")
+	end 'fileAt'
 end 'FixOutcome'
 
 // fixTargets are the targets fix checks a program for, of the candidates it may run on: each of them when a file holds a
@@ -404,7 +416,7 @@ function checkFixingFor(prog FixProgram, libraries FixLibraries, target ast.Targ
 	let first = p.modules.count()
 	if prog.inRuntime 'runtime'
 		project.discoverRuntime(p)
-		p.moduleAt(ast.modIndex(p.rootModule)).filePaths.push(prog.files[0].path.clone())
+		p.moduleAt(ast.modIndex(p.rootModule)).filePaths.push(prog.fileAt(0).path.clone())
 		_ = compileDiscovered(p, memory: prog.files, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
 	end 'runtime' else 'program'
 		loadFixing(p, prog: prog, errs: errs)
@@ -441,7 +453,7 @@ end 'fixProject'
 // loadFixing loads the program's files into p, as one file or as a project's directory.
 function loadFixing(mutates p ast.Project, prog FixProgram, mutates errs diag.ErrorList)
 	if prog.single 'single'
-		project.loadSourceInto(p, path: prog.files[0].path, text: prog.files[0].text, errs: errs)
+		project.loadSourceInto(p, path: prog.fileAt(0).path, text: prog.fileAt(0).text, errs: errs)
 	end 'single' else 'project'
 		project.loadFilesInto(p, rootPath: prog.root, files: prog.files, errs: errs)
 	end 'project'
@@ -783,7 +795,7 @@ type FixTally
 		broken = maxCount(broken, b: other.broken)
 		rounds = offsetBy(rounds, by: other.rounds)
 		for i in 0 upto other.kinds.count() 'kinds'
-			if not holdsKind(kinds, kind: other.kinds.get(i)) then countIn(kinds, counts: kindCounts, key: other.kinds.get(i), by: other.kindCounts[i])
+			if not holdsKind(kinds, kind: other.kinds.get(i)) then countIn(kinds, counts: kindCounts, key: other.kinds.get(i), by: other.kindCountAt(i))
 		end 'kinds'
 		if other.codes.count() > 0 'checked'
 			codes = other.codes.clone()
@@ -799,12 +811,20 @@ type FixTally
 		broken = offsetBy(broken, by: other.broken)
 		rounds = maxCount(rounds, b: other.rounds)
 		for i in 0 upto other.kinds.count() 'kinds'
-			countIn(kinds, counts: kindCounts, key: other.kinds.get(i), by: other.kindCounts[i])
+			countIn(kinds, counts: kindCounts, key: other.kinds.get(i), by: other.kindCountAt(i))
 		end 'kinds'
 		for i in 0 upto other.codes.count() 'codes'
-			countIn(codes, counts: codeCounts, key: other.codes.get(i), by: other.codeCounts[i])
+			countIn(codes, counts: codeCounts, key: other.codes.get(i), by: other.codeCountAt(i))
 		end 'codes'
 	end 'add'
+
+	function codeCountAt(at Count) returns borrowed Count
+		return try codeCounts.get(at) otherwise panic("FixTally.codeCounts: an index past the end")
+	end 'codeCountAt'
+
+	function kindCountAt(at Count) returns borrowed Count
+		return try kindCounts.get(at) otherwise panic("FixTally.kindCounts: an index past the end")
+	end 'kindCountAt'
 end 'FixTally'
 
 function countIn(mutates keys ast.StringList, mutates counts project.CountList, key String, by Count)
@@ -965,7 +985,7 @@ function fixProgramAt(path String, libraries FixLibraries, checkOnly bool) retur
 	if not outcome.anyChanged() then return result
 	result.tally.countChange(outcome)
 	for i in 0 upto outcome.files.count() 'files'
-		if not outcome.changed[i] then continue 'files'
+		if not outcome.changedAt(i) then continue 'files'
 		let file = outcome.files.get(i).path.clone()
 		if checkOnly 'listed'
 			result.say("would fix  {file}\n")
@@ -1016,7 +1036,7 @@ end 'withoutFinalNewline'
 // above it, or each section of a multi-file block in its place.
 function fixedBlock(source String, sections SourceSections, outcome FixOutcome) returns String
 	if sections.count() == 0 'single'
-		let text = outcome.files[0].text.clone()
+		let text = outcome.fileAt(0).text.clone()
 		var at = 0 as Count
 		while at < text.byteLength() and text.byteAt(at) != newlineByte 'header'
 			at = offsetBy(at, by: 1)
@@ -1025,9 +1045,9 @@ function fixedBlock(source String, sections SourceSections, outcome FixOutcome) 
 	end 'single'
 	var edits = syntax.Edits.create(0)
 	for i in 0 upto sections.count() 'sections'
-		if outcome.changed[i] 'changed'
+		if outcome.changedAt(i) 'changed'
 			let finish = offsetBy(sections.get(i).start, by: sections.get(i).text.byteLength())
-			edits.push(syntax.Edit.make(sections.get(i).start, until: finish, replacement: withoutFinalNewline(outcome.files[i].text).clone()))
+			edits.push(syntax.Edit.make(sections.get(i).start, until: finish, replacement: withoutFinalNewline(outcome.fileAt(i).text).clone()))
 		end 'changed'
 	end 'sections'
 	return syntax.applyEdits(source, edits: edits)

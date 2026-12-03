@@ -50,7 +50,7 @@ export type LoopFacts
 			headerOf.push(ir.noLoop)
 		end 'none'
 		for l in 0 upto loops.loopCount() 'heads'
-			headerOf[loops.header[l]] = ir.indexOf(l)
+			headerOf[loops.headerAt(l)] = ir.indexOf(l)
 		end 'heads'
 		ir.resetCounts(lastClobber, n: segs)
 		ir.resetFlags(clobbers, n: loops.loopCount())
@@ -64,7 +64,7 @@ export type LoopFacts
 		for s in 0 upto segs 'segs'
 			var state = noBoxWrites
 			var place = ir.noReg
-			for k in flow.segFirst[s] upto flow.segEnd[s] 'instrs'
+			for k in flow.segFirstAt(s) upto flow.segEndAt(s) 'instrs'
 				if motionOf(f.instrAt(k)) == Motion.clobber 'clobber'
 					let at = boxWritePlace(f, defs: flow.defs, x: f.instrAt(k))
 					if at == ir.noReg or (state == oneBoxPlace and not sameValue(f, defs: flow.defs, a: at, b: place)) 'other'
@@ -77,7 +77,7 @@ export type LoopFacts
 					if not storesElement(f, defs: flow.defs, x: f.instrAt(k)) then lastOutside[s] = plusOne(k)
 				end 'clobber'
 			end 'instrs'
-			if flow.reached[s] 'marks'
+			if flow.reachedAt(s) 'marks'
 				if lastClobber[s] != noClobber then markLoops(loops, s: s, marks: clobbers)
 				if lastOutside[s] != noClobber then markLoops(loops, s: s, marks: clobbersOutside)
 				if state != noBoxWrites then self.markPlaces(f, defs: flow.defs, s: s, state: state, place: place)
@@ -91,12 +91,12 @@ export type LoopFacts
 		pairTo.clear()
 		for i in 0 upto flow.order.count() 'order'
 			let s = flow.order.get(i)
-			var l = loops.loopOf[s]
+			var l = loops.loopOfAt(s)
 			while l != ir.noLoop 'up'
 				let at = l as Count
 				pairFrom.push(at)
 				pairTo.push(s)
-				l = loops.parent[at]
+				l = loops.parentAt(at)
 			end 'up'
 		end 'order'
 		ir.buildCsr(pairFrom, targets: pairTo, nodes: loops.loopCount(), starts: memberStart, list: member)
@@ -104,7 +104,7 @@ export type LoopFacts
 
 	// markPlaces merges what segment s writes, state and the place of the box it writes, into each loop that holds it.
 	function markPlaces(mutates self, f ir.IrFunction, defs ir.Defs, s Count, state Count, place ir.Reg)
-		var l = loops.loopOf[s]
+		var l = loops.loopOfAt(s)
 		while l != ir.noLoop 'up'
 			let at = l as Count
 			if boxState[at] == noBoxWrites 'first'
@@ -113,7 +113,7 @@ export type LoopFacts
 			end 'first' else if boxState[at] == oneBoxPlace and (state == otherWrites or not sameValue(f, defs: defs, a: boxPlace[at], b: place)) 'other'
 				boxState[at] = otherWrites
 			end 'other'
-			l = loops.parent[at]
+			l = loops.parentAt(at)
 		end 'up'
 	end 'markPlaces'
 
@@ -131,17 +131,37 @@ export type LoopFacts
 		if readsBeyondElements(f, defs: defs, x: x) then return clobbersOutside[l]
 		return clobbers[l]
 	end 'clobbersFor'
+
+	function clobbersOutsideAt(at Count) returns borrowed bool
+		return try clobbersOutside.get(at) otherwise panic("LoopFacts.clobbersOutside: an index past the end")
+	end 'clobbersOutsideAt'
+
+	function headerOfAt(at Count) returns borrowed ir.Index
+		return try headerOf.get(at) otherwise panic("LoopFacts.headerOf: an index past the end")
+	end 'headerOfAt'
+
+	function lastOutsideAt(at Count) returns borrowed Count
+		return try lastOutside.get(at) otherwise panic("LoopFacts.lastOutside: an index past the end")
+	end 'lastOutsideAt'
+
+	function memberAt(at Count) returns borrowed Count
+		return try member.get(at) otherwise panic("LoopFacts.member: an index past the end")
+	end 'memberAt'
+
+	function memberStartAt(at Count) returns borrowed Count
+		return try memberStart.get(at) otherwise panic("LoopFacts.memberStart: an index past the end")
+	end 'memberStartAt'
 end 'LoopFacts'
 
 // markLoops marks in marks every loop of loops that holds the segment s. Marking a loop marks the loops around it, so the
 // walk up stops at the first loop marked already.
 function markLoops(loops ir.GraphLoops, s Count, mutates marks Array with bool)
-	var l = loops.loopOf[s]
+	var l = loops.loopOfAt(s)
 	while l != ir.noLoop 'up'
 		let at = l as Count
 		if marks[at] then return
 		marks[at] = true
-		l = loops.parent[at]
+		l = loops.parentAt(at)
 	end 'up'
 end 'markLoops'
 
@@ -149,14 +169,14 @@ end 'markLoops'
 // a segment that dominates it runs on every iteration that goes on or leaves. An edge from a segment s that movedLoop
 // marks with l plus 1 to the segment movedFail[s] is a guard's that moved out of the loop, never taken in it.
 function mustRunSeg(l Count, analysis Analysis, facts LoopFacts, movedLoop Array with Count, movedFail Array with Count) returns Count
-	let head = facts.loops.header[l]
+	let head = facts.loops.headerAt(l)
 	let mark = plusOne(l)
 	var found = false
 	var at = head
-	for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
-		let s = facts.member[m]
-		for e in analysis.flow.succStart[s] upto analysis.flow.succStart[plusOne(s)] 'succs'
-			let t = analysis.flow.succ[e]
+	for m in facts.memberStartAt(l) upto facts.memberStartAt(plusOne(l)) 'members'
+		let s = facts.memberAt(m)
+		for e in analysis.flow.succStartAt(s) upto analysis.flow.succStartAt(plusOne(s)) 'succs'
+			let t = analysis.flow.succAt(e)
 			let moved = movedLoop[s] == mark and movedFail[s] == t
 			if not moved and (t == head or not facts.loops.holds(l, node: t)) 'way'
 				if not found 'first'

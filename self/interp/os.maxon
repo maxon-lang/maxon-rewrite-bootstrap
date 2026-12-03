@@ -6,8 +6,8 @@ function errorWord(mutates vm Vm, f ir.IrFunction, x ir.Instr, word ir.Word) thr
 	let last = try ir.callRuntimeArgsCount(x) - 1 otherwise panic("interp: an entry that can fail has no arguments")
 	let cell = try target(vm, addr: argAt(f, x: x, i: last), what: "an OS entry's error")
 	try changed(vm, c: cell, o: 0)
-	vm.h.cellN[cell] = word
-	vm.h.cellR[cell] = 0
+	try vm.h.cellN.set(cell, value: word) otherwise panic("Heap.cellN: an index past the end")
+	try vm.h.cellR.set(cell, value: 0) otherwise panic("Heap.cellR: an index past the end")
 end 'errorWord'
 
 // caseWord is the error word of a failure that is a case of the operation's error.
@@ -91,9 +91,9 @@ function stringArray(mutates vm Vm, texts ast.StringList) returns Count
 	for i in 0 upto texts.count() 'each'
 		let s = newString(vm, text: texts.get(i).clone())
 		let cell = vm.h.newCell(arr)
-		vm.h.cellR[cell] = try s as ir.Word otherwise panic("interp: a handle past a word")
-		vm.h.oOwner[s] = cell
-		vm.h.elements[vm.h.oDataAt(arr)].push(cell)
+		try vm.h.cellR.set(cell, value: try s as ir.Word otherwise panic("interp: a handle past a word")) otherwise panic("Heap.cellR: an index past the end")
+		try vm.h.oOwner.set(s, value: cell) otherwise panic("Heap.oOwner: an index past the end")
+		vm.h.elementAt(vm.h.oDataAt(arr)).push(cell)
 	end 'each'
 	return arr
 end 'stringArray'
@@ -110,7 +110,7 @@ end 'entryOsArgs'
 
 function entryOsEnvironmentVariable(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "an environment variable's name")
-	let name = vm.h.texts[at].clone()
+	let name = vm.h.textAt(at).clone()
 	var word = 0 as ir.Word
 	var value = ""
 	try 'read'
@@ -268,7 +268,7 @@ end 'entryOsExitAtOnce'
 
 function entryOsPathFrom(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let text = vm.h.texts[at].clone()
+	let text = vm.h.textAt(at).clone()
 	var word = 0 as ir.Word
 	var value = ""
 	try 'convert'
@@ -300,7 +300,7 @@ end 'entryOsReadBinary'
 // its bytes, which no read checks.
 function entryOsRead(mutates vm Vm, f ir.IrFunction, x ir.Instr, binary bool) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	var value = ""
 	try 'read'
@@ -346,9 +346,9 @@ end 'writeMode'
 // writeTextEntry is the write of a string, which gives the file the mode.
 function writeTextEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr, mode FilePermission) throws Halt
 	let pathAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[pathAt].clone())
+	let path = programPath(vm, text: vm.h.textAt(pathAt).clone())
 	let contentAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 1), what: "a file's content")
-	let content = vm.h.texts[contentAt].toByteArray()
+	let content = vm.h.textAt(contentAt).toByteArray()
 	let word = writeBytes(path, content: content, mode: mode)
 	try errorWord(vm, f: f, x: x, word: word)
 end 'writeTextEntry'
@@ -356,7 +356,7 @@ end 'writeTextEntry'
 // bytesOf is a copy of the bytes of the byte array that the argument at index of an entry's call gives.
 function bytesOf(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, what String) returns ByteArray throws Halt
 	let bytes = try collection(vm, o: argRef(vm, f: f, x: x, i: index), kind: kindBytes, what: what)
-	return vm.h.buffers[vm.h.oDataAt(bytes)].clone()
+	return vm.h.bufferAt(vm.h.oDataAt(bytes)).clone()
 end 'bytesOf'
 
 function entryOsWriteTextMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -366,7 +366,7 @@ end 'entryOsWriteTextMode'
 // entryOsWriteBinaryModeSpan writes a file of a span of the content, its array, start and count, in the mode its last argument names.
 function entryOsWriteBinaryModeSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let pathAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[pathAt].clone())
+	let path = programPath(vm, text: vm.h.textAt(pathAt).clone())
 	let content = try spanBytes(vm, f: f, x: x, index: 1, what: "a file's content")
 	let word = writeBytes(path, content: content, mode: writeMode(vm, f: f, x: x, i: 4))
 	try errorWord(vm, f: f, x: x, word: word)
@@ -374,9 +374,9 @@ end 'entryOsWriteBinaryModeSpan'
 
 function entryOsRename(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let fromAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let source = programPath(vm, text: vm.h.texts[fromAt].clone())
+	let source = programPath(vm, text: vm.h.textAt(fromAt).clone())
 	let toAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 1), what: "a path")
-	let dest = programPath(vm, text: vm.h.texts[toAt].clone())
+	let dest = programPath(vm, text: vm.h.textAt(toAt).clone())
 	var word = 0 as ir.Word
 	try 'rename'
 		File.rename(source, to: dest)
@@ -422,7 +422,7 @@ end 'entryOsRenameNew'
 
 function entryOsDelete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	try 'delete'
 		File.delete(path)
@@ -456,8 +456,8 @@ let infoNotReportedFlag = 4 as ir.Word
 function storeNumber(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, n ir.Word) throws Halt
 	let cell = try target(vm, addr: argAt(f, x: x, i: index), what: "a word an OS entry stores")
 	try changed(vm, c: cell, o: 0)
-	vm.h.cellN[cell] = n
-	vm.h.cellR[cell] = 0
+	try vm.h.cellN.set(cell, value: n) otherwise panic("Heap.cellN: an index past the end")
+	try vm.h.cellR.set(cell, value: 0) otherwise panic("Heap.cellR: an index past the end")
 end 'storeNumber'
 
 // wordOf is a size or a time as the word an entry gives it in.
@@ -467,7 +467,7 @@ end 'wordOf'
 
 function entryOsFileInfo(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	var size = 0 as ir.Word
 	var modified = 0 as ir.Word
@@ -507,7 +507,7 @@ end 'entryOsFileInfo'
 // to follow links, which the host's File.modeWord reads.
 function entryOsFileMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	let follow = argNum(vm, f: f, x: x, i: 1) != 0
 	var word = 0 as ir.Word
 	var mode = 0 as ir.Word
@@ -528,7 +528,7 @@ end 'entryOsFileMode'
 // entryOsReadLink is the text a symbolic link holds, which the host's File.readLink reads.
 function entryOsReadLink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	var text = ""
 	try 'link'
@@ -550,7 +550,7 @@ function entryOsExists(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
 	var there = true
 	try 'info'
-		_ = File.info(programPath(vm, text: vm.h.texts[at].clone()))
+		_ = File.info(programPath(vm, text: vm.h.textAt(at).clone()))
 	end 'info' otherwise 'missing'
 		there = false
 	end 'missing'
@@ -559,12 +559,12 @@ end 'entryOsExists'
 
 function entryOsIsDirectory(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	giveFlag(vm, x: x, b: Directory.isDirectory(programPath(vm, text: vm.h.texts[at].clone())))
+	giveFlag(vm, x: x, b: Directory.isDirectory(programPath(vm, text: vm.h.textAt(at).clone())))
 end 'entryOsIsDirectory'
 
 function entryOsCreateDirectory(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	giveFlag(vm, x: x, b: Directory.create(programPath(vm, text: vm.h.texts[at].clone())))
+	giveFlag(vm, x: x, b: Directory.create(programPath(vm, text: vm.h.textAt(at).clone())))
 end 'entryOsCreateDirectory'
 
 // entryOsDeleteDirectory halts: the interpreter removes no directory, so a program that does says `// native-only`.
@@ -574,7 +574,7 @@ end 'entryOsDeleteDirectory'
 
 function entryOsList(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[at].clone())
+	let path = programPath(vm, text: vm.h.textAt(at).clone())
 	var word = 0 as ir.Word
 	var texts = ast.StringList.create(0)
 	try 'list'
@@ -650,7 +650,7 @@ end 'entryOsRun'
 
 function entryOsRunIn(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let directoryAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: runDirectoryArg), what: "a working directory")
-	let directory = vm.h.texts[directoryAt].clone()
+	let directory = vm.h.textAt(directoryAt).clone()
 	try runChild(vm, f: f, x: x, directory: directory, shift: runInShift)
 end 'entryOsRunIn'
 
@@ -658,13 +658,13 @@ end 'entryOsRunIn'
 // directory, or in the interpreter's working directory when that is empty.
 function runChild(mutates vm Vm, f ir.IrFunction, x ir.Instr, directory String, shift Count) throws Halt
 	let exeAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "an executable")
-	let exeText = vm.h.texts[exeAt].clone()
+	let exeText = vm.h.textAt(exeAt).clone()
 	let argsObj = try collection(vm, o: argRef(vm, f: f, x: x, i: 1), kind: kindArray, what: "the arguments")
 	var args = StringArray.create(0)
-	for i in 0 upto vm.h.elements[vm.h.oDataAt(argsObj)].count() 'args'
-		let element = vm.h.elements[vm.h.oDataAt(argsObj)][i]
+	for i in 0 upto vm.h.elementAt(vm.h.oDataAt(argsObj)).count() 'args'
+		let element = vm.h.elementAt(vm.h.oDataAt(argsObj))[i]
 		let textAt = try textIndex(vm, o: vm.h.refOf(element), what: "an argument")
-		args.push(vm.h.texts[textAt].clone())
+		args.push(vm.h.textAt(textAt).clone())
 	end 'args'
 	var executable = Executable.name(exeText.clone())
 	if isPath(exeText) then executable = Executable.path(programPath(vm, text: exeText.clone()))
@@ -712,7 +712,7 @@ function entryOsRunCommandLine(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	end 'windows' else 'posix'
 		args.push("-c")
 	end 'posix'
-	args.push(vm.h.texts[lineAt].clone())
+	args.push(vm.h.textAt(lineAt).clone())
 	var word = 0 as ir.Word
 	var code = 0 as ir.Word
 	try 'run'

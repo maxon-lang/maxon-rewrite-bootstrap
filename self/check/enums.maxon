@@ -29,7 +29,7 @@ end 'giveKeysOf'
 // holds that method to the requirement.
 function giveKeyMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, iface ast.TypeID, consumes name String, op ast.Intrinsic, ret ast.TypeID, consumes params ast.ParamSpecList)
 	if not ast.reachesInterface(ms.types, reads: p.types, have: tid, want: iface) 'conform'
-		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].conforms.push(iface)
+		ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].conforms.push(iface)
 	end 'conform'
 	if declaresKeyMethod(c, p: p, ms: ms, tid: tid, name: name) then return
 	var fn = ast.FuncEntry.make(name.clone(), visibility: publicVisibility.clone(), module: c.modID, nodeID: 0 as ast.NodeID)
@@ -43,7 +43,7 @@ function giveKeyMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		fn.params.push(params.get(i).clone())
 	end 'params'
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: fn)
-	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].methods.push(ast.MethodRef.make(name, func: fid))
+	ms.types.listAt(ast.typeList(ms.types, t: tid))[ast.typeIndex(ms.types, t: tid)].methods.push(ast.MethodRef.make(name, func: fid))
 end 'giveKeyMethod'
 
 // declaresKeyMethod is whether the enum tid declares an instance method name itself: in its body, or in an extension of
@@ -52,8 +52,8 @@ function declaresKeyMethod(c Checker, p ast.Project, ms ast.ModuleState, tid ast
 	if ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(name).isSome() then return true
 	let decl = ast.typeEntry(ms.types, reads: p.types, t: tid).decl.clone()
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'decls'
-		if not p.moduleAt(c.modIdx).decls[i].isExtension() then continue 'decls'
-		if extensionAddsMethod(p, ms: ms, d: p.moduleAt(c.modIdx).decls[i].clone(), decl: decl, name: name) then return true
+		if not p.moduleAt(c.modIdx).declAt(i).isExtension() then continue 'decls'
+		if extensionAddsMethod(p, ms: ms, d: p.moduleAt(c.modIdx).declAt(i).clone(), decl: decl, name: name) then return true
 	end 'decls'
 	return false
 end 'declaresKeyMethod'

@@ -36,8 +36,8 @@ function readRoot(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	end 'moved' else if fact.kind == OwnFactKind.factUninitialised 'uninitialised'
 		fail(o, p: p, site: site, code: diag.errUseBeforeInit, msg: "'{name}' has no value here; assign it on every path before reading it")
 	end 'uninitialised' else 'partly'
-		let moved = moveText(o, p: p, ms: ms, m: fact.moves[0], root: l)
-		fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: "'{name}' lost '{moved}', which was moved into {fact.moves[0].dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves[0].site)}, so it cannot be used as a whole; use its other fields, or assign '{moved}' again first")
+		let moved = moveText(o, p: p, ms: ms, m: fact.moveAt(0), root: l)
+		fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: "'{name}' lost '{moved}', which was moved into {fact.moveAt(0).dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moveAt(0).site)}, so it cannot be used as a whole; use its other fields, or assign '{moved}' again first")
 		return s
 	end 'partly'
 	return without(s, l: l)
@@ -77,7 +77,7 @@ end 'lentFix'
 function saidOf(consumes s OwnState, l ast.LocalID) returns OwnState
 	var out = s
 	match out.find(l) 'fact'
-		some(j) then out.facts[j].said = true
+		some(j) then out.factAt(j).said = true
 		none then panic("ownership: a moved local has no fact")
 	end 'fact'
 	return out
@@ -415,7 +415,7 @@ end 'refusesGuardedWrite'
 // isGuardedParam is whether the parameter of the name is one that the guarded method f may not change: the operand of a
 // comparison method, or any parameter of a conformer.
 function isGuardedParam(f ast.FuncEntry, name String, comparison bool) returns bool
-	if comparison then return name == f.params[0].name
+	if comparison then return name == f.paramAt(0).name
 	for i in 0 upto f.params.count() 'params'
 		if f.params.get(i).name == name then return true
 	end 'params'
@@ -647,8 +647,8 @@ end 'requireNotProjected'
 function requireNotProjectedBy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, site diag.U32, byChange bool)
 	for i in 0 upto o.projections.count() 'each'
 		if not projectionOverlaps(o, p: p, ms: ms, index: i, path: path) then continue 'each'
-		if o.projections[i].kind == OwnProjectionKind.projectCapture and path.steps.count() > 0 then continue 'each'
-		let pr = o.projections[i].clone()
+		if o.projectionAt(i).kind == OwnProjectionKind.projectCapture and path.steps.count() > 0 then continue 'each'
+		let pr = o.projectionAt(i).clone()
 		if pr.lender != ast.noLocal 'lent'
 			if lentChanged(o, p: p, ms: ms, pr: pr, site: site) then return
 			continue 'each'
@@ -702,7 +702,7 @@ end 'lentChanged'
 function lendsOn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, mutates into ast.LocalIDList)
 	let at = AccessPath.at(local)
 	for j in 0 upto o.projections.count() 'each'
-		let other = o.projections[j].lender
+		let other = o.projectionAt(j).lender
 		if other == ast.noLocal or into.contains(other) then continue 'each'
 		if projectionOverlaps(o, p: p, ms: ms, index: j, path: at) then into.push(other)
 	end 'each'
@@ -716,9 +716,9 @@ function heldWhy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	let name = o.c.typing.localAt(local as Count).name.clone()
 	let at = AccessPath.at(local)
 	for j in 0 upto o.projections.count() 'each'
-		if o.projections[j].lender != ast.noLocal then continue 'each'
-		if projectionOverlaps(o, p: p, ms: ms, index: j, path: at) then return heldText(o.projections[j].kind, name: name, holder: o.projections[j].holder)
-		let node = o.projections[j].at
+		if o.projectionAt(j).lender != ast.noLocal then continue 'each'
+		if projectionOverlaps(o, p: p, ms: ms, index: j, path: at) then return heldText(o.projectionAt(j).kind, name: name, holder: o.projectionAt(j).holder)
+		let node = o.projectionAt(j).at
 		if node != 0 and capturedBy(o, p: p, ms: ms, e: node, local: local) then return "'{name}' is captured by the closure passed to this call"
 	end 'each'
 	for h in 0 upto o.holders.count() 'holders'
@@ -779,7 +779,7 @@ function applyStale(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	if o.stale.count() <= mark then return s
 	var out = s
 	for i in mark upto o.stale.count() 'each'
-		let st = o.stale[i].clone()
+		let st = o.staleAt(i).clone()
 		let holder = o.c.typing.localAt(st.local as Count).name.clone()
 		var why = ""
 		if passesLent(o, p: p, ms: ms, args: args, local: st.local) 'passed'
@@ -814,13 +814,13 @@ end 'lentToCoroutine'
 // projectionOverlaps is whether the projection at index holds a place that overlaps path, finding the path of the place it
 // holds first.
 function projectionOverlaps(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, index Count, path AccessPath) returns bool
-	let place = o.projections[index].place
+	let place = o.projectionAt(index).place
 	if place != 0 'find'
 		let found = pathOf(o, p: p, ms: ms, e: place)
 		(try o.projections.get(index) otherwise panic("ownership: no element {index} in projections")).subject = found
 		(try o.projections.get(index) otherwise panic("ownership: no element {index} in projections")).place = 0 as ast.NodeID
 	end 'find'
-	return o.projections[index].subject.isPlace() and o.projections[index].subject.overlaps(path)
+	return o.projectionAt(index).subject.isPlace() and o.projectionAt(index).subject.overlaps(path)
 end 'projectionOverlaps'
 
 // refuseCaptureOfHeldArgument refuses, as maxon does, a closure that moves in a place an argument of the enclosing call
@@ -828,9 +828,9 @@ end 'projectionOverlaps'
 // value. It is whether it refused.
 function refuseCaptureOfHeldArgument(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, text String, dest OwnDest) returns bool
 	for i in 0 upto o.projections.count() 'each'
-		if o.projections[i].kind != OwnProjectionKind.projectArgument or o.projections[i].at == 0 then continue 'each'
+		if o.projectionAt(i).kind != OwnProjectionKind.projectArgument or o.projectionAt(i).at == 0 then continue 'each'
 		if projectionOverlaps(o, p: p, ms: ms, index: i, path: path) 'held'
-			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: o.projections[i].at), code: diag.errUseAfterMove, msg: diag.useOfValueMovedInto(text.clone(), into: dest.text()))
+			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: o.projectionAt(i).at), code: diag.errUseAfterMove, msg: diag.useOfValueMovedInto(text.clone(), into: dest.text()))
 			return true
 		end 'held'
 	end 'each'
@@ -920,9 +920,9 @@ function requireUndrained(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	let path = pathOf(o, p: p, ms: ms, e: e)
 	if not path.isPlace() then return
 	for i in 0 upto o.projections.count() 'each'
-		if o.projections[i].kind == OwnProjectionKind.projectDrain and o.projections[i].subject.overlaps(path) 'drained'
+		if o.projectionAt(i).kind == OwnProjectionKind.projectDrain and o.projectionAt(i).subject.overlaps(path) 'drained'
 			let text = pathText(o, p: p, ms: ms, path: path)
-			let held = pathText(o, p: p, ms: ms, path: o.projections[i].subject)
+			let held = pathText(o, p: p, ms: ms, path: o.projectionAt(i).subject)
 			drainConflict(o, p: p, ms: ms, text: text, held: held, site: offsetOfOwn(o, p: p, ms: ms, node: e))
 			return
 		end 'drained'
@@ -1177,13 +1177,13 @@ function callExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		return expr(o, p: p, ms: ms, e: receiver, s: s)
 	end 'copy'
 	if k == ast.CallKind.callPrint or k == ast.CallKind.callPrintError 'print'
-		return expr(o, p: p, ms: ms, e: call.ordered[0], s: s)
+		return expr(o, p: p, ms: ms, e: call.orderedAt(0), s: s)
 	end 'print'
 	if k == ast.CallKind.callUnionCtor 'unionCtor'
 		let orig = ast.originOf(ms.types, reads: p.types, t: call.unionTy)
 		var out = s
 		for i in 0 upto call.ordered.count() 'args'
-			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[call.unionCase].payload[i].name.clone()
+			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).caseAt(call.unionCase).payloadAt(i).name.clone()
 			out = consume(o, p: p, ms: ms, e: call.ordered.get(i), dest: OwnDest.make(OwnDestKind.destField, name: name), s: out)
 		end 'args'
 		return out
@@ -1226,7 +1226,7 @@ end 'userCall'
 function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, call ast.CallInfo, receiver ast.NodeID, fails bool, consumes s OwnState) returns OwnState
 	var exclusive = receiver != 0 and call.selfConv != ast.Convention.convLet
 	for i in 0 upto call.paramSpecs.count() 'specs'
-		exclusive = exclusive or call.paramSpecs.get(i).conv != ast.Convention.convLet or ms.tree().kindOf(call.ordered[i]) == ast.NodeKind.closureExpr
+		exclusive = exclusive or call.paramSpecs.get(i).conv != ast.Convention.convLet or ms.tree().kindOf(call.orderedAt(i)) == ast.NodeKind.closureExpr
 	end 'specs'
 	if exclusive and not ast.intrinsicMayOverlap(call.intrinsic) 'exclusive'
 		requireExclusive(o, p: p, ms: ms, call: call, receiver: receiver)
@@ -1253,14 +1253,14 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	for i in 0 upto n 'args'
 		let arg = call.ordered.get(i)
 		if arg == 0 then continue 'args'
-		let conv = call.paramSpecs[i].conv
-		let name = call.paramSpecs[i].name.clone()
+		let conv = call.paramSpecAt(i).conv
+		let name = call.paramSpecAt(i).name.clone()
 		if conv == ast.Convention.convMutates then requireNotReceiver(o, p: p, ms: ms, arg: arg, param: name)
 		requireStandsAt(o, p: p, ms: ms, call: call, i: i, arg: arg)
 		if conv == ast.Convention.convConsumes and call.intrinsic != ast.Intrinsic.intrNone 'handedOn'
 			noteHandedOn(o, p: p, ms: ms, e: arg)
 		end 'handedOn'
-		if call.paramSpecs[i].has(ast.ParamFlag.lazy) 'lazy'
+		if call.paramSpecAt(i).has(ast.ParamFlag.lazy) 'lazy'
 			o.lazyArgs = try o.lazyArgs + 1 otherwise panic("ownership: lazy arguments nested past a word")
 			out = argument(o, p: p, ms: ms, e: arg, conv: conv, dest: OwnDest.make(OwnDestKind.destParameter, name: name), s: out)
 			o.lazyArgs = try o.lazyArgs - 1 otherwise panic("ownership: a lazy argument ended twice")
@@ -1347,7 +1347,7 @@ let lazyReadDest = "its one read"
 function refuseChangeOfLazyReads(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, call ast.CallInfo, receiver ast.NodeID, mark Count)
 	if receiver != 0 and call.selfConv != ast.Convention.convLet then refuseChangeOfLazyRead(o, p: p, ms: ms, e: receiver, mark: mark)
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered.get(i) != 0 and call.paramSpecs[i].conv != ast.Convention.convLet then refuseChangeOfLazyRead(o, p: p, ms: ms, e: call.ordered.get(i), mark: mark)
+		if call.ordered.get(i) != 0 and call.paramSpecAt(i).conv != ast.Convention.convLet then refuseChangeOfLazyRead(o, p: p, ms: ms, e: call.ordered.get(i), mark: mark)
 	end 'args'
 end 'refuseChangeOfLazyReads'
 
@@ -1357,7 +1357,7 @@ function refuseChangeOfLazyRead(mutates o Ownership, p ast.Project, mutates ms a
 	let path = pathOf(o, p: p, ms: ms, e: e)
 	if not path.isPlace() then return
 	for i in mark upto o.lazyReads.count() 'reads'
-		if o.lazyReads[i] == path.root 'read'
+		if o.lazyReadAt(i) == path.root 'read'
 			let text = pathText(o, p: p, ms: ms, path: path)
 			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errLazyArgumentChanges, msg: "'{text}' is changed or taken by this call while the argument of one of its lazy parameters reads it, which the callee may run after the change; bind the lazy argument's value with 'let' before the call and pass the name")
 			return
@@ -1558,7 +1558,7 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered.get(i) != 0 'given'
 			requireApartFromClosure(o, p: p, ms: ms, e: call.ordered.get(i))
-			var conv = call.paramSpecs[i].conv
+			var conv = call.paramSpecAt(i).conv
 			if conv == ast.Convention.convConsumes and copiedAt(o, p: p, ms: ms, e: call.ordered.get(i)) 'copied'
 				// The callee gets a copy and reaches the place through no name: the argument only reads it, as a let does.
 				conv = ast.Convention.convLet
@@ -1568,8 +1568,8 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	end 'args'
 	for j in 1 upto o.accesses.count() 'later'
 		for i in 0 upto j 'earlier'
-			let a = o.accesses[i].clone()
-			let b = o.accesses[j].clone()
+			let a = o.accessAt(i).clone()
+			let b = o.accessAt(j).clone()
 			if (a.conv == ast.Convention.convLet and b.conv == ast.Convention.convLet) or not a.path.overlaps(b.path) 'apart'
 				continue 'earlier'
 			end 'apart'
@@ -1608,8 +1608,8 @@ function requireApartFromClosure(mutates o Ownership, p ast.Project, ms ast.Modu
 	for r in 0 upto b.roots.count() 'roots'
 		let path = AccessPath.at(b.roots.get(r))
 		for i in 0 upto o.accesses.count() 'earlier'
-			let a = o.accesses[i].clone()
-			if (a.conv == ast.Convention.convLet and not b.mutable[r]) or not a.path.overlaps(path) 'apart'
+			let a = o.accessAt(i).clone()
+			if (a.conv == ast.Convention.convLet and not b.mutableAt(r)) or not a.path.overlaps(path) 'apart'
 				continue 'earlier'
 			end 'apart'
 			let text = pathText(o, p: p, ms: ms, path: a.path)
@@ -1698,7 +1698,7 @@ function structLitOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	var unassigned = Unassigned.none()
 	for i in 0 upto lit.ordered.count() 'fields'
 		if lit.ordered.get(i) != 0 'given'
-			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[i].name.clone()
+			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).fieldAt(i).name.clone()
 			if factory 'deferrable'
 				let hidden = deferredLocalAt(o, node: lit.ordered.get(i))
 				if hidden != ast.noLocal and out.has(hidden) 'unassigned'

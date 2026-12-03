@@ -143,9 +143,9 @@ export type BoxSlots
 		for k in 0 upto f.instrs.count() 'instrs'
 			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
-				self.usePart(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regs[regIndex(x.dst)])
+				self.usePart(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regAt(regIndex(x.dst)))
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
-				self.usePart(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x), kind: f.regs[regIndex(ir.storeFieldSrc(x))])
+				self.usePart(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x), kind: f.regAt(regIndex(ir.storeFieldSrc(x))))
 				if ir.storeFieldBorrow(x) then self.keepRead(ir.storeFieldObj(x))
 				self.keepRead(ir.storeFieldSrc(x))
 			end 'store' else if x.op == ir.Opcode.opDrop 'drop'
@@ -156,12 +156,12 @@ export type BoxSlots
 				let addr = regIndex(ir.moveAtAddr(x))
 				let box = try addrBox[addr] - 1 otherwise panic("opt: a move out of what is no box")
 				let offset = addrOffset[addr]
-				self.usePartOf(box, offset: offset, kind: f.regs[regIndex(x.dst)])
+				self.usePartOf(box, offset: offset, kind: f.regAt(regIndex(x.dst)))
 			end 'moved' else if x.op != ir.Opcode.opAlloc 'other'
 				self.scratch.clear()
 				ir.instrReads(f, x: x, out: self.scratch)
 				for i in 0 upto self.scratch.count() 'reads'
-					let r = self.scratch[i]
+					let r = self.scratchAt(i)
 					self.keepRead(r)
 				end 'reads'
 			end 'other'
@@ -176,7 +176,7 @@ export type BoxSlots
 				self.scratch.clear()
 				ir.termReads(f, t: f.blocks.get(bl).term, out: self.scratch)
 				for i in 0 upto self.scratch.count() 'reads'
-					let r = self.scratch[i]
+					let r = self.scratchAt(i)
 					self.keepRead(r)
 				end 'reads'
 				continue 'terms'
@@ -185,9 +185,9 @@ export type BoxSlots
 			ir.visitTerm(edges, f: f, t: f.blocks.get(bl).term)
 			for e in 0 upto edges.out.count() 'edges'
 				let target = ir.blockIndex(edges.out.get(e))
-				for j in 0 upto edges.argsCount[e] 'args'
-					let arg = f.argAt(try edges.argsStart[e] + j otherwise panic("opt: an argument past memory"))
-					let param = f.blockParams[try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory")]
+				for j in 0 upto edges.argsCountAt(e) 'args'
+					let arg = f.argAt(try edges.argsStartAt(e) + j otherwise panic("opt: an argument past memory"))
+					let param = f.blockParamAt(try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory"))
 					let box = boxOfReg[regIndex(arg)]
 					if box != noBox and boxOfReg[regIndex(param)] != box then kept[box - 1] = true
 					let field = addrBox[regIndex(arg)]
@@ -219,9 +219,9 @@ export type BoxSlots
 				ir.visitTerm(edges, f: f, t: f.blocks.get(bl).term)
 				for e in 0 upto edges.out.count() 'edges'
 					let target = ir.blockIndex(edges.out.get(e))
-					for j in 0 upto edges.argsCount[e] 'args'
-						let arg = regIndex(f.argAt(try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")))
-						let param = regIndex(f.blockParams[try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory")])
+					for j in 0 upto edges.argsCountAt(e) 'args'
+						let arg = regIndex(f.argAt(try edges.argsStartAt(e) + j otherwise panic("opt: an argument past memory")))
+						let param = regIndex(f.blockParamAt(try f.blockAt(target).params + j otherwise panic("opt: a parameter past memory")))
 						if mixed[param] or isZero[arg] or (boxOfReg[arg] != noBox and boxOfReg[arg] == boxOfReg[param]) 'same'
 							continue 'args'
 						end 'same'
@@ -351,6 +351,10 @@ export type BoxSlots
 			editor.replace(k, x: ir.newDropSlot(partSlot[self.partAt(box, offset: dropOffsets.get(i))], ty: ir.indexOf(n)))
 		end 'fields'
 	end 'dropFields'
+
+	function scratchAt(at Count) returns borrowed ir.Reg
+		return try scratch.get(at) otherwise panic("BoxSlots.scratch: an index past the end")
+	end 'scratchAt'
 end 'BoxSlots'
 
 // heldKind is the kind of the register that holds a value of the type t.

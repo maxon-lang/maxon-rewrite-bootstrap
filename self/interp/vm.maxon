@@ -114,6 +114,22 @@ type Info
 		end 'each'
 		return Info{head: head, calls: project.CountList.create(0), blocks: project.CountList.create(0), next: project.CountList.create(0)}
 	end 'new'
+
+	function blockAt(at Count) returns borrowed Count
+		return try blocks.get(at) otherwise panic("Info.blocks: an index past the end")
+	end 'blockAt'
+
+	function callAt(at Count) returns borrowed Count
+		return try calls.get(at) otherwise panic("Info.calls: an index past the end")
+	end 'callAt'
+
+	function headAt(at Count) returns borrowed Count
+		return try head.get(at) otherwise panic("Info.head: an index past the end")
+	end 'headAt'
+
+	function nextAt(at Count) returns borrowed Count
+		return try next.get(at) otherwise panic("Info.next: an index past the end")
+	end 'nextAt'
 end 'Info'
 
 typealias Infos = Array with Info
@@ -165,6 +181,58 @@ type Program
 		infos.push(Info.new(0))
 		infoBuilt.push(false)
 	end 'add'
+
+	function fnCaptureOwnedAt(at Count) returns borrowed BoolList
+		return try fnCaptureOwned.get(at) otherwise panic("Program.fnCaptureOwned: an index past the end")
+	end 'fnCaptureOwnedAt'
+
+	function fnChildrenAt(at Count) returns borrowed project.CountList
+		return try fnChildren.get(at) otherwise panic("Program.fnChildren: an index past the end")
+	end 'fnChildrenAt'
+
+	function fnConvAt(at Count) returns borrowed project.CountList
+		return try fnConvs.get(at) otherwise panic("Program.fnConvs: an index past the end")
+	end 'fnConvAt'
+
+	function fnFrameBoxAt(at Count) returns borrowed Count
+		return try fnFrameBoxes.get(at) otherwise panic("Program.fnFrameBoxes: an index past the end")
+	end 'fnFrameBoxAt'
+
+	function fnHasReceiverAt(at Count) returns borrowed bool
+		return try fnHasReceiver.get(at) otherwise panic("Program.fnHasReceiver: an index past the end")
+	end 'fnHasReceiverAt'
+
+	function fnRegAt(at Count) returns borrowed Count
+		return try fnRegs.get(at) otherwise panic("Program.fnRegs: an index past the end")
+	end 'fnRegAt'
+
+	function fnSlotAt(at Count) returns borrowed Count
+		return try fnSlots.get(at) otherwise panic("Program.fnSlots: an index past the end")
+	end 'fnSlotAt'
+
+	function fnTakesClosureAt(at Count) returns borrowed bool
+		return try fnTakesClosure.get(at) otherwise panic("Program.fnTakesClosure: an index past the end")
+	end 'fnTakesClosureAt'
+
+	function infoBuiltAt(at Count) returns borrowed bool
+		return try infoBuilt.get(at) otherwise panic("Program.infoBuilt: an index past the end")
+	end 'infoBuiltAt'
+
+	function infoAt(at Count) returns borrowed Info
+		return try infos.get(at) otherwise panic("Program.infos: an index past the end")
+	end 'infoAt'
+
+	function symbolAt(at Count) returns borrowed String
+		return try symbols.get(at) otherwise panic("Program.symbols: an index past the end")
+	end 'symbolAt'
+
+	function tableMethodAt(at Count) returns borrowed project.CountList
+		return try tableMethods.get(at) otherwise panic("Program.tableMethods: an index past the end")
+	end 'tableMethodAt'
+
+	function tableTypeAt(at Count) returns borrowed ast.TypeID
+		return try tableTypes.get(at) otherwise panic("Program.tableTypes: an index past the end")
+	end 'tableTypeAt'
 end 'Program'
 
 // Frames are the calls that are running, in columns by the serial of the call. Nothing names a frame once it has returned:
@@ -247,6 +315,58 @@ type Frames
 	function returned(mutates self, serial Count)
 		free.push(serial)
 	end 'returned'
+
+	function blockAt(at Count) returns borrowed Count
+		return try block.get(at) otherwise panic("Frames.block: an index past the end")
+	end 'blockAt'
+
+	function boxAt(at Count) returns borrowed project.CountList
+		return try boxes.get(at) otherwise panic("Frames.boxes: an index past the end")
+	end 'boxAt'
+
+	function epochAt(at Count) returns borrowed Count
+		return try epoch.get(at) otherwise panic("Frames.epoch: an index past the end")
+	end 'epochAt'
+
+	function fnAt(at Count) returns borrowed Count
+		return try fn.get(at) otherwise panic("Frames.fn: an index past the end")
+	end 'fnAt'
+
+	function idxAt(at Count) returns borrowed Count
+		return try idx.get(at) otherwise panic("Frames.idx: an index past the end")
+	end 'idxAt'
+
+	function paramBaseAt(at Count) returns borrowed Count
+		return try paramBase.get(at) otherwise panic("Frames.paramBase: an index past the end")
+	end 'paramBaseAt'
+
+	function pcAt(at Count) returns borrowed ir.Word
+		return try pc.get(at) otherwise panic("Frames.pc: an index past the end")
+	end 'pcAt'
+
+	function postAt(at Count) returns borrowed bool
+		return try post.get(at) otherwise panic("Frames.post: an index past the end")
+	end 'postAt'
+
+	function regBaseAt(at Count) returns borrowed Count
+		return try regBase.get(at) otherwise panic("Frames.regBase: an index past the end")
+	end 'regBaseAt'
+
+	function retDstAt(at Count) returns borrowed ir.Word
+		return try retDst.get(at) otherwise panic("Frames.retDst: an index past the end")
+	end 'retDstAt'
+
+	function retErrAt(at Count) returns borrowed ir.Word
+		return try retErr.get(at) otherwise panic("Frames.retErr: an index past the end")
+	end 'retErrAt'
+
+	function slotBaseAt(at Count) returns borrowed Count
+		return try slotBase.get(at) otherwise panic("Frames.slotBase: an index past the end")
+	end 'slotBaseAt'
+
+	function threadAt(at Count) returns borrowed Count
+		return try thread.get(at) otherwise panic("Frames.thread: an index past the end")
+	end 'threadAt'
 end 'Frames'
 
 // noTimer is a thread's wakeAt while it sleeps on no timer.
@@ -302,6 +422,14 @@ type Thread
 	static function new(name Count, behaviour Count) returns Thread
 		return Thread{name: name, behaviour: behaviour, promise: 0, strand: 0, done: false, begun: false, finished: false, ticked: false, parked: false, woke: false, yielding: false, pins: 0, svc: 0, sendTo: 0, wakeAt: noTimer, stackTop: 0, retN: 0, retR: 0, errN: 0, errR: 0, startN: ir.WordList.create(0), startR: ir.WordList.create(0), regN: ir.WordList.create(0), regR: ir.WordList.create(0), frames: project.CountList.create(0), windows: Windows.create(0), dropWaits: project.CountList.create(0), job: 0, joining: 0}
 	end 'new'
+
+	function startNAt(at Count) returns borrowed ir.Word
+		return try startN.get(at) otherwise panic("Thread.startN: an index past the end")
+	end 'startNAt'
+
+	function startRAt(at Count) returns borrowed ir.Word
+		return try startR.get(at) otherwise panic("Thread.startR: an index past the end")
+	end 'startRAt'
 end 'Thread'
 
 // Strands, by their id from 1: the thread that made the strand's first coroutine (its root), the member that holds it
@@ -318,6 +446,18 @@ type Strands
 		s.queue.push(project.CountList.create(0))
 		return s
 	end 'new'
+
+	function holderAt(at Count) returns borrowed Count
+		return try holder.get(at) otherwise panic("Strands.holder: an index past the end")
+	end 'holderAt'
+
+	function queueAt(at Count) returns borrowed project.CountList
+		return try queue.get(at) otherwise panic("Strands.queue: an index past the end")
+	end 'queueAt'
+
+	function rootAt(at Count) returns borrowed Count
+		return try root.get(at) otherwise panic("Strands.root: an index past the end")
+	end 'rootAt'
 end 'Strands'
 
 // Promises, by their row from 1: the coroutine that finishes one (0 for a reply, which a message's behaviour gives),
@@ -355,6 +495,46 @@ type Promises
 		watches.push(0)
 		return row
 	end 'add'
+
+	function cancelledAt(at Count) returns borrowed bool
+		return try cancelled.get(at) otherwise panic("Promises.cancelled: an index past the end")
+	end 'cancelledAt'
+
+	function errNAt(at Count) returns borrowed ir.Word
+		return try errN.get(at) otherwise panic("Promises.errN: an index past the end")
+	end 'errNAt'
+
+	function errRAt(at Count) returns borrowed ir.Word
+		return try errR.get(at) otherwise panic("Promises.errR: an index past the end")
+	end 'errRAt'
+
+	function finishedAt(at Count) returns borrowed bool
+		return try finished.get(at) otherwise panic("Promises.finished: an index past the end")
+	end 'finishedAt'
+
+	function startedAt(at Count) returns borrowed bool
+		return try started.get(at) otherwise panic("Promises.started: an index past the end")
+	end 'startedAt'
+
+	function threadAt(at Count) returns borrowed Count
+		return try thread.get(at) otherwise panic("Promises.thread: an index past the end")
+	end 'threadAt'
+
+	function valueNAt(at Count) returns borrowed ir.Word
+		return try valueN.get(at) otherwise panic("Promises.valueN: an index past the end")
+	end 'valueNAt'
+
+	function valueRAt(at Count) returns borrowed ir.Word
+		return try valueR.get(at) otherwise panic("Promises.valueR: an index past the end")
+	end 'valueRAt'
+
+	function waiterAt(at Count) returns borrowed Count
+		return try waiter.get(at) otherwise panic("Promises.waiter: an index past the end")
+	end 'waiterAt'
+
+	function watchAt(at Count) returns borrowed Count
+		return try watches.get(at) otherwise panic("Promises.watches: an index past the end")
+	end 'watchAt'
 end 'Promises'
 
 typealias Threads = Array with Thread
@@ -391,6 +571,38 @@ type Behaviours
 		b.handled.push(0)
 		return b
 	end 'new'
+
+	function bodyAt(at Count) returns borrowed Count
+		return try body.get(at) otherwise panic("Behaviours.body: an index past the end")
+	end 'bodyAt'
+
+	function capturesNAt(at Count) returns borrowed ir.WordList
+		return try capturesN.get(at) otherwise panic("Behaviours.capturesN: an index past the end")
+	end 'capturesNAt'
+
+	function capturesRAt(at Count) returns borrowed ir.WordList
+		return try capturesR.get(at) otherwise panic("Behaviours.capturesR: an index past the end")
+	end 'capturesRAt'
+
+	function handledAt(at Count) returns borrowed Count
+		return try handled.get(at) otherwise panic("Behaviours.handled: an index past the end")
+	end 'handledAt'
+
+	function pairAt(at Count) returns borrowed Count
+		return try pair.get(at) otherwise panic("Behaviours.pair: an index past the end")
+	end 'pairAt'
+
+	function pairSeqAt(at Count) returns borrowed Count
+		return try pairSeq.get(at) otherwise panic("Behaviours.pairSeq: an index past the end")
+	end 'pairSeqAt'
+
+	function seqAt(at Count) returns borrowed Count
+		return try seq.get(at) otherwise panic("Behaviours.seq: an index past the end")
+	end 'seqAt'
+
+	function serviceAt(at Count) returns borrowed Count
+		return try services.get(at) otherwise panic("Behaviours.services: an index past the end")
+	end 'serviceAt'
 end 'Behaviours'
 
 // Vm is everything a run has: the heap, the calls, the output, and the scheduler's state.
@@ -608,4 +820,36 @@ type Vm
 	function threadAt(at Count) returns borrowed Thread
 		return try threads.get(at) otherwise panic("Vm.threads: an index past the end")
 	end 'threadAt'
+
+	function argRAt(at Count) returns borrowed ir.Word
+		return try argR.get(at) otherwise panic("Vm.argR: an index past the end")
+	end 'argRAt'
+
+	function pendingAt(at Count) returns borrowed Count
+		return try pending.get(at) otherwise panic("Vm.pending: an index past the end")
+	end 'pendingAt'
+
+	function regNAt(at Count) returns borrowed ir.Word
+		return try regN.get(at) otherwise panic("Vm.regN: an index past the end")
+	end 'regNAt'
+
+	function regRAt(at Count) returns borrowed ir.Word
+		return try regR.get(at) otherwise panic("Vm.regR: an index past the end")
+	end 'regRAt'
+
+	function slotBlockAt(at Count) returns borrowed project.CountList
+		return try slotBlocks.get(at) otherwise panic("Vm.slotBlocks: an index past the end")
+	end 'slotBlockAt'
+
+	function viewAt(at Count) returns borrowed project.CountList
+		return try views.get(at) otherwise panic("Vm.views: an index past the end")
+	end 'viewAt'
+
+	function violationAt(at Count) returns borrowed Violation
+		return try violations.get(at) otherwise panic("Vm.violations: an index past the end")
+	end 'violationAt'
+
+	function windowAt(at Count) returns borrowed Window
+		return try windows.get(at) otherwise panic("Vm.windows: an index past the end")
+	end 'windowAt'
 end 'Vm'

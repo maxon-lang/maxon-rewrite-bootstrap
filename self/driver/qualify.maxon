@@ -46,6 +46,10 @@ type ProjectQualifications
 		if index.find(file, slot: slotSlot) then return try found.get(index.valueAt(slotSlot)).clone() otherwise panic("qualify: a index.valueAt(slotSlot) past the files")
 		return Qualifications.create(0)
 	end 'ofFile'
+
+	function foundAt(at Count) returns borrowed Qualifications
+		return try found.get(at) otherwise panic("ProjectQualifications.found: an index past the end")
+	end 'foundAt'
 end 'ProjectQualifications'
 
 // projectQualifications finds the qualifications of the project's files, by file. It leaves the errors that kept it from
@@ -73,7 +77,7 @@ function loadedQualifications(mutates p ast.Project, first Count) returns Projec
 	let ofLibrary = p.moduleAt(ast.modIndex(p.rootModule)).isLibrary
 	for m in first upto p.modules.count() 'modules'
 		if p.modules.get(m).isLibrary and not ofLibrary then continue 'modules'
-		for nameItem in p.resolutions[m].unbound 'names'
+		for nameItem in p.resolutionAt(m).unbound 'names'
 			let name = nameItem.name.clone()
 			let offset = nameItem.offset
 			let owner = ast.owningModule(p.modules, m: p.modules.get(m).id, name: name)
@@ -84,8 +88,8 @@ function loadedQualifications(mutates p ast.Project, first Count) returns Projec
 				continue 'names'
 			end 'ambiguous'
 			let file = ast.findFileIndex(p.modules.get(m).files, offset: offset)
-			let start = p.modules.get(m).files[file].start as Count
-			result.add(p.modules.get(m).files[file].path, offset: try (offset as Count) - start otherwise panic("qualify: a name before its file"), qualifier: owner.qualifier)
+			let start = p.modules.get(m).fileAt(file).start as Count
+			result.add(p.modules.get(m).fileAt(file).path, offset: try (offset as Count) - start otherwise panic("qualify: a name before its file"), qualifier: owner.qualifier)
 		end 'names'
 	end 'modules'
 	return result
@@ -154,11 +158,11 @@ function qualifyCommand(rest StringArray) returns ExitCode
 		names.sort()
 		for f in 0 upto names.count() 'files'
 			let at = try found.index.get(names.get(f)) otherwise panic("qualify: a file without qualifications")
-			if not applyQualifications(names.get(f), items: found.found[at]) 'failed'
+			if not applyQualifications(names.get(f), items: found.foundAt(at)) 'failed'
 				printError("cannot write {names.get(f)}\n")
 				return diagnosticsExitCode
 			end 'failed'
-			qualified = try qualified + found.found[at].count() otherwise panic("qualify: more names than memory")
+			qualified = try qualified + found.foundAt(at).count() otherwise panic("qualify: more names than memory")
 			files = increment(files)
 		end 'files'
 	end 'projects'

@@ -15,13 +15,13 @@ export function unwind(mutates l Lowerer, p ast.Project, ms ast.ModuleState, dep
 	var i = l.scopes.count()
 	while i > depth 'scopes'
 		i = pred(i)
-		var n = l.scopes[i].drops.count()
+		var n = l.scopeAt(i).drops.count()
 		while n > 0 'drops'
 			n = pred(n)
-			emitDrop(l, d: l.scopes[i].drops[n].clone())
+			emitDrop(l, d: l.scopeAt(i).dropAt(n).clone())
 		end 'drops'
-		if l.scopes[i].drains 'drain'
-			let walk = l.scopes[i].walk.clone()
+		if l.scopeAt(i).drains 'drain'
+			let walk = l.scopeAt(i).walk.clone()
 			let arr = load(l, slot: walk.slot)
 			let none = konst(l, value: 0 as Word)
 			shrinkWith(l, p: p, ms: ms, box: walk.box, arr: arr, keep: none, drop: walk.drop)
@@ -60,9 +60,9 @@ export function ownLocal(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	var i = l.scopes.count()
 	while i > 0 'scopes'
 		i = pred(i)
-		if l.scopes[i].block 'block'
+		if l.scopeAt(i).block 'block'
 			let ty = dropType(l, p: p, ms: ms, t: t)
-			l.scopes[i].drops.push(PendingDrop.ofSlot(slot, ty: ty))
+			l.scopeAt(i).drops.push(PendingDrop.ofSlot(slot, ty: ty))
 			return
 		end 'block'
 	end 'scopes'
@@ -73,7 +73,7 @@ end 'ownLocal'
 function ownTemp(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, t ast.TypeID)
 	let top = pred(l.scopes.count())
 	let ty = dropType(l, p: p, ms: ms, t: t)
-	l.scopes[top].drops.push(PendingDrop.ofReg(v, ty: ty))
+	l.scopeAt(top).drops.push(PendingDrop.ofReg(v, ty: ty))
 end 'ownTemp'
 
 // disownTemp takes the value v off the temporaries of the innermost scope (ownTemp), for an owner that takes it after.

@@ -26,7 +26,7 @@ function checkRuntimeFunction(p ast.Project, module Count, want ir.RtFunction, m
 		panic("driver: the runtime's '{want.name}' links as {symbol}, where the compiler calls {ir.rtSymbol(want.entry)}")
 	end 'linked'
 	if not matchesSignature(p, fid: fid, want: want) 'differs'
-		let off = p.moduleAt(module).decls[ord as Count].offset(p.moduleAt(module).tree)
+		let off = p.moduleAt(module).declAt(ord as Count).offset(p.moduleAt(module).tree)
 		diag.pushSiteError(errs, code: diag.errTypeMismatch, message: "the compiler calls '{want.name}' for {ir.rtText(want.entry)} as '{runtimeSignature(p, want: want)}', which throws nothing; declare it with that signature", module: m, offset: off)
 	end 'differs'
 end 'checkRuntimeFunction'

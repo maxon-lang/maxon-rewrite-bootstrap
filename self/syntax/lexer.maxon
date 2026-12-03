@@ -699,6 +699,10 @@ type Lexer
 		let ch = runeAt(src.text, at: start, limit: limit)
 		return self.fail(src, message: "unexpected character '{ch}'", at: start)
 	end 'unfinished'
+
+	function errorAt(at Count) returns borrowed diag.CompileError
+		return try errors.get(at) otherwise panic("Lexer.errors: an index past the end")
+	end 'errorAt'
 end 'Lexer'
 
 // holdsQuote says whether a quote is among the bytes of text from begin up to until.
@@ -755,7 +759,7 @@ end 'lexInterpolation'
 
 // lexed is the tokens of a lexer that is done, or the error it failed with, moved to errs.
 function lexed(mutates lx Lexer, failed bool, mutates errs diag.ErrorList) returns Tokens throws SyntaxError
-	if lx.bang.count() > 0 and not (failed and lx.errors[before(lx.errors.count())].code == diag.errUnexpectedCharacter) 'bang'
+	if lx.bang.count() > 0 and not (failed and lx.errorAt(before(lx.errors.count())).code == diag.errUnexpectedCharacter) 'bang'
 		// The token maxon's parser refuses, where no character that its lexer refuses comes after it.
 		errs.push(lx.bang.pop())
 		throw SyntaxError.refused
@@ -831,7 +835,7 @@ end 'readInteger'
 // stringReaderAt is the reader of the string literal at open in the file of the index; one that collects keeps the
 // literal's parts.
 function stringReaderAt(src Source, file Count, open Count, collect bool) returns StringReader
-	return StringReader.make(file, open: open, limit: src.files[file].endOff as Count, collect: collect)
+	return StringReader.make(file, open: open, limit: src.fileAt(file).endOff as Count, collect: collect)
 end 'stringReaderAt'
 
 // byteStringReaderAt is the reader of the byte string literal whose b is at open in the file of the index.

@@ -54,7 +54,7 @@ function callFixedArrayCreate(mutates c Checker, p ast.Project, mutates ms ast.M
 		if form.hasLength 'length'
 			// Maxon asks the rule of the plain create first, which a call without a value: is.
 			let named = ast.memberExprObj(ms.tree(), id: ast.callExprCallee(ms.tree(), id: call))
-			if not form.hasValue and refusesZeroedElement(c, p: p, ms: ms, node: named, elem: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs[0], errs: errs) then return ast.noType
+			if not form.hasValue and refusesZeroedElement(c, p: p, ms: ms, node: named, elem: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgAt(0), errs: errs) then return ast.noType
 			failAt(c, p: p, ms: ms, node: call, code: diag.errFixedArrayCreateForm, msg: "'{written}' states its length in its type ({nameOfType(p, ms: ms, t: nt)}), so 'create' takes no length: write '{written}.create()' or '{written}.create(value: v)'", errs: errs)
 			return ast.noType
 		end 'length'

@@ -136,7 +136,7 @@ end 'RoutineSet'
 
 // elementType is the type of what an array holds.
 function elementType(tt ast.TypeSlot, reads ast.TypeTable, array ast.TypeID) returns ast.TypeID
-	return ast.typeEntry(tt, reads: reads, t: array).typeArgs[0]
+	return ast.typeEntry(tt, reads: reads, t: array).typeArgAt(0)
 end 'elementType'
 
 function anyManagedPayload(mutates tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID, caseIndex Count) returns bool
@@ -669,8 +669,8 @@ function wordColumns(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ty ast
 	if ast.typeKind(tt, reads: reads, t: ty) == ast.TypeKind.builtinGroups 'groups'
 		columns.push(p.builtins.countTy)
 		for i in 0 upto ir.groupPairs as Count 'pairs'
-			columns.push(ast.typeEntry(tt, reads: reads, t: ty).typeArgs[0])
-			columns.push(ast.typeEntry(tt, reads: reads, t: ty).typeArgs[1])
+			columns.push(ast.typeEntry(tt, reads: reads, t: ty).typeArgAt(0))
+			columns.push(ast.typeEntry(tt, reads: reads, t: ty).typeArgAt(1))
 		end 'pairs'
 		return columns
 	end 'groups'
@@ -887,7 +887,7 @@ end 'leaveUnlessLast'
 
 // heldType is the type of what a frozen value or a service holds.
 function heldType(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID) returns ast.TypeID
-	return ast.typeEntry(tt, reads: reads, t: owner).typeArgs[0]
+	return ast.typeEntry(tt, reads: reads, t: owner).typeArgAt(0)
 end 'heldType'
 
 // keepHeld keeps the two words of the value of the box in rSecond at offset in the first two locals: a String's, or a word
@@ -1096,7 +1096,7 @@ end 'frozenReceiverSymbol'
 // nested, as rt.frozen.get does, and jumps to the method with every other argument where the call put it.
 function emitFrozenReceiver(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, t ir.WitnessTable, index Count, depth Count)
 	let a = p.target.arch
-	let method = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: t.methods[index])
+	let method = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: t.methodAt(index))
 	u.beginSection()
 	u.defineFunction(frozenReceiverSymbol(t.symbol, index: index), instance: true)
 	for _ in 0 upto depth 'nest'
@@ -1125,7 +1125,7 @@ end 'stringReceiverSymbol'
 // goes on to the method.
 function emitStringReceiver(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, t ir.WitnessTable, index Count)
 	let a = p.target.arch
-	let fid = t.methods[index]
+	let fid = t.methodAt(index)
 	let method = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: fid)
 	let last = nextCount(wordsAfterReceiver(p, ms: ms, fid: fid))
 	u.beginSection()
@@ -1298,7 +1298,7 @@ export function emitCaptureDrop(mutates u CodeUnit, p ast.Project, mutates ms as
 	routinePrologue(u, a: a, locals: 0)
 	for i in 0 upto body.captureOwned.count() 'captures'
 		if body.captureOwned.get(i) 'owned'
-			dropWord(u, a: a, p: p, ms: ms, offset: try closureCapturesOffset + i * closureCaptureBytes otherwise panic("routines: a capture past memory"), ty: body.captureTypes[i])
+			dropWord(u, a: a, p: p, ms: ms, offset: try closureCapturesOffset + i * closureCaptureBytes otherwise panic("routines: a capture past memory"), ty: body.captureTypeAt(i))
 		end 'owned'
 	end 'captures'
 	routineEpilogue(u, a: a)
@@ -1539,8 +1539,8 @@ function dropOwnedArguments(mutates u CodeUnit, a ast.TargetArch, p ast.Project,
 	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).params.count()
 	var word = 0 as Count
 	for i in 0 upto params 'params'
-		let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).params[i].conv
-		let ty = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).paramTypes[i]
+		let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).paramAt(i).conv
+		let ty = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).paramTypeAt(i)
 		if (conv == ast.Convention.convConsumes or conv == ast.Convention.convDestructs) and ir.holdsManaged(ms.types, reads: p.types, t: ty) 'owned'
 			rLoad(u, a: a, dst: rThunkBase, base: rFrame, disp: routineArg)
 			let at = try (greenArgsOffset as Count) + word * wordBytes otherwise panic("routines: a coroutine past memory")

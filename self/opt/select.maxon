@@ -60,7 +60,7 @@ export type Converter
 			end 'instrs'
 			editor.loadEdges(f, b: b)
 			for e in 0 upto editor.edges.out.count() 'edges'
-				let target = editor.edges.out[e]
+				let target = editor.edges.outAt(e)
 				self.enter(target)
 			end 'edges'
 		end 'blocks'
@@ -109,7 +109,7 @@ export type Converter
 			let k = minusOne(updates[i])
 			let amount = self.amountOf(f, p: p, k: k, mask: mask)
 			let update = f.instrAt(k).clone()
-			let kind = f.regs[regIndex(update.dst)]
+			let kind = f.regAt(regIndex(update.dst))
 			let result = f.newReg(kind)
 			editor.append(p, x: ir.newBin(result, op: ir.binOp(update), left: there, right: amount, unsigned: ir.binUnsigned(update), fail: ir.failTarget(update)), span: ir.spanAt(f, k: k))
 			passed.push(result)

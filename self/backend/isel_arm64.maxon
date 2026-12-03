@@ -459,8 +459,8 @@ export type WordSharing
 			header[s] = noLoop
 		end 'none'
 		for e in 0 upto flow.retreatTo.count() 'loops'
-			let h = flow.retreatTo[e]
-			let latch = flow.retreatFrom[e]
+			let h = flow.retreatToAt(e)
+			let latch = flow.retreatFromAt(e)
 			if not flow.dominates(h, b: latch) then continue 'loops'
 			let stamp = nextCount(e)
 			seen[h] = stamp
@@ -472,9 +472,9 @@ export type WordSharing
 				if seen[s] == stamp then continue 'body'
 				seen[s] = stamp
 				self.mark(s, h: h)
-				for p in flow.predStart[s] upto flow.predStart[nextCount(s)] 'preds'
-					let from = flow.pred[p]
-					if flow.reached[from] and seen[from] != stamp then walk.push(from)
+				for p in flow.predStartAt(s) upto flow.predStartAt(nextCount(s)) 'preds'
+					let from = flow.predAt(p)
+					if flow.reachedAt(from) and seen[from] != stamp then walk.push(from)
 				end 'preds'
 			end 'body'
 		end 'loops'
@@ -509,8 +509,8 @@ export type WordSharing
 				if not placed[j] and siteValue[j] == siteValue[i] 'word'
 					placed[j] = true
 					siteGroup[j] = noLoop
-					let s = flow.defs.seg[regIndex(f.instrAt(siteAt.get(j)).dst)]
-					if flow.reached[s] 'live'
+					let s = flow.defs.segAt(regIndex(f.instrAt(siteAt.get(j)).dst))
+					if flow.reachedAt(s) 'live'
 						at = s if at == noLoop else flow.commonDominatorOf(at, other: s)
 						sites = sites + 1
 						siteGroup[j] = dueAt.count()
@@ -520,8 +520,8 @@ export type WordSharing
 			// A loop's header is dominated by the segment before the loop, its immediate dominator, unless the header is the
 			// entry, which nothing comes before.
 			var hoisted = false
-			while at != noLoop and header[at] != noLoop and flow.idom[header[at]] != header[at] 'out'
-				at = flow.idom[header[at]]
+			while at != noLoop and header[at] != noLoop and flow.idomAt(header[at]) != header[at] 'out'
+				at = flow.idomAt(header[at])
 				hoisted = true
 			end 'out'
 			if at == noLoop or (sites < 2 and not hoisted) 'inPlace'
@@ -530,8 +530,8 @@ export type WordSharing
 				end 'unname'
 				continue 'words'
 			end 'inPlace'
-			dueBlock.push(flow.segBlock[at])
-			dueAt.push(flow.segFirst[at])
+			dueBlock.push(flow.segBlockAt(at))
+			dueAt.push(flow.segFirstAt(at))
 			dueReg.push(noMReg)
 			dueValue.push(siteValue[i])
 		end 'words'
@@ -544,6 +544,22 @@ export type WordSharing
 			if siteGroup[j] == g then shared[regIndex(f.instrAt(siteAt.get(j)).dst)] = held
 		end 'sites'
 	end 'give'
+
+	function dueAtAt(at Count) returns borrowed Count
+		return try dueAt.get(at) otherwise panic("WordSharing.dueAt: an index past the end")
+	end 'dueAtAt'
+
+	function dueBlockAt(at Count) returns borrowed Count
+		return try dueBlock.get(at) otherwise panic("WordSharing.dueBlock: an index past the end")
+	end 'dueBlockAt'
+
+	function dueRegAt(at Count) returns borrowed MReg
+		return try dueReg.get(at) otherwise panic("WordSharing.dueReg: an index past the end")
+	end 'dueRegAt'
+
+	function dueValueAt(at Count) returns borrowed FullRangeInt
+		return try dueValue.get(at) otherwise panic("WordSharing.dueValue: an index past the end")
+	end 'dueValueAt'
 end 'WordSharing'
 
 // noLoop is the header of a segment that no loop holds, no segment, and the word due of a site written in place: no
@@ -575,9 +591,9 @@ extension Selector
 	function makeDueWords(mutates self, b Count, at Count)
 		if sharedWords.dueAt.count() == 0 or not sharedWords.isDue(b, at: at) then return
 		for i in 0 upto sharedWords.dueAt.count() 'due'
-			if sharedWords.dueAt[i] == at and sharedWords.dueBlock[i] == b 'here'
-				let held = sharedWords.dueReg[i]
-				let value = sharedWords.dueValue[i]
+			if sharedWords.dueAtAt(i) == at and sharedWords.dueBlockAt(i) == b 'here'
+				let held = sharedWords.dueRegAt(i)
+				let value = sharedWords.dueValueAt(i)
 				self.arm64Instr(Arm64Form.movRegWord, a: held, b: noMReg, c: noMReg, aux: 0, imm: value)
 			end 'here'
 		end 'due'
@@ -892,12 +908,12 @@ end 'emitArm64DropSlot'
 
 // emitArm64LoadParam reads a parameter from where the prologue took it.
 function emitArm64LoadParam(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	let w = sel.paramWordAt[ir.loadParamParam(ins)]
+	let w = sel.paramWordAtAt(ir.loadParamParam(ins))
 	let result = sel.resultOf(ins.dst)
-	let first = sel.params[w]
+	let first = sel.paramAt(w)
 	sel.copy(result, src: first)
 	if isStringReg(fn, r: ins.dst) 'string'
-		let word = sel.params[nextCount(w)]
+		let word = sel.paramAt(nextCount(w))
 		let second = sel.secondOf(ins.dst)
 		sel.copy(second, src: word)
 	end 'string'

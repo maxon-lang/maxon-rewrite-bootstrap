@@ -21,7 +21,7 @@ function searchRawValues(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let join = l.b.newBlock()
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'eachCase'
 		// A Character is built from the declaration as the search goes, which changes the module's state.
-		let written = ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].clone()
+		let written = ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(i).clone()
 		let hit = l.b.newBlock()
 		let next = l.b.newBlock()
 		let same = writesRawValue(l, p: p, ms: ms, origin: origin, kind: kind, written: written, raw: raw)

@@ -8,9 +8,9 @@
 export function declarePreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, declared ast.FuncIDList, mutates errs diag.ErrorList)
 	var stating = false
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'interfaces'
-		if not isInterfaceDecl(p.moduleAt(c.modIdx).decls[i]) then continue 'interfaces'
+		if not isInterfaceDecl(p.moduleAt(c.modIdx).declAt(i)) then continue 'interfaces'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		match p.moduleAt(c.modIdx).decls[i].clone() 'k'
+		match p.moduleAt(c.modIdx).declAt(i).clone() 'k'
 			interfaceDecl(ifd) then stating = declareSigPreconditions(c, p: p, ms: ms, ifd: ifd, it: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)), errs: errs) or stating
 			typeDecl(_) then break
 			funcDecl(_) then break
@@ -68,7 +68,7 @@ end 'sigNamed'
 // precondition of, so that a method of a type that implements none of them asks nothing more.
 function markStatingInterfaces(mutates c Checker, p ast.Project, mutates ms ast.ModuleState)
 	for i in 0 upto p.moduleAt(c.modIdx).decls.count() 'interfaces'
-		if not isInterfaceDecl(p.moduleAt(c.modIdx).decls[i]) then continue 'interfaces'
+		if not isInterfaceDecl(p.moduleAt(c.modIdx).declAt(i)) then continue 'interfaces'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		let it = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: it)
@@ -101,7 +101,7 @@ function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms a
 	if owner == ast.noType or ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.typeParam then return
 	let origin = ast.originOf(ms.types, reads: p.types, t: owner)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).conforms.count() 'interfaces'
-		let iface = ast.typeEntry(ms.types, reads: p.types, t: origin).conforms[i]
+		let iface = ast.typeEntry(ms.types, reads: p.types, t: origin).conformAt(i)
 		if not states and not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface)).statesPreconditions then continue 'interfaces'
 		let sig = ifaceRequirement(p, ms: ms, iface: iface, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name)
 		if sig != ast.noFunc 'meets'
@@ -368,8 +368,8 @@ function lowerPlace(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.Nod
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = ast.nameExprName(t, id: e)
 		for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'params'
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].name == name 'param'
-				return Option.some(ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i, ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].ty))
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramAt(i).name == name 'param'
+				return Option.some(ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i, ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramAt(i).ty))
 			end 'param'
 		end 'params'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver 'selfField'
@@ -417,7 +417,7 @@ function fieldSide(p ast.Project, ms ast.ModuleState, consumes holder ast.Requir
 	let origin = ast.originOf(ms.types, reads: p.types, t: holder.ty)
 	if ast.typeKind(ms.types, reads: p.types, t: origin) != ast.TypeKind.record then return Option.none
 	return match consumes ast.typeEntry(ms.types, reads: p.types, t: origin).findField(name) 'field'
-		some(index) gives Option.some(fieldOf(holder, index: index, ty: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[index].ty))
+		some(index) gives Option.some(fieldOf(holder, index: index, ty: ast.typeEntry(ms.types, reads: p.types, t: origin).fieldAt(index).ty))
 		none gives Option.none
 	end 'field'
 end 'fieldSide'

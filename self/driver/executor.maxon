@@ -61,7 +61,7 @@ function pass(mutates gates Gates, graph TaskGraph, task Count, outcome Outcome)
 	end 'room'
 	gates.get(task).arrived = try gates.get(task).arrived + 1 otherwise panic("driver: more inputs than memory")
 	gates.get(task).outcome.merge(outcome)
-	var needed = graph.tasks[task].inputCount
+	var needed = graph.taskAt(task).inputCount
 	if needed == 0 then needed = 1
 	if gates.get(task).arrived > needed then panic("driver: task {task} is given more inputs than it waits on")
 	return gates.get(task).arrived == needed
@@ -103,8 +103,8 @@ service Station
 	// project, and sends what it gave to the tasks that wait on it.
 	function runModule(mutates self, ctx frozen with Context, task Count)
 		var outcome = opened(gates, task: task)
-		let stage = ctx.graph.tasks[task].stage
-		let m = ctx.graph.tasks[task].module
+		let stage = ctx.graph.taskAt(task).stage
+		let m = ctx.graph.taskAt(task).module
 		var found = diag.ErrorList.create(0)
 		var timing = TaskTiming.of(ctx.compile.options.timings)
 		var nanos = 0 as Count
@@ -115,7 +115,7 @@ service Station
 		end 'skip' else 'run'
 			started = clockIf(ctx.compile.options.timesTasks())
 			let slot = ctx.compile.slotOf(m)
-			outcome.known[slot] = moduleTask(ctx.compile, work: work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: ctx.memory, timing: timing, errs: found)
+			try outcome.known.set(slot, value: moduleTask(ctx.compile, work: work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: ctx.memory, timing: timing, errs: found)) otherwise panic("Outcome.known: an index past the end")
 			nanos = elapsedIf(ctx.compile.options.timesTasks(), started: started)
 			state = outcome.ended(found, stage: stage)
 		end 'run'
@@ -233,7 +233,7 @@ service ProjectStation
 	// that wait on it; the last task of the graph ends the compile instead.
 	function runProject(mutates self, ctx frozen with Context, task Count)
 		var outcome = opened(gates, task: task)
-		let stage = ctx.graph.tasks[task].stage
+		let stage = ctx.graph.taskAt(task).stage
 		var found = diag.ErrorList.create(0)
 		var timing = TaskTiming.of(ctx.compile.options.timings)
 		var nanos = 0 as Count
@@ -262,10 +262,10 @@ service ProjectStation
 		for d in next.dependents[task] 'dependents'
 			var payload = Payload.none
 			if stage == Stage.order 'start'
-				let slot = next.compile.slotOf(next.graph.tasks[d].module)
+				let slot = next.compile.slotOf(next.graph.taskAt(d).module)
 				payload = Payload.start(exchange(starts[slot], value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole)))
 			end 'start' else if stage == Stage.program 'home'
-				payload = Payload.home(giveOut(next.compile.idOf(next.compile.slotOf(next.graph.tasks[d].module))))
+				payload = Payload.home(giveOut(next.compile.idOf(next.compile.slotOf(next.graph.taskAt(d).module))))
 			end 'home'
 			sendArrival(next, task: d, arrival: Arrival.make(outcome.copy(), payload: payload))
 		end 'dependents'
@@ -488,8 +488,8 @@ end 'startCompile'
 // sendArrival sends what task does when one of the tasks it waits on ended and gave it arrival to the service of the task's
 // module, or of the project, which holds the task's gate, and where the task runs once its last input arrived.
 function sendArrival(ctx frozen with Context, task Count, consumes arrival Arrival)
-	if isModuleStage(ctx.graph.tasks[task].stage) 'ofModule'
-		let station = ctx.stations[ctx.compile.slotOf(ctx.graph.tasks[task].module)].clone()
+	if isModuleStage(ctx.graph.taskAt(task).stage) 'ofModule'
+		let station = ctx.stations[ctx.compile.slotOf(ctx.graph.taskAt(task).module)].clone()
 		try station.arrive(share(ctx), task: task, arrival: arrival) otherwise panic("driver: a module's service ended before the compile")
 	end 'ofModule' else 'ofProject'
 		let project = ctx.project.clone()
@@ -513,7 +513,7 @@ end 'elapsedIf'
 // program, its home and its unit to the link, which read the project whole.
 function moduleGives(ctx frozen with Context, mutates work ModuleWork, dependent Count) returns Payload
 	let module = work.home.module
-	match ctx.graph.tasks[dependent].stage 's'
+	match ctx.graph.taskAt(dependent).stage 's'
 		scan then return Payload.none
 		parse then return Payload.none
 		parsed then return Payload.none
@@ -538,8 +538,8 @@ end 'moduleGives'
 // reportTask sends the record of what became of task to the project, before the tasks that wait on it are sent anything, so
 // that every task has reported when the last ends.
 function reportTask(ctx frozen with Context, task Count, state TaskState, consumes found diag.ErrorList, started Count, nanos Count, consumes timing TaskTiming)
-	let stage = ctx.graph.tasks[task].stage
-	let module = ctx.graph.tasks[task].module
+	let stage = ctx.graph.taskAt(task).stage
+	let module = ctx.graph.taskAt(task).module
 	try ctx.project.taskEnded(task, state: state, found: found, stage: stage, module: module, started: started, nanos: nanos, timing: timing) otherwise panic("driver: the project's service ended before the compile")
 end 'reportTask'
 

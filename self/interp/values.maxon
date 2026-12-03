@@ -163,6 +163,22 @@ type SharedData
 	static function new() returns SharedData
 		return SharedData{count: 1, holders: project.CountList.create(0), queue: project.CountList.create(0), running: 0, ending: 0, cell: 0, owned: BoolList.create(0), gate: 0, behind: false, muted: false, turn: 0, senders: project.CountList.create(0), marks: project.CountList.create(0), handled: 0, most: 0, listedOn: 0, kept: 0, pending: project.CountList.create(0), sheds: false, stoppedNow: false, watchers: project.CountList.create(0), posted: 0, armedEnded: false, generation: firstGeneration, ownEnded: false, children: 0, parent: 0, tableIndex: 0, released: false}
 	end 'new'
+
+	function holderAt(at Count) returns borrowed Count
+		return try holders.get(at) otherwise panic("SharedData.holders: an index past the end")
+	end 'holderAt'
+
+	function ownedAt(at Count) returns borrowed bool
+		return try owned.get(at) otherwise panic("SharedData.owned: an index past the end")
+	end 'ownedAt'
+
+	function pendingAt(at Count) returns borrowed Count
+		return try pending.get(at) otherwise panic("SharedData.pending: an index past the end")
+	end 'pendingAt'
+
+	function queueAt(at Count) returns borrowed Count
+		return try queue.get(at) otherwise panic("SharedData.queue: an index past the end")
+	end 'queueAt'
 end 'SharedData'
 
 typealias SharedDatas = Array with SharedData
@@ -422,7 +438,7 @@ type Heap
 	function removeHolder(mutates self, o Count, c Count)
 		let at = oData[o]
 		for i in 0 upto shareds[at].holders.count() 'each'
-			if shareds[at].holders[i] == c 'found'
+			if shareds[at].holderAt(i) == c 'found'
 				try shareds[at].holders.remove(i) otherwise ignore
 				return
 			end 'found'
@@ -464,4 +480,84 @@ type Heap
 	function sharedAt(at Count) returns borrowed SharedData
 		return try shareds.get(at) otherwise panic("Heap.shareds: an index past the end")
 	end 'sharedAt'
+
+	function bufferAt(at Count) returns borrowed ByteArray
+		return try buffers.get(at) otherwise panic("Heap.buffers: an index past the end")
+	end 'bufferAt'
+
+	function byteCellAt(at Count) returns borrowed project.CountList
+		return try byteCells.get(at) otherwise panic("Heap.byteCells: an index past the end")
+	end 'byteCellAt'
+
+	function cellFrameAt(at Count) returns borrowed Count
+		return try cellFrame.get(at) otherwise panic("Heap.cellFrame: an index past the end")
+	end 'cellFrameAt'
+
+	function cellHolderAt(at Count) returns borrowed Count
+		return try cellHolder.get(at) otherwise panic("Heap.cellHolder: an index past the end")
+	end 'cellHolderAt'
+
+	function cellIndexAt(at Count) returns borrowed Count
+		return try cellIndex.get(at) otherwise panic("Heap.cellIndex: an index past the end")
+	end 'cellIndexAt'
+
+	function cellLentAt(at Count) returns borrowed bool
+		return try cellLent.get(at) otherwise panic("Heap.cellLent: an index past the end")
+	end 'cellLentAt'
+
+	function cellNAt(at Count) returns borrowed ir.Word
+		return try cellN.get(at) otherwise panic("Heap.cellN: an index past the end")
+	end 'cellNAt'
+
+	function cellRAt(at Count) returns borrowed ir.Word
+		return try cellR.get(at) otherwise panic("Heap.cellR: an index past the end")
+	end 'cellRAt'
+
+	function elementAt(at Count) returns borrowed project.CountList
+		return try elements.get(at) otherwise panic("Heap.elements: an index past the end")
+	end 'elementAt'
+
+	function oAllocAt(at Count) returns borrowed Count
+		return try oAlloc.get(at) otherwise panic("Heap.oAlloc: an index past the end")
+	end 'oAllocAt'
+
+	function oBornAt(at Count) returns borrowed Count
+		return try oBorn.get(at) otherwise panic("Heap.oBorn: an index past the end")
+	end 'oBornAt'
+
+	function oFrameAreaAt(at Count) returns borrowed bool
+		return try oFrameArea.get(at) otherwise panic("Heap.oFrameArea: an index past the end")
+	end 'oFrameAreaAt'
+
+	function oFreedFlagAt(at Count) returns borrowed bool
+		return try oFreed.get(at) otherwise panic("Heap.oFreed: an index past the end")
+	end 'oFreedFlagAt'
+
+	function oFreedAtAt(at Count) returns borrowed Count
+		return try oFreedAt.get(at) otherwise panic("Heap.oFreedAt: an index past the end")
+	end 'oFreedAtAt'
+
+	function oImmortalAt(at Count) returns borrowed bool
+		return try oImmortal.get(at) otherwise panic("Heap.oImmortal: an index past the end")
+	end 'oImmortalAt'
+
+	function oKindAt(at Count) returns borrowed Count
+		return try oKind.get(at) otherwise panic("Heap.oKind: an index past the end")
+	end 'oKindAt'
+
+	function oOwnerAt(at Count) returns borrowed Count
+		return try oOwner.get(at) otherwise panic("Heap.oOwner: an index past the end")
+	end 'oOwnerAt'
+
+	function oSizeAt(at Count) returns borrowed Count
+		return try oSize.get(at) otherwise panic("Heap.oSize: an index past the end")
+	end 'oSizeAt'
+
+	function oVersionAt(at Count) returns borrowed Count
+		return try oVersion.get(at) otherwise panic("Heap.oVersion: an index past the end")
+	end 'oVersionAt'
+
+	function textAt(at Count) returns borrowed String
+		return try texts.get(at) otherwise panic("Heap.texts: an index past the end")
+	end 'textAt'
 end 'Heap'
