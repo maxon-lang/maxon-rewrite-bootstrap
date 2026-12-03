@@ -231,6 +231,54 @@ const	windowsFiletimeNanos	100	plain	runtime	-	the nanoseconds of a FILETIME's t
 const	windowsProcessMemoryCountersBytes	72	plain	runtime	-	the size of a PROCESS_MEMORY_COUNTERS: two 32-bit words, cb and PageFaultCount, then eight SIZE_Ts; its cb is set to it.
 const	windowsProcessMemoryCountersPeakWorkingSetOffset	8	plain	runtime	-	where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
 
+# The listing of the processes (rt.os.processList): the buffer it fills is a header of the count of the processes and of the
+# nanoseconds of a tick of the start times, then a record of each process, words of eight bytes: its id, its parent's id, its start
+# time as the system counts it (raw: ticks since the system's own epoch, which the library converts), which of its figures are
+# known, the user and system CPU times in nanoseconds, the resident memory in bytes, the threads, the bytes of its name, and then
+# the name, zero-padded to a whole word. A figure that the system did not give is no 0: its bit of the known word is clear.
+const	processListCountOffset	0	plain	runtime	-	where the listing's header holds the count of the processes it lists.
+const	processListStartTickNanosOffset	8	plain	runtime	-	where the listing's header holds the nanoseconds in a tick of the start times, 0 where the system has no start time.
+const	processListHeaderBytes	16	plain	runtime	-	the size of the listing's header, which the first record follows.
+const	processRecordPidOffset	0	plain	runtime	-	where a listed process's record holds its id.
+const	processRecordParentOffset	8	plain	runtime	-	where a listed process's record holds its parent's id.
+const	processRecordStartOffset	16	plain	runtime	-	where a listed process's record holds its start time in ticks of the header's tick, from the system's own epoch: 1601 on Windows (100 ns), boot on Linux (clock ticks), 1970 on macOS (microseconds).
+const	processRecordKnownOffset	24	plain	runtime	-	where a listed process's record holds the bits of the figures that are known (processKnownStart and its kin).
+const	processRecordUserNanosOffset	32	plain	runtime	-	where a listed process's record holds its user CPU time in nanoseconds.
+const	processRecordSystemNanosOffset	40	plain	runtime	-	where a listed process's record holds its system CPU time in nanoseconds.
+const	processRecordResidentOffset	48	plain	runtime	-	where a listed process's record holds its resident memory in bytes.
+const	processRecordThreadsOffset	56	plain	runtime	-	where a listed process's record holds its count of threads.
+const	processRecordNameLengthOffset	64	plain	runtime	-	where a listed process's record holds the bytes of its name, which follow the record's fixed words.
+const	processRecordFixedBytes	72	plain	runtime	-	the size of a listed process's record before its name.
+const	processKnownStart	1	plain	runtime	-	the bit of the known word that says the start time is the system's.
+const	processKnownTimes	2	plain	runtime	-	the bit of the known word that says the two CPU times are the system's.
+const	processKnownResident	4	plain	runtime	-	the bit of the known word that says the resident memory is the system's.
+const	processKnownThreads	8	plain	runtime	-	the bit of the known word that says the count of threads is the system's.
+const	processKnownDenied	16	plain	runtime	-	the bit of the known word that says the system refused the CPU times, the resident memory and the threads of this process to this user, which is why they are absent.
+
+# What NtQuerySystemInformation(SystemProcessInformation) answers (ntexapi.h: SYSTEM_PROCESS_INFORMATION, x64, which follows each
+# process with its threads): a record of each process, whose first word is the bytes to the next, 0 for the last.
+const	windowsSystemProcessInformation	5	plain	runtime	-	SystemProcessInformation: the SYSTEM_INFORMATION_CLASS that gives every process's record in one call.
+const	windowsStatusInfoLengthMismatch	0xC0000004	plain	runtime	-	STATUS_INFO_LENGTH_MISMATCH: the buffer was too small, and the call has said in its last argument the bytes it needs.
+const	windowsProcessInfoNextOffset	0	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds NextEntryOffset, 32 bits.
+const	windowsProcessInfoThreadsOffset	4	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds NumberOfThreads, 32 bits.
+const	windowsProcessInfoCreateTimeOffset	32	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds CreateTime, a FILETIME's 100 ns ticks since 1601, 0 for the idle process.
+const	windowsProcessInfoUserTimeOffset	40	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds UserTime, in 100 ns ticks.
+const	windowsProcessInfoKernelTimeOffset	48	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds KernelTime, in 100 ns ticks.
+const	windowsProcessInfoNameLengthOffset	56	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds the length in bytes of ImageName, a UNICODE_STRING, 16 bits.
+const	windowsProcessInfoNameBufferOffset	64	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds the pointer of ImageName's UTF-16 text, which is not zero-terminated.
+const	windowsProcessInfoPidOffset	80	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds UniqueProcessId, a HANDLE that holds the id in its low 32 bits.
+const	windowsProcessInfoParentOffset	88	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds InheritedFromUniqueProcessId, the parent's id as the id is held.
+const	windowsProcessInfoWorkingSetOffset	144	plain	runtime	-	where a SYSTEM_PROCESS_INFORMATION holds WorkingSetSize, in bytes.
+
+# What CreateToolhelp32Snapshot and Process32FirstW and Process32NextW answer (<tlhelp32.h>: PROCESSENTRY32W), which the listing
+# falls back to where ntdll has no NtQuerySystemInformation.
+const	windowsTh32csSnapProcess	2	plain	runtime	-	TH32CS_SNAPPROCESS: a snapshot of the processes.
+const	windowsProcessEntry32Bytes	568	plain	runtime	-	the size of a PROCESSENTRY32W, whose first 32 bits, dwSize, are set to it.
+const	windowsProcessEntry32PidOffset	8	plain	runtime	-	where a PROCESSENTRY32W holds th32ProcessID, 32 bits.
+const	windowsProcessEntry32ThreadsOffset	28	plain	runtime	-	where a PROCESSENTRY32W holds cntThreads, 32 bits.
+const	windowsProcessEntry32ParentOffset	32	plain	runtime	-	where a PROCESSENTRY32W holds th32ParentProcessID, 32 bits.
+const	windowsProcessEntry32NameOffset	44	plain	runtime	-	where a PROCESSENTRY32W holds szExeFile, the zero-terminated UTF-16 name of the executable file.
+
 # The counts that rt.schedCounter answers, one for each field of Scheduler.counters()'s SchedulerCounters, which the
 # lowering of the call passes to it.
 const	schedCounterSteals	0	plain	runtime ir	-	the count of stolen work.
@@ -782,6 +830,11 @@ const	linuxRusageMaxRssOffset	32	plain	runtime	-	where a struct rusage holds ru_
 const	linuxRusageMaxRssUnitBytes	1024	plain	runtime	-	the bytes in a unit of ru_maxrss.
 const	linuxTimevalMicrosOffset	8	plain	runtime	-	where a struct timeval holds tv_usec, after tv_sec, 64 bits.
 
+# The auxiliary vector (<linux/auxvec.h>) the kernel puts after the environment on the stack, a pair of words each, ended by AT_NULL:
+# the system's units, which the listing of the processes converts /proc's pages and clock ticks by.
+const	linuxAtPagesz	6	plain	runtime	-	AT_PAGESZ: the system's page size in bytes, the unit of the resident memory of /proc/<pid>/stat.
+const	linuxAtClktck	17	plain	runtime	-	AT_CLKTCK: the frequency of times() and of the clock ticks of /proc/<pid>/stat (USER_HZ).
+
 # The errors told apart, and the signals.
 const	linuxEperm	1	plain	runtime	-	EPERM.
 const	linuxEnoent	2	plain	runtime	-	ENOENT.
@@ -901,6 +954,16 @@ const	macosEintr	4	plain	runtime	-	EINTR: a call that a signal broke off, which 
 const	macosEbadf	9	plain	runtime	-	EBADF: an fd that is not open.
 const	macosRlimitNofile	8	plain	runtime	-	RLIMIT_NOFILE: the limit of the fds a process may have open, a struct rlimit of the soft limit then the hard one, 64 bits each.
 const	macosEacces	13	plain	runtime	-	EACCES.
+
+# proc_pidinfo's PROC_PIDTASKINFO (<sys/proc_info.h>: struct proc_taskinfo) of one process, which the listing reads for the figures
+# kern.proc.all does not give: its CPU times are in the units of mach_absolute_time, whose frequency hw.tbfrequency says. The system
+# refuses it for another user's process.
+const	macosProcPidTaskInfo	4	plain	runtime	-	PROC_PIDTASKINFO: the flavor of proc_pidinfo that gives a struct proc_taskinfo.
+const	macosProcTaskInfoBytes	96	plain	runtime	-	the size of a struct proc_taskinfo, which a successful proc_pidinfo of the flavor returns.
+const	macosTaskInfoResidentOffset	8	plain	runtime	-	where a struct proc_taskinfo holds pti_resident_size, in bytes.
+const	macosTaskInfoUserOffset	16	plain	runtime	-	where a struct proc_taskinfo holds pti_total_user, in mach absolute time units.
+const	macosTaskInfoSystemOffset	24	plain	runtime	-	where a struct proc_taskinfo holds pti_total_system, in mach absolute time units.
+const	macosTaskInfoThreadsOffset	84	plain	runtime	-	where a struct proc_taskinfo holds pti_threadnum, 32 bits.
 const	macosEbusy	16	plain	runtime	-	EBUSY.
 const	macosEexist	17	plain	runtime	-	EEXIST.
 const	macosEnotdir	20	plain	runtime	-	ENOTDIR.

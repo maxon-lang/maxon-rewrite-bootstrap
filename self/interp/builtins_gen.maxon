@@ -919,6 +919,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsExecutablePathBytes(vm, f: f, x: x)
 		return
 	end 'rtOsExecutablePathBytes'
+	if symbol == ir.Rt.rtOsProcessList 'rtOsProcessList'
+		try entryOsProcessList(vm, f: f, x: x)
+		return
+	end 'rtOsProcessList'
 	if symbol == ir.Rt.rtOsHostname 'rtOsHostname'
 		try entryOsHostname(vm, f: f, x: x)
 		return

@@ -1,7 +1,8 @@
 // What maxon's Process tells of processes beyond this one's id, as maxon's runtime answers it (runtime/Process.maxon,
 // Compiler/Runtime/ProcessRuntime.maxon): whether a process of an id is running (osProcessIsAlive), the name of the pid space
-// this one belongs to (osProcessNamespace), the executable's path as bytes (osExecutablePathBytes), and the end of every live
-// descendant of this process (osEndDescendants), with the tracking that keeps its descendants findable.
+// this one belongs to (osProcessNamespace), the executable's path as bytes (osExecutablePathBytes), the listing of the processes
+// with their figures (osProcessList), and the end of every live descendant of this process (osEndDescendants), with the tracking
+// that keeps its descendants findable.
 //
 // The tracking is decided once, as the process starts and before main runs (descendantsAtStart), as maxon arms it at bring-up
 // (ProcessRuntime.maxon, descendantArmingOf), and kept in the scheduler's record (schedDescendantsOffset). There are maxon's three
@@ -275,6 +276,96 @@ function osEndDescendants(buffer Count, capacity Count) returns Count
 	let room = capacity if capacity < length else length
 	return hostEndDescendants(tracking, report: collectionData(buffer), capacity: room, greenThread: true)
 end 'osEndDescendants'
+
+// The listing of the processes (osProcessList) is one buffer the library reads: a header, then a record of each process with its
+// name after it, so that the names cost no allocation of their own and the listing none per process. The layout is the
+// processList and processRecord rows of abi.tsv. Every figure of a record comes from the call or the file that names the process,
+// with no handle of the process; a figure that the source does not give is absent, its bit of the known word clear, and never 0.
+//
+// A listing under construction is a lister, a block of the buffer's address and room, the bytes the listing needs so far and the
+// count of the processes, followed by room for a host's scratch. It counts the bytes of every record, and writes the ones that
+// fit, so that a buffer that is too small is answered with the bytes the listing needs, and never a half record.
+let listerDataOffset = 0 as Count
+
+let listerRoomOffset = 8 as Count
+
+let listerNeededOffset = 16 as Count
+
+let listerCountOffset = 24 as Count
+
+let listerHeaderBytes = 32 as Count
+
+// processListFailed is what a listing gives where the host could not list the processes.
+let processListFailed = 0xFFFFFFFFFFFFFFFF as Count
+
+// listNameMost is the most bytes of a name that a record keeps: a name longer than any host gives is cut, which keeps every
+// record's size well inside a word.
+let listNameMost = 4096 as Count
+
+// listerNew is a lister for a buffer of an address and the room that holds, with a scratch of scratchBytes after its header.
+function listerNew(data Count, room Count, scratchBytes Count) returns Count
+	let lister = alloc(__Raw.wrappingAdd(listerHeaderBytes, right: scratchBytes))
+	__Raw.storeWord(lister, offset: listerDataOffset, value: data)
+	__Raw.storeWord(lister, offset: listerRoomOffset, value: room)
+	__Raw.storeWord(lister, offset: listerNeededOffset, value: processListHeaderBytes)
+	__Raw.storeWord(lister, offset: listerCountOffset, value: 0)
+	return lister
+end 'listerNew'
+
+// listerScratch is the scratch after a lister's header.
+function listerScratch(lister Count) returns Count
+	return __Raw.wrappingAdd(lister, right: listerHeaderBytes)
+end 'listerScratch'
+
+// listerAdd adds the record of a process, whose name is nameLength bytes at an address, to the listing.
+function listerAdd(lister Count, pid Count, parent Count, start Count, known Count, userNanos Count, systemNanos Count, resident Count, threads Count, name Count, nameLength Count)
+	var kept = nameLength
+	if kept > listNameMost then kept = listNameMost
+	if kept < 0 then kept = 0
+	let padded = (kept + wordBytes - 1) / wordBytes * wordBytes
+	let size = __Raw.wrappingAdd(processRecordFixedBytes, right: padded)
+	let at = __Raw.loadWord(lister, offset: listerNeededOffset)
+	let after = __Raw.wrappingAdd(at, right: size)
+	__Raw.storeWord(lister, offset: listerNeededOffset, value: after)
+	__Raw.storeWord(lister, offset: listerCountOffset, value: __Raw.wrappingAdd(__Raw.loadWord(lister, offset: listerCountOffset), right: 1))
+	if after > __Raw.loadWord(lister, offset: listerRoomOffset) then return
+	let record = __Raw.wrappingAdd(__Raw.loadWord(lister, offset: listerDataOffset), right: at)
+	__Raw.storeWord(record, offset: __Raw.wrappingSub(size, right: wordBytes), value: 0)
+	__Raw.storeWord(record, offset: processRecordPidOffset, value: pid)
+	__Raw.storeWord(record, offset: processRecordParentOffset, value: parent)
+	__Raw.storeWord(record, offset: processRecordStartOffset, value: start)
+	__Raw.storeWord(record, offset: processRecordKnownOffset, value: known)
+	__Raw.storeWord(record, offset: processRecordUserNanosOffset, value: userNanos)
+	__Raw.storeWord(record, offset: processRecordSystemNanosOffset, value: systemNanos)
+	__Raw.storeWord(record, offset: processRecordResidentOffset, value: resident)
+	__Raw.storeWord(record, offset: processRecordThreadsOffset, value: threads)
+	__Raw.storeWord(record, offset: processRecordNameLengthOffset, value: kept)
+	copyBytes(name, target: __Raw.wrappingAdd(record, right: processRecordFixedBytes), count: kept)
+end 'listerAdd'
+
+// listerFinish gives the bytes the listing needs, and writes its header where they fit the room.
+function listerFinish(lister Count, startTickNanos Count) returns Count
+	let needed = __Raw.loadWord(lister, offset: listerNeededOffset)
+	if needed <= __Raw.loadWord(lister, offset: listerRoomOffset) 'whole'
+		let data = __Raw.loadWord(lister, offset: listerDataOffset)
+		__Raw.storeWord(data, offset: processListCountOffset, value: __Raw.loadWord(lister, offset: listerCountOffset))
+		__Raw.storeWord(data, offset: processListStartTickNanosOffset, value: startTickNanos)
+	end 'whole'
+	return needed
+end 'listerFinish'
+
+// osProcessList fills the buffer with the listing of the processes, as many bytes as fit of the capacity and the buffer's length,
+// and gives the bytes the whole listing needs, or processListFailed. A listing that does not fit is given again with a buffer of the
+// bytes it needed, and a few processes more.
+function osProcessList(buffer Count, capacity Count) returns Count
+	let length = collectionLength(buffer)
+	let room = capacity if capacity < length else length
+	let lister = listerNew(collectionData(buffer), room: room, scratchBytes: hostListScratchBytes)
+	let listed = hostList(lister)
+	let needed = listerFinish(lister, startTickNanos: hostStartTickNanos())
+	free(lister)
+	return needed if listed else processListFailed
+end 'osProcessList'
 
 // descendantPause waits a while between two looks at a process: a green thread sleeps as a program's sleep does, and the gate,
 // which runs on no green thread, by the thread's own sleep.
@@ -887,6 +978,259 @@ end 'foundReport'
 		return table
 	end 'hostListProcesses'
 
+	// The listing of the processes reads /proc/<pid>/stat of each, one open, one read and one close, relative to the open directory
+	// /proc so that no path of a process is walked from the root. The file is parsed after its last `)`, since the name in
+	// parentheses may hold any byte, and its fields are counted as proc(5) numbers them: field 3 is the state, which follows the name.
+	let statListBytes = 512 as Count
+
+	let statNumbersBytes = 48 as Count
+
+	let listPathBytes = 32 as Count
+
+	// The scratch of a listing: the directory's entries, the path of a stat relative to /proc, the bytes of a stat and the numbers
+	// read from it, so that the listing allocates nothing for a process.
+	let hostListScratchBytes = directoryBufferBytes + listPathBytes + statListBytes + statNumbersBytes
+
+	let statSuffix = "/stat"
+
+	let statFieldParent = 4 as Count
+
+	let statFieldUserTime = 14 as Count
+
+	let statFieldSystemTime = 15 as Count
+
+	let statFieldThreads = 20 as Count
+
+	let statFieldStart = 22 as Count
+
+	let statFieldResident = 24 as Count
+
+	// The numbers of a stat that the listing keeps are six words in this order, and a bit of the bits it gives says that one was read.
+	let statBitParent = 1 as Count
+
+	let statBitUserTime = 2 as Count
+
+	let statBitSystemTime = 4 as Count
+
+	let statBitThreads = 8 as Count
+
+	let statBitStart = 16 as Count
+
+	let statBitResident = 32 as Count
+
+	let statParentOffset = 0 as Count
+
+	let statUserTimeOffset = 8 as Count
+
+	let statSystemTimeOffset = 16 as Count
+
+	let statThreadsOffset = 24 as Count
+
+	let statStartOffset = 32 as Count
+
+	let statResidentOffset = 40 as Count
+
+	// What a figure of a stat may be for its conversion to fit a word: a count of clock ticks of at most listTicksMost, with a tick of
+	// at most nanosPerSecond nanoseconds, is under 2^63 nanoseconds, a count of pages of at most listPagesMost of at most
+	// listPageBytesMost bytes is under 2^62 bytes.
+	let listTicksMost = 9223372036 as Count
+
+	let listPagesMost = 1099511627776 as Count
+
+	let listPageBytesMost = 4194304 as Count
+
+	// The end of the auxiliary vector's pairs: the type 0, AT_NULL.
+	let auxiliaryEnd = 0 as Count
+
+	// auxiliaryValue is the value that the kernel gave this process for a type of its auxiliary vector, which follows the
+	// environment's null on the stack, or 0 where it gave none.
+	function auxiliaryValue(kind Count) returns Count
+		var at = environment()
+		while __Raw.loadWord(at, offset: 0) != 0 'environment'
+			at = __Raw.wrappingAdd(at, right: wordBytes)
+		end 'environment'
+		at = __Raw.wrappingAdd(at, right: wordBytes)
+		while __Raw.loadWord(at, offset: 0) != auxiliaryEnd 'pairs'
+			if __Raw.loadWord(at, offset: 0) == kind then return __Raw.loadWord(at, offset: wordBytes)
+			at = __Raw.wrappingAdd(at, right: 2 * wordBytes)
+		end 'pairs'
+		return 0
+	end 'auxiliaryValue'
+
+	// listTickNanos is the nanoseconds of a clock tick of /proc, or 0 where the kernel did not say what it is.
+	function listTickNanos() returns Count
+		let ticksPerSecond = auxiliaryValue(linuxAtClktck)
+		if ticksPerSecond < 1 or ticksPerSecond > nanosPerSecond then return 0
+		return nanosPerSecond / ticksPerSecond
+	end 'listTickNanos'
+
+	// hostStartTickNanos is the nanoseconds of the tick that the start times of a listing count in, which is /proc's clock tick.
+	function hostStartTickNanos() returns Count
+		return listTickNanos()
+	end 'hostStartTickNanos'
+
+	// statPathOf writes the path of the stat of the process whose name in /proc is at an address, relative to /proc.
+	function statPathOf(path Count, name Count)
+		let length = cLength(name)
+		copyBytes(name, target: path, count: length)
+		let suffixLength = __Raw.stringLength(statSuffix)
+		copyBytes(__Raw.stringBytes(statSuffix), target: __Raw.wrappingAdd(path, right: length), count: suffixLength)
+		__Raw.storeByte(path, offset: __Raw.wrappingAdd(length, right: suffixLength), value: terminatorByte)
+	end 'statPathOf'
+
+	// digitsValue is whether the bytes of a buffer from an offset to another are digits that fit a word, and if they are, stores
+	// their number at an address.
+	function digitsValue(buffer Count, from Count, to Count, valueAddress Count) returns bool
+		if to <= from then return false
+		var value = 0 as Count
+		var at = from
+		while at < to 'digits'
+			let byte = __Raw.loadByte(buffer, offset: at)
+			if not isDigit(byte) then return false
+			value = try value * decimalBase + (byte - zeroDigit) as Count otherwise return false
+			at = at + 1
+		end 'digits'
+		__Raw.storeWord(valueAddress, offset: 0, value: value)
+		return true
+	end 'digitsValue'
+
+	function statWanted(field Count) returns bool
+		return field == statFieldParent or field == statFieldUserTime or field == statFieldSystemTime or field == statFieldThreads or field == statFieldStart or field == statFieldResident
+	end 'statWanted'
+
+	// statBitOf is the bit that says a wanted field was read, and statOffsetOf the place of its number.
+	function statBitOf(field Count) returns Count
+		if field == statFieldParent then return statBitParent
+		if field == statFieldUserTime then return statBitUserTime
+		if field == statFieldSystemTime then return statBitSystemTime
+		if field == statFieldThreads then return statBitThreads
+		if field == statFieldStart then return statBitStart
+		if field == statFieldResident then return statBitResident
+		panic("a field of a stat that the listing does not read")
+	end 'statBitOf'
+
+	function statOffsetOf(field Count) returns Count
+		if field == statFieldParent then return statParentOffset
+		if field == statFieldUserTime then return statUserTimeOffset
+		if field == statFieldSystemTime then return statSystemTimeOffset
+		if field == statFieldThreads then return statThreadsOffset
+		if field == statFieldStart then return statStartOffset
+		if field == statFieldResident then return statResidentOffset
+		panic("a field of a stat that the listing does not read")
+	end 'statOffsetOf'
+
+	// statNumbers reads the fields the listing keeps of a stat of a length, whose name ends at the byte close: it stores each
+	// number at its place in numbers, and gives the bits of the ones it read. A field that is not a number is not read.
+	function statNumbers(buffer Count, length Count, close Count, numbers Count) returns Count
+		var read = 0 as Count
+		var at = __Raw.wrappingAdd(close, right: 2)
+		var field = 3 as Count
+		while field <= statFieldResident and at < length 'fields'
+			var tokenEnd = at
+			while tokenEnd < length and __Raw.loadByte(buffer, offset: tokenEnd) != spaceByte 'token'
+				tokenEnd = tokenEnd + 1
+			end 'token'
+			if statWanted(field) and digitsValue(buffer, from: at, to: tokenEnd, valueAddress: __Raw.wrappingAdd(numbers, right: statOffsetOf(field))) 'wanted'
+				read = read or statBitOf(field)
+			end 'wanted'
+			at = __Raw.wrappingAdd(tokenEnd, right: 1)
+			field = field + 1
+		end 'fields'
+		return read
+	end 'statNumbers'
+
+	// addListed adds the process of an id to the listing from the stat that was read into a buffer, as the figures of its fields
+	// give: its parent, its start time in ticks, its CPU times and resident memory converted, and its threads. A stat that holds no
+	// parent is not a process's.
+	function addListed(lister Count, pid Count, buffer Count, length Count, numbers Count, tickNanos Count, pageBytes Count)
+		var close = length
+		while close > 0 'paren'
+			close = close - 1
+			if __Raw.loadByte(buffer, offset: close) == closeParenByte then break 'paren'
+		end 'paren'
+		var open = 0 as Count
+		while open < close and __Raw.loadByte(buffer, offset: open) != openParenByte 'open'
+			open = open + 1
+		end 'open'
+		if close == 0 then return
+		let read = statNumbers(buffer, length: length, close: close, numbers: numbers)
+		if (read and statBitParent) == 0 then return
+		var known = 0 as Count
+		var start = 0 as Count
+		if (read and statBitStart) != 0 'started'
+			start = __Raw.loadWord(numbers, offset: statStartOffset)
+			known = known or processKnownStart
+		end 'started'
+		var userNanos = 0 as Count
+		var systemNanos = 0 as Count
+		let userTicks = __Raw.loadWord(numbers, offset: statUserTimeOffset)
+		let systemTicks = __Raw.loadWord(numbers, offset: statSystemTimeOffset)
+		if (read and statBitUserTime) != 0 and (read and statBitSystemTime) != 0 and tickNanos >= 1 and tickNanos <= nanosPerSecond and userTicks >= 0 and userTicks <= listTicksMost and systemTicks >= 0 and systemTicks <= listTicksMost 'timed'
+			userNanos = userTicks * tickNanos
+			systemNanos = systemTicks * tickNanos
+			known = known or processKnownTimes
+		end 'timed'
+		var resident = 0 as Count
+		let pages = __Raw.loadWord(numbers, offset: statResidentOffset)
+		if (read and statBitResident) != 0 and pages >= 0 and pages <= listPagesMost and pageBytes >= 1 and pageBytes <= listPageBytesMost 'sized'
+			resident = pages * pageBytes
+			known = known or processKnownResident
+		end 'sized'
+		var threads = 0 as Count
+		if (read and statBitThreads) != 0 'threaded'
+			threads = __Raw.loadWord(numbers, offset: statThreadsOffset)
+			known = known or processKnownThreads
+		end 'threaded'
+		let nameStart = __Raw.wrappingAdd(open, right: 1)
+		listerAdd(lister, pid: pid, parent: __Raw.loadWord(numbers, offset: statParentOffset), start: start, known: known, userNanos: userNanos, systemNanos: systemNanos, resident: resident, threads: threads, name: __Raw.wrappingAdd(buffer, right: nameStart), nameLength: __Raw.wrappingSub(close, right: nameStart))
+	end 'addListed'
+
+	// hostList adds every process of /proc to the listing, and gives whether /proc could be listed. A process that ends between
+	// the listing of the directory and the read of its stat is not in the listing, which is a listing of the moment it was taken.
+	function hostList(lister Count) returns bool
+		let entries = listerScratch(lister)
+		let path = __Raw.wrappingAdd(entries, right: directoryBufferBytes)
+		let stat = __Raw.wrappingAdd(path, right: listPathBytes)
+		let numbers = __Raw.wrappingAdd(stat, right: statListBytes)
+		let tickNanos = listTickNanos()
+		let pageBytes = auxiliaryValue(linuxAtPagesz)
+		let directoryLength = __Raw.stringLength(procDirectory)
+		copyBytes(__Raw.stringBytes(procDirectory), target: path, count: directoryLength)
+		__Raw.storeByte(path, offset: directoryLength, value: terminatorByte)
+		let procFd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
+		if failed(procFd) then return false
+		var listing = true
+		var listed = true
+		while listing 'batches'
+			let filled = __Raw.syscall3(linuxSysGetdents64, arg1: procFd, arg2: entries, arg3: directoryBufferBytes)
+			if failed(filled) 'failed'
+				listed = false
+				listing = false
+			end 'failed' else if filled == 0 'done'
+				listing = false
+			end 'done' else 'batch'
+				var at = 0 as Count
+				while at < filled 'records'
+					let record = __Raw.wrappingAdd(entries, right: at)
+					let name = __Raw.wrappingAdd(record, right: linuxDirentNameOffset)
+					let pid = pidOfName(name)
+					if pid != 0 'process'
+						statPathOf(path, name: name)
+						let fd = __Raw.syscall4(linuxSysOpenat, arg1: procFd, arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
+						if not failed(fd) 'opened'
+							let length = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: stat, arg3: statListBytes)
+							closeFd(fd)
+							if not failed(length) and length > 0 then addListed(lister, pid: pid, buffer: stat, length: length, numbers: numbers, tickNanos: tickNanos, pageBytes: pageBytes)
+						end 'opened'
+					end 'process'
+					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
+				end 'records'
+			end 'batch'
+		end 'batches'
+		closeFd(procFd)
+		return listed
+	end 'hostList'
+
 	let pidNamespaceLink = "/proc/self/ns/pid"
 
 	// osProcessNamespace is the target of the link /proc/self/ns/pid, as pid:[4026531836], which names the pid namespace.
@@ -1041,6 +1385,97 @@ end 'foundReport'
 	let kinfoFlagOffset = 612 as Count
 
 	let sessionLeaderFlag = 0x2 as Count
+
+	// The listing of the processes is kern.proc.all, which gives each process's id, its parent's, its name and the time it started
+	// (the struct timeval p_starttime, which opens struct extern_proc: seconds, then 32 bits of microseconds, since 1970), and one
+	// proc_pidinfo of PROC_PIDTASKINFO for each, which gives its CPU times, resident memory and threads with no handle of the
+	// process. The system refuses that call for another user's process: its figures are then absent and the record says it was denied.
+	let kinfoStartOffset = 0 as Count
+
+	let kinfoStartMicrosOffset = 8 as Count
+
+	// The scratch of a listing: the struct proc_taskinfo, and the word that the frequency of the mach ticks is read into.
+	let hostListScratchBytes = macosProcTaskInfoBytes + wordBytes
+
+	let listMicrosPerSecond = 1000000 as Count
+
+	// The CPU times of PROC_PIDTASKINFO count mach ticks, which mach_timebase_info scales to nanoseconds as numer / denom, and
+	// whose frequency hw.tbfrequency gives as 1e9 * denom / numer ticks a second (24 MHz where the scale is 125 over 3). The
+	// frequency is read by sysctlbyname, a function the macOS imports have, so that the listing needs no import of its own.
+	let tickFrequencyName = "hw.tbfrequency"
+
+	// What a figure may be for its conversion to fit a word: a start of at most listSecondsMost seconds, as microseconds; mach ticks
+	// of at most listMachTicksMost at a frequency of at least listFrequencyLeast and at most listFrequencyMost are under 2^63
+	// nanoseconds, as seconds first and the part of a second after.
+	let listSecondsMost = 9223372036853 as Count
+
+	let listMachTicksMost = 9007199254740991 as Count
+
+	let listFrequencyLeast = 1000000 as Count
+
+	let listFrequencyMost = 8000000000 as Count
+
+	// tickFrequency is the mach ticks in a second, as hw.tbfrequency says, read into the word at an address, or 0 where it did not.
+	function tickFrequency(word Count) returns Count
+		let name = cStringOf(tickFrequencyName)
+		var size = wordBytes as Count
+		let read = intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: word, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0)) == 0 and size == wordBytes
+		free(name)
+		return __Raw.loadWord(word, offset: 0) if read else 0
+	end 'tickFrequency'
+
+	// hostStartTickNanos is the nanoseconds of the tick that the start times of a listing count in: p_starttime's microsecond.
+	function hostStartTickNanos() returns Count
+		return nanosPerMicro
+	end 'hostStartTickNanos'
+
+	// hostList adds every process kern.proc.all lists to the listing, and gives whether it could be listed.
+	function hostList(lister Count) returns bool
+		var count = 0 as Count
+		let block = allProcesses(__Raw.addressOf(count))
+		if block == 0 then return false
+		let taskInfo = listerScratch(lister)
+		let frequency = tickFrequency(__Raw.wrappingAdd(taskInfo, right: macosProcTaskInfoBytes))
+		for i in 0 upto count 'processes'
+			let info = kinfoAt(block, index: i)
+			let pid = kinfoPid(info)
+			var known = 0 as Count
+			var start = 0 as Count
+			let seconds = __Raw.loadWord(info, offset: kinfoStartOffset)
+			let micros = __Raw.loadWord32(info, offset: kinfoStartMicrosOffset)
+			if seconds >= 0 and seconds <= listSecondsMost and micros < listMicrosPerSecond 'started'
+				start = seconds * listMicrosPerSecond + micros
+				known = known or processKnownStart
+			end 'started'
+			var userNanos = 0 as Count
+			var systemNanos = 0 as Count
+			var resident = 0 as Count
+			var threads = 0 as Count
+			if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: macosProcPidTaskInfo, arg3: 0, arg4: taskInfo, arg5: macosProcTaskInfoBytes)) == macosProcTaskInfoBytes 'tasked'
+				let residentBytes = __Raw.loadWord(taskInfo, offset: macosTaskInfoResidentOffset)
+				if residentBytes >= 0 'sized'
+					resident = residentBytes
+					known = known or processKnownResident
+				end 'sized'
+				threads = __Raw.loadWord32(taskInfo, offset: macosTaskInfoThreadsOffset)
+				known = known or processKnownThreads
+				let userTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoUserOffset)
+				let systemTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoSystemOffset)
+				if frequency >= listFrequencyLeast and frequency <= listFrequencyMost and userTicks >= 0 and userTicks <= listMachTicksMost and systemTicks >= 0 and systemTicks <= listMachTicksMost 'timed'
+					userNanos = userTicks / frequency * nanosPerSecond + userTicks mod frequency * nanosPerSecond / frequency
+					systemNanos = systemTicks / frequency * nanosPerSecond + systemTicks mod frequency * nanosPerSecond / frequency
+					known = known or processKnownTimes
+				end 'timed'
+			end 'tasked' else 'refused'
+				let state = stateOf(pid)
+				if state != 0 and state != stateZombie then known = known or processKnownDenied
+			end 'refused'
+			let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
+			listerAdd(lister, pid: pid, parent: __Raw.loadWord32(info, offset: kinfoParentOffset), start: start, known: known, userNanos: userNanos, systemNanos: systemNanos, resident: resident, threads: threads, name: name, nameLength: cLengthWithin(name, most: kinfoCommBytes))
+		end 'processes'
+		free(block)
+		return true
+	end 'hostList'
 
 	// hostListProcesses gives a table of every process kern.proc.all lists, with their count at countAddress, or 0 where the
 	// system could not list them.
@@ -1483,6 +1918,120 @@ end 'foundReport'
 		free(found)
 		return needed if complete else endFailed
 	end 'hostEndDescendants'
+
+	// The listing of the processes is one call of NtQuerySystemInformation(SystemProcessInformation), which gives every process's id,
+	// its parent's, its name, its creation time, its CPU times and its working set in one block, as .NET's Process.GetProcesses does,
+	// found by name in ntdll as initWaitTimer finds its calls. Where ntdll has no such function, or the call fails, the processes are
+	// listed by a snapshot (CreateToolhelp32Snapshot), which gives each process's id, its parent's, its name and its threads alone.
+	// A name is cut at listNameUnitsMost units, which no executable's name nears.
+	let listNameUnitsMost = 1024 as Count
+
+	// The scratch of a listing: the room of a name as UTF-8, and a snapshot's entry.
+	let hostListScratchBytes = listNameUnitsMost * maxUtf8BytesPerUnit + windowsProcessEntry32Bytes
+
+	// The room that the first ask of the system gives, which a few hundred processes fit, and what is asked past the bytes the system
+	// said it needs, for the processes started since.
+	let ntFirstBytes = 524288 as Count
+
+	let ntGrowBytes = 65536 as Count
+
+	// hostStartTickNanos is the nanoseconds of the tick that the start times of a listing count in: a FILETIME's.
+	function hostStartTickNanos() returns Count
+		return windowsFiletimeNanos
+	end 'hostStartTickNanos'
+
+	// listedName writes the name of units UTF-16 units at an address as UTF-8 in the lister's scratch, and gives its bytes.
+	function listedName(lister Count, units Count, name Count) returns Count
+		let kept = units if units < listNameUnitsMost else listNameUnitsMost
+		if kept < 1 then return 0
+		return utf8FromUtf16(name, units: kept, dst: listerScratch(lister))
+	end 'listedName'
+
+	// addListedBlock adds every process of a block that NtQuerySystemInformation filled to the listing.
+	function addListedBlock(lister Count, block Count)
+		var at = block
+		var more = true
+		while more 'processes'
+			let nameLength = listedName(lister, units: __Raw.loadWord16(at, offset: windowsProcessInfoNameLengthOffset) / wideUnitBytes, name: __Raw.loadWord(at, offset: windowsProcessInfoNameBufferOffset))
+			var known = processKnownThreads
+			var start = 0 as Count
+			let created = __Raw.loadWord(at, offset: windowsProcessInfoCreateTimeOffset)
+			if created > 0 'started'
+				start = created
+				known = known or processKnownStart
+			end 'started'
+			var userNanos = 0 as Count
+			var systemNanos = 0 as Count
+			let userTicks = __Raw.loadWord(at, offset: windowsProcessInfoUserTimeOffset)
+			let systemTicks = __Raw.loadWord(at, offset: windowsProcessInfoKernelTimeOffset)
+			if userTicks >= 0 and userTicks <= usageTicksMost and systemTicks >= 0 and systemTicks <= usageTicksMost 'timed'
+				userNanos = userTicks * windowsFiletimeNanos
+				systemNanos = systemTicks * windowsFiletimeNanos
+				known = known or processKnownTimes
+			end 'timed'
+			var resident = 0 as Count
+			let workingSet = __Raw.loadWord(at, offset: windowsProcessInfoWorkingSetOffset)
+			if workingSet >= 0 'sized'
+				resident = workingSet
+				known = known or processKnownResident
+			end 'sized'
+			listerAdd(lister, pid: __Raw.loadWord32(at, offset: windowsProcessInfoPidOffset), parent: __Raw.loadWord32(at, offset: windowsProcessInfoParentOffset), start: start, known: known, userNanos: userNanos, systemNanos: systemNanos, resident: resident, threads: __Raw.loadWord32(at, offset: windowsProcessInfoThreadsOffset), name: listerScratch(lister), nameLength: nameLength)
+			let next = __Raw.loadWord32(at, offset: windowsProcessInfoNextOffset)
+			if next == 0 'last'
+				more = false
+			end 'last' else 'following'
+				at = __Raw.wrappingAdd(at, right: next)
+			end 'following'
+		end 'processes'
+	end 'addListedBlock'
+
+	// listFromSystem adds the processes to the listing with one NtQuerySystemInformation, asked again with the bytes it said it
+	// needs where the room was too small, which is how the call is used (its last argument is that size), and gives whether it
+	// answered.
+	function listFromSystem(lister Count, query Count) returns bool
+		var size = ntFirstBytes
+		while true 'ask'
+			let block = alloc(size)
+			var returned = 0 as Count
+			let status = dword(__Raw.callHost4(query, arg1: windowsSystemProcessInformation, arg2: block, arg3: size, arg4: __Raw.addressOf(returned)))
+			if status == statusSuccess 'answered'
+				addListedBlock(lister, block: block)
+				free(block)
+				return true
+			end 'answered'
+			free(block)
+			if status != windowsStatusInfoLengthMismatch then return false
+			let needed = __Raw.wrappingAdd(dword(returned), right: ntGrowBytes)
+			size = needed if needed > size else __Raw.wrappingAdd(size, right: ntGrowBytes)
+		end 'ask'
+		return false
+	end 'listFromSystem'
+
+	// listFromSnapshot adds the processes to the listing from a snapshot, which gives no time, memory or start, and gives whether it
+	// began.
+	function listFromSnapshot(lister Count) returns bool
+		let snapshot = __Raw.callImport2("CreateToolhelp32Snapshot", arg1: windowsTh32csSnapProcess, arg2: 0)
+		if snapshot == invalidHandle then return false
+		let entry = __Raw.wrappingAdd(listerScratch(lister), right: listNameUnitsMost * maxUtf8BytesPerUnit)
+		__Raw.storeWord32(entry, offset: 0, value: windowsProcessEntry32Bytes)
+		let began = dword(__Raw.callImport2("Process32FirstW", arg1: snapshot, arg2: entry)) != 0
+		var present = began
+		while present 'entries'
+			let name = __Raw.wrappingAdd(entry, right: windowsProcessEntry32NameOffset)
+			let nameLength = listedName(lister, units: wideLength(name), name: name)
+			listerAdd(lister, pid: __Raw.loadWord32(entry, offset: windowsProcessEntry32PidOffset), parent: __Raw.loadWord32(entry, offset: windowsProcessEntry32ParentOffset), start: 0, known: processKnownThreads, userNanos: 0, systemNanos: 0, resident: 0, threads: __Raw.loadWord32(entry, offset: windowsProcessEntry32ThreadsOffset), name: listerScratch(lister), nameLength: nameLength)
+			present = dword(__Raw.callImport2("Process32NextW", arg1: snapshot, arg2: entry)) != 0
+		end 'entries'
+		closeHandle(snapshot)
+		return began
+	end 'listFromSnapshot'
+
+	// hostList adds every process to the listing, and gives whether the host could list them.
+	function hostList(lister Count) returns bool
+		let query = libraryFunction(libraryLoaded("ntdll.dll"), name: "NtQuerySystemInformation")
+		if query != 0 and listFromSystem(lister, query: query) then return true
+		return listFromSnapshot(lister)
+	end 'hostList'
 
 	// The machine's GUID, which names its one pid space: the value MachineGuid of HKLM\SOFTWARE\Microsoft\Cryptography, read
 	// from the registry's 64-bit view as a string.

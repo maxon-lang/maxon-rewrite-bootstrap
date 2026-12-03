@@ -86,6 +86,12 @@ function	Builtins	processIsAlive	static	_ Natural	Bool	-	ProcessIsAlive	-	Proces
 function	Builtins	processNamespace	static	-	ManagedMemory with Byte	-	ProcessNamespace	-	Process.namespace()
 function	Builtins	processEndDescendants	static	mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessEndDescendants	-	Process.endDescendants()
 function	Builtins	executablePath	static	-	ManagedMemory with Byte	-	ProcessExecutablePathBytes	-	Process.executablePath()
+# processList is the floor of the library's Process.list, which is no maxon function: it fills the buffer with a record of every
+# process the host lists (its id, its parent's, its start time as the host counts it, its CPU times and resident memory where the
+# host gives them with the same call, its threads and its name: the layout is the processList and processRecord rows of
+# self/backend/abi.tsv), as many bytes as fit of the capacity, and gives the bytes the whole listing needs, which is the buffer's
+# whole contents only where they are no more than the capacity, or a negative number where the host could not list the processes.
+function	Builtins	processList	static	mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessList	-	Process.list()
 # hostname is the floor of the library's Process.hostname, which is no maxon function: a fresh buffer of the bytes of the
 # machine's name as Go's os.Hostname gives it, empty where the host cannot say.
 function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	Process.hostname()

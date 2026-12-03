@@ -351,6 +351,114 @@ let windowsProcessMemoryCountersBytes = 72 as Count
 // windowsProcessMemoryCountersPeakWorkingSetOffset is where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
 let windowsProcessMemoryCountersPeakWorkingSetOffset = 8 as Count
 
+// processListCountOffset is where the listing's header holds the count of the processes it lists.
+let processListCountOffset = 0 as Count
+
+// processListStartTickNanosOffset is where the listing's header holds the nanoseconds in a tick of the start times, 0 where the system has no start time.
+let processListStartTickNanosOffset = 8 as Count
+
+// processListHeaderBytes is the size of the listing's header, which the first record follows.
+let processListHeaderBytes = 16 as Count
+
+// processRecordPidOffset is where a listed process's record holds its id.
+let processRecordPidOffset = 0 as Count
+
+// processRecordParentOffset is where a listed process's record holds its parent's id.
+let processRecordParentOffset = 8 as Count
+
+// processRecordStartOffset is where a listed process's record holds its start time in ticks of the header's tick, from the system's own epoch: 1601 on Windows (100 ns), boot on Linux (clock ticks), 1970 on macOS (microseconds).
+let processRecordStartOffset = 16 as Count
+
+// processRecordKnownOffset is where a listed process's record holds the bits of the figures that are known (processKnownStart and its kin).
+let processRecordKnownOffset = 24 as Count
+
+// processRecordUserNanosOffset is where a listed process's record holds its user CPU time in nanoseconds.
+let processRecordUserNanosOffset = 32 as Count
+
+// processRecordSystemNanosOffset is where a listed process's record holds its system CPU time in nanoseconds.
+let processRecordSystemNanosOffset = 40 as Count
+
+// processRecordResidentOffset is where a listed process's record holds its resident memory in bytes.
+let processRecordResidentOffset = 48 as Count
+
+// processRecordThreadsOffset is where a listed process's record holds its count of threads.
+let processRecordThreadsOffset = 56 as Count
+
+// processRecordNameLengthOffset is where a listed process's record holds the bytes of its name, which follow the record's fixed words.
+let processRecordNameLengthOffset = 64 as Count
+
+// processRecordFixedBytes is the size of a listed process's record before its name.
+let processRecordFixedBytes = 72 as Count
+
+// processKnownStart is the bit of the known word that says the start time is the system's.
+let processKnownStart = 1 as Count
+
+// processKnownTimes is the bit of the known word that says the two CPU times are the system's.
+let processKnownTimes = 2 as Count
+
+// processKnownResident is the bit of the known word that says the resident memory is the system's.
+let processKnownResident = 4 as Count
+
+// processKnownThreads is the bit of the known word that says the count of threads is the system's.
+let processKnownThreads = 8 as Count
+
+// processKnownDenied is the bit of the known word that says the system refused the CPU times, the resident memory and the threads of this process to this user, which is why they are absent.
+let processKnownDenied = 16 as Count
+
+// windowsSystemProcessInformation is SystemProcessInformation: the SYSTEM_INFORMATION_CLASS that gives every process's record in one call.
+let windowsSystemProcessInformation = 5 as Count
+
+// windowsStatusInfoLengthMismatch is STATUS_INFO_LENGTH_MISMATCH: the buffer was too small, and the call has said in its last argument the bytes it needs.
+let windowsStatusInfoLengthMismatch = 3221225476 as Count
+
+// windowsProcessInfoNextOffset is where a SYSTEM_PROCESS_INFORMATION holds NextEntryOffset, 32 bits.
+let windowsProcessInfoNextOffset = 0 as Count
+
+// windowsProcessInfoThreadsOffset is where a SYSTEM_PROCESS_INFORMATION holds NumberOfThreads, 32 bits.
+let windowsProcessInfoThreadsOffset = 4 as Count
+
+// windowsProcessInfoCreateTimeOffset is where a SYSTEM_PROCESS_INFORMATION holds CreateTime, a FILETIME's 100 ns ticks since 1601, 0 for the idle process.
+let windowsProcessInfoCreateTimeOffset = 32 as Count
+
+// windowsProcessInfoUserTimeOffset is where a SYSTEM_PROCESS_INFORMATION holds UserTime, in 100 ns ticks.
+let windowsProcessInfoUserTimeOffset = 40 as Count
+
+// windowsProcessInfoKernelTimeOffset is where a SYSTEM_PROCESS_INFORMATION holds KernelTime, in 100 ns ticks.
+let windowsProcessInfoKernelTimeOffset = 48 as Count
+
+// windowsProcessInfoNameLengthOffset is where a SYSTEM_PROCESS_INFORMATION holds the length in bytes of ImageName, a UNICODE_STRING, 16 bits.
+let windowsProcessInfoNameLengthOffset = 56 as Count
+
+// windowsProcessInfoNameBufferOffset is where a SYSTEM_PROCESS_INFORMATION holds the pointer of ImageName's UTF-16 text, which is not zero-terminated.
+let windowsProcessInfoNameBufferOffset = 64 as Count
+
+// windowsProcessInfoPidOffset is where a SYSTEM_PROCESS_INFORMATION holds UniqueProcessId, a HANDLE that holds the id in its low 32 bits.
+let windowsProcessInfoPidOffset = 80 as Count
+
+// windowsProcessInfoParentOffset is where a SYSTEM_PROCESS_INFORMATION holds InheritedFromUniqueProcessId, the parent's id as the id is held.
+let windowsProcessInfoParentOffset = 88 as Count
+
+// windowsProcessInfoWorkingSetOffset is where a SYSTEM_PROCESS_INFORMATION holds WorkingSetSize, in bytes.
+let windowsProcessInfoWorkingSetOffset = 144 as Count
+
+// windowsTh32csSnapProcess is TH32CS_SNAPPROCESS: a snapshot of the processes.
+let windowsTh32csSnapProcess = 2 as Count
+
+// windowsProcessEntry32Bytes is the size of a PROCESSENTRY32W, whose first 32 bits, dwSize, are set to it.
+let windowsProcessEntry32Bytes = 568 as Count
+
+// windowsProcessEntry32PidOffset is where a PROCESSENTRY32W holds th32ProcessID, 32 bits.
+let windowsProcessEntry32PidOffset = 8 as Count
+
+// windowsProcessEntry32ThreadsOffset is where a PROCESSENTRY32W holds cntThreads, 32 bits.
+let windowsProcessEntry32ThreadsOffset = 28 as Count
+
+// windowsProcessEntry32ParentOffset is where a PROCESSENTRY32W holds th32ParentProcessID, 32 bits.
+let windowsProcessEntry32ParentOffset = 32 as Count
+
+// windowsProcessEntry32NameOffset is where a PROCESSENTRY32W holds szExeFile, the zero-terminated UTF-16 name of the executable file.
+let windowsProcessEntry32NameOffset = 44 as Count
+
 // schedCounterSteals is the count of stolen work.
 let schedCounterSteals = 0 as Count
 
@@ -1395,6 +1503,12 @@ let linuxRusageMaxRssUnitBytes = 1024 as Count
 // linuxTimevalMicrosOffset is where a struct timeval holds tv_usec, after tv_sec, 64 bits.
 let linuxTimevalMicrosOffset = 8 as Count
 
+// linuxAtPagesz is AT_PAGESZ: the system's page size in bytes, the unit of the resident memory of /proc/<pid>/stat.
+let linuxAtPagesz = 6 as Count
+
+// linuxAtClktck is AT_CLKTCK: the frequency of times() and of the clock ticks of /proc/<pid>/stat (USER_HZ).
+let linuxAtClktck = 17 as Count
+
 // linuxEperm is EPERM.
 let linuxEperm = 1 as Count
 
@@ -1682,6 +1796,24 @@ let macosRlimitNofile = 8 as Count
 
 // macosEacces is EACCES.
 let macosEacces = 13 as Count
+
+// macosProcPidTaskInfo is PROC_PIDTASKINFO: the flavor of proc_pidinfo that gives a struct proc_taskinfo.
+let macosProcPidTaskInfo = 4 as Count
+
+// macosProcTaskInfoBytes is the size of a struct proc_taskinfo, which a successful proc_pidinfo of the flavor returns.
+let macosProcTaskInfoBytes = 96 as Count
+
+// macosTaskInfoResidentOffset is where a struct proc_taskinfo holds pti_resident_size, in bytes.
+let macosTaskInfoResidentOffset = 8 as Count
+
+// macosTaskInfoUserOffset is where a struct proc_taskinfo holds pti_total_user, in mach absolute time units.
+let macosTaskInfoUserOffset = 16 as Count
+
+// macosTaskInfoSystemOffset is where a struct proc_taskinfo holds pti_total_system, in mach absolute time units.
+let macosTaskInfoSystemOffset = 24 as Count
+
+// macosTaskInfoThreadsOffset is where a struct proc_taskinfo holds pti_threadnum, 32 bits.
+let macosTaskInfoThreadsOffset = 84 as Count
 
 // macosEbusy is EBUSY.
 let macosEbusy = 16 as Count

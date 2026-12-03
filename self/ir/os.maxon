@@ -241,6 +241,13 @@ function lowerProcessEndDescendants(mutates l Lowerer, p ast.Project, ms ast.Mod
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsEndDescendants, kind: IrKind.kindScalar, args: argsOf2(buffer, b: capacity))
 end 'lowerProcessEndDescendants'
 
+// lowerProcessList fills the buffer it is given with the listing of the processes and gives the bytes the listing needs.
+function lowerProcessList(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let buffer = try args.get(0) otherwise panic("processList takes two arguments, which the checker has seen")
+	let capacity = try args.get(1) otherwise panic("processList takes two arguments, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessList, kind: IrKind.kindScalar, args: argsOf2(buffer, b: capacity))
+end 'lowerProcessList'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

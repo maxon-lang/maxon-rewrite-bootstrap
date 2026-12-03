@@ -180,6 +180,10 @@ function entryOsHostname(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.hostname is not run by the interpreter: mark the program native-only")
 end 'entryOsHostname'
 
+function entryOsProcessList(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "Process.list is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessList'
+
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")
 end 'entryOsEndDescendants'

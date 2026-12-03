@@ -322,6 +322,7 @@ entry	OsProcessIsAlive	rt.os.processIsAlive	Os	call	change	(pid) -> bool: whethe
 entry	OsProcessNamespace	rt.os.processNamespace	Os	call	change	() -> ByteArray: the name of the pid space the process belongs to (Linux's /proc/self/ns/pid link, macOS's kern.bootsessionuuid, Windows' MachineGuid), empty where the host cannot say
 entry	OsEndDescendants	rt.os.endDescendants	Os	call	change	(buffer ByteArray, capacity) -> Count: ends every live descendant of the process and writes `<pid> <name>` lines of them into the buffer, giving the bytes the whole report needs, or the word of -1 where the host could not list every descendant or one did not end
 entry	OsExecutablePathBytes	rt.os.executablePathBytes	Os	call	change	() -> ByteArray: the full path of the running executable, empty where the host cannot give it
+entry	OsProcessList	rt.os.processList	Os	call	change	(buffer ByteArray, capacity) -> Count: fills the buffer with a record of every process the host lists, the figures of each that the same source gives, as many bytes as fit of the capacity and of the buffer's length, and gives the bytes the whole listing needs, or the word of -1 where the host could not list the processes
 entry	OsHostname	rt.os.hostname	Os	call	change	() -> ByteArray: the machine's name as Go's os.Hostname gives it (Linux's uname nodename, or /proc/sys/kernel/hostname where that is empty or 64 bytes or more; macOS's kern.hostname; Windows' physical DNS host name), empty where the host cannot say
 entry	PagesReserve	rt.pages.reserve	Os	call	change	(bytes) -> base: pages of their own, committed, or 0 where the system refuses
 entry	PagesRelease	rt.pages.release	Os	call	change	(base, bytes): gives the pages back to the system
@@ -783,6 +784,7 @@ function	OsProcessIsAlive	osProcessIsAlive(pid Count) Bool
 function	OsProcessNamespace	osProcessNamespace() Count
 function	OsEndDescendants	osEndDescendants(buffer Count, capacity Count) Count
 function	OsExecutablePathBytes	osExecutablePathBytes() Count
+function	OsProcessList	osProcessList(buffer Count, capacity Count) Count
 function	OsHostname	osHostname() Count
 function	PagesReserve	pagesReserve(bytes Count) Count
 function	PagesRelease	pagesRelease(base Count, bytes Count)
