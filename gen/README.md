@@ -1,7 +1,6 @@
 # gen — the generators, in Maxon
 
-The generators of the repository's `*_gen.maxon` files, ported one by one from the Go of `internal/` so that no Go is left at
-the cutover. One program, a module per generator, shared helpers as modules:
+The generators of the repository's `*_gen.maxon` files, ported one by one from the Go of `internal/`, which is deleted. One program, a module per generator, shared helpers as modules:
 
 | Module | Holds |
 |---|---|
@@ -43,7 +42,7 @@ of the sources builds until the generators ran. A stale generated file fails the
    Add its name to `main.maxon`.
 2. Prove byte identity while both exist, in a first commit: `regenerateGenerated` runs the Go generator (`go generate`),
    then `gen`, and fails when `gen` wrote other bytes to a file the Go wrote (the diag port's first commit had it as
-   `sameAsGo` in `cmd/gate/check.go`, with the list of the files). Deleting the outputs and running `bin/gen` alone must leave
+   `sameAsGo` in the Go gate, with the list of the files). Deleting the outputs and running `bin/gen` alone must leave
    `git status` clean too, and a bad row must give the Go's message.
 3. In a second commit, move the Go test cases that test behaviour to `gen/<name>/<name>.maxtest` (a test that regenerates and
    diffs is the gate's step already), delete `internal/<name>` with its `go:generate` line and the comparison, and change the

@@ -166,5 +166,5 @@ bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks th
 
 ## Finish
 
-Before a commit, `.\check.ps1` passes: it formats and applies `go fix` first, then runs every check and stops at the
+Before a commit, `.\check.ps1` passes: it writes the generated files again first, then runs every check and stops at the
 first failure. Commit only when asked, on `main`. A change to what the converter does updates the README line that describes it.

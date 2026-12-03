@@ -4,10 +4,6 @@
 # runs it in the repository's root with the arguments, a path in them taken from where it was started (MINIMAXON_LAUNCH_DIR). It
 # holds no step of the gate: those are gate/'s.
 $ErrorActionPreference = 'Stop'
-# The gate's steps of the Go that is left (format, go fix, vet, Go tests) run go, which a fresh shell may not have on its PATH.
-if (-not (Get-Command go -ErrorAction SilentlyContinue) -and (Test-Path 'C:\Program Files\Go\bin')) {
-	$env:PATH += ';C:\Program Files\Go\bin'
-}
 $root = $PSScriptRoot
 $seed = '.\seed\minimaxon.exe'
 $gate = '.\bin\gate.exe'

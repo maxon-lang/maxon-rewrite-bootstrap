@@ -23,15 +23,16 @@ spawns no agents.
   `docs/LANGUAGE_REFERENCE.md` ~420 KB; search them with Grep and read line ranges. Each subagent gets one narrow task,
   file paths (never pasted contents), reads big files only by search and line ranges, passes large intermediate results
   through scratch files, and returns a short summary. A fresh subagent per task; do not reuse one across tasks.
-- **A repetitive multi-file change is made by a tool first**: a command of the compiler or plain Go in `cmd/<name>/`
+- **A repetitive multi-file change is made by a tool first**: a command of the compiler or of the gate (`gate/`)
   (as the converter is), run once, reviewed by its diff. Hand edits across many files are a sign the tool is missing.
 - **Open decisions go to the user**, batched in one message, the recommended option first, before delegating any work
   that depends on them.
 
 ## Decisions that hold (do not re-argue)
 
-- The compiler is `self/` (`C:\Users\Eric\Dev\minimaxon\self`), built from the seed (`seed/README.md`). Go is for the
-  generators (`internal/`) and the tools (`cmd/`) only.
+- The compiler is `self/` (`C:\Users\Eric\Dev\minimaxon\self`), built from the seed (`seed/README.md`). The generators
+  (`gen/`) and the gate (`gate/`, started by `.\gate.ps1`) are Maxon programs too; the repository holds no Go but the
+  benchmarks' comparison peers.
 - Compatible with current maxon (`C:\Users\Eric\Dev\maxon`: `maxon-bin/`, `stdlib/`, `specs/`, `docs/`) except deliberate
   minimaxon changes, recorded in README "Where it differs from Maxon". Where maxon code is not converted it is still
   the reference for behaviour, edge cases and names.
@@ -110,7 +111,7 @@ From the repository root (Go is at `C:\Program Files\Go\bin` if not on `PATH`):
 .\check.ps1
 ```
 
-It formats and vets the Go of the generators and tools, regenerates, builds the compiler from the seed, and runs
+It builds the compiler from the seed, regenerates, and runs
 every suite (README "Tests"); it must end with `all checks passed`. AGENTS.md's other rules still apply.
 
 ## Self compile time
@@ -133,7 +134,7 @@ Read (by Grep and line ranges; the large ones are never read whole):
 Decisions that apply: <the relevant ones, quoted short>. Do not re-argue them.
 Skills to use: <language-change | write-self | convert-from-maxon | none>.
 Rules: AGENTS.md applies (no workarounds, no silent unhandled cases, no magic values, comments say why). Converted
-  files are regenerated, never hand-edited. Repetitive changes across many files: write a tool in cmd/<name>/ first.
+  files are regenerated, never hand-edited. Repetitive changes across many files: write a tool (a command of the compiler or of gate/) first.
 Checks when done: .\check.ps1 (it ends with `all checks passed`). Do not commit.
 Context: implement directly; do not spawn agents and do not use the run-stage skill. Read big files only by search
   and line ranges. Keep large intermediate output in <scratch path>, not in your reply.

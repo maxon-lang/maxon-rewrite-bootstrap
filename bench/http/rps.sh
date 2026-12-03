@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 : "${ROUNDS:=3}" "${WORKERS:=4}" "${CLIENT_PROCS:=4}" "${CONNS:=1 8 64 256}" "${CHUNKED_CONNS:=1 8 64 256}" "${CLOSE_CONNS:=1 8 64}"
 : "${DURATION:=5s}" "${WARMUP:=1s}" "${COMPILER:=bin/minimaxon}" "${MAXON:=$HOME/Dev/maxon/maxon-bin/.maxon/maxon}"
 "$COMPILER" build bench/http/hello.maxon --output=bin/http-hello < /dev/null
-go build -o bin/http-gobench ./bench/http/gobench
+go -C bench build -o ../bin/http-gobench ./http/gobench
 work=$(mktemp -d "${TMPDIR:-/tmp}/http-rps.XXXXXX")
 servers="minimaxon go"
 if [ -x "$MAXON" ]; then

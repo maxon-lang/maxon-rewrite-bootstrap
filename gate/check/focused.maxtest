@@ -28,10 +28,10 @@ test 'every rule names a step'
 	for c in focusedOn("README.md").candidates() 'candidates'
 		names.push(c.name.clone())
 	end 'candidates'
-	for name in suites.words("format vet generators envrun layout self converter selftest corpus specs runtime stdlib behaviours") 'names'
+	for name in suites.words("generators envrun layout self converter selftest corpus specs runtime stdlib behaviours") 'names'
 		if not names.contains(name) then panic("no step {name}")
 	end 'names'
-	for name in ["go fix", "Go tests", "real git tests", compilerFromSeedStep, "single-line ifs", "nightly fuzz runner", "bench runner", "generators' tests", "gate's tests", "benchmarks compile", suites.hostSkippedStep, specsUnsharedStep, chainStep().name.clone(), "debug info", specsRegenerates, libraryRegeneratesStep] 'named'
+	for name in ["real git tests", compilerFromSeedStep, "single-line ifs", "nightly fuzz runner", "bench runner", "generators' tests", "gate's tests", "benchmarks compile", suites.hostSkippedStep, specsUnsharedStep, chainStep().name.clone(), "debug info", specsRegenerates, libraryRegeneratesStep] 'named'
 		if not names.contains(name) then panic("no step {name}")
 	end 'named'
 end 'every rule names a step'
@@ -45,12 +45,6 @@ end 'the focused gate always runs the core steps'
 
 // Each change calls for the steps that read what it changed, and not for the others.
 test 'the rules choose by the paths'
-	for path in suites.words("cmd/gate/main.go internal/hosts/hosts.go tools/x.go go.mod") 'go'
-		if not chooses(path, step: "vet") or not chooses(path, step: "Go tests") or chooses(path, step: "behaviours") then panic("{path}: {chosen(path).joined(separator: ", ")}")
-	end 'go'
-	for path in suites.words("self/check/policies.maxon runtime/socket.maxon stdlib/bytes/bytes.maxon") 'goTests'
-		if not chooses(path, step: "Go tests") or chooses(path, step: "vet") then panic("{path}: {chosen(path).joined(separator: ", ")}")
-	end 'goTests'
 	for path in suites.words("self/opt/scalar.maxon self/ir/ir.maxon self/backend/x64.maxon gate/suites/debuginfo.maxon") 'debugInfo'
 		if not chooses(path, step: "debug info") then panic("{path} chose no debug info")
 	end 'debugInfo'
@@ -106,7 +100,7 @@ end 'the built-in tables alone do not regenerate the specs'
 // A landing's tier runs the steps it names, the regeneration of specs/ only when what changed calls for it, just before the
 // spec step.
 test 'a tier runs the steps it names'
-	let names = "compiler from the seed,library regenerates,envrun,Go tests,corpus,specs regeneration,specs,specs unshared".split(",")
+	let names = "compiler from the seed,library regenerates,envrun,corpus,specs regeneration,specs,specs unshared".split(",")
 	let generated = try focusedOn("self/diag/codes_gen.maxon").tier(names) otherwise panic("a tier of a generated file failed")
 	var got = StringArray.create(0)
 	for c in generated 'steps'

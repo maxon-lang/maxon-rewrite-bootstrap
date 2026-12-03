@@ -22,10 +22,10 @@ test 'the tier is chosen by the files of the two sides'
 	expectTier("self/a.maxon docs/self-compile-times.md", over: "docs/self-compile-times.md self/b.maxon", checked: false, want: Tier.compiler)
 end 'the tier is chosen by the files of the two sides'
 
-test 'the tiers below the full gate run the steps that the Go landing named'
-	if Tier.library.stepNames().joined(separator: ", ") != "compiler from the seed, library regenerates, Go tests" then panic("tier i runs {Tier.library.stepNames().joined(separator: ", ")}")
-	if Tier.compiler.stepNames().count() != 5 or Tier.regenerated.stepNames().count() != 8 then panic("the tiers ii run other steps")
-end 'the tiers below the full gate run the steps that the Go landing named'
+test 'the tiers below the full gate run their steps'
+	if Tier.library.stepNames().joined(separator: ", ") != "compiler from the seed, library regenerates" then panic("tier i runs {Tier.library.stepNames().joined(separator: ", ")}")
+	if Tier.compiler.stepNames().count() != 4 or Tier.regenerated.stepNames().count() != 7 then panic("the tiers ii run other steps")
+end 'the tiers below the full gate run their steps'
 
 test 'a file that a tool merges or a generator writes is resolved by it, any other by hand'
 	if resolutionOf("specs/passed.txt") != Resolution.rowsSorted then panic("the list of passes")

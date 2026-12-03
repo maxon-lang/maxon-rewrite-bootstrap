@@ -1,5 +1,5 @@
-// gate suites runs every suite that holds a compiler to the repository's rules: the Go tests of the generators and tools,
-// then the compiler's own. The gate runs it on the compiler it builds from the seed, so a compiler is held to one list of
+// gate suites runs every suite that holds a compiler to the repository's rules, the compiler's own and those of the programs
+// of the repository written in Maxon. The gate runs it on the compiler it builds from the seed, so a compiler is held to one list of
 // what it must pass.
 //
 // The steps are in lanes that share nothing but the compiler and the checkout: `prelude` is what the others need and runs
@@ -81,17 +81,6 @@ let realGitStep = "real git tests"
 let specsUnsharedStep = "specs unshared"
 
 let specsUnsharedPrefix = "specs unshared: "
-
-// goModule is the file that makes the root of a tree a Go module, which a tree without Go lacks.
-let goModule = "go.mod"
-
-// noGoWhy is what a step of Go says when the tree holds none: a landing's gate of an older branch rebased onto main without Go.
-export let noGoWhy = "the tree holds no Go (no go.mod)"
-
-// treeHasGo is whether the tree holds Go to check.
-export function treeHasGo() returns bool
-	return File.exists(try sys.pathOf(goModule) otherwise return false)
-end 'treeHasGo'
 
 // realGitTests are the tests of the landing that run git (gate/land).
 let realGitTests = "gate/land/landing.manual.maxtest"
@@ -235,7 +224,6 @@ end 'armLinuxLanes'
 // Work is what a step does.
 union Work
 	envrun
-	goTests
 	realGit
 	selftest
 	checkRuntime
@@ -312,8 +300,7 @@ export type Suite
 	export function steps() returns Steps
 		var all = Steps.create(0)
 		all.push(Step.make("envrun", lane: preludeLane, work: Work.envrun))
-		all.push(Step.make("Go tests", lane: checksLane, work: Work.goTests))
-		// The one test that runs git is built only with its tag, so that the Go tests above do not pay for it at each run.
+		// The tests of the landing that run git are a manual file of gate/land, which the gate's tests leave out for their time.
 		all.push(Step.make(realGitStep, lane: checksLane, work: Work.realGit))
 		all.push(Step.make("selftest", lane: checksLane, work: Work.selftest))
 		// Nothing compiles the runtime's source until a program is built, so this is what holds it to the language and to the
@@ -407,7 +394,6 @@ export type Suite
 	function perform(work Work) throws sys.Failure
 		match work 'work'
 			envrun then try self.buildEnvRunner()
-			goTests then try self.goTests()
 			realGit then try self.realGitTests()
 			selftest then try self.compile(words("selftest"))
 			checkRuntime then try self.eachCheckedTarget("check runtime")
@@ -485,12 +471,6 @@ export type Suite
 		let want = try sys.absolute(envRunnerPath())
 		if exe != want then throw sys.fail("envrun: built {exe}, where the runners are given {want}")
 	end 'buildEnvRunner'
-
-	// goTests runs the Go tests, which a tree without Go has none of.
-	function goTests() throws sys.Failure
-		if not treeHasGo() then return
-		try self.quiet("go", args: words("test ./..."))
-	end 'goTests'
 
 	// realGitTests runs the tests of the landing that run git on repositories of their own: they are a manual file of gate/land, which
 	// the gate's tests leave out for their time.
@@ -718,21 +698,6 @@ function pinnedEnvironment() returns EnvMap
 	return env
 end 'pinnedEnvironment'
 
-// retiredFlags are the flags that gate suites and gate check took once and take no more. A Go gate older than gate/ (the
-// cmd/gate of a branch cut before the change) still passes them, and one taken as an argument of `minimaxon corpus` would reach
-// the corpus of a step, so each is refused instead.
-function retiredFlags() returns StringArray
-	return words("--list --step= --only-host-target --plain-specs --every-spec-unshared --concurrent --lane= --every-system")
-end 'retiredFlags'
-
-// refuseRetiredFlag fails for a flag of retiredFlags, saying what to do.
-export function refuseRetiredFlag(arg String) throws sys.Failure
-	for flag in retiredFlags() 'flags'
-		let named = arg == flag or (flag.endsWith("=") and arg.startsWith(flag))
-		if named then throw sys.fail("{arg}: gate/ takes this flag no more, and the cmd/gate that passed it is older than gate/: rebase the branch onto origin/main, so that its own cmd/gate is main's, and run it again")
-	end 'flags'
-end 'refuseRetiredFlag'
-
 // Options are what the command line of `gate suites` asks for.
 type Options
 	var compilers as StringArray
@@ -744,7 +709,6 @@ type Options
 	static function parse(args StringArray) returns Options throws sys.Failure
 		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), recordSpecs: "", hostOnly: false, part: ""}
 		for arg in args 'args'
-			try refuseRetiredFlag(arg)
 			o.take(arg)
 		end 'args'
 		return o

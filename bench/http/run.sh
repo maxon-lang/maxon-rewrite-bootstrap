@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.."
 root=$(pwd)
 "$COMPILER" build bench/http/codec.maxon --output=bin/http-codec
 "$COMPILER" build bench/http/pipeline.maxon --output=bin/http-pipeline
-go build -o bin/http-gobench ./bench/http/gobench
+go -C bench build -o ../bin/http-gobench ./http/gobench
 echo "== minimaxon"
 bin/http-codec "$ROUNDS" < /dev/null
 bin/http-pipeline "$PIPELINE_ROUNDS" 1 10 100 1000 < /dev/null

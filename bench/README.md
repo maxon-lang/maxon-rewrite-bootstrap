@@ -45,7 +45,7 @@ minimaxon's in about a third of the runs, so for a comparison pin the whole run:
 
 ```
 bin/minimaxon build bench/idle/server.maxon --output=bin/idle-server.exe
-go build -o bin/idle-peer.exe ./bench/idle/peer
+go -C bench build -o ../bin/idle-peer.exe ./idle/peer
 bin/idle-peer.exe run -n 16000 -port 47001 -wake 10000 -idle 30s -label minimaxon -- bin/idle-server.exe
 bin/idle-peer.exe run -n 16000 -port 47002 -wake 10000 -idle 30s -label go -- bin/idle-peer.exe goserver
 ```
@@ -544,7 +544,7 @@ On the Mac (arm64-macos, M-series, 3 runs each, every run within 2% of the other
 ### TLS against Go
 
 The same programs on both sides: `bench/crypto/tlsloopback.maxon` and `bench/crypto/tlshandshakes.maxon`, and Go's
-`bench/crypto/go/tlsloopback` and `bench/crypto/go/tlshandshakes` (crypto/tls; `go run ./bench/crypto/go/tlsloopback`),
+`bench/crypto/go/tlsloopback` and `bench/crypto/go/tlshandshakes` (crypto/tls; `go -C bench run ./crypto/go/tlsloopback`),
 with one ECDSA P-256 certificate (`bench/crypto/go/tlscert`), X25519, client and server in one process over 127.0.0.1, and
 for the handshakes a new TCP connection each and no resumption. Both sides' defaults settle on AES-128-GCM on
 this processor; TLS 1.2 is also run with both held to one suite (minimaxon's setCipherSuites, Go's CipherSuites), and

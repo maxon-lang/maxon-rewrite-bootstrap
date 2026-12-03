@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/../.."
 : "${ROUNDS:=20000}" "${COMPILER:=bin/minimaxon}"
 "$COMPILER" build bench/push/push.maxon --output=bin/push-bench
-go build -o bin/push-gobench ./bench/push/gobench
+go -C bench build -o ../bin/push-gobench ./push/gobench
 echo "== minimaxon"
 bin/push-bench "$ROUNDS" < /dev/null
 echo "== go"

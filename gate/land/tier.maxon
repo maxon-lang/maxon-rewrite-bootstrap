@@ -6,7 +6,7 @@
 export enum Tier
 	// none is a main that has not moved, or gained only rows of the self compile times: the tip is what was gated.
 	none
-	// library: the sides share no file and do not both touch the compiler. The library's regeneration and the Go tests.
+	// library: the sides share no file and do not both touch the compiler. The library's regeneration.
 	library
 	// compiler: both sides touch self/ or runtime/ and share no file. Also the corpus.
 	compiler
@@ -37,15 +37,15 @@ export enum Tier
 	end 'rank'
 
 	// stepNames are the steps of the gate that a tier below the full gate runs, in the order of the gate. The compiler is built
-	// first, since the Go tests format with it and the corpus runs on it. The regeneration of specs/ is among a tier's steps only when what changed calls for it,
+	// first, since the library's regeneration and the corpus run on it. The regeneration of specs/ is among a tier's steps only when what changed calls for it,
 	// and comes before the spec step that holds the listed tests to pass.
 	export function stepNames() returns StringArray
 		var names = StringArray.create(0)
 		match self 'tier'
 			none then return names
-			library then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep, "Go tests"])
-			compiler then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep, "envrun", "Go tests", "corpus"])
-			regenerated then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep, "envrun", "Go tests", "corpus", check.specsRegenerates, check.specsStep, check.specsUnsharedStep])
+			library then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep])
+			compiler then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep, "envrun", "corpus"])
+			regenerated then names.append([check.compilerFromSeedStep, check.libraryRegeneratesStep, "envrun", "corpus", check.specsRegenerates, check.specsStep, check.specsUnsharedStep])
 			full then panic("land: the full tier is the whole focused gate, not a list of steps")
 		end 'tier'
 		return names
@@ -153,7 +153,7 @@ let compilerPaths = "self/ runtime/"
 
 let compiledTogether = "self/ runtime/ stdlib/"
 
-let fullGatePaths = "stdlib/ convert/ cmd/gate/ gate/ envrun/"
+let fullGatePaths = "stdlib/ convert/ gate/ envrun/"
 
 // Classified is the tier that a rebase calls for, with the reason, which the landing prints.
 export type Classified

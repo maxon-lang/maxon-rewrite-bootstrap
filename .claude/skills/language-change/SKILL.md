@@ -54,7 +54,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
   skips files that contain `// expect-error: E2001` or `E2010`, the tests of the layout rules: update those by hand to
   break the new rule. A file it cannot parse is listed and left alone.
 - **Other syntax changes:** no tool yet. Edit by hand, or write a throwaway script in the scratchpad (a reusable one
-  is a command of the compiler or goes in `cmd/<name>/` as plain Go). Match on declaration shapes, never bare words,
+  is a command of the compiler or of the gate, `gate/`). Match on declaration shapes, never bare words,
   and read the diff for prose hits in `.md` files.
 
 ## 2. The grammar and what it generates
@@ -83,7 +83,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
 
 - The program generator (`self/fuzz`) spells each keyword it writes through one named constant
   (`self/fuzz/keywords.maxon`), so a rename edits that constant.
-- Anything else that builds Maxon in strings (the self tests, the generators' Go tests over tiny grammars): grep for
+- Anything else that builds Maxon in strings (the self tests, the generators' tests over tiny grammars): grep for
   the old form; the tests catch what grep misses.
 
 ## 5. The converter

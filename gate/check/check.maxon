@@ -1,9 +1,8 @@
-// gate check is the gate: every check AGENTS.md requires, in the one list of steps that every host runs. It fixes what can be
-// fixed mechanically first (the Go's layout, go fix's modernizers and the generated files) and fails when that changed a
-// tracked file, which is left fixed for committing, and it stops at the first step that fails. The seed builds bin/minimaxon,
+// gate check is the gate: every check AGENTS.md requires, in the one list of steps that every host runs. It writes the generated
+// files again first and fails when that changed one, which is left written for committing, and it stops at the first step that
+// fails. The seed builds bin/minimaxon,
 // the suites hold that compiler to what it must pass (gate/suites), and a run whose parts include main ends with the proof that
-// the host's seed reproduces itself, which is what holds a renewed seed on its own platform. Go builds and tests only the tools
-// still written in it.
+// the host's seed reproduces itself, which is what holds a renewed seed on its own platform.
 
 let usage = "usage: gate check [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...] | gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]"
 
@@ -19,30 +18,17 @@ let partMainWhy = "the part main of the gate runs it"
 // check is skipped, as the gate cannot assume where maxon is checked out.
 let maxonStdlibVariable = "MAXON_STDLIB"
 
-// goSystemVariable names the system go vet checks the Go for.
-let goSystemVariable = "GOOS"
-
 // generatedMarker is what a generator's output has in its name, and generatedRoots are where those files are.
 let generatedMarker = "_gen."
 
 function generatedRoots() returns StringArray
 	var roots = StringArray.create(0)
-	roots.append(["self", "runtime", "cmd", "stdlib"])
+	roots.append(["self", "runtime", "stdlib"])
 	return roots
 end 'generatedRoots'
 
-// vetSystems are the systems whose Go a focused gate vets: the three that CI's lanes build for.
-function vetSystems() returns StringArray
-	var systems = StringArray.create(0)
-	systems.append(["windows", "linux", "darwin"])
-	return systems
-end 'vetSystems'
-
 // Work is what a step of the gate that is not the suites' does.
 union Work
-	format
-	goFix
-	vet
 	compilerFromSeed
 	generators
 	libraryRegenerates
@@ -64,9 +50,6 @@ typealias Steps = Array with Step
 // before are the steps that come before the suites.
 function before() returns Steps
 	var all = Steps.create(0)
-	all.push(Step.make("format", work: Work.format))
-	all.push(Step.make("go fix", work: Work.goFix))
-	all.push(Step.make("vet", work: Work.vet))
 	all.push(Step.make(compilerFromSeedStep, work: Work.compilerFromSeed))
 	// After the compiler, which builds the generators of gen/: it is built from the generated files as they are committed, so a
 	// stale one is found here and not before.
@@ -83,13 +66,11 @@ end 'chainStep'
 // Gate is a run of the gate on the host.
 type Gate
 	var host as suites.Host
-	// everySystem is whether vet checks the Go for each of vetSystems, and not only for the host's own.
-	var everySystem as bool
 	// maxonStdlib is maxon's stdlib directory, which the check that the library regenerates reads, or "" where none is named.
 	var maxonStdlib as String
 
-	static function make(consumes host suites.Host, everySystem bool, maxonStdlib String) returns Gate
-		return Gate{host: host, everySystem: everySystem, maxonStdlib: maxonStdlib.clone()}
+	static function make(consumes host suites.Host, maxonStdlib String) returns Gate
+		return Gate{host: host, maxonStdlib: maxonStdlib.clone()}
 	end 'make'
 
 	// provesReproduction is whether the run ends with the proof that the host's seed reproduces itself: every run whose parts
@@ -105,10 +86,6 @@ type Gate
 			suites.skip(s.name, why: partMainWhy)
 			return ""
 		end 'otherPart'
-		if isGoWork(s.work) and not suites.treeHasGo() 'noGo'
-			suites.skip(s.name, why: suites.noGoWhy)
-			return ""
-		end 'noGo'
 		try self.perform(s.work) otherwise (error) 'failed'
 			return error.text()
 		end 'failed'
@@ -117,32 +94,12 @@ type Gate
 
 	function perform(work Work) throws sys.Failure
 		match work 'work'
-			// Only this checkout's Go: gofmt walks dot directories too, and .claude/worktrees holds other checkouts that agents
-			// are editing.
-			format then try rewritesNothing("gofmt", args: gofmtArgs())
-			goFix then try rewritesNothing("go", args: suites.words("fix ./..."))
-			vet then try self.vet()
 			compilerFromSeed then try compilers.Builder.make().buildCompiler(compilers.BuildMethod.bySeed)
 			generators then try generatedUnchanged()
 			libraryRegenerates then try libraryRegeneratesIfMaxon(maxonStdlib)
 			chain then try seed.provedHostSeed()
 		end 'work'
 	end 'perform'
-
-	// vet runs go vet for each of vetSystems, or for the host's own system.
-	function vet() throws sys.Failure
-		if not everySystem 'host'
-			_ = try sys.capture("", env: sys.noEnvironment(), name: "go", args: suites.words("vet ./..."))
-			return
-		end 'host'
-		for system in vetSystems() 'systems'
-			var env = EnvMap.create()
-			env.upsert(goSystemVariable.clone(), value: system.clone())
-			_ = try sys.capture("", env: env, name: "go", args: suites.words("vet ./...")) otherwise (error) 'failed'
-				throw sys.fail("{goSystemVariable}={system}: {error.text()}")
-			end 'failed'
-		end 'systems'
-	end 'vet'
 
 	// failure runs the gate, each step timed into times, and gives what failed it, or "".
 	function failure(consumes suite suites.Suite, mutates times suites.Times) returns String
@@ -158,56 +115,6 @@ type Gate
 		return times.ended(s.name, start: start, failure: self.failureOfStep(s))
 	end 'failure'
 end 'Gate'
-
-// isGoWork is whether the work is Go's, which a tree without Go has none of.
-function isGoWork(work Work) returns bool
-	return match work 'work'
-		format gives true
-		goFix gives true
-		vet gives true
-		compilerFromSeed gives false
-		generators gives false
-		libraryRegenerates gives false
-		chain gives false
-	end 'work'
-end 'isGoWork'
-
-// gofmtArgs have gofmt rewrite the Go of the tools in place.
-function gofmtArgs() returns StringArray
-	var args = StringArray.create(0)
-	args.append(["-w", "cmd", sys.joined("tests", rel: sys.joined("bench", rel: "go"))])
-	return args
-end 'gofmtArgs'
-
-// rewritesNothing runs a program that rewrites Go files in place, and fails naming the tracked files it changed, which it leaves
-// rewritten: committing them is the fix, so code that lands unformatted or unfixed fails CI and not the next landing.
-function rewritesNothing(name String, args StringArray) throws sys.Failure
-	let before = try trackedGo()
-	_ = try sys.capture("", env: sys.noEnvironment(), name: name, args: args)
-	var changed = StringArray.create(0)
-	for (i, path) in before.paths.enumerated() 'files'
-		let at = try sys.pathOf(path)
-		let now = try File.readBinary(at) otherwise ByteArray.create(0)
-		if not File.exists(at) or now != before.dataAt(i as Count) then changed.push(path.clone())
-	end 'files'
-	if changed.count() == 0 then return
-	changed.sort()
-	throw sys.fail("{sys.commandText(name, args: args)} rewrote tracked files; review and commit them:\n  {changed.joined(separator: "\n  ")}")
-end 'rewritesNothing'
-
-// trackedGo is every Go file that git tracks in this checkout, with its content.
-function trackedGo() returns sys.Files throws sys.Failure
-	let listed = try sys.capture("", env: sys.noEnvironment(), name: "git", args: suites.words("ls-files -- *.go"))
-	var files = sys.Files.create()
-	for path in sys.lines(listed) 'paths'
-		let name = path.trim()
-		if name == "" then continue 'paths'
-		let at = try sys.pathOf(name)
-		if not File.exists(at) then continue 'paths'
-		files.add(name, data: try sys.readBytes(name))
-	end 'paths'
-	return files
-end 'trackedGo'
 
 // isGenerated is whether a file, by its name, is one that a generator writes.
 export function isGenerated(name String) returns bool
@@ -280,7 +187,6 @@ type Options
 	static function parse(args StringArray) returns Options throws sys.Failure
 		var o = Options{hostOnly: false, part: "", recordSpecs: "", testArgs: StringArray.create(0)}
 		for arg in args 'args'
-			try suites.refuseRetiredFlag(arg)
 			if arg == suites.hostOnlyFlag 'hostOnly'
 				o.hostOnly = true
 			end 'hostOnly' else if arg.startsWith(suites.partFlag) 'part'
@@ -316,7 +222,7 @@ export function run(args StringArray) returns ExitCode
 		print("check: {target} has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")\n")
 		return 1
 	end 'noSeed'
-	var gate = Gate.make(suites.Host.of(target, hostOnly: o.hostOnly, part: part), everySystem: false, maxonStdlib: try Process.environmentVariable(maxonStdlibVariable) otherwise "")
+	var gate = Gate.make(suites.Host.of(target, hostOnly: o.hostOnly, part: part), maxonStdlib: try Process.environmentVariable(maxonStdlibVariable) otherwise "")
 	let compiler = try sys.absolute(compilers.compilerPath()) otherwise (error) 'path'
 		print("{error.text()}\n")
 		return 1

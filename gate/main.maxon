@@ -13,9 +13,6 @@ let selfabCommand = "selfab"
 
 let selfTimeCommand = "selftime"
 
-// retiredRebuildCommand is the command that the Go selftime of an older branch runs, which the new gate refuses with what to do.
-let retiredRebuildCommand = "cachedrebuild"
-
 let stdlibCommand = "stdlib"
 
 let buildCommand = "build"
@@ -77,10 +74,6 @@ function main() returns ExitCode
 		return exitUsage
 	end 'none'
 	let command = args.get(1).clone()
-	if command == retiredRebuildCommand 'retired'
-		printError("gate: {retiredRebuildCommand} was the Go selftime's, and gate selftime is gate/'s now: rebase the branch onto origin/main and run it again\n")
-		return exitUsage
-	end 'retired'
 	if not commands().contains(command) 'unknown'
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage

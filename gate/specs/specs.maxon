@@ -1,6 +1,6 @@
 // gate convertspecs writes specs/ again from maxon's spec tests: the converter (convert/) converts their syntax, then the
 // compiler's fix command applies the fix of each diagnostic that minimaxon's language differences raise (README, "Where it
-// differs from Maxon"). The Go gate's `gate specs` and the prelude of a run of the suites that records the specs run it with the
+// differs from Maxon"). `gate specs` and the prelude of a run of the suites that records the specs run it with the
 // compiler they test, and run the spec tests after it.
 
 let compilerFlag = "--compiler="

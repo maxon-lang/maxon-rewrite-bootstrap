@@ -14,14 +14,6 @@ let noteFlag = "--note="
 
 let tableFlag = "--table="
 
-// landingFlag has the command end with the words that a landing's line adds and the message of the row's commit, a line each: what
-// the Go landing of a branch cut before gate land was ported reads, until the cutover.
-let landingFlag = "--landing"
-
-export let landingWordsPrefix = "landing words: "
-
-export let landingMessagePrefix = "landing message: "
-
 let usage = "selftime: it takes --tree=<dir> --commit=<rev> --note=<text> --table=<file>"
 
 // machineVariable names the machine of the rows when it is set, in place of the machine's hostname: a cloud container, whose
@@ -57,10 +49,9 @@ export type Options
 	export var note as String
 	// table is the file the row is written to.
 	export var table as String
-	export var landing as bool
 
 	export static function defaults() returns Options
-		return Options{tree: ".", commit: "HEAD", note: "", table: tablePath.clone(), landing: false}
+		return Options{tree: ".", commit: "HEAD", note: "", table: tablePath.clone()}
 	end 'defaults'
 
 	static function parse(args StringArray) returns Options throws sys.Failure
@@ -74,9 +65,7 @@ export type Options
 				o.note = value(a, flag: noteFlag)
 			end 'note' else if a.startsWith(tableFlag) 'table'
 				o.table = value(a, flag: tableFlag)
-			end 'table' else if a == landingFlag 'landing'
-				o.landing = true
-			end 'landing' else 'unknown'
+			end 'table' else 'unknown'
 				throw sys.fail("selftime: no argument \"{a}\": it takes {treeFlag}<dir> {commitFlag}<rev> {noteFlag}<text> {tableFlag}<file>")
 			end 'unknown'
 		end 'args'
@@ -111,9 +100,6 @@ function runCommand(args StringArray) throws sys.Failure
 	let watch = try recordRow(o.table, record: record)
 	print("{record.row()}\n")
 	if watch.text() != "" then print("{watch.text()}\n")
-	if not o.landing then return
-	print("{landingWordsPrefix}{landingWords(record, watch: watch)}\n")
-	print("{landingMessagePrefix}{commitMessage(record)}\n")
 end 'runCommand'
 
 // landingWords are what the line of a landing says of the timing.

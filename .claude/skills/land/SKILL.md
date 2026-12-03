@@ -47,7 +47,7 @@ Run it in the worktree of the branch to land, with the work committed (a changed
 1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
    tip; `--maxon-specs` and `--maxon-stdlib` go to it). A branch cut before the last change to `gate/` runs its own,
    older `gate/` here, which may stop on a file that the gate regenerates (`specs/passed.txt`): land such a branch with
-   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `gate/`. A branch cut before `gate.ps1` existed lands with `go run ./cmd/gate land`, its own Go front, until the last Go is deleted. The files that this gate
+   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `gate/`. The files that this gate
    (and the checks of any tier below) writes again, which a generator or the regeneration of `specs/` writes (`specs/services.md`,
    `specs/passed.txt`, `*_gen.*`), are amended into your commit and printed, as after a rebase; any other tracked file they
    change stops the landing;
@@ -55,17 +55,17 @@ Run it in the worktree of the branch to land, with the work committed (a changed
    1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
       rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files
       of your commits and of the commits you were rebased over (**after a round's recheck passed, only of the commits main
-      gained since the main that recheck ran on**: your changes to `stdlib/`, `convert/`, `cmd/gate/` or `gate/` are the full gate
+      gained since the main that recheck ran on**: your changes to `stdlib/`, `convert/`, `gate/` or `envrun/` are the full gate
       once and are not again a reason for it when later commits touch none of them, so the last round, which holds the lock,
       rarely needs the full gate; a hand-written file your commits share with the new ones still is), prints the **tier** and why, and repeats it: **i**, no
-      common file and neither side touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: `library regenerates` (with
-      `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
+      common file and neither side touches `stdlib/`, `convert/`, `gate/` or `envrun/`: `library regenerates` (with
+      `--maxon-stdlib`); **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
       the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
       writes (`*_gen.*`, `specs/passed.txt`, `specs/*.md` but the README, `self/driver/skips.tsv`): tier ii with them
       written again from the merged inputs (`gate generate`, then the regeneration of `specs/` when it is called for, needing
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
-      `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the full focused gate, whose generators and regeneration of `specs/` write
+      `stdlib/`, `convert/`, `gate/` or `envrun/`: the full focused gate, whose generators and regeneration of `specs/` write
       those files again too: what they changed (`specs/passed.txt` without the scopes a union made full, `specs/*.md`,
       `*_gen.*`) is amended into your commit and printed, and any other tracked file the checks changed stops the
       landing. A rebase conflict in those written-again files is
@@ -106,7 +106,7 @@ of the build (`Timing the build of self/ ...`), which can wait for the machine's
 the landing from the lines before it.
 
 **The self compile time is recorded by the landing, not by you.** A landing whose commits change `self/` or `runtime/` (not
-the skip table alone, specs, `stdlib/`, `cmd/` or documents) builds `self/` on the commit it has pushed with `gate selftime`
+the skip table alone, specs, `stdlib/` or documents) builds `self/` on the commit it has pushed with `gate selftime`
 (best of three C2 builds, under the machine lock and **not** the landing lock), adds a row to `docs/self-compile-times.md`
 and pushes it as a commit of its own that changes only that file (under the landing lock for the fetch, rebase and push),
 and says so after `tier <x>` in the `Landed:` line. Never run `.\selftime.ps1` by hand after a task, never put a row in your
@@ -148,8 +148,7 @@ Always, on the rebased tip: build from the seed, `fmt --check self runtime tests
 `check self --tests --verify-reads`, `check runtime`, `check stdlib` (the host's target), `selftest`, the host corpus
 as the gate runs it, the spec step (`spec-test specs --require-passed`) and the chain (C2 identical to C3).
 
-By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for windows, linux
-and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
+By the paths changed: `gen/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
 `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators, which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the
 behaviours (`--worker-counts=1,2,4`); `convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, `self/driver/fix*.maxon`,
 `qualify.maxon`, `self/check/` or `self/diag/codes.tsv`/`messages.tsv` (what `fix` writes them by) adds the regeneration of

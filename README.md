@@ -8,8 +8,8 @@ It is not the current Maxon compiler (`maxon-bin/` in the maxon repository) and 
 replaces it: `self/` grows into the full compiler. It is compatible with current Maxon except for the language changes
 developed here ("Where it differs from Maxon"). The runtime is Maxon source too (`runtime/`): it is loaded as a module
 of every program, checked, lowered and linked with it. The generators (`gen/`) and the gate (`gate/`) are Maxon programs too;
-Go is left only in `cmd/gate`, which forwards `go run ./cmd/gate <command>` to `gate.ps1` or `gate.sh`, and in the Go side of the
-benchmarks' comparisons (`bench/`, `tests/bench/go/`).
+the only Go is the Go side of the benchmarks' comparisons (`bench/` and `tests/bench/go/`, each a Go module of its own), which
+nothing but a benchmark run builds.
 
 ## Use
 
@@ -68,7 +68,7 @@ minimaxon --hash-env execute <file>)`.
 
 ### Building on Linux
 
-On x64 Linux the compiler is built and gated from `seed/minimaxon-x64-linux`, with Go 1.27 and a POSIX shell and nothing
+On x64 Linux the compiler is built and gated from `seed/minimaxon-x64-linux`, with a POSIX shell and nothing
 from Windows:
 
 ```sh
@@ -87,8 +87,7 @@ the build cache is in maxon's cache root, as on every host (see "Build cache"). 
 the seeds: the renewal runs on x64 Windows, which cross-builds the Linux seed, and every Linux gate holds that seed to
 reproducing itself (see `seed/README.md`). The host's kernel is Linux 5.3 or later (WSL 2's is), which the corpus's runs of child processes need.
 
-Go is the one that `go.mod` names: an older installed Go fetches it itself (`GOTOOLCHAIN=auto`, Go's default) from the
-module proxy, `proxy.golang.org`, which a machine that cannot reach `go.dev` still reaches. A test that starts a program of
+A test that starts a program of
 its system names the host's with `#if os(...)`, as maxon's spec tests do: its shell is `cmd.exe /c` on Windows and `sh -c`
 elsewhere, so the same test runs on each host and none starts a Windows program on Linux.
 
@@ -108,7 +107,7 @@ then miss.
 
 ### Building on macOS
 
-On an arm64 Mac the compiler is built and gated from `seed/minimaxon-arm64-macos` in the same way, with Go 1.27 and nothing
+On an arm64 Mac the compiler is built and gated from `seed/minimaxon-arm64-macos` in the same way, with nothing
 else: `./check.sh` is the gate, ending `all checks passed`, and `./gate.sh build` builds `./bin/minimaxon`. The native
 lanes run the `arm64-macos` corpus (with `--verify-ir`, as every corpus is compiled) and its reruns, which no other host's gate
 runs: the Mac's gate and CI's macOS jobs hold that target's executables. The gate says of each step it skips that it skips it and why: the
@@ -124,10 +123,10 @@ unset or empty, and keeps its build cache in maxon's cache root as macOS has it 
 jobs. While the repository variable `MACOS_CI` is `fix-only`, the two macOS jobs run only for the branches of an open macOS fix (`eric-pc/...`) and are skipped elsewhere, `main` included, so that the macOS runners go to that fix; deleting the variable restores them. `main` batches, as the maxon repository's CI does: a run that has started always finishes and a push replaces only the run that is
 waiting, so a run covers every commit since the last one and its summary names them (as does the issue a red run opens); on any other
 branch a newer push replaces the older run. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `gate/suites`; the parts together are the whole
-gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the Go checks and every
+gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the generators and every
 lane but the two others, `linux-x64-fuzz` runs `./check.sh --part=fuzz`, the four `fuzz` steps (the `fuzz` lane), and `linux-x64-cross` runs `./check.sh --part=cross`, the compiles of the corpus and of
 the compiler's own tests for `x64-windows`, `arm64-linux` and `arm64-macos` (`compiles for ...` and `self tests compile for ...`, the `cross` lane), which are about
-a third of the whole gate's time on this runner. A part other than `main` leaves out the Go checks before the suites (format, `go fix`, vet, the generators), names each step it leaves
+a third of the whole gate's time on this runner. A part other than `main` leaves out the steps before the suites (the generators and the library's regeneration), names each step it leaves
 out, and builds the compiler from the seed. One job of the whole gate took 26 to 30 minutes and timed out at 30; the parts are expected to take about 11, 6 and 13, and `linux-x64` keeps the timeout of 40 that was set with the split until the runs show them. `arm64-compiler`
 (`ubuntu-latest`) builds the compiler from the seed (`./gate.sh compiler`), has it build itself for `arm64-linux`, and keeps that executable as an artifact; it
 does not wait for the gate, since the workflow fails if the gate does. `linux-arm64` (`ubuntu-24.04-arm`,
@@ -397,10 +396,10 @@ from the page starts, and the signature's hashes.
 `.\check.ps1` on Windows and `./check.sh` on Linux and macOS are the gate, all `.\gate.ps1 check`, whose step list
 is the one every host runs; a step a host cannot run is skipped with a line that says so and why (see "Building on Linux"
 and "Building on macOS"). In
-order, it formats, `go fix`es and vets the Go of the generators and tools; has the host's seed build `bin\minimaxon.exe`
+order, it has the host's seed build `bin\minimaxon.exe`
 (`bin/minimaxon` on Linux and macOS); runs the generators (`gen/` built by the seed) and fails if a generated file
 (`*_gen.*`) changed; and then runs the
-suites on it (`.\gate.ps1 suites`), which run the Go tests of the generators and tools (`go test ./...`) and, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, `rewrite --single-line-if --check self runtime stdlib` (no block if is left that the single-line form says the same), the corpus (`corpus --verify-ir`, with no standard
+suites on it (`.\gate.ps1 suites`), which run, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, `rewrite --single-line-if --check self runtime stdlib` (no block if is left that the single-line form says the same), the corpus (`corpus --verify-ir`, with no standard
 input, every program compiled with the selection and the allocation of its functions held to their invariants, for every target: about five seconds on a corpus of a minute and a half), the programs that schedule behaviours again under one, two and four workers (`corpus --behaviours --worker-counts=`, one compile for the
 counts; `behaviourWorkers` in `gate/suites` names them), the same corpus and the same reruns for the `x64-linux` target (`corpus --target=x64-linux --verify-ir`, the
 executables run under WSL, to which `MAXON_MAX_PROCS` is passed by `WSLENV`; a machine with no WSL or no distribution fails these
@@ -423,8 +422,7 @@ tip the steps that what it changed calls for. It is no list of steps of its own:
 lists a rule by its name, and a test holds every rule to a step that exists. Always: the compiler from the seed, `fmt --check self runtime tests stdlib`,
 `rewrite --single-line-if --check self runtime stdlib`, `check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
 (`spec-test specs --require-passed`), the unshared spec step (`specs unshared`, below) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
-merge base with `origin/main` unless given) and in the working tree: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for
-windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them; `gate/land/` or what a landing merges and regenerates by (`gate/main.maxon`, `gate/programs/`, `gate/rows/`, `gate/passedrows/`, `gate/selftime/table.maxon`) adds `real git tests` (`gate/land/landing.manual.maxtest`, the tests that run git); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
+merge base with `origin/main` unless given) and in the working tree: `gate/land/` or what a landing merges and regenerates by (`gate/main.maxon`, `gate/programs/`, `gate/rows/`, `gate/passedrows/`, `gate/selftime/table.maxon`) adds `real git tests` (`gate/land/landing.manual.maxtest`, the tests that run git); `gen/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
 `self/driver/skips.tsv`, `self/syntax/Maxon.g4`, `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators,
 which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the behaviours under
 1, 2 and 4 workers; `convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, or what `fix` writes them by (`self/driver/fix*.maxon`,
@@ -452,7 +450,7 @@ was not checked against. In order: **(a)** the focused gate on the branch as it 
 go to it; `--gated` skips it when the caller has just run it on this tip, which is how a branch cut before the last change to `gate/` is landed after its own focused gate, since its own older `gate/` runs this first gate and may stop on a regenerated file); then at most `--rounds` rounds (default 3: two that check without the lock, and the last), each of which does **(b)** a fetch and a
 rebase onto `origin/main`, and when main moved since the tip was last checked the part of the gate that what main gained calls for, **without the lock**; **(c)** takes
 the landing lock; **(d)** fetches, and when main is where (b) rebased onto, `git push origin HEAD:main`, never forced, so only a fast-forward. When main moved again
-meanwhile, the new commits alone are classified (the merge base is where (b) rebased onto, and so is a later round's: **after a round's recheck passed, a round classifies only what main gained since the main that recheck ran on**, against the landing's own files for the files in common and for what is compiled together, so a landing that changes `stdlib/`, `convert/`, `cmd/gate/` or `gate/` is the full gate once, against the main it was rebased onto first, and not again for commits that only came after that gate passed): a change that calls for no more than tier i is rebased over, checked
+meanwhile, the new commits alone are classified (the merge base is where (b) rebased onto, and so is a later round's: **after a round's recheck passed, a round classifies only what main gained since the main that recheck ran on**, against the landing's own files for the files in common and for what is compiled together, so a landing that changes `stdlib/`, `convert/`, `gate/` or `envrun/` is the full gate once, against the main it was rebased onto first, and not again for commits that only came after that gate passed): a change that calls for no more than tier i is rebased over, checked
 under the lock and pushed, and a bigger one lets the lock go and starts the next round at (b), as does a push that main refuses. **The last round takes the lock
 first and holds it through its rebase, its checks and the push** (a refused push is tried once more there, and a second refusal ends the landing), so a landing
 always finishes; `--rounds=1` is that round alone, the landing as it was before rounds. So the lock is held for a fetch, a short check and the push in the common
@@ -516,13 +514,13 @@ in the table. The gate lowers its own priority class, as it does for every comma
   stopped for longer than the staleness. Where origin refuses to create the branch (an agent that may push only its own branches), the landing says so and goes
   on without the lock; a push that main refuses is then rebased over and tried again in the next round.
 - **The tier** is how much of the gate (b) repeats, from the files of the landing's own commits and of the commits it was rebased over
-  (`classify` in `gate/land/tier.maxon`; once a recheck has passed (`Landing.checked`) the commits it was rebased over are those gained since that recheck, and the landing's own `stdlib/`, `convert/`, `cmd/gate/` or `gate/` no longer calls for iii by itself), and the landing prints the tier and why. None: main has not moved since the tip was checked, so there is no rebase and no
-  check. **i**: the two sides share no file and neither touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the library regenerates (`--maxon-stdlib`, skipped with a
-  printed line when none is named) and the Go tests, on a compiler built from the seed. **ii**: both sides touch `self/` or `runtime/` and share no file (or, after a passed recheck, the landing touches `self/`, `runtime/` or `stdlib/` and the commits gained since touch `self/` or `runtime/`): tier i, the
+  (`classify` in `gate/land/tier.maxon`; once a recheck has passed (`Landing.checked`) the commits it was rebased over are those gained since that recheck, and the landing's own `stdlib/`, `convert/`, `gate/` or `envrun/` no longer calls for iii by itself), and the landing prints the tier and why. None: main has not moved since the tip was checked, so there is no rebase and no
+  check. **i**: the two sides share no file and neither touches `stdlib/`, `convert/`, `gate/` or `envrun/`: the library regenerates (`--maxon-stdlib`, skipped with a
+  printed line when none is named), on a compiler built from the seed. **ii**: both sides touch `self/` or `runtime/` and share no file (or, after a passed recheck, the landing touches `self/`, `runtime/` or `stdlib/` and the commits gained since touch `self/` or `runtime/`): tier i, the
   compiler built and the corpus. **ii+regenerated**: the sides share no hand-written file, and share files that a generator or the regeneration of `specs/` writes (below):
   tier ii on the generated files written again from the merged inputs (`gate generate`), then the regeneration of `specs/` when what changed calls for it
   (`conversionChange`, with `--maxon-specs`), then the spec step with the listed passes required; whatever the regeneration changed is put into the tip's commit
-  (amended, and the files are printed), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `convert/`, `cmd/gate/` or `gate/`: the
+  (amended, and the files are printed), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `convert/`, `gate/` or `envrun/`: the
   full focused gate, whose generators and regeneration of `specs/` write those files again too (a union of scoped rows that every recording host holds is rewritten without its suffix, for one): what they changed
   is put into the tip's commit the same way, and any other tracked file the checks left changed stops the landing, so nothing is pushed after a failing step. A common `README.md` that merged cleanly does not count as common. The steps of the tiers below iii are chosen by name from the gate's own lists
   (`Tier.stepNames`), run by `check.Focused.tier`, which refuses a name that is no step. The report gives the highest tier a landing ran.
@@ -544,7 +542,7 @@ in the table. The gate lowers its own priority class, as it does for every comma
   another holds, and a failing step that pushes nothing and lets the lock go. The gate's step `real git tests` runs that file in every full gate and in CI,
   and in the focused gate when `gate/land/` or what it merges and regenerates by changed.
 
-The suites (`gate/suites`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
+The suites (`gate/suites`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (`selftest`, `check runtime`
 and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run), `debug-info` (the debug info), `specs`, the
 corpus of `native` and `x64-linux` (the `x64-linux` lane first runs `selftest` with the compiler built for
 its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows), and the reruns of the programs that schedule behaviours of the first two
@@ -601,8 +599,8 @@ terms (`self/driver/codegen.maxtest`) compile source through the front end, so t
 Helpers that the tests of several modules use have one home, the lowest module that may name all they need
 (`self/table/testing.maxon`, `self/ir/testing.maxon`, `self/backend/testing.maxon`), since a module's tests may name only
 what the module may; they are exported source of that module, which the linker leaves out of every executable that does not
-call them. The tests (`test` declarations in each module's `.maxtest` files, run by `minimaxon test self/<module>` or all of them by `minimaxon selftest`) test the compiler's parts on programs and IR built by hand. **Go tests**
-test the Go generators that remain (each regenerates its outputs and fails if the checked-in ones differ) and the gate; the
+call them. The tests (`test` declarations in each module's `.maxtest` files, run by `minimaxon test self/<module>` or all of them by `minimaxon selftest`) test the compiler's parts on programs and IR built by hand. The tests of `gen/`
+and `gate/` are `.maxtest` files of their modules too (the steps `generators' tests` and `gate's tests`); the
 encoders are proved against real bytes by `self/backend/golden.maxtest`.
 
 Each `tests/**/*.maxon` is one program, except under `tests/modules/`, where each directory is a project and its files,
@@ -1215,7 +1213,7 @@ without the library. Such a module must compile with the seed, which builds C1 f
 | `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`, `init`, which makes a project (`init.maxon`), and the defines of a build (`defines.maxon`): the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles, and the second stage of a build that asks to build again with its output (`repeatedWithOutput`); the tasks of a `.maxtasks` file that `run` runs (`taskStep`) and the sources a `test` of a project tests (`testPlan`). A build of a project file is a series of `Step`s: a run of a target or a task, which the driver compiles and hands back, until one is the described build | `ast`, `commandline`, `diag`, `project`, `syntax` |
 | `driver` | the commands (`driver.maxon` reads the command line and dispatches it); `compile.maxon` runs the pipeline as the task graph of `graph.maxon`; `cache.maxon` is the build cache, `unittests.maxon` the compile of a module's tests; the corpus and spec runners, `interp`, `fuzz`, `fmt`, `rewrite`, `qualify`, `rename` and `update_positions` | all of the above |
 
-`main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are Go, in `internal/`, `sample/` is the profiler, a Maxon program of its own, and the converter is a Maxon program of its own, `convert/` (see
+`main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are a Maxon program of their own, `gen/`, the gate is another, `gate/`, `sample/` is the profiler, a Maxon program of its own, and the converter is a Maxon program of its own, `convert/` (see
 "Use"); so is `envrun/`, which the runners start every executable through (`--env-runner`) to set its environment for it
 alone, feed its standard input after a line and end it at a deadline, and which the gate builds with the compiler of the run
 into `bin/envrun` (step `envrun`); and so is `fuzzshards/`, which the nightly fuzz workflow runs (see "Continuous integration") and
@@ -1232,7 +1230,7 @@ again, so it cannot build them: a rebase that kept main's copy of a generated fi
 the merged tables give. The gate's step `generators` hashes every `*_gen.*` file
 before and after the generators run and fails when one changed. A port is proved byte for byte against its Go generator before
 the Go is deleted (`gen/README.md`). The tests of `gen/` run in the step `generators'
-tests`, and a Go generator's own tests in `Go tests`.
+tests`.
 
 | Generator | Source of truth | Writes |
 |---|---|---|
@@ -10074,8 +10072,8 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   `runtime/` move to the new form and the old one goes. A change that they do not use needs no new seed. A change of a layout
   that the seed bakes into the code it makes and the runtime shares with it (a String's two words) lands in one commit with
   seeds renewed for it by `.\seed.ps1 --staged`, run before it is committed (`seed/README.md`).
-- **`.\check.ps1`** runs every check this repository requires (see "Tests"), formatting and applying `go fix` first
-  (a tracked file either rewrites fails the run, named and left rewritten for committing, as a stale generated file does),
+- **`.\check.ps1`** runs every check this repository requires (see "Tests"), writing the generated files again first
+  (a generated file that changed fails the run, named and left written for committing),
   and stops at the first failure. The seed builds `self/` as `bin\minimaxon.exe`, which runs every later step, so a change that only the compiled
   `self/` shows (a symbol that two modules
   share, a runtime behaviour) fails here. Arguments go to `minimaxon corpus`, so `.\check.ps1 --update-positions` works.

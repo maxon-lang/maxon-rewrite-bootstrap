@@ -15,13 +15,6 @@ let maxonStdlibFlag = "--maxon-stdlib="
 
 let maxonSpecsVariable = "MAXON_SPECS"
 
-// stepsFlag, changedFlag and timesFlag were how the Go landing ran a tier, and are refused, saying to land again.
-let stepsFlag = "--steps="
-
-let changedFlag = "--changed="
-
-let timesFlag = "--times="
-
 export let specsRegenerates = "specs regeneration"
 
 export let libraryRegeneratesStep = "library regenerates"
@@ -52,7 +45,7 @@ let libraryOnlyTables = "convert/builtins_gen.maxon"
 
 let libraryOnlyWhy = "the specs' conversion never reads its tables, only the library's does"
 
-// generatorInputs are the files outside internal/ and gen/ that a generator reads (the generators name them by path).
+// generatorInputs are the files outside gen/ that a generator reads (the generators name them by path).
 function generatorInputs() returns StringArray
 	return suites.words("self/diag/codes.tsv self/diag/messages.tsv self/driver/skips.tsv self/syntax/Maxon.g4 runtime/hashfold.maxon runtime/textops.maxon stdlib/files.txt self/backend/targets.tsv self/backend/x64.tsv self/backend/arm64.tsv self/ir/ops.tsv self/ir/commutative.tsv self/driver/cache.tsv runtime/unicode.tsv runtime/ucd/GraphemeBreakProperty.txt runtime/ucd/emoji-data.txt runtime/ucd/DerivedGeneralCategory.txt self/backend/abi.tsv self/opt/generic.rules self/opt/pressure.rules self/backend/x64.rules self/backend/arm64.rules self/ast/builtins_types.tsv runtime/ucd.maxon self/ir/runtime_entries.tsv self/ast/builtins_functions.tsv self/ast/builtins_library.tsv self/ast/builtins_raw.tsv")
 end 'generatorInputs'
@@ -68,7 +61,7 @@ union Match
 	// skippedOnATarget is a program or a project file of the corpus that lists targets it does not run on, one of which may be
 	// the host's: such a program is run by no step of a focused gate, so a change of one is compiled for the other targets.
 	skippedOnATarget
-	// generated is a file a generator reads outside internal/ and gen/, or a file a generator writes.
+	// generated is a file a generator reads outside gen/, or a file a generator writes.
 	generated
 
 	function holds(path String) returns bool
@@ -196,10 +189,6 @@ function loweringChange() returns Trigger
 	return Trigger.under("self/ir/")
 end 'loweringChange'
 
-function goChange() returns Trigger
-	return Trigger.under("internal/ cmd/").plus(Trigger.of("any .go file", kind: Match.suffixed(suites.words(".go")))).plus(Trigger.of("go.mod, go.sum", kind: Match.named(suites.words("go.mod go.sum"))))
-end 'goChange'
-
 // interpretChange is what puts the spec step under the interpreter.
 function interpretChange() returns Trigger
 	return Trigger.under("specs/ stdlib/ convert/ self/interp/ self/driver/").except(libraryOnlyWhy, paths: libraryOnlyTables)
@@ -223,9 +212,9 @@ function conversionChange() returns Trigger
 	return Trigger.under("convert/ self/driver/skips stdlib/ specs/ self/check/").plus(fix).except(libraryOnlyWhy, paths: libraryOnlyTables)
 end 'conversionChange'
 
-// generatorChange is a change to a generator (internal/, gen/) or to a file one reads outside it, or to a generated file itself.
+// generatorChange is a change to a generator (gen/) or to a file one reads outside it, or to a generated file itself.
 function generatorChange() returns Trigger
-	return Trigger.under("internal/ {programs.generatorsSource}/").plus(Trigger.of("a generator's input or a *_gen.* file", kind: Match.generated))
+	return Trigger.under("{programs.generatorsSource}/").plus(Trigger.of("a generator's input or a *_gen.* file", kind: Match.generated))
 end 'generatorChange'
 
 // Rule says when the focused gate runs a step: always, when a changed path is one of the trigger's, or never (no rule: CI runs
@@ -244,10 +233,7 @@ function ruleOf(name String) returns Rule
 	for each in [compilerFromSeedStep, "single-line ifs", "nightly fuzz runner", "bench runner", "gate's tests", specsUnsharedStep, chainStep().name.clone()] 'alwaysNamed'
 		if name == each then return Rule.always
 	end 'alwaysNamed'
-	if name == "format" or name == "go fix" or name == "vet" then return Rule.when(goChange())
 	if name == "generators" then return Rule.when(generatorChange())
-	// What a Go test reads: Go, and the sources that Go tests read from self/, runtime/, stdlib/ and convert/.
-	if name == "Go tests" then return Rule.when(goChange().plus(Trigger.under("self/ runtime/ stdlib/ convert/")))
 	// The landing, its git and its lock, run on repositories of their own, with what a rebase merges by tool (the rows of the tables)
 	// and the regeneration after one (gate generate and the build of gen/).
 	if name == "real git tests" then return Rule.when(Trigger.under("gate/land/ gate/main.maxon gate/programs/ gate/rows/ gate/passedrows/ gate/selftime/table.maxon"))
@@ -317,7 +303,7 @@ export type Focused
 		suite.onlyHostTarget = true
 		suite.plainSpecs = not interpret
 		suite.everySpecUnshared = reach
-		return Focused{gate: Gate.make(host, everySystem: true, maxonStdlib: maxonStdlib), suite: suite, maxonSpecs: maxonSpecs.clone(), changed: changed, interpret: interpret, reach: reach}
+		return Focused{gate: Gate.make(host, maxonStdlib: maxonStdlib), suite: suite, maxonSpecs: maxonSpecs.clone(), changed: changed, interpret: interpret, reach: reach}
 	end 'make'
 
 	// candidates are every step of the gate, in the order the focused gate runs them: the steps of `gate check` before the
@@ -489,9 +475,7 @@ type FocusedOptions
 				o.maxonSpecs = flagValue(arg, flag: maxonSpecsFlag)
 			end 'specs' else if arg.startsWith(maxonStdlibFlag) 'stdlib'
 				o.maxonStdlib = flagValue(arg, flag: maxonStdlibFlag)
-			end 'stdlib' else if arg.startsWith(stepsFlag) or arg.startsWith(changedFlag) or arg.startsWith(timesFlag) 'landing'
-				throw sys.fail("check --focused: {arg} was the Go landing's way to run a tier, and this tree lands with gate/'s own landing, which runs its tiers itself: rebase the branch onto origin/main and land it again with ./gate.ps1 land (./gate.sh land)")
-			end 'landing' else 'unknown'
+			end 'stdlib' else 'unknown'
 				throw sys.fail("check --focused: no argument \"{arg}\": it takes {sinceFlag}<rev>, {maxonSpecsFlag}<dir> and {maxonStdlibFlag}<dir>")
 			end 'unknown'
 		end 'args'

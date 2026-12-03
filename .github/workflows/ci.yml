@@ -25,17 +25,12 @@ permissions:
 
 jobs:
   # The x64 Linux gate is three jobs that run at once, each a part of it (gate/suites, partFlag; a test holds that each part has a job
-  # here): the whole of it took 26 to 30 minutes in one job. The Go checks and the suites of the host's own target are `main`.
+  # here): the whole of it took 26 to 30 minutes in one job. The generators and the suites of the host's own target are `main`.
   linux-x64:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          # The module has no dependencies and so no go.sum; the build cache is keyed by go.mod instead.
-          cache-dependency-path: go.mod
       - name: Gate, the part main
         run: ./check.sh --part=main
 
@@ -45,10 +40,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       - name: Gate, the part fuzz
         run: ./check.sh --part=fuzz
 
@@ -58,10 +49,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       - name: Gate, the part cross
         run: ./check.sh --part=cross
 
@@ -92,10 +79,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       - uses: actions/download-artifact@v4
         with:
           name: minimaxon-arm64-linux
@@ -120,10 +103,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       # macOS gives a process the task of another (task_for_pid, which a spec test that samples its child asks for) only where
       # developer mode lets the developer tools debug: the runner re-signs such a program with get-task-allow, and the machine
       # must allow it, as maxon's lane does.
@@ -141,10 +120,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       # macOS gives a process the task of another (task_for_pid, which a spec test that samples its child asks for) only where
       # developer mode lets the developer tools debug: the runner re-signs such a program with get-task-allow, and the machine
       # must allow it, as maxon's lane does.
@@ -168,10 +143,6 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.longpaths true
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       # The runner has no WSL or Mac, so the gate runs only the lanes of x64 Windows, names each step it leaves out and
       # still compiles for the other targets (gate/suites, ownLanes).
       - name: Gate, the parts main and fuzz
@@ -186,10 +157,6 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.longpaths true
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       # The compiles for x64-linux, arm64-linux and arm64-macos.
       - name: Gate, the part cross
         run: .\check.ps1 --host-only --part=cross

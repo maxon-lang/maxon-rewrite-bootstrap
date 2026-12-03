@@ -17,7 +17,7 @@ if [ -z "$SERVER" ]; then
 	SERVER=bin/idle-server
 fi
 if [ -z "$PEER" ]; then
-	go build -o bin/idle-peer ./bench/idle/peer
+	go -C bench build -o ../bin/idle-peer ./idle/peer
 	PEER=bin/idle-peer
 fi
 echo "soft open-file limit $(ulimit -Sn), hard $(ulimit -Hn)"

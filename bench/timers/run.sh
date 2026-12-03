@@ -18,7 +18,7 @@ if [ -z "$TIMERS" ]; then
 	TIMERS=bin/timers
 fi
 if [ -z "$GOBENCH" ]; then
-	go build -o bin/timers-gobench ./bench/timers/gobench
+	go -C bench build -o ../bin/timers-gobench ./timers/gobench
 	GOBENCH=bin/timers-gobench
 fi
 for p in $PROCS; do

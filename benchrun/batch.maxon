@@ -46,7 +46,8 @@ let sourceExtension = ".maxon"
 // expectPrefix starts a line of a program's expected output, as the corpus's `//>` directive does.
 let expectPrefix = "//> "
 
-// Program is a benchmark: a Maxon source in tests/bench and its Go counterpart in tests/bench/go/<name>.
+// Program is a benchmark: a Maxon source in tests/bench and its Go counterpart in tests/bench/go/<name>, a package of the Go module
+// of tests/bench/go.
 type Program
 	var name as String
 	// source is the path of the Maxon file, goPackage the import path of the Go counterpart, relative to the repository.
@@ -80,7 +81,7 @@ function findPrograms(root String) returns Programs throws Failure
 		let goMain = joined(joined(joined(dir, rel: goCounterparts), rel: name), rel: "main.go")
 		if not File.exists(try pathOf(goMain)) then throw fail("{source} has no Go counterpart: {goMain} does not exist")
 		let expected = try readExpected(joined(root, rel: source))
-		programs.push(Program.make(name, source: source, goPackage: "./{benchDir}/{goCounterparts}/{name}", expected: expected))
+		programs.push(Program.make(name, source: source, goPackage: "./{name}", expected: expected))
 	end 'names'
 	return programs
 end 'findPrograms'

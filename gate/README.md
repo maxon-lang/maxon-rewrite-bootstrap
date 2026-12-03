@@ -1,13 +1,13 @@
 # gate — the gate, in Maxon
 
 The gate: every command of the repository's checks, builds, renewals, regenerations and landings, ported from the Go gate
-(`cmd/gate`) one stage at a time. One program, a module per command and per helper:
+(`cmd/gate`, deleted) one stage at a time. One program, a module per command and per helper:
 
 | Module | Holds |
 |---|---|
 | `main.maxon` | `gate <command> [arguments]`, run in the repository's root, the machine's lock and the clean of `bin/` before a command, the paths of the arguments taken from the launch directory: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `land`, `seed`, `chain`, `suites` and `check`, and `program`, `selfargs`, `digest` and `passedrows` |
 | `bindir/` | the port of `bindir.go`: the owners of the entries of `bin/` and their lives, and the clean of `bin/` that every command which takes the machine's lock begins with |
-| `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the Go's layout, go fix and vet, the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), with the note of main's last decided CI run; `gate land` runs its steps itself (`plannedRun`, `Focused.tier`) |
+| `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), with the note of main's last decided CI run; `gate land` runs its steps itself (`plannedRun`, `Focused.tier`) |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
 | `compilers/` | the port of `compiler.go`: `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
@@ -37,8 +37,7 @@ arguments, naming the directory it was started in in `MINIMAXON_LAUNCH_DIR` (a p
 `gate/` owns the compiler of every other command: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the
 repository (`programs/`). On arm64 Linux, which has no seed, `./gate.sh suites <compiler>` builds it with the compiler of the
 suites, and every other command refuses. The other scripts (`check.ps1`, `check.sh`, `build.ps1`, `seed.ps1`, `specs.ps1`,
-`stdlib.ps1`, `selftime.ps1`, `suites.ps1`) only call them, and `go run ./cmd/gate <command>` forwards to them until the last Go is
-deleted.
+`stdlib.ps1`, `selftime.ps1`, `suites.ps1`) only call them.
 
 Every command puts itself at the background priority (`Process.setPriority`, below-normal on Windows and a nice of 10 elsewhere),
 as maxon's spec-test runs, so that what it starts inherits it and leaves the machine usable for a foreground job. Every command
@@ -49,14 +48,13 @@ under it, it first cleans `bin/` of what no tool owns (`bindir/`). A landing tak
 and `passedrows` and `selftime union`, merges of text that a landing's rebase runs, take none. The gate's step `gate's tests` runs
 `minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
 
-`gate selftime --landing` stays for the Go landing of a branch cut before `gate land` was ported, until the cutover.
 ## Differences from the Go
 
 - A program's standard output and error are collected and written to the gate's when it ends, rather than as they come:
   the library's `Configuration` sends a child's output to a stream of its own or collects it, and has no way to send its
   standard output to the parent's standard error.
 - `gate selfab --note`'s row is dated by the UTC day: the library has no local time.
-- `--base-compiler` is a path from the repository's root, where the Go gate runs every command.
+- `--base-compiler` is a path from the repository's root, where the gate runs every command.
 - A program of the repository (`convert/`, `gen/`, `envrun/`, `fuzzshards/`) is kept in `bin/` with a stamp of what it was built from, so that a run whose
   inputs are as they were builds nothing; the Go built it once in each run, the build cache making that cheap.
 - A spec run's output is the runner's standard output followed by its standard error, where the Go read the two as they were
