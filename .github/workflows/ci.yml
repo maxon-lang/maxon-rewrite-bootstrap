@@ -7,7 +7,7 @@ name: ci
 on:
   push:
     branches: [main, proven-access, "cloud/**", "eric-pc/**"]
-    # The commit that a landing adds its self compile time with changes this one file, which no job reads (cmd/gate's selftime).
+    # The commit that a landing adds its self compile time with changes this one file, which no job reads (gate selftime).
     paths-ignore: [docs/self-compile-times.md]
   pull_request:
   workflow_dispatch:
@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 jobs:
-  # The x64 Linux gate is three jobs that run at once, each a part of it (cmd/gate, partFlag; a test holds that each part has a job
+  # The x64 Linux gate is three jobs that run at once, each a part of it (gate/suites, partFlag; a test holds that each part has a job
   # here): the whole of it took 26 to 30 minutes in one job. The Go checks and the suites of the host's own target are `main`.
   linux-x64:
     runs-on: ubuntu-latest
@@ -73,12 +73,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
       - name: Build the compiler from the seed
-        run: go run ./cmd/gate compiler
+        run: ./gate.sh compiler
       - name: Cross-build the compiler for arm64 Linux
         env:
           MINIMAXON_CACHE: "off"
@@ -111,9 +107,9 @@ jobs:
       # SHA-512 take the hardware path (runtime/sha512.maxon) or the software one here.
       - name: SHA-512 instructions
         run: grep -o -m1 -w sha512 /proc/cpuinfo || echo "no sha512"
-      # The compiler's own suites, the debug info (with the fault line of an arm64-linux program), the spec tests, and the corpus and the behaviours reruns for arm64-linux run natively (cmd/gate, armLinuxLanes); no gate lane uses an emulator.
+      # The compiler's own suites, the debug info (with the fault line of an arm64-linux program), the spec tests, and the corpus and the behaviours reruns for arm64-linux run natively (gate/suites, armLinuxLanes); no gate lane uses an emulator. The compiler of the suites builds gate/, as this host has no seed.
       - name: Lanes
-        run: go run ./cmd/gate suites bin/minimaxon-arm64-linux
+        run: ./gate.sh suites bin/minimaxon-arm64-linux
 
   # The arm64 macOS gate is two jobs that run at once (it took 28 to 29 minutes in one, against its timeout of 30): the part main
   # with the fuzz steps, and the part cross.
@@ -173,9 +169,9 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.mod
       # The runner has no WSL or Mac, so the gate runs only the lanes of x64 Windows, names each step it leaves out and
-      # still compiles for the other targets (cmd/gate, ownLanes).
+      # still compiles for the other targets (gate/suites, ownLanes).
       - name: Gate, the parts main and fuzz
-        run: go run ./cmd/gate check --host-only --part=main,fuzz
+        run: .\check.ps1 --host-only --part=main,fuzz
 
   windows-x64-cross:
     runs-on: windows-latest
@@ -192,7 +188,7 @@ jobs:
           cache-dependency-path: go.mod
       # The compiles for x64-linux, arm64-linux and arm64-macos.
       - name: Gate, the part cross
-        run: go run ./cmd/gate check --host-only --part=cross
+        run: .\check.ps1 --host-only --part=cross
 
   # One issue stands for a red main, so that a run of failures notifies once when main breaks and once when it is green again: a
   # red run opens the issue when none is open and a green one closes it. Runs of main go one after another (the concurrency

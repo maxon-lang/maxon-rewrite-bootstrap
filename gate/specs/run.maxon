@@ -62,7 +62,7 @@ let linuxStep = "specs on x64-linux"
 let onlyScopedElsewhereFlag = "--only-scoped-elsewhere"
 
 // recordCommand is the command that records the spec tests that pass, which the spec step's hint names.
-let recordCommand = "go run ./cmd/gate specs --record"
+let recordCommand = "./gate.ps1 specs --record (./gate.sh specs --record)"
 
 let recordFlag = "--record"
 

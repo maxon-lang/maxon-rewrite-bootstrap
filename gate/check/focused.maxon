@@ -246,7 +246,7 @@ function ruleOf(name String) returns Rule
 	end 'alwaysNamed'
 	if name == "format" or name == "go fix" or name == "vet" then return Rule.when(goChange())
 	if name == "generators" then return Rule.when(generatorChange())
-	// What a Go test reads: Go, and the sources that cmd/gate's tests read from self/, runtime/, stdlib/ and convert/.
+	// What a Go test reads: Go, and the sources that Go tests read from self/, runtime/, stdlib/ and convert/.
 	if name == "Go tests" then return Rule.when(goChange().plus(Trigger.under("self/ runtime/ stdlib/ convert/")))
 	// The landing, its git and its lock, run on repositories of their own, with what a rebase merges by tool (the rows of the tables)
 	// and the regeneration after one (gate generate and the build of gen/).
@@ -490,7 +490,7 @@ type FocusedOptions
 			end 'specs' else if arg.startsWith(maxonStdlibFlag) 'stdlib'
 				o.maxonStdlib = flagValue(arg, flag: maxonStdlibFlag)
 			end 'stdlib' else if arg.startsWith(stepsFlag) or arg.startsWith(changedFlag) or arg.startsWith(timesFlag) 'landing'
-				throw sys.fail("check --focused: {arg} was the Go landing's way to run a tier, and this tree lands with gate/'s own landing, which runs its tiers itself: rebase the branch onto origin/main and land it again with go run ./cmd/gate land")
+				throw sys.fail("check --focused: {arg} was the Go landing's way to run a tier, and this tree lands with gate/'s own landing, which runs its tiers itself: rebase the branch onto origin/main and land it again with ./gate.ps1 land (./gate.sh land)")
 			end 'landing' else 'unknown'
 				throw sys.fail("check --focused: no argument \"{arg}\": it takes {sinceFlag}<rev>, {maxonSpecsFlag}<dir> and {maxonStdlibFlag}<dir>")
 			end 'unknown'

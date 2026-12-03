@@ -1,6 +1,6 @@
 # Compile time of `self/`
 
-One build of `self/` per row (`go run ./cmd/gate selftime`; `.\selftime.ps1` calls it).
+One build of `self/` per row (`gate selftime`: `.\gate.ps1 selftime`, which `.\selftime.ps1` calls, or `./gate.sh selftime`).
 
 ## Until 2026-11-21: built by the Go compiler
 
@@ -40,7 +40,7 @@ wall time of each building `self/`. The Go compiler was removed on 2026-11-21, a
 ## From 2026-11-21: built from the seed
 
 Seed is the wall time of the host's seed building `self/` into C1, C1 that of C1 building it into C2, and C2 that of C2
-building it again, each without the build cache. Rows since 2026-11-29 are written by `go run ./cmd/gate selftime`, which
+building it again, each without the build cache. Rows since 2026-11-29 are written by `gate selftime`, which
 `gate land` runs after each push that changes `self/` or `runtime/` (not the skip table), so every such landing has a row;
 a row is one build each for the seed and C1, and for C2 the fastest of three. Date is the date of the commit measured (as
 `git log --format=%cs` gives it; the day of the measurement in the older rows), Commit its first eight digits, and Stage that commit's subject; the rows are in the order
@@ -582,7 +582,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 
 ## Self-build A/B and the run-time checks in the compiler
 
-One row per measurement of `go run ./cmd/gate selfab --full --note <stage>` (README, "Tools"). A is a base revision and B the working
+One row per measurement of `.\gate.ps1 selfab --full --note <stage>` (README, "Tools"). A is a base revision and B the working
 tree, each built as C1 by its own seed; the medians are of `<C1> build self` with `MINIMAXON_CACHE=off` (`--full`) run alternately on both, in
 milliseconds. B/A is the ratio of the medians, and its range is over the pairs of runs, so the row of two identical
 versions (the baseline) is the noise floor: a ratio inside it says nothing. Check is the share of the build that the

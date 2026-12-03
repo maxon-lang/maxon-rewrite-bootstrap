@@ -1,7 +1,6 @@
 // The machine's lock of the heavy commands: one gate or build runs on a machine at a time, in whatever checkout, because each
 // takes every core and a second one makes the timeouts of the tests fail and the machine unusable. It is the lock of a file in
-// the system's directory of temporary files, which every checkout on the machine shares and the Go gate takes too
-// (internal/heavylock); the system gives it up when its holder ends however it ends. A process started under the holder, which
+// the system's directory of temporary files, which every checkout on the machine shares; the system gives it up when its holder ends however it ends. A process started under the holder, which
 // names itself in heavyOwnerVariable, does not take it.
 
 // heavyOwnerVariable names the process that holds the lock, or one that runs under its holder, which the processes it starts

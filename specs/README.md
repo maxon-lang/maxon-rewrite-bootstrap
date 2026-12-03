@@ -7,7 +7,7 @@ the maxon repository, from the root of this one, once `.\check.ps1` has built `b
 .\specs.ps1 C:\Users\Eric\Dev\maxon\specs
 ```
 
-`specs.ps1` runs `go run ./cmd/gate specs`, which builds the converter (`convert/`) with `bin\minimaxon.exe` and runs it as `convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe spec-test specs
+`specs.ps1` runs `.\gate.ps1 specs`, which builds the converter (`convert/`) with `bin\minimaxon.exe` and runs it as `convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe spec-test specs
 --skip-passed --record-passed`, which runs the tests that `passed.txt` does not list and adds those that pass to it.
 
 `SOURCE` pins the maxon specs the directory is converted from, in one line, `tree <hash> commit <commit>`: the git tree hash

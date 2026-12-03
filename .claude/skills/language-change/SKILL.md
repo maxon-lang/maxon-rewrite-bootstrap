@@ -59,7 +59,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
 
 ## 2. The grammar and what it generates
 
-- Edit `self/syntax/Maxon.g4`, then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file.
+- Edit `self/syntax/Maxon.g4`, then `.\gate.ps1 generate`. Never edit a `*_gen.*` file.
 - That regenerates, by `gen/grammar`, `self/ast/nodes_gen.maxon` (`nodes.maxon`), `self/syntax/tokens_gen.maxon`
   (`tokens.maxon`), `self/syntax/parser_gen.maxon` (`parser.maxon`) and the keywords the converter reserves
   (`convert/reserved_gen.maxon`, `reserved.maxon`). The gate's step `generators` fails when a checked-in generated file is
@@ -76,7 +76,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
 - A new diagnostic takes maxon's code and message text where maxon has one (`ErrorCodeRegistry.maxon`). A code with no
   maxon equivalent takes a number the registry does not use: check with
   `grep -n '"E3xxx"' C:\Users\Eric\Dev\maxon\maxon-bin\Compiler\ErrorCodeRegistry.maxon` before adding its row to
-  `self/diag/codes.tsv` (and its text to `messages.tsv` where maxon words it), then `go run ./cmd/gate generate`. A
+  `self/diag/codes.tsv` (and its text to `messages.tsv` where maxon words it), then `.\gate.ps1 generate`. A
   deliberately different message or code goes in "Where it differs from Maxon".
 
 ## 4. Programs built as text

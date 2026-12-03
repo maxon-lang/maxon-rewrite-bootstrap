@@ -9,7 +9,7 @@ Every agent lands its own work, on every machine. A landing is a fast-forward pu
 `origin/main`. Never force-push, never push a merge commit, never touch `seed/` (a seed renewal goes through the
 coordinating session).
 
-**`go run ./cmd/gate land` (gate/'s `land`, `gate/land`, which the Go front builds and runs) does steps 3 to 5 below and is how every agent lands**, so that four agents (three machines and
+**`.\gate.ps1 land` (`./gate.sh land` on Linux and macOS: gate/'s `land`, `gate/land`, which the script builds with the seed and runs) does steps 3 to 5 below and is how every agent lands**, so that four agents (three machines and
 the cloud agent) never push a tip on a main it was not checked against: see "The landing queue".
 
 ## The order of a landing
@@ -39,15 +39,15 @@ exact error.
 ## The landing queue
 
 ```
-go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+.\gate.ps1 land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 ```
 
 Run it in the worktree of the branch to land, with the work committed (a changed tracked file stops it). It runs, in order:
 
 1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
-   tip; `--maxon-specs` and `--maxon-stdlib` go to it). A branch cut before the last change to `cmd/gate` runs its own,
-   older `cmd/gate` here, which may stop on a file that the gate regenerates (`specs/passed.txt`): land such a branch with
-   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `cmd/gate`. The files that this gate
+   tip; `--maxon-specs` and `--maxon-stdlib` go to it). A branch cut before the last change to `gate/` runs its own,
+   older `gate/` here, which may stop on a file that the gate regenerates (`specs/passed.txt`): land such a branch with
+   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `gate/`. A branch cut before `gate.ps1` existed lands with `go run ./cmd/gate land`, its own Go front, until the last Go is deleted. The files that this gate
    (and the checks of any tier below) writes again, which a generator or the regeneration of `specs/` writes (`specs/services.md`,
    `specs/passed.txt`, `*_gen.*`), are amended into your commit and printed, as after a rebase; any other tracked file they
    change stops the landing;
@@ -119,7 +119,7 @@ the line says `line count changed, per-line watch skipped` instead, which is no 
 after a touch (the Cached column) is more than 3% over the median of the machine's last five rows that have one; the words say which;
 quote it in the report and say what in the landing could cause it (a code generator change, a larger table), or that nothing
 does. `self compile time NOT recorded` or `its row is committed here and NOT on main` means
-the landing happened and the row did not: say so, and run `go run ./cmd/gate selftime`, then commit and land the row. A main
+the landing happened and the row did not: say so, and run `.\gate.ps1 selftime`, then commit and land the row. A main
 that gained only rows of that table is no change for the checks (tier `none`), and a conflict in the table is resolved by tool
 to the rows of both sides.
 
@@ -135,7 +135,7 @@ command runs (a lock whose command died is stale after 15 minutes), and never pu
 One command, the same on every machine and from every script (`land.ps1`, the Mac's `focused-gate.sh`, a hand-run landing):
 
 ```
-go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+.\gate.ps1 check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 ```
 
 (`.\check.ps1 --focused` and `./check.sh --focused` are the same.) `--since` defaults to the merge base with `origin/main`;

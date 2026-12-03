@@ -150,5 +150,5 @@ function checkAgainst(tools Tools, maxonStdlib String, entries listing.Entries, 
 	end 'before'
 	if differs.count() == 0 then return
 	differs.sort()
-	throw sys.fail("stdlib/ is not what regenerating it from {maxonStdlib} gives, which differs in: {differs.joined(separator: ", ")}\nrun go run ./cmd/gate stdlib {maxonStdlib} and commit the result")
+	throw sys.fail("stdlib/ is not what regenerating it from {maxonStdlib} gives, which differs in: {differs.joined(separator: ", ")}\nrun ./gate.ps1 stdlib {maxonStdlib} (./gate.sh stdlib) and commit the result")
 end 'checkAgainst'

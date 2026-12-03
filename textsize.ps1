@@ -2,7 +2,7 @@
 # .text section, read from the section headers, so it is the code the compiler wrote and not the padding the file aligns
 # it to. A Linux executable of the compiler has no section headers: its code is its first segment after the file's
 # headers, read from the program headers, with the few bytes that align the code's start. Dot-sourced by bench.ps1
-# (cmd/gate's selftime reads it in Go, selftimesize.go).
+# (gate selftime reads it in Maxon, gate/selftime/size.maxon).
 $peSignatureOffsetAt = 0x3C
 $coffHeaderSize = 20
 $sectionHeaderSize = 40

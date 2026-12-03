@@ -105,6 +105,10 @@ type Gate
 			suites.skip(s.name, why: partMainWhy)
 			return ""
 		end 'otherPart'
+		if isGoWork(s.work) and not suites.treeHasGo() 'noGo'
+			suites.skip(s.name, why: suites.noGoWhy)
+			return ""
+		end 'noGo'
 		try self.perform(s.work) otherwise (error) 'failed'
 			return error.text()
 		end 'failed'
@@ -155,10 +159,23 @@ type Gate
 	end 'failure'
 end 'Gate'
 
+// isGoWork is whether the work is Go's, which a tree without Go has none of.
+function isGoWork(work Work) returns bool
+	return match work 'work'
+		format gives true
+		goFix gives true
+		vet gives true
+		compilerFromSeed gives false
+		generators gives false
+		libraryRegenerates gives false
+		chain gives false
+	end 'work'
+end 'isGoWork'
+
 // gofmtArgs have gofmt rewrite the Go of the tools in place.
 function gofmtArgs() returns StringArray
 	var args = StringArray.create(0)
-	args.append(["-w", "cmd", "internal", sys.joined("tests", rel: sys.joined("bench", rel: "go"))])
+	args.append(["-w", "cmd", sys.joined("tests", rel: sys.joined("bench", rel: "go"))])
 	return args
 end 'gofmtArgs'
 

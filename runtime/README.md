@@ -140,7 +140,7 @@ Linux and macOS wait by epoll's and kevent's own timeouts, which are not tied to
 - **An entry the compiler calls has the table's signature** (a `function` row of `self/ir/runtime_entries.tsv`):
   words only (`Count`, `Byte`, `bool`, `String` as its box address), no `mutates`, no type parameter, no `throws`.
   `check runtime` refuses a missing one (`E3004`) and a different one (`E3005`). A new entry is an `entry` row of that
-  table and a `function` row, then `go run ./cmd/gate generate`, then its function here.
+  table and a `function` row, then `.\gate.ps1 generate`, then its function here.
 - **The same code for every build.** The runtime reads no build option: what an option changes is the entry stub's
   (`self/backend/entry.maxon`), as `--count-allocations` makes the stub call `checkLeaks`.
 - **No primitives and no throwing.** The runtime implements `Array`, `Map` and the rest, so it uses none of them; a

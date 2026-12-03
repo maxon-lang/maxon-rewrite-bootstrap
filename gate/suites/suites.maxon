@@ -75,12 +75,23 @@ let behavioursSuffix = "-behaviours"
 // focusedLane holds the steps that only the focused gate runs, which no phase of the suites has.
 let focusedLane = "focused"
 
-// The steps whose names another part of the gate names (cmd/gate's focused rules).
+// The steps whose names another part of the gate names (the focused gate's rules).
 let realGitStep = "real git tests"
 
 let specsUnsharedStep = "specs unshared"
 
 let specsUnsharedPrefix = "specs unshared: "
+
+// goModule is the file that makes the root of a tree a Go module, which a tree without Go lacks.
+let goModule = "go.mod"
+
+// noGoWhy is what a step of Go says when the tree holds none: a landing's gate of an older branch rebased onto main without Go.
+export let noGoWhy = "the tree holds no Go (no go.mod)"
+
+// treeHasGo is whether the tree holds Go to check.
+export function treeHasGo() returns bool
+	return File.exists(try sys.pathOf(goModule) otherwise return false)
+end 'treeHasGo'
 
 // realGitTests are the tests of the landing that run git (gate/land).
 let realGitTests = "gate/land/landing.manual.maxtest"
@@ -396,7 +407,7 @@ export type Suite
 	function perform(work Work) throws sys.Failure
 		match work 'work'
 			envrun then try self.buildEnvRunner()
-			goTests then try self.quiet("go", args: words("test ./..."))
+			goTests then try self.goTests()
 			realGit then try self.realGitTests()
 			selftest then try self.compile(words("selftest"))
 			checkRuntime then try self.eachCheckedTarget("check runtime")
@@ -474,6 +485,12 @@ export type Suite
 		let want = try sys.absolute(envRunnerPath())
 		if exe != want then throw sys.fail("envrun: built {exe}, where the runners are given {want}")
 	end 'buildEnvRunner'
+
+	// goTests runs the Go tests, which a tree without Go has none of.
+	function goTests() throws sys.Failure
+		if not treeHasGo() then return
+		try self.quiet("go", args: words("test ./..."))
+	end 'goTests'
 
 	// realGitTests runs the tests of the landing that run git on repositories of their own: they are a manual file of gate/land, which
 	// the gate's tests leave out for their time.

@@ -68,7 +68,7 @@ bin\convert.exe --check C:\Users\Eric\Dev\maxon\stdlib                          
 ```
 
 `stdlib/` as a whole, but for the files that have graduated, is regenerated from `stdlib/files.txt` by `.\stdlib.ps1 C:\Users\Eric\Dev\maxon\stdlib` (on Linux
-`go run ./cmd/gate stdlib <maxon's stdlib directory>`): it converts each listed file into its module (the module's directory
+`.\gate.ps1 stdlib <maxon's stdlib directory>`): it converts each listed file into its module (the module's directory
 under `stdlib/`, group directory included: `crypto/chacha`), then runs the
 compiler's `fix` over `stdlib/`. `gate stdlib --check <directory>` (the gate's step "library regenerates" when
 `MAXON_STDLIB` names it) fails when the regeneration differs from what is committed, so a change to `convert/`
@@ -141,7 +141,7 @@ maxon's `docs/SPECS.md`.
 `specs/` holds them converted, regenerated from maxon, never edited. From the repository root:
 
 ```powershell
-go run ./cmd/gate specs C:\Users\Eric\Dev\maxon\specs   # convert, fix and record, as specs.ps1 does
+.\gate.ps1 specs C:\Users\Eric\Dev\maxon\specs   # convert, fix and record, as specs.ps1 does
 bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks the rest, without writing
 ```
 

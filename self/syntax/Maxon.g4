@@ -1,6 +1,6 @@
 // The syntax of the language minimaxon compiles, and the AST it parses into. gen/grammar turns this file
 // into the parser (parser_gen.maxon), the token kinds and the lexer's DFA (tokens_gen.maxon), the AST nodes and
-// keywords (self/ast/nodes_gen.maxon), and the keywords the converter (convert/) reserves. Regenerate with `go run ./cmd/gate generate`
+// keywords (self/ast/nodes_gen.maxon), and the keywords the converter (convert/) reserves. Regenerate with `.\gate.ps1 generate`
 // after editing it.
 //
 // The notation is a subset of ANTLR 4. What each construct means here:

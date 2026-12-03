@@ -60,7 +60,7 @@ spawns no agents.
    `git -C <worktree> diff --cached --binary --no-renames HEAD > <scratch>/task.patch`, then
    `git apply --3way <scratch>/task.patch` in the main tree (a plain `git diff` after `add -N` breaks when the agent
    moved a file with `git mv`). Resolve conflicts by script where both sides ran a rewrite (take the main tree's side
-   and re-run the rewrite on those files), run `go run ./cmd/gate generate` on the
+   and re-run the rewrite on those files), run `.\gate.ps1 generate` on the
    merged tree, then `git worktree remove --force`. The main tree is for merging only: every agent gets a worktree.
    Run git against a worktree with `git -C`, never `cd` into it (the shell's working directory would stay there). Then run the checks once, on the merged tree. A failure goes to a fresh subagent with
    the failing output saved to a scratch file; `opus` when the cause is not obvious.
@@ -115,7 +115,7 @@ every suite (README "Tests"); it must end with `all checks passed`. AGENTS.md's 
 
 ## Self compile time
 
-The landing records how long the seed, C1 and C2 take to build `self/`: `gate land` runs `go run ./cmd/gate selftime`
+The landing records how long the seed, C1 and C2 take to build `self/`: `gate land` runs `.\gate.ps1 selftime`
 after each push that changes `self/` or `runtime/` and pushes the row of `docs/self-compile-times.md` itself (README,
 "Tests"). Do not run it after a task. Report the `Landed:` line's number with the task, and say so when it says `WATCH`: a
 jump is looked into only for an algorithmic blow-up.

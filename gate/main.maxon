@@ -1,5 +1,5 @@
-// The gate in Maxon: the commands of cmd/gate that are ported, each a module, which the Go gate runs under the machine's lock
-// of the heavy commands until the last of them is ported (gate/README.md).
+// The gate in Maxon: every command of the repository's checks, builds, renewals, regenerations and landings, each a module,
+// which gate.ps1 and gate.sh build with the seed and start in the repository's root (gate/README.md).
 
 let exitOK = 0 as ExitCode
 
@@ -85,6 +85,14 @@ function main() returns ExitCode
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
+	if not atRoot() 'elsewhere'
+		printError("gate: run it in the repository's root, which holds {rootMarks().joined(separator: " and ")}: .\\gate.ps1 or ./gate.sh go there\n")
+		return exitUsage
+	end 'elsewhere'
+	if hosts.seedPath(hosts.target()) == "" and command != suitesCommand 'noSeed'
+		print("{command}: {hosts.target()} has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")\n")
+		return exitFailed
+	end 'noSeed'
 	// At the background priority, as maxon's spec-test runs, everything the gate starts inherits it and leaves the machine
 	// usable for a foreground job.
 	try Process.setPriority(ProcessPriority.background) otherwise (error) 'unlowered'
@@ -94,16 +102,68 @@ function main() returns ExitCode
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
 	if command == passedRowsCommand then return ended(ran(command, args: rest))
 	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock.
-	if command == landCommand then return land.run(rest)
+	if command == landCommand then return land.run(fromLaunchDirectory(rest))
 	if command == selfTimeCommand and rest.count() > 0 and rest.get(0) == "union" then return selftime.run(rest)
 	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
 		printError("{error.text()}\n")
 		return exitFailed
 	end 'unlocked'
-	let code = dispatched(command, rest: rest)
+	bindir.cleanBin(compilers.binDirectory, keep: bindir.keeps(command, args: rest))
+	let code = dispatched(command, rest: fromLaunchDirectory(rest))
 	sys.releaseMachineLock(held)
 	return code
 end 'main'
+
+// rootMarks are the directories that the repository's root holds, where the gate runs.
+function rootMarks() returns StringArray
+	var all = StringArray.create(0)
+	all.append(["self", "gate"])
+	return all
+end 'rootMarks'
+
+// atRoot is whether the gate runs in the repository's root, which every path it names is relative to.
+function atRoot() returns bool
+	for dir in rootMarks() 'marks'
+		let at = try sys.pathOf(dir) otherwise return false
+		if not Directory.isDirectory(at) then return false
+	end 'marks'
+	return true
+end 'atRoot'
+
+// launchDirectoryVariable names the directory the gate was started from, which gate.ps1 and gate.sh set before they go to the
+// repository's root: a path in the arguments is relative to it.
+let launchDirectoryVariable = "MINIMAXON_LAUNCH_DIR"
+
+// launchDirectoryFlags are the flags whose paths are made absolute from the launch directory.
+function launchDirectoryFlags() returns StringArray
+	var all = StringArray.create(0)
+	all.append(["--tree=", "--table=", "--message-file=", "--maxon-specs=", "--maxon-stdlib="])
+	return all
+end 'launchDirectoryFlags'
+
+// fromLaunchDirectory is the arguments with the paths of launchDirectoryFlags made absolute from the directory the gate was started
+// from, since the gate runs in the repository's root.
+function fromLaunchDirectory(args StringArray) returns StringArray
+	let launch = try Process.environmentVariable(launchDirectoryVariable) otherwise ""
+	if launch == "" then return args.clone()
+	var out = StringArray.create(0)
+	for arg in args 'args'
+		out.push(launchRelative(arg, launch: launch))
+	end 'args'
+	return out
+end 'fromLaunchDirectory'
+
+// launchRelative is the argument with its path made absolute from launch when it is one of launchDirectoryFlags.
+function launchRelative(arg String, launch String) returns String
+	for flag in launchDirectoryFlags() 'flags'
+		if not arg.startsWith(flag) or arg.byteLength() == flag.byteLength() then continue 'flags'
+		let value = arg.sliceBytes(flag.byteLength(), endPos: arg.byteLength())
+		let path = try FilePath.from(value) otherwise return arg.clone()
+		let base = try FilePath.from(launch) otherwise return arg.clone()
+		return "{flag}{path.resolve(base).toString()}"
+	end 'flags'
+	return arg.clone()
+end 'launchRelative'
 
 // dispatched runs the command.
 function dispatched(command String, rest StringArray) returns ExitCode

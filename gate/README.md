@@ -1,11 +1,12 @@
 # gate — the gate, in Maxon
 
-The commands of `cmd/gate` ported one stage at a time, so that no Go is left at the cutover. One program, a module per
-command and per helper:
+The gate: every command of the repository's checks, builds, renewals, regenerations and landings, ported from the Go gate
+(`cmd/gate`) one stage at a time. One program, a module per command and per helper:
 
 | Module | Holds |
 |---|---|
-| `main.maxon` | `gate <command> [arguments]`: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `land`, `seed`, `chain`, `suites` and `check`, and what the Go asks of it: `program`, `selfargs`, `digest` and `passedrows` |
+| `main.maxon` | `gate <command> [arguments]`, run in the repository's root, the machine's lock and the clean of `bin/` before a command, the paths of the arguments taken from the launch directory: `selfab`, `stdlib`, `build`, `compiler`, `generate`, `preempt`, `cache`, `specs`, `specstep`, `selftime`, `land`, `seed`, `chain`, `suites` and `check`, and `program`, `selfargs`, `digest` and `passedrows` |
+| `bindir/` | the port of `bindir.go`: the owners of the entries of `bin/` and their lives, and the clean of `bin/` that every command which takes the machine's lock begins with |
 | `check/` | the port of `check.go`: `gate check`, the gate, the one list of its steps on every host: the Go's layout, go fix and vet, the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and the port of `focused.go`: `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), with the note of main's last decided CI run; `gate land` runs its steps itself (`plannedRun`, `Focused.tier`) |
 | `selfab/` | the port of `cmd/selfab`: `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | the port of `stdlib.go` and `combtables.go`: `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the Go gate's `stdlib` command and step `library regenerates` run, with the compiler of the sources as they are and the converter it built |
@@ -26,24 +27,29 @@ command and per helper:
 | `hosts/` | the host's target and seed, how a compiler is told the executable it writes, and the check that the machine's lock is held |
 | `sys/` | what every command does with the system: `Failure`, the programs it runs (`ran`, `execute`, `capture`), files and trees (`Files`, a tree held to compare and put back), the clock |
 
-## How it runs until the cutover
+## How it runs
 
-The Go gate builds `gate/` with the host's seed (`gateProgram` in `cmd/gate/maxongate.go`, once a run while what the build
-reads stays as it is, and handed to the lanes it starts so that none builds it again), since `gate/` owns the compiler that
-every other command uses: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the repository
-(`programs/`). On arm64 Linux, which has no seed, the compiler of the suites builds it. The Go runs a ported command as a child
-(`maxonGate`): `go run ./cmd/gate selfab ...`, and asks it what it shares with commands still in Go: the compiler
-(`gate compiler`), the converter, `envrun/` and `fuzzshards/` (`gate program convert`, `gate program <source> <compiler>`), the arguments of a build of `self/` (`gate selfargs`) and the digest
-of a stamp (`gate digest`); a recording run of the suites has `gate convertspecs` convert and fix the specs, its spec step is `gate specstep`, and a landing's rebase merges a conflict in `specs/passed.txt` with `gate passedrows union`. The Go gate holds the machine's lock of the heavy commands and names itself in `MINIMAXON_HEAVY_OWNER`, which the
-child inherits; a command of `gate/` started on its own takes the lock itself (`sys.holdMachineLock`: the library's `FileLock` of
-`minimaxon-heavy.lock` in the directory of temporary files, the same lock that `internal/heavylock` takes, so the two exclude
-each other), saying `waiting for another gate/build on this machine` when another holds it, and names itself to the programs it
-starts (`passedrows`, a merge of text that a landing's rebase runs without the lock, takes none). The
-gate's step `gate's tests` runs `minimaxon test gate`, and `layout` holds `gate/` to `fmt`. Every command of `gate/` puts itself at the background priority (`Process.setPriority`, below-normal on Windows and a nice of 10 elsewhere), as the Go gate does and maxon's spec-test runs, so that what it starts inherits it and leaves the machine usable for a foreground job, whether or not the Go started it.
+`gate.ps1` (Windows) and `gate.sh` (Linux and macOS) at the repository's root start it: each builds `gate/` with the host's seed
+into `bin/gate` when the fingerprint of what that build reads (the files of `gate/`, `runtime/` and `stdlib/`, and the seed) is not
+the one `bin/gate.fingerprint` keeps, which costs nothing measurable when nothing changed, and runs it in the root with the
+arguments, naming the directory it was started in in `MINIMAXON_LAUNCH_DIR` (a path given to `--tree=`, `--table=`,
+`--message-file=`, `--maxon-specs=` or `--maxon-stdlib=` is taken from there). `gate/` uses only what the seed compiles, since
+`gate/` owns the compiler of every other command: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the
+repository (`programs/`). On arm64 Linux, which has no seed, `./gate.sh suites <compiler>` builds it with the compiler of the
+suites, and every other command refuses. The other scripts (`check.ps1`, `check.sh`, `build.ps1`, `seed.ps1`, `specs.ps1`,
+`stdlib.ps1`, `selftime.ps1`, `suites.ps1`) only call them, and `go run ./cmd/gate <command>` forwards to them until the last Go is
+deleted.
 
-A ported command's Go is deleted in the landing that ports it; Go that a command still in Go shares with a ported one calls
-the ported one (`go run ./cmd/gate land` builds gate/ and runs its `land`; `gate selftime --landing` stays for the Go landing of a branch cut before `gate land` was ported, until the cutover).
+Every command puts itself at the background priority (`Process.setPriority`, below-normal on Windows and a nice of 10 elsewhere),
+as maxon's spec-test runs, so that what it starts inherits it and leaves the machine usable for a foreground job. Every command
+but `land`, `passedrows` and `selftime union` takes the machine's lock of the heavy commands (`sys.holdMachineLock`: the
+library's `FileLock` of `minimaxon-heavy.lock` in the directory of temporary files), saying `waiting for another gate/build on
+this machine` when another holds it, and names itself in `MINIMAXON_HEAVY_OWNER` to the programs it starts, which then take none;
+under it, it first cleans `bin/` of what no tool owns (`bindir/`). A landing takes the lock for each of its steps (`gate/land`),
+and `passedrows` and `selftime union`, merges of text that a landing's rebase runs, take none. The gate's step `gate's tests` runs
+`minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
 
+`gate selftime --landing` stays for the Go landing of a branch cut before `gate land` was ported, until the cutover.
 ## Differences from the Go
 
 - A program's standard output and error are collected and written to the gate's when it ends, rather than as they come:
@@ -60,5 +66,5 @@ the ported one (`go run ./cmd/gate land` builds gate/ and runs its `land`; `gate
   peak commit.
 - `gate land` refreshes the landing lock between the steps of its checks once it is 5 minutes old, where the Go refreshed it every 5 minutes from a
   goroutine; an interrupted landing leaves the lock to go stale (15 minutes), where the Go let it go on Ctrl-C; a git command has no time limit of
-  its own; and the landing does not clean `bin/` before each step (the Go front still does, before every other command).
+  its own; and the landing does not clean `bin/` before each step (every other command cleans it when it starts).
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

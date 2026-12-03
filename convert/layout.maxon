@@ -151,7 +151,7 @@ type Layout
 		end 'up'
 		let found = here.join(compilerDir).join("minimaxon{executableSuffix()}")
 		compiler = found.toString()
-		if not File.exists(found) then fail("{compiler} formats converted source, and there is none: build it with go run ./cmd/gate compiler, or set {compilerVariable} to a compiler")
+		if not File.exists(found) then fail("{compiler} formats converted source, and there is none: build it with ./gate.ps1 compiler (./gate.sh compiler), or set {compilerVariable} to a compiler")
 		return compiler.clone()
 	end 'compilerPath'
 end 'Layout'
