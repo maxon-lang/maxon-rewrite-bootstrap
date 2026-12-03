@@ -713,6 +713,9 @@ export type Typing
 	// mergedStops are the sends whose await a try expression covers with a handler that binds the merged error of the two,
 	// each with the index of the case serviceStopped there, which the send's failure for a stopped service gives.
 	export var mergedStops as NodeSlotMap
+	// mergedBusy are those of the sends among them of a kind whose policy may refuse them, each with the index of the case busy
+	// there, which the send's failure for a refusal gives.
+	export var mergedBusy as NodeSlotMap
 	// waiting is what each function whose body the module checked may wait for, by its body and every call it makes, which
 	// the check of a module that calls it reads (check/waits.maxon), by the function.
 	export var waiting as FuncWaitingMap
@@ -770,7 +773,7 @@ export type Typing
 		let rr = NodeBoolMap.new()
 		let wt = FuncWaitingMap.new()
 		let up = FuncKindMap.new()
-		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, lendsPlace: lp, lentTries: lt, rebrands: NodeBoolMap.new(), boxes: bx, staticInstances: si, ownerHandles: NodeTypeMap.new(), rawReads: rr, mergedStops: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, counts: NodeCountMap.new(), declared: false}
+		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, lendsPlace: lp, lentTries: lt, rebrands: NodeBoolMap.new(), boxes: bx, staticInstances: si, ownerHandles: NodeTypeMap.new(), rawReads: rr, mergedStops: NodeSlotMap.new(), mergedBusy: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, counts: NodeCountMap.new(), declared: false}
 	end 'new'
 
 	export function allocLocal(mutates self, consumes entry LocalEntry) returns LocalID

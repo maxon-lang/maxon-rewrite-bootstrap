@@ -127,15 +127,7 @@ end 'recordOf'
 // the error the compiler made for it, which holds the arguments, moved into it here, for the sender to end.
 function stoppedFailure(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, status Reg, captures RegList, mark Count) returns BlockID
 	let errTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).sendErrTy
-	if errTy == ast.noType 'dropped'
-		if p.typingAt(l.mi).mergedStops.has(c.node as Count) 'merged'
-			// The handler binds the error merged with the await's, whose case serviceStopped is at its own index.
-			let stopped = p.typingAt(l.mi).mergedStops.expect(c.node as Count, what: "a merged stop")
-			let bias = try 1 - (stopped as Word) otherwise panic("ir: a merged error has too many cases")
-			return failureBiased(l, p: p, ms: ms, errorCase: stopped, err: status, errDrop: ast.noType, bias: bias)
-		end 'merged'
-		return failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
-	end 'dropped'
+	if errTy == ast.noType then return sendStopped(l, p: p, ms: ms, send: c.node, status: status)
 	let build = l.b.newBlock()
 	let resume = l.cur
 	l.cur = build
@@ -149,6 +141,18 @@ function stoppedFailure(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	l.cur = resume
 	return build
 end 'stoppedFailure'
+
+// sendStopped is the block a send goes to when its service has stopped, with status, the word of SendError's serviceStopped
+// (its case plus 1): where the handler of the try that covers the send's await binds the error merged with the await's
+// (check.mergedAwaitError), the case serviceStopped of that error, at its own index.
+export function sendStopped(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, send ast.NodeID, status Reg) returns BlockID
+	if send != 0 and p.typingAt(l.mi).mergedStops.has(send as Count) 'merged'
+		let stopped = p.typingAt(l.mi).mergedStops.expect(send as Count, what: "a merged stop")
+		let bias = try 1 - (stopped as Word) otherwise panic("ir: a merged error has too many cases")
+		return failureBiased(l, p: p, ms: ms, errorCase: stopped, err: status, errDrop: ast.noType, bias: bias)
+	end 'merged'
+	return failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
+end 'sendStopped'
 
 // stoppedError is the error of a send that gives its arguments back: a box of the case serviceStopped of the union errTy, which
 // takes over the arguments captures, each held as a message holds it.
@@ -209,7 +213,7 @@ function lowerPolicySend(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let taken = compare(l, op: CmpOp.cmpEq, a: status, b: zero, unsigned: false)
 	l.b.terminate(l.cur, t: newBranch(taken, ifTrue: queued, ifFalse: notTaken))
 	l.cur = notTaken
-	let stopped = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
+	let stopped = sendStopped(l, p: p, ms: ms, send: c.node, status: status)
 	let behindWord = konst(l, value: sendBehind)
 	let isBehind = compare(l, op: CmpOp.cmpEq, a: status, b: behindWord, unsigned: false)
 	l.b.terminate(l.cur, t: newBranch(isBehind, ifTrue: behind, ifFalse: stopped))
@@ -230,13 +234,19 @@ function lowerPolicySend(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	end 'other'
 	l.cur = queue
 	let again = entry(l, p: p, site: site, symbol: Rt.rtServiceReserve, kind: IrKind.kindScalar, args: argsOf1(handle))
-	let stoppedAgain = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: again, errDrop: ast.noType)
+	let stoppedAgain = sendStopped(l, p: p, ms: ms, send: c.node, status: again)
 	let failedAgain = reserveFailed(l, status: again)
 	l.b.terminate(l.cur, t: newBranch(failedAgain, ifTrue: stoppedAgain, ifFalse: queued))
 	l.cur = refused
 	if busy 'busy'
-		let busyWord = konst(l, value: sendBusyWord)
-		let refusal = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: busyWord, errDrop: ast.noType)
+		var refusal = noBlock
+		if c.node != 0 and p.typingAt(l.mi).mergedBusy.has(c.node as Count) 'merged'
+			// The handler binds the error merged with the await's, whose case busy is at its own index.
+			refusal = failure(l, p: p, ms: ms, errorCase: p.typingAt(l.mi).mergedBusy.expect(c.node as Count, what: "a merged refusal"), err: noReg, errDrop: ast.noType)
+		end 'merged' else 'own'
+			let busyWord = konst(l, value: sendBusyWord)
+			refusal = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: busyWord, errDrop: ast.noType)
+		end 'own'
 		l.b.terminate(l.cur, t: newJump(refusal))
 	end 'busy' else 'dropped'
 		let past = l.pending.count()

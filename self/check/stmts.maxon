@@ -1712,11 +1712,14 @@ function handlerError(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 end 'handlerError'
 
 // mergedAwaitError is the error that the handler of the try expression s binds where s covers one awaited send of a message
-// whose reply fails with an enum, and errors are the send's SendError and that enum: their merged error, as maxon's, an enum
-// of the reply's cases and then serviceStopped, whose cases the handler matches by their names; a reply enum with a
-// serviceStopped of its own is not merged. The send
-// that stops gives its case (typing.mergedStops); the await's failures keep their indexes. It is noType for any other handler,
-// which names one error.
+// whose reply fails with an enum, and errors are the send's error, SendError or a policy's SendBusyError, and that enum: their
+// merged error, as maxon's, an enum of the await's cases and then serviceStopped and busy where it lacks them, whose cases the
+// handler matches by their names. A send through an interface handle merges as one through the type's own handle does. The
+// cases the compiler adds to an await (busy of a shedding policy, serviceStopped of a type that implements StopsNow) are the
+// send's cases of those names; a handler's enum with a serviceStopped or a busy of its own is not merged, since maxon refuses
+// the bare name of two cases (E3085). The send that stops gives its case (typing.mergedStops) and the one a policy refuses
+// gives its (typing.mergedBusy); the await's failures keep their indexes. It is noType for any other handler, which names one
+// error.
 function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, errors ast.TypeIDList) returns ast.TypeID
 	if errors.count() != 2 or ms.tree().kindOf(s) != ast.NodeKind.tryExpr then return ast.noType
 	let covered = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: s))
@@ -1724,35 +1727,54 @@ function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let send = ast.through(ms.tree(), e: ast.awaitExprE(ms.tree(), id: covered))
 	if not c.typing.calls.has(send as Count) then return ast.noType
 	let info = (try c.typing.calls.get(send as Count) otherwise panic("table: no value was recorded for the key"))
-	if info.kind != ast.CallKind.callSend or ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).policy != ast.noType 'notPlainSend'
-		return ast.noType
-	end 'notPlainSend'
+	if info.kind != ast.CallKind.callSend then return ast.noType
+	var sendTy = ast.noType
 	var reply = ast.noType
-	if errors.get(0) == p.builtins.sendErrorTy 'sendFirst'
-		reply = errors.get(1)
-	end 'sendFirst' else if errors.get(1) == p.builtins.sendErrorTy 'sendSecond'
-		reply = errors.get(0)
-	end 'sendSecond'
-	if reply == ast.noType or ast.typeKind(ms.types, reads: p.types, t: reply) != ast.TypeKind.enumTy 'notEnum'
+	for i in 0 upto errors.count() 'sides'
+		let t = errors.get(i)
+		if (t == p.builtins.sendErrorTy or t == p.builtins.sendBusyErrorTy) and sendTy == ast.noType 'send'
+			sendTy = t
+		end 'send' else 'reply'
+			reply = t
+		end 'reply'
+	end 'sides'
+	if sendTy == ast.noType or reply == ast.noType or ast.typeKind(ms.types, reads: p.types, t: reply) != ast.TypeKind.enumTy 'notEnum'
 		return ast.noType
 	end 'notEnum'
+	let thrown = ast.replyErrorOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn))
+	if thrown != ast.noType and ast.typeKind(ms.types, reads: p.types, t: thrown) == ast.TypeKind.enumTy 'ownCases'
+		let handlerCases = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: thrown)).cases.clone()
+		for i in 0 upto handlerCases.count() 'shared'
+			let name = handlerCases.get(i).name.clone()
+			if name == ast.serviceStoppedCaseName or name == ast.busyCaseName then return ast.noType
+		end 'shared'
+	end 'ownCases'
 	let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).cases.clone()
-	// A reply's own serviceStopped would be one bare name for two cases, which maxon refuses (E3085): the handler names one error.
-	for i in 0 upto own.count() 'shared'
-		if own.get(i).name == ast.serviceStoppedCaseName then return ast.noType
-	end 'shared'
-	var e = ast.TypeEntry.make(ast.TypeKind.enumTy, name: "{nameOfType(p, ms: ms, t: p.builtins.sendErrorTy)} or {nameOfType(p, ms: ms, t: reply)}")
+	var e = ast.TypeEntry.make(ast.TypeKind.enumTy, name: "{nameOfType(p, ms: ms, t: sendTy)} or {nameOfType(p, ms: ms, t: reply)}")
 	for i in 0 upto own.count() 'cases'
 		e.cases.push(ast.CaseInfo.make(own.get(i).name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
 	end 'cases'
-	let stopped = own.count()
-	e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+	let stopped = mergedCase(e, name: ast.serviceStoppedCaseName)
+	c.typing.mergedStops.insert(send as Count, value: stopped)
+	if sendTy == p.builtins.sendBusyErrorTy 'busy'
+		let busy = mergedCase(e, name: ast.busyCaseName)
+		c.typing.mergedBusy.insert(send as Count, value: busy)
+	end 'busy'
 	e.conforms.push(p.builtins.errorTy)
 	e.hasDecl = true
 	e.decl = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).decl.clone()
-	c.typing.mergedStops.insert(send as Count, value: stopped)
 	return ast.allocType(ms.types, module: c.modID, e: e)
 end 'mergedAwaitError'
+
+// mergedCase is the index of the case name of the merged error e, which it adds where e lacks it.
+function mergedCase(mutates e ast.TypeEntry, name String) returns Count
+	let at = e.cases.count()
+	match consumes e.findCase(name) 'found'
+		some(own) then return own
+		none then e.cases.push(ast.CaseInfo.make(name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+	end 'found'
+	return at
+end 'mergedCase'
 
 // mergesAwait is whether the handler of the try s binds the merged error of the awaited send it covers (mergedAwaitError),
 // which takes both of its failures.

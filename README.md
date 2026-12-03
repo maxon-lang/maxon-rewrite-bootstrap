@@ -8626,8 +8626,11 @@ their rule).
   one error, not the combined error of several (refused with `E3059`), with one exception, as maxon's: the handler of a
   `try` expression over one awaited send of a message whose reply throws an enum, `try await h.divide(10, by: 0) otherwise (e)`,
   binds the merged error, an enum of the reply's cases and then `SendError`'s `serviceStopped`, which a
-  `match` takes by the cases' names; a reply enum that has a `serviceStopped` of its own is not merged, since maxon refuses
-  the bare name of two cases (`E3085`), so its handler names one error (`E3059`) (a send through an interface handle or of a kind with a policy is not merged yet). It has no terminal `otherwise panic(...)` or
+  `match` takes by the cases' names; a reply enum that has a `serviceStopped` or a `busy` of its own is not merged, since maxon refuses
+  the bare name of two cases (`E3085`), so its handler names one error (`E3059`). A send through an interface handle merges as
+  one through the type's own handle does, and so does a send of a kind with a policy, whose `SendBusyError` adds `busy` after
+  `serviceStopped`; the cases the compiler adds to the await (`busy` of a policy that sheds, `serviceStopped` of a type that
+  implements `StopsNow`) are the send's cases of those names. It has no terminal `otherwise panic(...)` or
   `otherwise throws ...` form; there is no block handler `otherwise (e) 'label'` on a `try` expression
   inside brackets and no `default throws` in a match. Maxon's `E3168` (a `throws` that nothing throws) is not raised, so a sharper range analysis never breaks a program, but a `try` that covers nothing that can fail is `E3944` (see "Checked arithmetic"). A `try` covers every
   operation of its expression, not one call, and a condition that rules a failure out is a proof the compiler checks
@@ -8818,7 +8821,7 @@ their rule).
   at each send through the interface handle, for the program's services behind it and refuses one that declares the
   requirement another way ("Interface handles"; the spec tests that pin maxon's place for it are skipped with that reason).
   Not yet: a message with type parameters,
-  one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either: `@abandon`, the form that
+  and services in the interpreter. Not yet either: `@abandon`, the form that
   a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
   type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and
   never throws, and which waits on no other party (the rule of a holder's code, E3221), since it runs on whatever thread drops the
