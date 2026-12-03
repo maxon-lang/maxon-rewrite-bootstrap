@@ -1012,14 +1012,15 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (its `close()` writes a `var open as bool` where maxon's claims an `OwnerLatch`), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (a segment has no `close()` and is released by its drop, see "The OS"), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
-  `Debuggee.maxon` (`system/debuggee`) is converted again at each regeneration, the one file of the listing that has not
-  graduated: maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
+  `Debuggee.maxon` (`system/debuggee`) and `Sampler.maxon` (`system/sampler`) graduated last, so every file of the listing
+  has: `Debuggee.maxon` is maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
   (ptrace) and `signalProcess`, `continueProcess` and `stopProcess` (POSIX signals), over the rows of `runtime/profile.maxon`
   and the library's own `managedPages.maxon` and `managedHandle.maxon` beside it, which minimaxon declares where maxon's
-  compiler does; its `DebuggeeError` and `DebugDisposition` are the built-in ones the compiler's debugger uses. maxon's
-  `Sampler.maxon` (`SampledProcess`, `SampleTimer`) waits for `MachinePin`, which its Linux branch names.
+  compiler does; its `DebuggeeError` and `DebugDisposition` are the built-in ones the compiler's debugger uses, and
+  `Sampler.maxon` is maxon's sampler (`SampledProcess`, `SampleTimer`), over the same rows and, on Linux, `MachinePin`. Both are
+  edited by hand from then on; the rule that kept `Debuggee.launch`'s `Executable` the compiler's went with them.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
   `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as
@@ -8320,11 +8321,18 @@ their rule).
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
-  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` (`TestFailure` and `Expect` are ported), a test is
-  checked and left out of the program, and a `.maxtest` file is read only where a project names its files itself (a spec
-  test).
+  that hold, and `debugstream` is never on. A `test` of a module's `.maxtest` file runs under `minimaxon test`, which takes maxon's
+  `maxon test [target] [<directory> | <file.maxtest>]` (`self/driver/unittests.maxon`), but not yet as maxon's runner does: one
+  executable calls every test in order and the first panic ends it, with none of maxon's options (`--filter`, `--list`, `--json`
+  and the rest), outcome states or process per file (`TestFailure` and `Expect` are ported). A test of a program is checked and
+  left out of the program, and a `.maxtest` file is read only by a compile of tests or where a project names its files itself (a
+  spec test).
   There is no top-level `default` (`default Key = value`, which Maxon reads with `Key.current()` and `Key.register(value)`): it
   needs a global that the program initialises before `main` and replaces, and the read-only values of Maxon's regions.
+- **No report of the breaking changes since a project's last build.** maxon's build and test of a project read the
+  compiler release the project last recorded (`Run/CompilerVersionRecord.maxon`), report the language changes since it (and
+  refuse to go on where the record cannot be read), and record the release after a run that succeeded. minimaxon records and
+  reports nothing. A known gap, left for after the cutover.
 - **maxon's `@heap` is not taken.** maxon writes `@heap` before a `let` or a `var` to put the binding's record on the heap;
   every record is a box here and where a value lies is the compiler's choice, so no attribute stands on a binding and the
   line is a syntax error. The converter drops the word from converted code and keeps the binding; a spec test that expects

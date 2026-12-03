@@ -97,13 +97,12 @@ end 'programNamesOf'
 
 // typeKeptByCall is the type of libraryBesideBuiltins that the arguments of the call whose parenthesis is at open keep as the
 // compiler's, since the call is of a built-in that takes it: removeTree and removeContents take the built-in WaitDeadline,
-// runWithInput and Debuggee.launch the built-in Executable. It is empty for every other call.
+// runWithInput the built-in Executable. It is empty for every other call.
 function typeKeptByCall(toks Tokens, open Count) returns String
 	if open == 0 then return ""
 	let callee = textAt(toks, at: open - 1)
 	if callee == "removeTree" or callee == "removeContents" then return "WaitDeadline"
 	if callee == "runWithInput" then return "Executable"
-	if callee == "launch" and open >= 3 and textAt(toks, at: open - 2) == "." and textAt(toks, at: open - 3) == "Debuggee" then return "Executable"
 	return ""
 end 'typeKeptByCall'
 
