@@ -1,4 +1,4 @@
-// Instruction selection for arm64: the machine instructions of each IR instruction and terminator, which rulegen makes
+// Instruction selection for arm64: the machine instructions of each IR instruction and terminator, which gen/rule makes
 // self/backend/lower_arm64_gen.maxon of. README "The rewrite rules" describes how a rule is written, and x64.rules is the
 // same selection for x64.
 //

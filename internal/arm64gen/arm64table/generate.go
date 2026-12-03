@@ -1,7 +1,6 @@
-// Package arm64table reads the arm64 instruction table, self/backend/arm64.tsv, for the Go generators that read the
-// instruction sets until their ports to gen/: internal/rulegen, through isa.ISA. gen/arm64 writes
-// the encoder, self/backend/arm64_gen.maxon, from the same table; this package keeps its check, so that a table it refuses
-// is refused here with the same message.
+// Package arm64table reads the arm64 instruction table, self/backend/arm64.tsv, for its golden test until that test moves to
+// a self/backend .maxtest. gen/arm64 writes the encoder, self/backend/arm64_gen.maxon, from the same table; this package
+// keeps its check, so that a table it refuses is refused here with the same message.
 //
 // The test of this package proves the table against the words the Go toolchain's arm64 assembler wrote, kept in
 // testdata.
@@ -9,9 +8,6 @@ package arm64table
 
 import (
 	"fmt"
-	"strings"
-
-	"minimaxon/internal/isa"
 )
 
 // tableError is a row of the table that the generator cannot make code of.
@@ -42,8 +38,6 @@ func checked() (err error) {
 	check()
 	return nil
 }
-
-func lowerFirst(s string) string { return strings.ToLower(s[:1]) + s[1:] }
 
 // param is a parameter of an encoder: its name and its Maxon type.
 type param struct{ name, ty string }
@@ -147,23 +141,32 @@ func check() {
 		}
 	}
 	failLine = 0
-	if len(machineForms()) > isa.FormRange {
-		fail("arm64 has %d forms, past the %d FormIDs of an instruction set", len(machineForms()), isa.FormRange)
+	if len(machineForms()) > formRange {
+		fail("arm64 has %d forms, past the %d FormIDs of an instruction set", len(machineForms()), formRange)
 	}
 	checkEffects()
 	checkConditions()
 	failLine = 0
 }
 
+// formRange is how many FormIDs an instruction set has.
+const formRange = 512
+
+// machineConditions are the conditions a machine instruction tests, the cases of the machine IR's MCond in order.
+var machineConditions = []string{
+	"overflow", "noOverflow", "below", "aboveEqual", "equal", "notEqual", "belowEqual", "above",
+	"sign", "noSign", "parity", "noParity", "less", "greaterEqual", "lessEqual", "greater",
+}
+
 // checkConditions refuses a table whose conditions are not the machine IR's in order, or whose code cset cannot invert.
 func checkConditions() {
-	if len(conditions) != len(isa.Conditions) {
-		fail("the table has %d conditions and the machine IR %d", len(conditions), len(isa.Conditions))
+	if len(conditions) != len(machineConditions) {
+		fail("the table has %d conditions and the machine IR %d", len(conditions), len(machineConditions))
 	}
 	for i, c := range conditions {
 		failLine = c.line
-		if c.name != isa.Conditions[i] {
-			fail("condition %d is %s, and MCond's case %d is %s", i, c.name, i, isa.Conditions[i])
+		if c.name != machineConditions[i] {
+			fail("condition %d is %s, and MCond's case %d is %s", i, c.name, i, machineConditions[i])
 		}
 		if c.code < 0 || c.code >= alwaysCode {
 			fail("condition %s has the code %d, which is always or never and has no opposite", c.name, c.code)

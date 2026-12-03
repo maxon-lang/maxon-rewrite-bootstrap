@@ -2,7 +2,6 @@ package x64table
 
 import (
 	"errors"
-	"minimaxon/internal/isa"
 	"os"
 	"path/filepath"
 	"slices"
@@ -337,7 +336,7 @@ func hexBytes(cell string) []byte {
 	return out
 }
 
-// namedRoles are the roles of the named rows, in the order of isa.Named.
+// namedRoles are the roles of the named rows, which gen/isa names the forms of.
 var namedRoles = []string{"jump", "trap", "tableJump", "kernel", "xorGeneral", "xorVector", "xorVectorVex", "xorVectorWide", "toVector", "toGeneral"}
 
 // named are the forms of the named rows by their roles.
@@ -352,20 +351,4 @@ func readNamed(cols []string) {
 		fail("%s is named twice", cols[1])
 	}
 	named[cols[1]] = cols[2]
-}
-
-// namedForms are the forms of the named rows as isa.Named names them, a case of the form enum each, empty for a role no
-// row names.
-func namedForms() isa.Named {
-	at := func(role string) string {
-		if f := named[role]; f != "" {
-			return lowerFirst(f)
-		}
-		return ""
-	}
-	return isa.Named{
-		Jump: at("jump"), Trap: at("trap"), TableJump: at("tableJump"), Kernel: at("kernel"),
-		XorGeneral: at("xorGeneral"), XorVector: at("xorVector"), XorVectorVex: at("xorVectorVex"), XorVectorWide: at("xorVectorWide"),
-		ToVector: at("toVector"), ToGeneral: at("toGeneral"),
-	}
 }

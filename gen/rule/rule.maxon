@@ -1,17 +1,19 @@
 // The generator of the rewrite rules and of instruction selection, ported from internal/rulegen: from the rewrite rules in
-// generic.rules and pressure.rules, the matcher of self/opt that rewrites an IR instruction by the first rule that matches it
+// self/opt/generic.rules and pressure.rules, the matcher of self/opt that rewrites an IR instruction by the first rule that matches it
 // and the instructions that define its operands (the rules of pressure.rules only where the caller says they may raise
-// register pressure), self/opt/rewrite_gen.maxon; and from the rules of each instruction set (x64.rules, arm64.rules) its
-// instruction selection in self/backend (lower_<isa>_gen.maxon), which writes the machine instructions of each IR
+// register pressure), self/opt/rewrite_gen.maxon; and from the rules of each instruction set (self/backend/x64.rules,
+// arm64.rules) its instruction selection in self/backend (lower_<isa>_gen.maxon), which writes the machine instructions of each IR
 // instruction. README "Generated code", "The rewrite rules", describes the rule language.
 //
 // The operations and operands a rule names are checked against the IR table (self/ir/ops.tsv, which ir/ reads), and those of
 // an instruction selection rule against its instruction set (x64/ and arm64/), so a rule that names what the tables do not
 // have fails here, at the rule, rather than in the Maxon compile of what it generates.
 
-// rulesDir is where the rules are, from the repository's root; a message and the generated code name a file of rules by its
-// name alone.
-let rulesDir = "internal/rulegen/"
+// genericDir is where the generic rules are, from the repository's root, and machineDir where the selection rules are; a
+// message and the generated code name a file of rules by its name alone.
+let genericDir = "self/opt/"
+
+let machineDir = "self/backend/"
 
 let genericRules = "generic.rules"
 
@@ -96,13 +98,10 @@ end 'fileOf'
 
 typealias InstructionSets = Array with isa.InstructionSet
 
-// generate is every output: the tables first, the IR's, the targets', arm64's, x64's and the commutative cases, as the Go
-// read them before its rules, then the generic rules, then each instruction set's.
+// generate is every output: the tables first (the IR's, the commutative cases and the backend's source, then the targets',
+// arm64's and x64's), then the generic rules, then each instruction set's.
 function generate() returns output.Outputs throws RuleError
-	let irText = try readText(ir.tablePath)
-	let table = try ir.parseTable(irText) otherwise (problem) 'ir'
-		throw RuleError.ir(problem)
-	end 'ir'
+	let tables = try readTables()
 	let targets = try target.machineTargets() otherwise (error) 'targets'
 		throw RuleError.target(error)
 	end 'targets'
@@ -112,14 +111,9 @@ function generate() returns output.Outputs throws RuleError
 	let x = try x64.instructionSet(fileOf(targets, name: "x64")) otherwise (problem) 'x64'
 		throw RuleError.x64(problem)
 	end 'x64'
-	let commutativeText = try readText(commutativePath)
-	let commutative = try readCommutative(commutativeText) otherwise (problem) 'commutative'
-		throw RuleError.rule(problem)
-	end 'commutative'
-	let tables = Tables.make(table, commutative: commutative, support: readSupport())
 	var sources = RuleSources.create(0)
-	sources.push(RuleSource.make(genericRules.clone(), src: try readText("{rulesDir}{genericRules}"), raises: false))
-	sources.push(RuleSource.make(pressureRules.clone(), src: try readText("{rulesDir}{pressureRules}"), raises: true))
+	sources.push(RuleSource.make(genericRules.clone(), src: try readText("{genericDir}{genericRules}"), raises: false))
+	sources.push(RuleSource.make(pressureRules.clone(), src: try readText("{genericDir}{pressureRules}"), raises: true))
 	var outs = output.Outputs.create(0)
 	let code = try generateRuleSets(sources, tables: tables) otherwise (problem) 'generic'
 		throw RuleError.rule(problem)
@@ -130,7 +124,7 @@ function generate() returns output.Outputs throws RuleError
 	machines.push(a)
 	for m in machines 'machines'
 		let file = machineRules(m.name)
-		let src = try readText("{rulesDir}{file}")
+		let src = try readText("{machineDir}{file}")
 		let selection = try generateMachine(file, src: src, m: m, tables: tables) otherwise (problem) 'machine'
 			throw RuleError.rule(problem)
 		end 'machine'
@@ -138,6 +132,35 @@ function generate() returns output.Outputs throws RuleError
 	end 'machines'
 	return outs
 end 'generate'
+
+// readMachine is the instruction set of a target's name, of the tables at the repository's root.
+function readMachine(name String) returns isa.InstructionSet throws RuleError
+	let targets = try target.machineTargets() otherwise (error) 'targets'
+		throw RuleError.target(error)
+	end 'targets'
+	if name == "arm64" 'arm64'
+		return try arm64.instructionSet(fileOf(targets, name: name)) otherwise (problem) 'refused'
+			throw RuleError.arm64(problem)
+		end 'refused'
+	end 'arm64'
+	return try x64.instructionSet(fileOf(targets, name: name)) otherwise (problem) 'refused'
+		throw RuleError.x64(problem)
+	end 'refused'
+end 'readMachine'
+
+// readTables are the tables at the repository's root that every file of rules is checked against: the IR's, the commutative
+// cases and the backend's source.
+function readTables() returns Tables throws RuleError
+	let irText = try readText(ir.tablePath)
+	let table = try ir.parseTable(irText) otherwise (problem) 'ir'
+		throw RuleError.ir(problem)
+	end 'ir'
+	let commutativeText = try readText(commutativePath)
+	let commutative = try readCommutative(commutativeText) otherwise (problem) 'commutative'
+		throw RuleError.rule(problem)
+	end 'commutative'
+	return Tables.make(table, commutative: commutative, support: readSupport())
+end 'readTables'
 
 // RuleSource is a file of generic rules: its name, its text, and whether its rules may raise register pressure, which the
 // matcher applies only where its caller allows them.

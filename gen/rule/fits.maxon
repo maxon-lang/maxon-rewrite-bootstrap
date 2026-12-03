@@ -103,7 +103,7 @@ end 'readSupport'
 
 // isWord is whether c is of \w, a letter, a digit or _, and isQualified whether it is that or a dot.
 function isWord(c Byte) returns bool
-	return isNameStart(c) or isDigit(c)
+	return isNameStart(c) or ascii.isDigit(c)
 end 'isWord'
 
 function isQualified(c Byte) returns bool
@@ -142,7 +142,7 @@ type Scan
 		let start = at
 		_ = literal("-")
 		let digits = at
-		while at < text.byteLength() and isDigit(text.byteAt(at)) 'digits'
+		while at < text.byteLength() and ascii.isDigit(text.byteAt(at)) 'digits'
 			at = at + 1
 		end 'digits'
 		if at == digits 'none'
@@ -240,7 +240,7 @@ function literalText(mutates sc Scan) returns String
 		if sc.at > hexStart and (sc.done() or sc.text.byteAt(sc.at) == spaceByte) then return sc.text.sliceBytes(start, endPos: sc.at).clone()
 		sc.at = digits
 	end 'hex'
-	while sc.at < sc.text.byteLength() and isDigit(sc.text.byteAt(sc.at)) 'digits'
+	while sc.at < sc.text.byteLength() and ascii.isDigit(sc.text.byteAt(sc.at)) 'digits'
 		sc.at = sc.at + 1
 	end 'digits'
 	if sc.at == digits 'none'
@@ -252,14 +252,14 @@ end 'literalText'
 
 // digitValue is the value of a digit of any base up to 16, either case, or 16 for no digit.
 function digitValue(c Byte) returns Count
-	if isDigit(c) then return try (c as Count) - 48 otherwise panic("rule: a digit below 0")
+	if ascii.isDigit(c) then return try (c as Count) - 48 otherwise panic("rule: a digit below 0")
 	if c >= 97 and c <= 102 then return (c - 87) as Count
 	if c >= 65 and c <= 70 then return (c - 55) as Count
 	return 16
 end 'digitValue'
 
 function isHexDigit(c Byte) returns bool
-	return isDigit(c) or c >= 97 and c <= 102 or c >= 65 and c <= 70 or c == underscoreByte
+	return ascii.isDigit(c) or c >= 97 and c <= 102 or c >= 65 and c <= 70 or c == underscoreByte
 end 'isHexDigit'
 
 // parseBound is an integer of the source, as Go's big.Int SetString reads it in base 0 with its underscores left out:

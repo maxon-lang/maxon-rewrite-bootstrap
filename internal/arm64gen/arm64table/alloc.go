@@ -26,14 +26,6 @@ func registerNumber(name string) int {
 	return n
 }
 
-func maskOf(names []string) uint64 {
-	var m uint64
-	for _, n := range names {
-		m |= 1 << registerNumber(n)
-	}
-	return m
-}
-
 // defOperand is the register operand a form writes, which checkAlloc has made sure there is at most one of.
 func (f form) defOperand() (operand, bool) {
 	for _, o := range f.operands {
@@ -42,11 +34,6 @@ func (f form) defOperand() (operand, bool) {
 		}
 	}
 	return operand{}, false
-}
-
-func (f form) reuses() bool {
-	o, ok := f.defOperand()
-	return ok && o.access == readWrite
 }
 
 // uses are the names of the registers a form reads in machine order: the reused one first, then the others in operand
@@ -62,25 +49,6 @@ func (f form) uses() []string {
 		}
 	}
 	return out
-}
-
-// vectorMask has bit i set where register operand i in machine order is a d register.
-func (f form) vectorMask() int {
-	var vector []bool
-	if d, ok := f.defOperand(); ok {
-		vector = append(vector, d.vector)
-	}
-	for _, name := range f.uses() {
-		at := slices.IndexFunc(f.operands, func(o operand) bool { return o.kind == kindReg && o.name == name })
-		vector = append(vector, f.operands[at].vector)
-	}
-	m := 0
-	for i, v := range vector {
-		if v {
-			m |= 1 << i
-		}
-	}
-	return m
 }
 
 func (f form) machineOperands() int {
@@ -127,22 +95,4 @@ func checkAlloc(f form) {
 			fail("%s both gives a result in %s and clobbers it", f.name, r)
 		}
 	}
-}
-
-func hasPatchField(f form) bool {
-	for _, o := range f.operands {
-		if isPatched(o.kind) {
-			return true
-		}
-	}
-	return false
-}
-
-// rematerializable is whether a form makes its result from its immediates alone: it reads no register, no memory and
-// no flag, writes nothing but its result and refers to nothing, so the allocator may write it again before a use
-// instead of keeping its result in a register or a spill slot.
-func rematerializable(f form) bool {
-	d, ok := f.defOperand()
-	return ok && d.access == write && len(f.uses()) == 0 && f.effects == (effects{}) &&
-		len(f.fixedUses) == 0 && len(f.fixedDefs) == 0 && len(f.clobbers) == 0 && !f.call && !f.ret && !hasPatchField(f)
 }

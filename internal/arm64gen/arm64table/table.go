@@ -41,7 +41,7 @@ var (
 	vectorRegisters = target.Arm64.Names(target.Vector)
 )
 
-// condition is a condition of the machine IR (isa.Conditions, in order) and the arm64 condition code that tests it.
+// condition is a condition of the machine IR (machineConditions, in order) and the arm64 condition code that tests it.
 // After a subs or a cmp, x64's below is arm64's lo (carry clear) and its aboveEqual hs. After an fcmp, unordered sets V,
 // so parity, which x64's ucomisd sets for unordered, is vs.
 type condition struct {

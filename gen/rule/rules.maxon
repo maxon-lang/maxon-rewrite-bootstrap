@@ -136,16 +136,6 @@ let bangByte = 33 as Byte
 
 let zeroByte = 48 as Byte
 
-let nineByte = 57 as Byte
-
-let lowerA = 97 as Byte
-
-let lowerZ = 122 as Byte
-
-let upperA = 65 as Byte
-
-let upperZ = 90 as Byte
-
 let spaceByte = 32 as Byte
 
 let tabByte = 9 as Byte
@@ -164,16 +154,8 @@ let quoteByte = 34 as Byte
 
 let minusByte = 45 as Byte
 
-function isDigit(c Byte) returns bool
-	return c >= zeroByte and c <= nineByte
-end 'isDigit'
-
-function isLower(c Byte) returns bool
-	return c >= lowerA and c <= lowerZ
-end 'isLower'
-
 function isLetter(c Byte) returns bool
-	return isLower(c) or c >= upperA and c <= upperZ
+	return ascii.isLower(c) or ascii.isUpper(c)
 end 'isLetter'
 
 // trimmed is text without the ASCII white space at its ends, as Go's strings.TrimSpace takes it from rules.
@@ -216,7 +198,7 @@ function isNumber(text String) returns bool
 	if n > 0 and text.byteAt(0) == minusByte then start = 1
 	if start >= n then return false
 	for i in start upto n 'digits'
-		if not isDigit(text.byteAt(i)) then return false
+		if not ascii.isDigit(text.byteAt(i)) then return false
 	end 'digits'
 	return true
 end 'isNumber'
@@ -288,7 +270,7 @@ end 'Token'
 typealias Tokens = Array with Token
 
 function isWordByte(c Byte) returns bool
-	return c == underscoreByte or c == dotByte or c == bangByte or isDigit(c) or isLetter(c)
+	return c == underscoreByte or c == dotByte or c == bangByte or ascii.isDigit(c) or isLetter(c)
 end 'isWordByte'
 
 function tokenize(r Rule, s String) returns Tokens throws Problem
@@ -405,7 +387,7 @@ end 'parseTerm'
 
 // checkVariable refuses a name that is not a variable's: a lowercase letter and then letters and digits.
 function checkVariable(r Rule, name String) throws Problem
-	var bad = name == "" or not isLower(name.byteAt(0))
+	var bad = name == "" or not ascii.isLower(name.byteAt(0))
 	for i in 0 upto name.byteLength() 'bytes'
 		let c = name.byteAt(i)
 		if c == dotByte or c == underscoreByte or c == bangByte then bad = true

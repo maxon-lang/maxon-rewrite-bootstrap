@@ -30,14 +30,6 @@ func registerNumber(name string) int {
 	return 0
 }
 
-func maskOf(names []string) uint64 {
-	var m uint64
-	for _, n := range names {
-		m |= 1 << registerNumber(n)
-	}
-	return m
-}
-
 // defOperand is the register operand a form writes, which check has made sure there is at most one of.
 func (f form) defOperand() (operand, bool) {
 	for _, o := range f.operands {
@@ -156,19 +148,4 @@ func checkCommutes(f form) {
 	if f.commutes && (!f.reuses() || f.machineOperands() != maxMachineOperands) {
 		fail("%s commutes but is no two-address form with two uses", f.name)
 	}
-}
-
-func hasPatchField(f form) bool {
-	_, rip := f.withKind(kindRip)
-	_, rel := f.withKind(kindRel32)
-	return rip || rel
-}
-
-// rematerializable is whether a form makes its result from its immediate alone: it reads no register, no memory and no
-// flag, writes nothing but its result and refers to nothing, so the allocator may write it again before a use instead
-// of keeping its result in a register or a spill slot.
-func rematerializable(f form) bool {
-	d, ok := f.defOperand()
-	return ok && d.access == write && len(f.uses()) == 0 && f.effects == noEffects &&
-		len(f.fixedUses) == 0 && len(f.fixedDefs) == 0 && len(f.clobbers) == 0 && !f.call && !f.ret && !hasPatchField(f)
 }

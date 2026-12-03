@@ -1,7 +1,6 @@
-// Package x64table reads the x64 instruction table, self/backend/x64.tsv, for the Go generators that read the instruction
-// sets until their ports to gen/: internal/rulegen, through isa.ISA. gen/x64 writes the encoder,
-// self/backend/x64_gen.maxon, from the same table; this package keeps its check, so that a table it refuses is refused here
-// with the same message.
+// Package x64table reads the x64 instruction table, self/backend/x64.tsv, for its golden tests until they move to a
+// self/backend .maxtest. gen/x64 writes the encoder, self/backend/x64_gen.maxon, from the same table; this package keeps its
+// check, so that a table it refuses is refused here with the same message.
 //
 // The test of this package proves the table against the bytes the Go compiler's assembler wrote, kept in testdata.
 package x64table
@@ -10,8 +9,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"minimaxon/internal/isa"
 )
 
 // tableError is a row of the table that the generator cannot make code of.
@@ -247,16 +244,22 @@ func check() {
 	failLine = 0
 }
 
+// machineConditions are the conditions a machine instruction tests, the cases of the machine IR's MCond in order.
+var machineConditions = []string{
+	"overflow", "noOverflow", "below", "aboveEqual", "equal", "notEqual", "belowEqual", "above",
+	"sign", "noSign", "parity", "noParity", "less", "greaterEqual", "lessEqual", "greater",
+}
+
 // checkConditions refuses a table whose condition codes are not the machine IR's conditions in order, which the
 // encoders take as MCond and add to an opcode as its rawValue.
 func checkConditions() {
-	if len(conditions) != len(isa.Conditions) {
-		fail("the table has %d condition codes and the machine IR %d conditions", len(conditions), len(isa.Conditions))
+	if len(conditions) != len(machineConditions) {
+		fail("the table has %d condition codes and the machine IR %d conditions", len(conditions), len(machineConditions))
 	}
 	for i, c := range conditions {
 		failLine = c.line
-		if c.name != isa.Conditions[i] || c.code != i {
-			fail("condition code %s is 0x%X, and MCond's case %d is %s", c.name, c.code, i, isa.Conditions[i])
+		if c.name != machineConditions[i] || c.code != i {
+			fail("condition code %s is 0x%X, and MCond's case %d is %s", c.name, c.code, i, machineConditions[i])
 		}
 	}
 }
