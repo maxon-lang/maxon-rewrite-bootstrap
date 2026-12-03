@@ -60,12 +60,13 @@ func TestNoLaneOfAnX64HostRunsArm64Linux(t *testing.T) {
 }
 
 // The native arm64 job (`gate suites` on arm64 Linux, which holds armLinuxLanes) reaches the steps that only it can run: the
-// compiler's own suites, the debug info with the fault line of an arm64-linux program, the corpus and the behaviours reruns.
+// compiler's own suites, the debug info with the fault line of an arm64-linux program, the spec tests, the corpus and the
+// behaviours reruns.
 func TestTheArm64LinuxJobReachesWhatOnlyItRuns(t *testing.T) {
-	h := host{target: "arm64-linux", lanes: armLinuxLanes, lanesWhy: "the compiler is another host's build"}
+	h := host{target: "arm64-linux", lanes: armLinuxLanes, lanesWhy: armLinuxWhy}
 	steps, phases := suiteRun{h: h, compiler: "minimaxon"}.steps()
 	reached := slices.Concat(phases...)
-	for _, name := range []string{"selftest", "debug info", "corpus", "behaviours"} {
+	for _, name := range []string{"selftest", "debug info", "specs", specsUnsharedStep, "corpus", "behaviours"} {
 		i := slices.IndexFunc(steps, func(s laneStep) bool { return s.name == name })
 		if i < 0 {
 			t.Errorf("no step %q", name)

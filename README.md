@@ -125,8 +125,11 @@ out, and builds the compiler from the seed. One job of the whole gate took 26 to
 does not wait for the gate, since the workflow fails if the gate does. `linux-arm64` (`ubuntu-24.04-arm`,
 GitHub's native arm64 Linux runner) starts when it has ended, and runs that compiler natively with
 `go run ./cmd/gate suites bin/minimaxon-arm64-linux`: arm64 Linux has no seed, so `gate check`, `build` and `compiler` refuse there,
-and `suites` runs the lanes in `armLinuxLanes` (`checks`, `fuzz`, `debug-info`, `native` and `native-behaviours`: the compiler's own suites and fuzz, the debug info, and the corpus and the
-behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, and the `debug-info` lane, the one that runs the fault line of an `arm64-linux` program. No host uses an emulator. The
+and `suites` runs the lanes in `armLinuxLanes` (`checks`, `fuzz`, `debug-info`, `specs`, `native` and `native-behaviours`: the compiler's own suites and fuzz, the debug info, every spec test
+(`spec-test specs --require-passed`, held to the unscoped rows of `specs/passed.txt`, as a host that does not record is; see "Tests"), and the corpus and the
+behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, and the `debug-info` lane, the one that runs the fault line of an `arm64-linux` program.
+The cross-built compiler is a native `arm64-linux` program there, so every lane that runs what it builds is that job's; it leaves out only what is compiled and not run (`builds` and `cross`), the
+cross-building host's work. No host uses an emulator. The
 compiler finds `runtime/` and `stdlib/` by walking up from its executable, which sits in `bin/` of that job's checkout. `macos-arm64`
 (`macos-latest`) runs `./check.sh --part=main,fuzz` and `macos-arm64-cross` `./check.sh --part=cross`, the arm64 macOS gate in two jobs at once (it took 28 to 29 minutes in one, against its timeout of 30; the
 cross part is its compiles for `x64-windows` (with every spec test), `x64-linux` and `arm64-linux`, about 12 minutes, and `--part` takes parts joined by commas, so the fuzz steps stay with `main` and no job is added for them). `windows-x64` (`windows-latest`, two cores and a runner whose WSL has no distribution) runs `go run ./cmd/gate check --host-only --part=main,fuzz`, and `windows-x64-cross` runs

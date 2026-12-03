@@ -352,10 +352,15 @@ func (h host) ownTargetOnly() host {
 }
 
 // armLinuxLanes are the lanes that arm64 Linux runs natively on a compiler that x64 Linux cross-built (gate suites): the
-// compiler's own suites, the debug info (whose fault line of an arm64-linux program only this host runs), and the corpus and
-// the reruns of the programs that schedule behaviours for arm64-linux. No other host runs arm64-linux's executables: the gate
-// uses no emulator.
-var armLinuxLanes = []string{"checks", fuzzLane, debugInfoLane, "native", "native-behaviours"}
+// compiler's own suites, the debug info (whose fault line of an arm64-linux program only this host runs), the spec tests (held
+// to the rows of specs/passed.txt that are unscoped, as a host that does not record is), and the corpus and the reruns of the
+// programs that schedule behaviours for arm64-linux. The compiler is a native arm64-linux program there, so everything that
+// runs what it builds is this host's; what is compiled and not run (the lanes builds and cross) is the building host's. No
+// other host runs arm64-linux's executables: the gate uses no emulator.
+var armLinuxLanes = []string{"checks", fuzzLane, debugInfoLane, "specs", "native", "native-behaviours"}
+
+// armLinuxWhy is what an arm64 Linux host says of each step it leaves out.
+const armLinuxWhy = "what is compiled and not run here is the work of the host that cross-built the compiler"
 
 func currentHost() (host, error) {
 	name, err := hosts.Target()
@@ -365,7 +370,7 @@ func currentHost() (host, error) {
 	h := host{target: name, seed: hosts.SeedPath(name)}
 	if name == "arm64-linux" {
 		h.lanes = armLinuxLanes
-		h.lanesWhy = "the compiler is another host's build, and the other lanes are that host's"
+		h.lanesWhy = armLinuxWhy
 	}
 	if runtime.GOOS == "windows" {
 		h.exe = ".exe"
