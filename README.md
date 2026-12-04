@@ -9388,6 +9388,8 @@ their rule).
   which the interpreter runs too, so a Map's order is the same in both), with no access to memory and no rebuilding of the
   words that maxon's fold loads; a longer String hashes as maxon's does. A short String's hash under the software tier is therefore not maxon's fold of
   its bytes, nor `Hasher.combineBytes` of a byte array of the same bytes; under the AES tier it is both (`aesHashShort`).
+  A program sees it: on the software tier `"a".hash()` is not the `Hasher.combineBytes` fold of its bytes, where maxon's is;
+  on the AES tier, and for a String of 16 bytes or more on either tier, it is.
 - **A word folds in software on every tier.** maxon's AES tier hashes a word as a span of its 8 bytes; here `hashWord` is the software fold under either tier, which needs no memory and is faster than AES rounds for one word, so `Hasher.combine` of a word is the same on every tier. A span, and a String of any length, fold by the AES tier as maxon's do (a short String's block gathered from its two words, `aesHashShort`), so `String.hash` is maxon's under the AES tier, and differs from it only under the software tier (above).
 - **The thread CPU clock leaves out the scheduler's work.** `Clock.threadCpuTicks()` is the green thread's clock, as maxon's
   is: it stands still while the green thread is switched out. It also stands still while the scheduler does its own work on

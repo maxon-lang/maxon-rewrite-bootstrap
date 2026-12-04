@@ -171,7 +171,7 @@ end 'main'
 ```
 
 <!-- test: character-hash-is-the-hasher-fold-of-its-utf8 -->
-<!-- skip: a String of 1 to 15 bytes hashes as its two words under the software hash tier, which the test runners pin, not as the fold of its bytes that Hasher.combineBytes gives -->
+<!-- skip: language difference: a String of 1 to 15 bytes hashes as its two words under the software hash tier, which the test runners pin, not as the fold of its bytes that Hasher.combineBytes gives (README, Where it differs from Maxon: A short String hashes as its two words) -->
 ### A Character hashes as its UTF-8 bytes
 
 `c.hash()` is the `finalize()` of a `Hasher.create()` that folds its UTF-8 bytes with `combineBytes`, the hash a
