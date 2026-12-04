@@ -247,6 +247,9 @@ function ruleOf(name String) returns Rule
 	// moves a value changes, and the reader of the sidecar and the step itself.
 	if name == "debug info" then return Rule.when(Trigger.under("self/opt/ self/ir/ self/backend/ self/mxdbg/ self/debugger/ gate/suites/debuginfo.maxon tests/check/debug-info-"))
 	if name == specsRegenerates then return Rule.when(conversionChange())
+	// Every function of the library through code generation, for each target: what decides whether one compiles is the library,
+	// the runtime it calls, and the passes from the lowering to the back end, which a program reaches only in part.
+	if name.startsWith(suites.stdlibCompilesStep) then return Rule.when(Trigger.under("stdlib/ runtime/ self/ir/ self/opt/ self/backend/"))
 	// What the library's conversion reads: stdlib/ and the converter, and the compiler's front end, whose diagnostics the
 	// conversion's fix applies to the converted library. A graduated file of stdlib/ counts too: the fix and the curves'
 	// generated tables compile the whole library.

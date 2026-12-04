@@ -313,9 +313,17 @@ service ProjectStation
 			inline then panic("driver: the inline is a stage of a module")
 			program then _ = holdProgram(ctx.compile, p: p, known: known, errs: found)
 			emit then panic("driver: the emit is a stage of a module")
-			link then _ = linkUnits(ctx.compile, p: p, units: exchange(units, value: backend.UnitList.create(0)), ready: ready, entry: entryOf(known))
+			link then self.linkOrDrop(ctx.compile, known: known)
 		end 's'
 	end 'projectTask'
+
+	// linkOrDrop links the modules' units into the executable; a compile whose goal is the units, a check that generates code,
+	// has made them only to show that every function compiles, and drops them.
+	function linkOrDrop(mutates self, c Compile, known Known)
+		let made = exchange(units, value: backend.UnitList.create(0))
+		if c.goal == Goal.units then return
+		_ = linkUnits(c, p: p, units: made, ready: ready, entry: entryOf(known))
+	end 'linkOrDrop'
 
 	// finishCompile ends the compile in its last task, a task of the project, before which every task reported: it keeps the
 	// errors of the earliest phase that has any, in task order, places them, prints them and answers the compile's caller with
@@ -451,7 +459,7 @@ end 'CompileRoot'
 // the parse reads from memory rather than disk; ready are the units the program is linked with, errs the errors found
 // before, and trace the timeline that --trace writes when the compile ends.
 function startCompile(consumes p ast.Project, consumes memory project.SourceFiles, first Count, goal Goal, makesProgram bool, output String, options Options, consumes ready frozen with backend.UnitList, consumes errs diag.ErrorList, consumes trace Trace) returns CompileEnd
-	if goal != Goal.instances and goal != Goal.executable 'goal'
+	if goal != Goal.instances and goal != Goal.units and goal != Goal.executable 'goal'
 		panic("driver: a compile of services ends in a task of the project, which the goal {goal} has none of at its end")
 	end 'goal'
 	var held = p

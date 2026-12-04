@@ -31,6 +31,7 @@ test 'every rule names a step'
 	for name in suites.words("generators envrun layout self converter selftest corpus specs runtime stdlib behaviours") 'names'
 		if not names.contains(name) then panic("no step {name}")
 	end 'names'
+	if not names.contains("{suites.stdlibCompilesStep}x64-linux") then panic("no step {suites.stdlibCompilesStep}x64-linux")
 	for name in ["real git tests", compilerFromSeedStep, "single-line ifs", "nightly fuzz runner", "bench runner", "generators' tests", "gate's tests", "benchmarks compile", suites.hostSkippedStep, specsUnsharedStep, chainStep().name.clone(), "debug info", specsRegenerates, libraryRegeneratesStep] 'named'
 		if not names.contains(name) then panic("no step {name}")
 	end 'named'
@@ -68,6 +69,10 @@ test 'the rules choose by the paths'
 		if not chooses(path, step: "real git tests") then panic("{path} chose no real git tests")
 	end 'realGit'
 	if chooses("gate/check/check.maxon", step: "real git tests") then panic("check.maxon chose the real git tests")
+	for path in suites.words("stdlib/bytes/bytes.maxon runtime/sched.maxon self/opt/scalar.maxon self/backend/x64.maxon") 'libraryCompiles'
+		if not chooses(path, step: "{suites.stdlibCompilesStep}arm64-macos") then panic("{path} chose no {suites.stdlibCompilesStep}arm64-macos")
+	end 'libraryCompiles'
+	if chooses("self/check/owners.maxon", step: "{suites.stdlibCompilesStep}arm64-macos") then panic("the checker chose the library's code generation")
 	let regeneration = chosen("specs/ints.md")
 	var specsAt = 0 as Count
 	var regenerationAt = 0 as Count

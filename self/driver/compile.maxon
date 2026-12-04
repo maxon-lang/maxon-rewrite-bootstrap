@@ -7,9 +7,11 @@ function compilePath(path String, output String, options Options) returns ExitCo
 end 'compilePath'
 
 // goalOf is the goal of a compile with an output, an executable, and of one without, the diagnostics of a check, for which
-// it finds the instances and holds the runtime.
-function goalOf(output String) returns Goal
+// it finds the instances and holds the runtime, or, where the options generate code, the units of every module, which are
+// linked with nothing.
+function goalOf(output String, options Options) returns Goal
 	if output != "" then return Goal.executable
+	if options.generatesCode then return Goal.units
 	return Goal.instances
 end 'goalOf'
 
@@ -43,7 +45,7 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 	let root = held.root.clone()
 	var traced = trace
 	traced.prepare()
-	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs, trace: traced)
+	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output, options: options), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs, trace: traced)
 	if not finished.reachesAlso.isEmpty() 'retry'
 		// The compile failed on names that modules it did not reach hide: it is done again with them, once (hiddenModules).
 		var retried = options.clone()
@@ -71,9 +73,10 @@ function compileProject(path String, output String, options Options, mutates err
 end 'compileProject'
 
 // runtimeFor puts the runtime in p and gives its code, checked and compiled, for a compile of the project at path that makes an
-// executable at output; a compile that makes none, or that is of the runtime's own directory, has nothing to link with.
+// executable at output, or code that is linked with nothing (Options.generatesCode); a compile that makes neither, or that is
+// of the runtime's own directory, has nothing to link with.
 function runtimeFor(mutates p ast.Project, path String, output String, options Options, mutates errs diag.ErrorList) returns frozen with backend.UnitList
-	if output != "" and not project.isRuntimeDirectory(p.home, path: path) 'runtime'
+	if (output != "" or options.generatesCode) and not project.isRuntimeDirectory(p.home, path: path) 'runtime'
 		return freeze(prepareRuntime(p, options: options, errs: errs))
 	end 'runtime'
 	return noReadyUnits()
@@ -458,7 +461,7 @@ function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFil
 	let retries = from == Stage.parse and options.reachesAlso.isEmpty() and errs.count() == 0
 	var pristine = ast.Project.new("", home: ast.Home.none())
 	if retries then pristine = copyOfProject(p)
-	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
+	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output, options: options), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
 	if retries 'retry'
 		let reaches = hiddenModules(p, errs: errs, found: run.errors)
 		if not reaches.isEmpty() 'again'

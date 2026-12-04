@@ -159,7 +159,7 @@ function optionEntries(targets String) returns OptionEntries
 	let builds = [buildCommandName, runCommandName]
 	let compiles = [buildCommandName, checkCommandName, executeCommandName, runCommandName, selftestCommandName, testCommandName]
 	let targeted = [buildCommandName, checkCommandName, corpusCommandName, runCommandName, selftestCommandName, specTestCommandName, testCommandName]
-	let verified = [buildCommandName, corpusCommandName, executeCommandName, runCommandName, selftestCommandName, specTestCommandName, testCommandName]
+	let verified = [buildCommandName, checkCommandName, corpusCommandName, executeCommandName, runCommandName, selftestCommandName, specTestCommandName, testCommandName]
 	let runners = [corpusCommandName, selftestCommandName, specTestCommandName, testCommandName]
 	let corpusAndSpecs = [corpusCommandName, specTestCommandName]
 	let corpus = [corpusCommandName]
@@ -188,6 +188,7 @@ function optionEntries(targets String) returns OptionEntries
 	entries.push(OptionEntry.make(verifyReadsFlag, value: "", description: "Stop a compile at a task's read of a type or function entry that a stage it did not wait on made (development only).", commands: compiles))
 	entries.push(OptionEntry.make(verifyCacheFlag, value: "", description: "Compile every module and stop at the first whose code or summary differs from the build cache's entry under its key (development only).", commands: [buildCommandName, runCommandName, selftestCommandName, testCommandName]))
 	entries.push(OptionEntry.make(testsFlag, value: "", description: "Also check every module's files of tests (.maxtest) with its source.", commands: [checkCommandName]))
+	entries.push(OptionEntry.make(codegenFlag, value: "", description: "Also compile every function of the checked modules, and every instance of a generic they make, through code generation for the target, whether or not anything calls it, and link and write nothing (development only).", commands: [checkCommandName]))
 	entries.push(OptionEntry.make(compileOnlyFlag, value: "", description: "Build the executables, through code generation, and run none.", commands: runners))
 	entries.push(OptionEntry.make(manualFlag, value: "", description: "Include the tests that are run by hand: the programs that say `// runs: manual` and the files of tests named *.manual.maxtest, which a run leaves out and names.", commands: runners))
 	entries.push(OptionEntry.make(executablesFlag, value: "<n>", description: "Run at most <n> executables at once.", commands: corpusAndSpecs))

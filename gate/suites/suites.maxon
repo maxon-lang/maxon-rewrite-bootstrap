@@ -253,6 +253,7 @@ union Work
 	behaviours
 	compilesFor(target String)
 	selfTestsCompileFor(target String)
+	stdlibCompilesFor(target String)
 	specsConversion
 	selftestOn(target String)
 	corpusOn(target String)
@@ -355,6 +356,11 @@ export type Suite
 			all.push(Step.make("compiles for {t}", lane: crossLane, work: Work.compilesFor(t.clone())))
 			all.push(Step.make("self tests compile for {t}", lane: crossLane, work: Work.selfTestsCompileFor(t.clone())))
 		end 'foreign'
+		// A program compiles only the library functions it reaches, so this is what carries every function of the standard
+		// library, and every instance of a generic that the library makes, through code generation, for each target.
+		for t in targets() 'library'
+			all.push(Step.make("{stdlibCompilesStep}{t}", lane: crossLane, work: Work.stdlibCompilesFor(t.clone())))
+		end 'library'
 		// The conversion writes specs/, which the other lanes read: it runs before any of them.
 		if recordSpecs != "" then all.push(Step.make("specs conversion", lane: preludeLane, work: Work.specsConversion))
 		for t in otherRunTargets(host) 'others'
@@ -423,6 +429,7 @@ export type Suite
 			behaviours then try self.behaviours("")
 			compilesFor(t) then try self.compilesFor(t)
 			selfTestsCompileFor(t) then try self.compile(words("selftest --compile-only --target={t} --verify-ir"))
+			stdlibCompilesFor(t) then try self.compile(words("check stdlib --codegen --verify-ir --target={t}"))
 			specsConversion then try specs.convertIfStale(compiler, maxonSpecs: recordSpecs, advance: false)
 			selftestOn(t) then try self.otherSelftest(t)
 			corpusOn(t) then try self.otherCorpus(t)

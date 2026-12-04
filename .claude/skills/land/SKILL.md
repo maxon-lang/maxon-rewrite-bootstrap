@@ -159,7 +159,9 @@ so; `stdlib/`, `convert/` or the front end (`self/check/`, `resolve/`, `ast/`, `
 whose diagnostics the conversion's fix applies) adds the check that the library regenerates from maxon's (it converts the files
 of `stdlib/files.txt` that have not graduated and runs the curves' generated tables, so a hand edit of a graduated file in
 `stdlib/` still calls for it: `fix` and the tables compile the whole library); `self/opt/`, `self/ir/`,
-`self/backend/`, `self/mxdbg/` or `self/debugger/` adds the debug info. The run prints which steps it chose and the paths that
+`self/backend/`, `self/mxdbg/` or `self/debugger/` adds the debug info; `stdlib/`, `runtime/`, `self/ir/`, `self/opt/` or
+`self/backend/` adds `stdlib compiles for <target>` (every library function through code generation for each of the four
+targets, `check stdlib --codegen --verify-ir`). The run prints which steps it chose and the paths that
 called for them, then each step's time, then `gate time: total X min; slowest: ...`. Not in it, and named in one line:
 the cross-target lanes and compiles, fuzz and the cache. CI runs them. The
 self-build comparison (`gate selfab`) is not a step either: run it by hand when a layout, a lock or a hot path of the back end,
