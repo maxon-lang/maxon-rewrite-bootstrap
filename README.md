@@ -9276,6 +9276,20 @@ their rule).
 - **After the cutover: `profile`.** maxon's `profile run <exe>` samples a running program and reports where its CPU time went;
   minimaxon has no `profile` command until after the cutover. The library's sampler it is built on is here
   (`stdlib/system/sampler`), and the repository profiles the compiler with its own `sample/` (see "Use").
+- **maxon-bin's own developer commands have no counterpart.** The commands maxon-bin has for working on the compiler are not
+  carried; the ground each covers is covered here by the gate or by another command, or needs no cover. `check-stdlib`:
+  `check stdlib --codegen --verify-ir --target=<target>`, the gate's `stdlib compiles for <target>` for each of the four targets,
+  carries every library function through code generation (see "Tests"). `check-scriptlib` as a check: there is no scriptlib to
+  check ("After the cutover: scriptlib and `check-scriptlib`"). `stage-library-tier`: `spec-test` stages a test's library or
+  runtime section in a copy of that tier of its own, and a `tier: stdlib` test in the library tier (see "Tests").
+  `verify-warm-rebuild`: the gate's build-cache step (`gate cache`) holds a cached build to an uncached one, `--verify-cache`
+  holds each module to its cache entry, `--verify-reads` (in `check self`) the reads of each stage, and `compiler reproduces
+  itself` holds C2 and C3 to the same bytes; its checks of maxon-bin's parse store and in-process memos have nothing here to
+  test. `verify-recheck`: it tests the in-process re-check of maxon's language server, and every `check` here is a fresh
+  process with the build cache as its only memory, until `lsp-server` ("After the cutover: `lsp-server`"). maxon's lint of
+  its own compiler (`scripts/lint-tree.sh`) waits for `lint` ("After the cutover: `lint`"). `scale-test` is the one whose
+  ground nothing here covers: nothing measures how compile time and memory grow with the size of a program; `gate selftime`
+  times the build of `self/` alone (see "Tests").
 - **A directive stands at the indent of the code around it, and every branch parses.** maxon writes `#if`, `#else` and
   `#endif` at the first column whatever the depth of the code they stand among, and reads nothing of a branch the target
   leaves out; here the layout of a directive is part of the language ("Conditional compilation, tests and annotations"), so
