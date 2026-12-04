@@ -1119,10 +1119,10 @@ public type StreamingSubprocess is noncopyable
 		panic("StreamingSubprocess.wait: the runtime answered {rc}, which is none of an exit code, {WaitFailedAnswer}, {WaitTimedOutAnswer}, {WaitTreeSurvivedAnswer} and {ReapedElsewhereAnswer}")
 	end 'wait'
 
-	/// End the child's whole process tree at once, the kill a `wait` deadline sends but with no
-	/// wait to expire, and return once the child itself is gone. The child may already have exited: what it
-	/// left running is the tree. A process started with `runDetached()` is outside it. A handle
-	/// `release()` has given back answers `unconfirmed`.
+	/// End the child's whole process tree at once, the kill a `wait` deadline sends but with no wait to expire, and return once the
+	/// child itself is gone. The child may already have exited: what it left running is the tree. On Linux and macOS a process
+	/// started with `runDetached()` is outside it; on Windows a detached descendant is ended too. A handle `release()` has given back
+	/// answers `unconfirmed`.
 	public function endTree() returns process.TreeEnd
 		if released then return process.TreeEnd.unconfirmed("the child was released")
 		let rc = __Builtins.subprocessEndTree(try handle as FullRangeInt otherwise panic("out of range"))
@@ -1280,11 +1280,12 @@ public type StreamingSubprocess is noncopyable
 	end 'requireOpenProcess'
 
 	/// Parks the calling green thread until the child has ended or `deadline` has passed, as `ProcessHandle.waitExit` does of any
-	/// process, with these differences: the exit code of an ended child is always the child's own, as `wait` reports it (a code that
-	/// a signal gave, 128 plus the signal, included), `unsupported` only where the child's status went to another process; and the
-	/// child is left for `wait` or `pollExit` to reap. A deadline kills nothing, unlike `wait`'s, and is at least 1 ms
-	/// (`MxWaitDeadline.within` takes no 0, which `ProcessHandle.waitExit`'s `WaitDeadline.within(0)` makes 1 ms). Throws `notFound`
-	/// once the child is released, and what `ProcessHandle.waitExit` throws.
+	/// process, with these differences: the exit code of an ended child is always the child's own on every host, as `wait` reports it
+	/// (a code that a signal gave, 128 plus the signal, included), `unsupported` only where the child's status went to another
+	/// process; and it reaps the child, since the code is that of the child's own `wait()`, which `waitExit` calls once the child has
+	/// ended. A deadline kills nothing, unlike `wait`'s, and is at least 1 ms (`MxWaitDeadline.within` takes no 0, which
+	/// `ProcessHandle.waitExit`'s `WaitDeadline.within(0)` makes 1 ms). Throws `notFound` once the child is released, and what
+	/// `ProcessHandle.waitExit` throws.
 	public function waitExit(deadline MxWaitDeadline = MxWaitDeadline.none) returns process.ProcessWait throws process.ProcessError
 		try requireOpenProcess()
 		let waited = try opened.waitExit(waitDeadlineOf(deadline))

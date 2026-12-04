@@ -1,10 +1,12 @@
-/// Why `Process.list`, `Process.entry`, `Process.open`, `ProcessEntry.open` or `ProcessHandle.waitExit` gave nothing: no process has
-/// the id, or none of that id started when the entry says (`notFound`), the host does not let this user open the process
-/// (`notPermitted`), the host has no way to be told that a process that still runs has ended, which only `waitExit` meets
-/// (`unsupported`: a Linux whose kernel has no `pidfd_open`, because it is older than 5.3 or a filter or a container refuses it, and a
-/// Windows whose system has no wait completion packets, which is Wine in the builds that do not implement them), or the host could
-/// not list the processes, could not open or read the process, or what it gave is not what the runtime's row gives, or a wait was
-/// ended by the cancel of its coroutine (`failed`).
+/// Why `Process.list`, `Process.entry`, `Process.open`, `ProcessEntry.open` or a call of a `ProcessHandle` gave nothing: no
+/// process has the id, or none of that id started when the entry says (`notFound`), the host does not let this user open the
+/// process (`notPermitted`), the host has no way to be told that a process that still runs has ended, which `waitExit` and
+/// `notifyExit` meet (`unsupported`: a Linux whose kernel has no `pidfd_open`, because it is older than 5.3 or a filter or a
+/// container refuses it, a Windows whose system has no wait completion packets, which is Wine in the builds that do not implement
+/// them, and on any host an event queue that refuses the wait or the watch its entry, as a process out of descriptors meets), or
+/// no number for a signal, which `signal` meets (`unsupported`: every signal but `kill` on Windows), or the host could not list
+/// the processes, could not open or read the process, or what it gave is not what the runtime's row gives, or a wait was ended by
+/// the cancel of its coroutine (`failed`). `Process.list` throws only `failed`, and `Process.entry` that and `notFound`.
 /// @category System
 public enum ProcessError implements Error
 	notFound

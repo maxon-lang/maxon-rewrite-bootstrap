@@ -6578,11 +6578,11 @@ records that have no fields (`self/ast/builtins_library.tsv`), so a program call
 | `Process.isAlive(pid)` | `bool`, maxon's (the library's, over `__Builtins.processIsAlive`): whether a process of the id is running, false for 0, for an id past 2^31 - 1 and for a process that has ended, whether or not its parent has waited for it (`kill(pid, 0)` and the process's state, a zombie being one that has ended, on Linux and macOS; `OpenProcess` and a wait that times out on Windows, where an id off the granule of four is none) | — |
 | `Process.namespace()` | `String`, maxon's (over `__Builtins.processNamespace`): the name of the pid space the process belongs to, empty where the host cannot say: the target of `/proc/self/ns/pid` on Linux, `kern.bootsessionuuid` on macOS, the `MachineGuid` of `HKLM\SOFTWARE\Microsoft\Cryptography` on Windows | — |
 | `Process.hostname()` | `String`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.hostname`, `rt.os.hostname`): the machine's name as Go's `os.Hostname` gives it, as UTF-8. On Linux the nodename of `uname` (`struct new_utsname`'s layout and the call are rows of `self/backend/abi.tsv`) when it is not empty and under 64 bytes, else the first read of `/proc/sys/kernel/hostname` with its line feed dropped; on macOS `kern.hostname` (`sysctlbyname`, sized first, as Go's `syscall.Sysctl` does); on Windows `GetComputerNameExW` for `ComputerNamePhysicalDnsHostname`, asked once more with the size the first answer reported where it was `ERROR_MORE_DATA`, as the API's sizing protocol has it. The interpreter halts on it: a program that asks says `// native-only` | `HostnameError.unavailable` where the host gives no name (the library's own enum, since maxon's `ProcessIntrospectionError` has the three cases that a `match` is the one maxon needs) |
-| `Process.list()`, `Process.entry(pid)` | `ProcessEntryArray` and `ProcessEntry`, minimaxon's own, additions beyond maxon (the library's, over `__Builtins.processList`, `rt.os.processList`, `stdlib/system/process/ProcessEntry.maxon`): the processes the host lists, each with its id and its parent's as fields, and its name (`name()`, a `borrowed String` that views the one buffer the entries share, valid while the entry lives, so keeping it past the entry is `.clone()`), its start (`startTime()`, `Reading with Timestamp`, in UTC), its processor time (`cpu()`, `Reading with CpuTime`) and its resident memory (`resident()`, `Reading with ByteCount`) as functions that read the buffer when asked, a figure the host did not give being `unsupported` or, for the times and the memory of a process kept from this user, `denied`, and never 0. One buffer, whose room the library asks the runtime for with a capacity of 0 (`ProcessListing.roomAsked`: no enumeration, and the library keeps no size of its own, since the runtime outlives a call) and lists in, so that a listing is one enumeration of the host in a buffer of about the size it fills (the room of the last listing and a quarter more: about 20 KiB at 65 processes on WSL, where the zero fill of a 512 KiB buffer alone costs 11-13 us) and, where the runtime reports it needs more, again with the size it reported and a quarter more for the processes started since, for as long as the processes outgrow the room (that is the runtime's sizing protocol, and the loop ends at the first ask that fits: only a failure of the row itself is `failed`); the time of a call is the host's enumeration, not the library's, which adds under 0.15 ms at 500 processes: on x64 Windows `NtQuerySystemInformation(SystemProcessInformation)` alone takes 694 us for 217 processes (2607 threads) and about 1.6 ms for 498 (4007 threads, 644,816 bytes), the thread count being what drives it, and the runtime asks it once for each listing, with the room the last listing needed and a quarter more (`schedProcessKernelBytesOffset`, a megabyte before the first, grown to what it reports and a quarter more and asked again where the count has grown between two calls: 301 listings of 221, 498 and 794 processes were 301 kernel calls each); `__Builtins.processList` called with a capacity of 0 enumerates nothing and answers the room to list with, the bytes the last listing needed and a quarter more (`schedProcessListBytesOffset`) or 512 KiB before the first; the buffer and the one string of it that the names are viewed from are frozen once, and every entry holds a share of that frozen value (`share`, so an entry, and a `.clone()` of one, stays good after the list and the other entries are gone) and the offset of its record: a listing allocates one small record for each process and a few boxes besides, no name is copied and no `Reading` is built until it is asked for (`tests/run/the-library-process-list-gives-this-process-and-its-parent.maxon` holds the count to the processes and sixteen). The start is converted by host: a Windows FILETIME since 1601, macOS's microseconds since 1970, and on Linux the clock ticks of `/proc/<pid>/stat` since boot added to the boot time, which the clock minus the uptime (`CLOCK_BOOTTIME`, as the kernel counts the ticks) gives. `entry` is a listing and a search by id: no second listing path to keep right. The interpreter halts on the row, so a program that lists is `// native-only` | `ProcessError.notFound` for an id that no process has, `ProcessError.failed` where the host cannot list or the listing outgrew its sizing call |
-| `Process.open(pid)`, `ProcessEntry.open()` | `ProcessHandle`, minimaxon's own, additions beyond maxon (the library's, over `__Builtins.processOpen`, `processDetails` and `processClose`, `rt.os.processOpen`, `stdlib/system/process/ProcessHandle.maxon`): the process of an id, opened, and linear (`close()` ends it, `E3919` where it is left open). `details()` is a `ProcessDetails` read fresh at each call (`startTime`, `cpu`, `resident`, `peakResident`, `virtualSize`, `peakCommit`, `owner` as `uid(id)` or `sid(text)`, `path`, each a `Reading` that keeps why a figure is absent: `ended`, `denied` or `unsupported`, never 0) and `hasEnded()` says whether the process has ended; `entry.open()` holds the open to the start the listing gave, so an id taken by another process since is `notFound`. On Windows the handle is `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` and `SYNCHRONIZE` (it pins the process object), on Linux a pidfd where the kernel has `pidfd_open` with the start time of `/proc/<pid>/stat` as the identity, on macOS the unique id of `PROC_PIDUNIQIDENTIFIERINFO` (nothing pins an id there, so a window of microseconds remains between the open's checks and a later read). The interpreter halts on the rows, so a program that opens a process is `// native-only` | `ProcessError.notFound` (no process of the id, or none that started at the entry's start), `ProcessError.notPermitted` (the host does not let this user open it: another user's or a protected process), `ProcessError.failed` (the open or the read failed, or a wait was cancelled), `ProcessError.unsupported` (`waitExit` only: a process that still runs on a host that cannot be told of its end) |
-| `ProcessHandle.waitExit(deadline)` | `ProcessWait`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processWait` and `processExitStatus`, `rt.os.processWait`, `stdlib/system/process/ProcessHandle.maxon`): parks the green thread until the open process has ended (`ended(code)`, the code a `Reading with ProcessExitCode`: Windows gives it for any process, Linux and macOS do not for a process that is not this program's child) or the deadline (`WaitDeadline`, which ends nothing) has passed (`stillRunning`); `StreamingSubprocess` has `details()`, `hasEnded()` and `waitExit(deadline)` over the open process it holds for its child, the code being the child's own. The interpreter halts on the rows, so a program that waits is `// native-only` | `ProcessError.unsupported`, `ProcessError.failed` |
-| `ProcessHandle.notifyExit(message)` | `ExitWatch`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processNotify` and `processNotifyCancel`, `rt.os.processNotify`, `stdlib/system/process/ProcessHandle.maxon`): arms the process with a `services.PostedMessage` that the runtime posts to its service once when the process has ended (at once where it had), as `Timer.notifyAfter` posts one when its time is up; the linear `ExitWatch`'s `cancel()` answers `true` where the message was dropped and `false` where it had started. A watch costs one parked green thread of the runtime, which a `Timer` does not (the host must be asked before every park and after every wake); `StreamingSubprocess.notifyExit(message)` is the same over the child's open process. The interpreter halts on the rows, so a program that arms a watch is `// native-only` | `ProcessError.unsupported` (a process that still runs on a host that cannot be told of its end) |
-| `ProcessHandle.kill()`, `signal(Signal)`, `killTree()` | `Signal`, `SignalNumber` and `TreeEnd`, minimaxon's own, additions beyond maxon, which has no handle of a process that is not its child: **a departure from maxon, the library ends or signals any process the user may open** (over `__Builtins.processSignal` and `processEndTree`, `rt.os.processSignalOpen` and `rt.os.processEndTree`, `stdlib/system/process/ProcessHandle.maxon` and `Signal.maxon`): `kill()` is `signal(Signal.kill)` (the exit code 1 on Windows, SIGKILL elsewhere); `Signal` has `number()` and `fromNumber(raw)` per host (Windows: `kill` alone); `killTree()` gives `ended` or `survived(osError)` (`notPermitted` where the root's end was refused), where on Linux and macOS `ended` means every process FOUND was ended and not that no descendant remains (a re-parented grandchild outside the root's process group is left, and a tree whose root has ended is `notFound`), and on Windows the orphans of an ended root are found and a detached descendant is ended. `StreamingSubprocess.kill()` and `signal(Signal)` are the same over the child's open process. The interpreter halts on the rows, so a program that signals is `// native-only` | `ProcessError.notFound` (the process has ended, or its id was taken), `ProcessError.notPermitted` (also `killTree`'s refused root), `ProcessError.unsupported` (a signal the host has no number for), `ProcessError.failed` |
+| `Process.list()`, `Process.entry(pid)` | `ProcessEntryArray` and `ProcessEntry`, minimaxon's own, additions beyond maxon (the library's, over `__Builtins.processList`, `rt.os.processList`, `stdlib/system/process/ProcessEntry.maxon`): the processes the host lists, each with its id and its parent's as fields, and its name (`name()`, a `borrowed String` that views the one buffer the entries share, valid while the entry lives, so keeping it past the entry is `.clone()`), its start (`startTime()`, `Reading with Timestamp`, in UTC), its processor time (`cpu()`, `Reading with CpuTime`) and its resident memory (`resident()`, `Reading with ByteCount`) as functions that read the buffer when asked, a figure the host did not give being `unsupported` or, for the times and the memory of a process kept from this user, `denied`, and never 0. One buffer, whose room the library asks the runtime for with a capacity of 0 (`ProcessListing.roomAsked`: no enumeration, and the library keeps no size of its own, since the runtime outlives a call) and lists in, so that a listing is one enumeration of the host in a buffer of about the size it fills (the room of the last listing and a quarter more: about 20 KiB at 65 processes on WSL, where the zero fill of a 512 KiB buffer alone costs 11-13 us) and, where the runtime reports it needs more, again with the size it reported and a quarter more for the processes started since, for as long as the processes outgrow the room (that is the runtime's sizing protocol, and the loop ends at the first ask that fits: only a failure of the row itself is `failed`); the time of a call is the host's enumeration, not the library's, which added under 0.15 ms at 217 and at 498 processes on x64 Windows, where `NtQuerySystemInformation(SystemProcessInformation)` alone takes 694 us for 217 processes (2607 threads) and about 1.6 ms for 498 (4007 threads, 644,816 bytes), the thread count being what drives it, and the runtime asks it once for each listing, with the room the last listing needed and a quarter more (`schedProcessKernelBytesOffset`, a megabyte before the first, grown to what it reports and a quarter more and asked again where the count has grown between two calls: 301 listings of 221, 498 and 794 processes were 301 kernel calls each); `__Builtins.processList` called with a capacity of 0 enumerates nothing and answers the room to list with, the bytes the last listing needed and a quarter more (`schedProcessListBytesOffset`) or 512 KiB before the first; the buffer and the one string of it that the names are viewed from are frozen once, and every entry holds a share of that frozen value (`share`, so an entry, and a `.clone()` of one, stays good after the list and the other entries are gone) and the offset of its record: a listing allocates one small record for each process and a few boxes besides, no name is copied and no `Reading` is built until it is asked for (`tests/run/the-library-process-list-gives-this-process-and-its-parent.maxon` holds the count to the processes and sixteen). The start is converted by host: a Windows FILETIME since 1601, macOS's microseconds since 1970, and on Linux the clock ticks of `/proc/<pid>/stat` since boot added to the boot time, which the clock minus the uptime (`CLOCK_BOOTTIME`, as the kernel counts the ticks) gives. `entry` is a listing and a search by id: no second listing path to keep right. The interpreter halts on the row, so a program that lists is `// native-only` | `ProcessError.notFound` for an id that no process has, `ProcessError.failed` where the host cannot list |
+| `Process.open(pid)`, `ProcessEntry.open()` | `ProcessHandle`, minimaxon's own, additions beyond maxon (the library's, over `__Builtins.processOpen`, `processDetails` and `processClose`, `rt.os.processOpen`, `stdlib/system/process/ProcessHandle.maxon`): the process of an id, opened, and linear (`close()` ends it, `E3919` where it is left open). `details()` is a `ProcessDetails` read fresh at each call (`startTime`, `cpu`, `resident`, `peakResident`, `virtualSize`, `peakCommit`, `owner` as `uid(id)` or `sid(text)`, `path`, each a `Reading` that keeps why a figure is absent: `ended`, `denied` or `unsupported`, never 0) and `hasEnded()` says whether the process has ended; `entry.open()` holds the open to the start the listing gave, so an id taken by another process since is `notFound`. On Windows the handle is `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` and `SYNCHRONIZE` (it pins the process object), on Linux a pidfd where the kernel has `pidfd_open` with the start time of `/proc/<pid>/stat` as the identity, on macOS the unique id of `PROC_PIDUNIQIDENTIFIERINFO` (flavor 17 of `proc_pidinfo`, which libproc's private header declares and the public SDK does not; nothing pins an id there, so a window of microseconds remains between the open's checks and a later read). The interpreter halts on the rows, so a program that opens a process is `// native-only` | `ProcessError.notFound` (no process of the id, or none that started at the entry's start), `ProcessError.notPermitted` (the host does not let this user open it: another user's or a protected process), `ProcessError.failed` (the open or the read failed, or a wait was cancelled), `ProcessError.unsupported` (`waitExit` and `notifyExit`: a process that still runs on a host that cannot be told of its end, or whose event queue refuses the wait its entry; `signal`: a signal the host has no number for) |
+| `ProcessHandle.waitExit(deadline)` | `ProcessWait`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processWait` and `processExitStatus`, `rt.os.processWait`, `stdlib/system/process/ProcessHandle.maxon`): parks the green thread until the open process has ended (`ended(code)`, the code a `Reading with ProcessExitCode`: Windows gives it for any process, and on Linux and macOS it is `unsupported` for every process, this program's own children included) or the deadline (`WaitDeadline`, which ends nothing) has passed (`stillRunning`); `StreamingSubprocess` has `details()`, `hasEnded()` and `waitExit(deadline)` over the open process it holds for its child, the code being the child's own on every host. The interpreter halts on the rows, so a program that waits is `// native-only` | `ProcessError.unsupported`, `ProcessError.failed` |
+| `ProcessHandle.notifyExit(message)` | `ExitWatch`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processNotify` and `processNotifyCancel`, `rt.os.processNotify`, `stdlib/system/process/ProcessHandle.maxon`): arms the process with a `services.PostedMessage` that the runtime posts to its service once when the process has ended (at once where it had), as `Timer.notifyAfter` posts one when its time is up; the linear `ExitWatch`'s `cancel()` answers `true` where the message was dropped and `false` where it had started. A watch costs one parked green thread of the runtime, which a `Timer` does not (the host must be asked before every park and after every wake); `StreamingSubprocess.notifyExit(message)` is the same over the child's open process. The interpreter halts on the rows, so a program that arms a watch is `// native-only` | `ProcessError.unsupported` (a process that still runs on a host that cannot be told of its end, or whose event queue refuses the watch its entry) |
+| `ProcessHandle.kill()`, `signal(Signal)`, `killTree()` | `Signal`, `SignalNumber` and `TreeEnd`, minimaxon's own, additions beyond maxon, which has no handle of a process that is not its child: **a departure from maxon, the library ends or signals any process the user may open** (over `__Builtins.processSignal` and `processEndTree`, `rt.os.processSignalOpen` and `rt.os.processEndTree`, `stdlib/system/process/ProcessHandle.maxon` and `Signal.maxon`): `kill()` is `signal(Signal.kill)` (the exit code 1 on Windows, SIGKILL elsewhere); `Signal` has `number()` and `fromNumber(raw)` per host (Windows: `kill` alone); `killTree()` gives `ended` or `survived(osError)` (`notPermitted` where the root's end was refused), where on Linux and macOS `ended` means every process FOUND was ended and not that no descendant remains (a re-parented grandchild outside the root's process group is left, every member of a group the root leads is ended, a process placed in it that does not descend from the root included, and a tree whose root has ended is `notFound`), and on Windows the orphans of an ended root are found and a detached descendant is ended. `StreamingSubprocess.kill()` and `signal(Signal)` are the same over the child's open process. The interpreter halts on the rows, so a program that signals is `// native-only` | `ProcessError.notFound` (the process has ended, or its id was taken), `ProcessError.notPermitted` (also `killTree`'s refused root; on macOS a user's `Process.open` of another user's process already throws it), `ProcessError.unsupported` (a signal the host has no number for), `ProcessError.failed` |
 | `InterruptWatch.watch(signals)` | `InterruptWatch`, minimaxon's own, an addition beyond maxon, Go's `signal.Notify` (the library's, over `__Builtins.interruptWatch`, `rt.os.interruptWatch`, `stdlib/system/process/InterruptWatch.maxon`): a linear watch (`cancel()` ends it, `E3919` where it is left) from which each signal of the set that comes is a pending signal instead of its default action; a signal named twice is watched once, and a set of no signals panics, a programming error. On Windows `interrupt` is Ctrl-C and Ctrl-Break, and `terminate` is what Go's `Notify` calls SIGTERM: the close of the console always, and a logoff or a shutdown where the system delivers one to the program, which it does to a service and not to an interactive console program (nor to one whose process loaded user32 or gdi32). The interpreter halts on the rows, so a program that watches is `// native-only` | `InterruptError.notSubscribable(signal)` (`kill` or `stop`), `InterruptError.unsupported(signal)` (a signal the host never gives a program: on Windows all but `interrupt` and `terminate`), naming the first refused in the set's order |
 | `InterruptWatch.notify(signals, message)` | `InterruptWatch`, as `watch`, armed with a `services.PostedMessage` that the runtime posts to its service once, when a signal of the set comes (at once where one is pending) | as `watch`, with the message dropped, never handled |
 | `w.next(deadline)`, `w.take()` | `Reading with Signal`, `Signals`, minimaxon's own (over `__Builtins.interruptNext` and `interruptTake`): `next` parks until a signal is pending and takes the lowest (`value(signal)`), or gives `ended` where the deadline passed first and where the coroutine was cancelled, which a `Reading` cannot tell apart; `take` takes every pending signal, the lowest number first, without waiting | — |
@@ -8815,7 +8815,9 @@ their rule).
   a program that asks is `// native-only`.
 - **`Process.list()` and `Process.entry(pid)` are minimaxon's, additions beyond maxon, which cannot list the processes of the host.**
   They give `ProcessEntry` values (id and parent as fields; the name, as a view that `.clone()` keeps, and `Reading`s of the start, the processor time and the resident memory as functions of the entry) and
-  throw the library's `ProcessError` (`notFound`, `notPermitted`, `failed`); see "The OS". The interpreter halts on the row, so a program that lists
+  throw the library's `ProcessError`: `list()` throws `failed` where the host cannot list (or gave what the runtime's row does not), and
+  `entry(pid)` throws that, and `notFound` where no listed process has the id; see "The
+  OS". The interpreter halts on the row, so a program that lists
   is `// native-only`.
 - **`Process.open(pid)`, `ProcessEntry.open()` and `ProcessHandle` are minimaxon's, additions beyond maxon, which has no handle of another
   process** (`stdlib/system/process/ProcessHandle.maxon`, over `__Builtins.processOpen`, `processDetails` and `processClose`, below).
@@ -8836,23 +8838,31 @@ their rule).
   closest the kernel keeps. The start is converted as a listing's is, so on Linux two reads of one process may differ by the few
   milliseconds that the boot time (the clock less the uptime) varies by. `hasEnded()` is the row's ended word: true once the process
   has, whether or not its parent has waited for it, and for an id that another process has taken since the open (every read is
-  compared with the identity the open kept; where the open pins the id, on Windows and on Linux with a pidfd, that cannot happen); on Windows an ended process whose object the host still holds opens, and reads as ended. Both read the record with one ask
+  compared with the identity the open kept: on Windows an open handle keeps the id from being recycled, so that cannot happen there;
+  on Linux a pidfd names the process exactly for its signal and its wait but does not keep its id from being taken once the process
+  is reaped, and the start time that every read compares, as macOS's reads compare the unique id, makes a taken id read as ended); on
+  Windows an ended process whose object the host still holds opens, and reads as ended. Both read the record with one ask
   of 1 KiB and, where the row says it needs more, one more of the size it said; a record larger yet is `failed`. The interpreter halts
-  on the rows, so a program that opens a process is `// native-only`. Ending a process and signalling it are not here: they come
-  in a later stage.
+  on the rows, so a program that opens a process is `// native-only`. Ending a process and signalling it are `kill()`,
+  `signal(Signal)` and `killTree()` (below).
 - **`ProcessHandle.waitExit(deadline)` is minimaxon's, an addition beyond maxon, which cannot wait for a process that is not its own
   child** (`stdlib/system/process/ProcessHandle.maxon`, over `__Builtins.processWait` and `processExitStatus`, below). It parks the
   calling green thread until the process has ended or the deadline has passed and gives a `ProcessWait`: `ended(code)`, where `code`
-  is a `Reading with ProcessExitCode` (the process's exit code where the host gives one for any process, which Windows does with
-  `GetExitCodeProcess`, and `unsupported` on Linux and macOS, where the status of a process that is not this program's child is
-  the parent's alone) or `stillRunning` where the deadline passed first. The deadline is the built-in `WaitDeadline` (`none` or
+  is a `Reading with ProcessExitCode` (the process's exit code on Windows, which gives it for any process with
+  `GetExitCodeProcess`, and `unsupported` on Linux and macOS for every process, this program's own children included: a child's
+  status belongs to the wait that reaps it, and a spawned child's code is its `StreamingSubprocess.waitExit`'s) or
+  `stillRunning` where the deadline passed first. The deadline is the built-in `WaitDeadline` (`none` or
   `within(ms)`), and it ends nothing: where `StreamingSubprocess.wait`'s deadline kills the child, this one only gives up the wait.
   `within(0)` waits 1 ms, since the row's 0 means no deadline. A process that has ended answers `ended` at once, on a handle opened
-  after its end too. Any number of green threads may wait for one process, each on a handle of its own (a handle is linear, so a
-  coroutine opens the id again; the runtime's records are one for each open, and the one truth that a process has ended is shared by
-  those that name the same process). The row's answers map as follows: 0 `ended`, 1 `stillRunning`, 4 `ProcessError.unsupported` (a
-  process that still runs on a Linux whose kernel has no `pidfd_open`, or a Windows without wait completion packets, and the
-  library never polls instead), 3 (the coroutine was cancelled) `ProcessError.failed`, as the library's other parked waits report a
+  after its end too (on Linux and macOS only while it is unreaped: a reaped process is `notFound` at the open). Any number of green
+  threads may wait for one process, each on a handle of its own (a handle is linear, so a coroutine opens the process again, through
+  `entry.open()` where its start must be checked, since `Process.open(pid)` opens whatever process has the id then; the runtime's
+  records are one for each open, and the one truth that a process has ended is shared by those that name the same process), and each
+  wait holds one entry of the host's event queue while it waits (a duplicate of the pidfd on Linux, a kqueue on macOS, a wait
+  completion packet on Windows). The row's answers map as follows: 0 `ended`, 1 `stillRunning`, 4 `ProcessError.unsupported` (a
+  process that still runs on a Linux whose kernel has no `pidfd_open`, a Windows without wait completion packets, or, on any host,
+  an event queue that refuses the wait its entry, as a process out of descriptors meets; the library never polls instead), 3
+  (the coroutine was cancelled) `ProcessError.failed`, as the library's other parked waits report a
   cancelled transfer (`StreamingSubprocess.wait` answers its wait failure, a socket's read its receive failure), and 2 (the word was
   closed during the wait) and a word that names no open process are a panic naming the broken invariant, since a handle's `close`
   consumes it and no wait can be parked on a handle that is being closed: the answer is unreachable through the library. No thread is
@@ -8862,7 +8872,7 @@ their rule).
   opened as the child starts, while nothing has reaped it, so its id is the child's own, and closed by `release()`): `details()`,
   `hasEnded()` and `waitExit(deadline)` read and wait through it, with `MxWaitDeadline` as the deadline, and `waitExit` gives the
   child's own exit code on every host (the one `wait` reports, 128 plus the signal for a child that a signal ended), after the process
-  has ended, from the child machinery that reaps it. All three throw `ProcessError.notFound` once the child is released, and a second
+  has ended, from the child's own `wait()`, which reaps it. All three throw `ProcessError.notFound` once the child is released, and a second
   `release()` is as safe as it was. A child that cannot be opened ends the spawn (`spawnFailed`) through `release()` after `endTree()`.
   `wait`, `pollExit`, `pollTermination`, `endTree`, `usage` and `release` are as they were. The child holds the open process as a
   word, as it holds its runtime handle (`handle`, the word of the runtime's table for the child, its pipes and its process), both ended
@@ -8873,7 +8883,8 @@ their rule).
   `services.PostedMessage` (`h.post(T.Message.kind(...))`) which the runtime posts to its service once, when the process has ended (at
   once where it had, on every host), with no coroutine of the program waiting, and gives an `ExitWatch`, a linear value (`E3919`
   where it is left) that `cancel()` ends and frees, as a `Timer`'s `cancel()` does: a service's state that holds one implements `Ends`
-  and its `finish` cancels it. Any number of watches may be armed on one process, each with its own message. **`cancel()` answers a
+  and its `finish` cancels it. Any number of watches may be armed on one process, each with its own message and each
+  holding one entry of the host's event queue, as a wait does. **`cancel()` answers a
   `bool`, where a `Timer`'s `cancel()` answers nothing: `true` where the message was dropped (never handled), whether the process had
   ended or not (a message that is posted and queued and has not started is taken back, as a `Timer`'s cancel takes back a fire that
   is queued, and one that the close of the process's handle or the end of the service dropped is dropped), `false` where it had
@@ -8887,7 +8898,8 @@ their rule).
   program is no deadlock (exit 92) while it waits for nothing but a watch of a process that runs, and, as with a `Timer`, an armed
   watch does not keep the program alive once `main` returns (in an executable that counts its allocations the parked thread of a
   watch that was not cancelled is a reported leak). The row's answers map as follows: a watch above 0 `ExitWatch`, -2 (the host has no
-  way to be told of the end of a process that runs) `ProcessError.unsupported`, with the message dropped, and -1 (the word names no open
+  way to be told of the end of a process that runs, or its event queue refused the watch its entry)
+  `ProcessError.unsupported`, with the message dropped, and -1 (the word names no open
   process) a panic naming the broken invariant, since a handle that is open cannot give it and the watch is armed while the call holds
   the handle: unreachable through the library. `StreamingSubprocess.notifyExit(message)` does the same over the open process it holds
   for its child, as `waitExit` does, and throws `ProcessError.notFound` (the message dropped) once the child is released, whose
@@ -8904,7 +8916,9 @@ their rule).
   Windows, SIGKILL on Linux and macOS. `signal` throws `notFound` for a process that has ended (whether or not it has been waited
   for) or whose id another process took, which **is a real answer here and no broken invariant** as `waitExit`'s closed word is:
   an open handle can still name a process that has ended, so the row's -1 is `notFound`, not a panic; `notPermitted` for the
-  row's -2, `failed` for -3 (the host's error is the last failure's, which `ProcessError` does not carry) and `unsupported` for
+  row's -2 (on macOS a user's `Process.open` of another user's process already throws `notPermitted`, so there the refusal
+  comes at the open, before any signal), `failed` for -3 (the host's error is the last
+  failure's, which `ProcessError` does not carry) and `unsupported` for
   -4, which a signal that `Signal.number()` calls `unsupported` never reaches the row for (Windows gives the kill alone). The
   signal is a request that `waitExit` confirms. **`killTree()` answers a `TreeEnd`** (the union that `StreamingSubprocess.endTree`
   gives, now declared beside `OsErrorCode` in the process module that both modules can name): `ended` for the row's 0,
@@ -8913,9 +8927,11 @@ their rule).
   `StreamingSubprocess.endTree`'s alone (its kill refused and no wait saw the child end, or the child released), never `killTree`'s. **Linux and macOS: success means that every process FOUND was
   ended, not that no descendant remains.** The shape that escapes: root, then a middle process that has exited, then a grandchild
   that was re-parented to init or launchd: it is ended only if it is in a process group that the root leads, and otherwise it is
-  left running and the answer is still `ended`; and a tree whose root has ended can no longer be found: `notFound`. Session
-  leaders (`setsid`, a detached start) are exempt there. **Windows**: the orphans of an ended root are still found (the
-  handle pins the root's id, the creation times link them, and for a child of this program the job and the members it noted),
+  left running and the answer is still `ended`; the group's kill ends every member of the group, a process placed in it that does
+  not descend from the root included; and a tree whose root has ended can no longer be found: `notFound`. Session
+  leaders (`setsid`, a detached start) are exempt there. **Windows**: the orphans of an ended root are still found (an
+  open handle keeps the root's id from being recycled, the creation times link them, and
+  for a child of this program the job and the members it noted),
   and the answer is `ended`; the end also ends a detached descendant, which POSIX leaves; and what stays unlinked is an orphan
   whose ended parent never was in the job or was not recorded (the job's join notice can be missed). Windows signals only `kill`
   (every other `Signal` is `unsupported`), and every end of a process there has the exit code 1. `StreamingSubprocess.kill()`
@@ -9040,7 +9056,8 @@ their rule).
   (`PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE`), which pins the process object, with its creation time; on Linux a pidfd
   where the kernel has `pidfd_open` (Go's `os.Process` does the same; `ENOSYS`, `EPERM`, `EACCES` and `EINVAL` mean none, and the
   start time of `/proc/<pid>/stat`, read before and after the open, is the identity alone); on macOS the unique id of
-  `PROC_PIDUNIQIDENTIFIERINFO`, read before and after the start time of `PROC_PIDTBSDINFO`, which no other process of the boot has.
+  `PROC_PIDUNIQIDENTIFIERINFO` (flavor 17 of `proc_pidinfo`, which libproc's private header declares and the public SDK does
+  not), read before and after the start time of `PROC_PIDTBSDINFO`, which no other process of the boot has.
   Where the system refuses that identity read to this user (macOS gives `EPERM` for another user's process, `launchd` among them),
   the open gives `-2`, as Windows and Linux do for a process the user may not open; such a process is still seen by `Process.list`,
   with its id, its parent's and its name from the listing.
@@ -9055,8 +9072,10 @@ their rule).
   name, as `NtQuerySystemInformation` is); Linux `/proc/<pid>/stat`, `/proc/<pid>/status` (`Uid`, `VmPeak`, `VmSize`, `VmHWM`) and the
   `exe` link; macOS `PROC_PIDTBSDINFO`, `PROC_PIDTASKINFO` and `PROC_PIDPATHINFO`. The most committed memory is Windows' peak pagefile
   usage; on Linux it is `VmPeak`, the peak of the address space, which is the closest the kernel keeps (it has no commit accounting
-  for a process); macOS has no such figure without `proc_pid_rusage`, which needs a libSystem import, so it is unsupported there, as the
-  most resident memory is. A figure absent for a process of another user is `denied` where the system says it refused it. The
+  for a process); the runtime reads no such figure on macOS (`proc_pid_rusage`, which
+  keeps peaks, is not called), so it is unsupported there, as
+  the most resident memory is. A figure absent for a process of another user is `denied` where the system says it refused it; on
+  macOS the open of another user's process is refused (above), so no details of one are read there. The
   interpreter halts on the rows, so a program that opens a process is `// native-only`.
 - **`__Builtins.processWait` and `processExitStatus` are minimaxon's, additions beyond maxon, which cannot wait for a process that is
   not its own child (the floor of the library's `ProcessHandle.waitExit`).** `processWait(handle, ms)` parks the calling green thread on
@@ -9095,12 +9114,16 @@ their rule).
   is ended at once (`exitGone`). The first wait to see an end marks the record (and the other open records of the same process,
   those opened after too) and wakes the waits that are parked on it, and every reader of a marked record, the details and so
   `hasEnded` as the waits, answers ended while the system still shows the process mid-exit: none says it runs after another has
-  said it ended. A mark lives with its records: an open of the process after every marked record was closed asks the system alone,
+  said it ended. A `StreamingSubprocess`'s `pollExit` and `pollTermination` read the reaping wait of the subprocess rows, not the
+  mark: on macOS, where `NOTE_EXIT` comes before `waitpid` can take the child, they can answer `running` for a moment after a wait
+  of the open process said it ended, so a program that needs the two to agree calls `wait()` first. A mark lives with
+  its records: an open of the process after every marked record was closed asks the system alone,
   and finds the zombie within the moments that the exit takes. The wait is an
   event wait, so a program that waits only for a process is not quiet and meets no deadlock. `processExitStatus(handle)` is the exit
-  code of an ended process where the host gives it for any process, which is Windows' `GetExitCodeProcess` alone; Linux and macOS give
-  a child's status to the wait that reaps it and no more, so a process that is not this one's child has none, and the answer there is
-  `-1` (as it is for a process that runs and for a word that names no open process). The interpreter halts on the rows.
+  code of an ended process where the host gives it for any process, which is Windows' `GetExitCodeProcess` alone; on Linux and macOS it is
+  `-1` for every open process, this program's own children included, since the system gives a child's status to the wait that reaps
+  it and no more (a run's child's code is the subprocess rows'); `-1` is also the answer for a process that runs and for a word that
+  names no open process. The interpreter halts on the rows.
 - **`__Builtins.processNotify` and `processNotifyCancel` are minimaxon's, additions beyond maxon (the floor of the library's
   `ProcessHandle.notifyExit` and its `ExitWatch`'s `cancel`, as `timerNew` and `timerCancel` are a `Timer`'s).** `processNotify(handle,
   record)` arms the open process that the word names with the record of a posted message (`services.PostedMessage`), which the runtime
@@ -9139,7 +9162,9 @@ their rule).
   process the user may open, whoever started it, **a departure from maxon**. `processSignal(handle, number)` gives the host's signal
   number to the process of an open word and to that process alone: `0` for a delivery (a request: the process ends in its own time,
   which `processWait` confirms), `-1` for a word that names no open process, for a process seen to have ended and for one whose id another
-  process has taken, `-2` where the host refuses the user the signal, `-3` where it failed (its error is the last failure's) and `-4`
+  process has taken, `-2` where the host refuses the user the signal (on macOS
+  `processOpen` already gives `-2` for another user's process, so a user
+  meets the refusal there at the open), `-3` where it failed (its error is the last failure's) and `-4`
   for a number that the host has no signal for (Windows gives the kill, 9, which ends the process with the exit code 1 as
   `TerminateProcess(…, 1)` does, and no other). Linux sends it with `pidfd_send_signal` on the pidfd of the open (`linuxSysPidfdSendSignal`,
   kernel 5.1, an `abi.tsv` const and no import), which names the process exactly, so that no process that took its id is signalled; a
@@ -9147,9 +9172,10 @@ their rule).
   id needs the kernel's counter to wrap in it), as Go's fallback does. **macOS has no pidfd and signals by id**: the call asks whether the
   process has ended (its unique id, which no other process of the boot has, is the one the open kept, and it is no zombie) and then
   `kill`s, so that the window left is the microseconds between the two, in which another process would have to take the id by the
-  counter of 99999 ids wrapping: documented and not closed. Windows opens the process again with the access to end it (the open
-  asked for the least) and compares its creation time with the open's before `TerminateProcess`; a process that has ended answers
-  ACCESS_DENIED to it, which its handle's signal tells from a refusal. A child of this process and one that is not are the same row. A
+  counter of 99999 ids wrapping: documented and not closed. Windows opens the process again at each signal (`OpenProcess` with the
+  access to end it, the open having asked for the least), compares its creation time with the open's, tells a process that has
+  already ended, which answers ACCESS_DENIED to it, from a refusal by its handle's signal, and then calls `TerminateProcess` with the
+  exit code 1. A child of this process and one that is not are the same row. A
   signal number that the library hands over is the host's own (`Signal.number()`); `0` and a number the host has none for never reach
   the row. `processEndTree(handle)` ends the process and the tree below it as the host knows it, whoever started it, and answers `0`
   once none is left running, `-1` for a word that names no open process, for a root that has ended on Linux and macOS and for a root
@@ -9157,7 +9183,9 @@ their rule).
   still ran five seconds after (`descendantEndBoundMs`), its error the last failure's. **The tree is the host's, and every act on it is
   tied to the identity of the process it is on, never to an id alone.** On Linux and macOS it is the process, stopped first, by its own
   identity, so that it forks no more, and what descends from it by parent, found round after round and each stopped as found until a
-  round finds none, then killed newest first, the root last with the process group it leads where it leads one, and waited for; a
+  round finds none, then killed newest first, the root last with the process group it leads
+  where it leads one (a kill of every member of the group, a process
+  placed in it that does not descend from the root included), and waited for; a
   descendant that leads a session of its own (`setsid`, a detached start) is exempt and so is what is below it, and a process whose
   parent had ended before the end began is init's and no part of it. A process the listing names is a member only once it is
   opened (the pidfd and start time of Linux, the unique id of macOS: `memberOpen`), is the child of a member that is alive (its parent
@@ -9177,9 +9205,9 @@ their rule).
   group's kill of the root's own id. On Windows it is the sweep (`sweepEnd`, which the deadline of a run and `subprocessEndTree`
   share): every process that descends from the root by the parent id and the creation times is opened, then ended, newest first, **a
   process that was detached from the tree included, which a Windows process keeps no mark of**, so a tree end ends a descendant on
-  Windows that it leaves on Linux and macOS; and an orphan of a root that has ended is found there too (`0`), the open's handle pinning
-  the root's id for as long as it is open, which no process can take, and each member's creation time is compared with the list's
-  after it is opened, so that a root whose id was taken (a record made stale, `-1` from `hostRootStands`) is never swept. A refused
+  Windows that it leaves on Linux and macOS; and an orphan of a root that has ended is found there too (`0`), an open handle keeping
+  the id from being recycled (Microsoft's documented condition for trusting an id), and the creation times are compared besides, so
+  a reused id is never swept (a record made stale, `-1` from `hostRootStands`). A refused
   member is skipped after the others are ended, and answers `-3` if it runs on. `__Builtins.debugProcessRetarget(handle, id)` (one of the debug rows, as `debugProcessSignal` is, and halted by the interpreter alike) is the
   door of the test of the end of a tree whose root's id was taken (`tests/library/process-rows-leave-the-tree-of-a-reused-id-alone.maxon`):
   it re-aims a record at another id and keeps the identity its open pinned, which no test can otherwise reach, the counter of ids having
@@ -9206,7 +9234,7 @@ their rule).
   every thread that starts while it is watched), as Go's `Notify` unblocks a blocked signal. The one exception is a signal found with
   its default action where that default ignores it (SIGWINCH, SIGCONT, and on macOS SIGIO and SIGINFO): its handler stays after the
   last cancel and drops what comes, since giving such a signal its default back while it comes can kill a process of many threads on
-  macOS, and Go keeps its handler for every signal; an exec gives a caught signal its default, so a child sees no difference for
+  macOS, and Go keeps its handler for such signals; an exec gives a caught signal its default, so a child sees no difference for
   these (SIGHUP and SIGINT in a child are below). A signal whose default ends the process gets its action back, so a program that
   cancels its watch is ended by the next Ctrl-C again. The
   handler runs on whatever thread the system chose, one that is not the runtime's among them, so it reaches the hub through
@@ -9231,7 +9259,7 @@ their rule).
   console, and to every process in it that shares this console (`GenerateConsoleCtrlEvent`); the system gives `0` where it took the
   event and `1` where it did not (for example a process that leads no group or has no console of this program's), and the runtime
   checks neither condition. Linux and macOS never call it. **It differs from Go** in two things: SIGQUIT keeps the system's
-  default (a core and 131), not Go's dump
+  default (death by the signal, which a shell reports as 131, with a core where core dumps are enabled), not Go's dump
   and exit 2; and a signal other than SIGHUP and SIGINT that the program was started with ignored stays ignored while nothing watches
   it, where Go's runtime would install its handler and die by it. On Windows the time-out that the system gives a handler holds
   only for the close of the console. The interpreter halts on the rows.
