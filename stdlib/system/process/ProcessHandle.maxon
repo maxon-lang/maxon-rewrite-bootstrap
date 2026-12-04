@@ -248,6 +248,50 @@ function waitMsOf(deadline WaitDeadline) returns Count
 	end 'bound'
 end 'waitMsOf'
 
+// What `__Builtins.processNotify` answers where it arms nothing (the row's own): the word names no open process, the host has no way
+// to be told of the end of a process that runs. Any other negative number is no answer of the row; a watch is the word that is above 0.
+let NotifyNoProcess = -1 as FullRangeInt
+
+let NotifyUnsupported = -2 as FullRangeInt
+
+// What `__Builtins.processNotifyCancel` answers: the message was dropped (never handled), or it had started (handled, or dropped by the
+// state of its service).
+let NotifyCancelDropped = 1 as FullRangeInt
+
+let NotifyCancelStarted = 0 as FullRangeInt
+
+/// The watch of a message that `ProcessHandle.notifyExit` armed: the runtime posts the message to its service once, when the process
+/// has ended (at once where it had), as a `Timer` posts its message when its time is up. It is ended by `cancel()`, never dropped
+/// (E3919): a service's state that holds one implements `Ends`, and its `finish` cancels it.
+///
+/// Unlike a `Timer` or a socket's notify, an armed watch costs one parked green thread of the runtime (and its stack) for as long as
+/// the process runs, bounded by the processes a program watches. A posted message has no way to be asked again, and the host's event
+/// queue can hold an event of an earlier owner of the entry the watch waits on, so the host must be asked before every park and after
+/// every wake, which only a green thread does; the thread ends with the watch, whichever way: its `cancel()`, the close of the
+/// process's handle, or the end of the service. Like an armed `Timer`, a watch does not keep the program alive past the return of
+/// `main`, and a program that waits for nothing but a watch of a process that runs is no deadlock (exit 92). It is an addition beyond
+/// maxon.
+/// @category System
+public type ExitWatch
+	let watch as FullRangeInt
+
+	static function over(watch FullRangeInt) returns ExitWatch
+		return ExitWatch{watch: watch}
+	end 'over'
+
+	/// Ends the watch and frees it, and says whether its message was dropped: true where the message was never handled, whether the
+	/// process had ended or not (a message that is posted and queued and has not started is taken back, as a `Timer`'s cancel takes
+	/// back a fire that is queued), or had been dropped by the close of the process's handle or the end of the service; false where
+	/// the message had started (it is handled, or was dropped by the state of its service). A cancel before the end of the process
+	/// never posts, whatever the process does after it.
+	public function cancel(destructs self) returns bool
+		let answer = __Builtins.processNotifyCancel(watch)
+		if answer == NotifyCancelDropped then return true
+		if answer == NotifyCancelStarted then return false
+		panic("ExitWatch.cancel: the runtime answered {answer}, which is neither {NotifyCancelDropped} nor {NotifyCancelStarted}")
+	end 'cancel'
+end 'ExitWatch'
+
 /// The word of the runtime's handle table that names an open process, good until `close`, and the reads and waits that the word
 /// takes. It is what a `ProcessHandle` is made of, with no part in who ends it: a `StreamingSubprocess` holds one for its child
 /// and closes it at `release()`, where a handle's linear value could not be held by a type that `release()` leaves droppable.
@@ -306,6 +350,13 @@ export type OpenProcess
 		end 'closed'
 		panic("ProcessHandle.waitExit: the runtime answered {answer}, which is none of {WaitEnded}, {WaitExpired}, {WaitClosed}, {WaitCancelled} and {WaitUnsupported}, for a word that the handle holds open")
 	end 'waitExit'
+
+	export function notifyExit(consumes message services.PostedMessage) returns ExitWatch throws ProcessError
+		let watch = __Builtins.processNotify(word, message.registered())
+		if watch == NotifyUnsupported then throw ProcessError.unsupported
+		if watch <= NoOpenWord then panic("ProcessHandle.notifyExit: the runtime answered {watch}, which is no watch ({NotifyNoProcess}, that the word names no open process, is one that a handle that is open cannot give)")
+		return ExitWatch.over(watch)
+	end 'notifyExit'
 
 	// exitCode is the exit code of the ended process where the host gives one for any process.
 	function exitCode() returns core.Reading with ProcessExitCode
@@ -368,6 +419,17 @@ public type ProcessHandle is noncopyable
 	public function waitExit(deadline WaitDeadline = WaitDeadline.none) returns ProcessWait throws ProcessError
 		return try inner.waitExit(deadline)
 	end 'waitExit'
+
+	/// Arms `message` to be posted to its service once, when the process has ended (at once where it had), with no coroutine of the
+	/// program waiting for it, and gives the `ExitWatch` that ends the arm: the way to be told of an end that a service has no
+	/// coroutine to wait for, as `Timer.notifyAfter` is for a time. Any number of watches may be armed on one process, each with its
+	/// message. It costs one parked green thread of the runtime for each armed watch, which a `Timer` does not (see `ExitWatch`).
+	/// The close of this handle drops the watches armed on it, whose messages are never handled and whose `cancel()` says so, and the
+	/// process runs on. Throws `unsupported` for a process that still runs on a host that has no way to be told of its end (see
+	/// `ProcessError`; a process that has ended is posted at once on every host), the message dropped. It is an addition beyond maxon.
+	public function notifyExit(consumes message services.PostedMessage) returns ExitWatch throws ProcessError
+		return try inner.notifyExit(message)
+	end 'notifyExit'
 
 	/// Ends the handle: the host's hold on the process is let go. The process itself is untouched.
 	public function close(destructs self)

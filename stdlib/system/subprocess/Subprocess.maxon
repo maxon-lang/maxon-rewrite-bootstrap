@@ -1285,6 +1285,18 @@ public type StreamingSubprocess is noncopyable
 		end 'waited'
 	end 'waitExit'
 
+	/// Arms `message` to be posted to its service once the child has ended, as `ProcessHandle.notifyExit` does of any process, which it
+	/// shares the cost and the watch of (`process.ExitWatch`: one parked green thread of the runtime for each armed watch). The child
+	/// is left for `wait` or `pollExit` to reap. `release()` drops a watch that is armed, its message never handled. Throws `notFound`
+	/// once the child is released, and what `ProcessHandle.notifyExit` throws; the message is dropped then.
+	public function notifyExit(consumes message services.PostedMessage) returns process.ExitWatch throws process.ProcessError
+		try requireOpenProcess() otherwise (e) 'released'
+			message.cancel()
+			throw e
+		end 'released'
+		return try opened.notifyExit(message)
+	end 'notifyExit'
+
 	// exitCode is the code that `wait` gives for a child that has ended, or `unsupported` where its status went to another process.
 	function exitCode() returns core.Reading with process.ProcessExitCode
 		let code = try self.wait() otherwise return core.Reading.unsupported
