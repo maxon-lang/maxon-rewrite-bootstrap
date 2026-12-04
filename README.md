@@ -348,6 +348,12 @@ The two programs that listen on IPv6's wildcard, `::`, are `unsupported-targets:
 user to allow a program that listens on a non-loopback address, once for each executable path, and each test executable has a path
 of its own: no gate run raises a prompt. Every other listener of the corpus, the benchmark and the spec tests binds a loopback
 address. Each of the two says in its comment how it is run by hand on Windows.
+On macOS a listener on `::` with port 0 may be given a port that another program already listens on at 127.0.0.1, since the
+system chooses the port of a bind of IPv6 among the ports that no IPv6 socket holds, and a listener on a wildcard (`::` or
+`0.0.0.0`) at a port the caller chose binds beside such a listener, as it takes SO_REUSEADDR as Go's does. In both cases an IPv4
+connection to 127.0.0.1 goes to the more specific listener, the other program's, as it does with Go's and maxon's listen. A program
+whose clients are local listens on the loopback address; the two programs above accept with a deadline and listen again where the
+port they were given was taken so.
 The compiler cross-compiles itself: `build self --target=x64-linux` makes a Linux compiler, which checks and builds programs
 under WSL, and builds itself there to the same bytes. On Linux a compiler finds `runtime/` as on Windows and joins paths
 with `/` (`nativeSeparator` of `self/project`); its build cache is in maxon's cache root as Linux has it (`HOME`, then `TMPDIR`; see
