@@ -92,6 +92,17 @@ function	Builtins	executablePath	static	-	ManagedMemory with Byte	-	ProcessExecu
 # self/backend/abi.tsv), as many bytes as fit of the capacity, and gives the bytes the whole listing needs, which is the buffer's
 # whole contents only where they are no more than the capacity, or a negative number where the host could not list the processes.
 function	Builtins	processList	static	mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessList	-	Process.list()
+# processOpen, processDetails and processClose are the floor of the library's ProcessHandle, which is no maxon type. processOpen
+# opens the process of an id (a Windows process handle, a Linux pidfd where the kernel has one, a record of the unique id on macOS)
+# and gives a word that names the open process, or a negative number: -1 no such process, -2 not permitted to this user, -3 the open
+# failed. A check that is not 0 refuses the open as no such process unless the process started at the raw start time given (a
+# listed process's, which says which process of the id is meant, since an id is used again once its process has ended). The word
+# stays good until processClose. processDetails fills the buffer with one record of what the host says of the open process now (the
+# layout is the processDetails and processDetail rows of self/backend/abi.tsv), as many bytes as fit of the capacity, and gives the
+# bytes the whole record needs, or a negative number for a word that names no open process.
+function	Builtins	processOpen	static	_ Natural, _ Natural, _ Natural	FullRangeInt	-	ProcessOpen	-	ProcessHandle.open()
+function	Builtins	processDetails	static	_ FullRangeInt, mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessDetails	-	ProcessHandle.details()
+function	Builtins	processClose	static	_ FullRangeInt	-	-	ProcessClose	-	ProcessHandle.close()
 # hostname is the floor of the library's Process.hostname, which is no maxon function: a fresh buffer of the bytes of the
 # machine's name as Go's os.Hostname gives it, empty where the host cannot say.
 function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	Process.hostname()
@@ -218,7 +229,7 @@ function	Builtins	subprocessPollExit	static	_ FullRangeInt	FullRangeInt	-	Subpro
 function	Builtins	subprocessExitSignal	static	_ FullRangeInt	FullRangeInt	-	SubprocessExitSignal	-	StreamingSubprocess
 # subprocessResultUsage and subprocessChildUsage are minimaxon's, an addition beyond maxon: a figure of what the reap of a child
 # measured of it, by number (0 which figures the system gave, 1 the peak memory in bytes, 2 the user and 3 the system CPU time in
-# nanoseconds), 0 for a figure that is not known.
+# nanoseconds, 4 the most memory it had committed in bytes), 0 for a figure that is not known.
 function	Builtins	subprocessResultUsage	static	_ FullRangeInt, _ FullRangeInt	FullRangeInt	-	SubprocessResultUsage	-	Subprocess.run or a Configuration's run()
 function	Builtins	subprocessChildUsage	static	_ FullRangeInt, _ FullRangeInt	FullRangeInt	-	SubprocessChildUsage	-	StreamingSubprocess
 function	Builtins	subprocessLastErrorCode	static	-	FullRangeInt	-	SubprocessLastErrorCode	-	Subprocess.run or a Configuration's run()

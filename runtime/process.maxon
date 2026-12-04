@@ -392,6 +392,129 @@ function osProcessList(buffer Count, capacity Count) returns Count
 	return needed if listed else processListFailed
 end 'osProcessList'
 
+// An open process (osProcessOpen) is a record of the handle table (processKind): its id, its start time as the listing counts it,
+// what else makes the process the same one for as long as the record lives (macOS's unique id; the pidfd of Linux's, -1 where the
+// kernel has none), and what the host opened (a Windows process handle, a Linux pidfd, 0 on macOS). Open keeps the identity, and
+// every read of the details compares what the host says now with it, so a process whose id another process has taken is the
+// ended one, never the new one.
+let openPidOffset = 8 as Count
+
+let openStartOffset = 16 as Count
+
+let openIdentityOffset = 24 as Count
+
+let openHostOffset = 32 as Count
+
+let openBytes = 40 as Count
+
+// What an open answers where it opens nothing: the words of -1 (no process has the id, or none of that id started at the time asked
+// for), -2 (the user may not open it) and -3 (the open failed); and what the details of a word that names no open process answer.
+let processOpenNotFound = 0xFFFFFFFFFFFFFFFF as Count
+
+let processOpenNotPermitted = 0xFFFFFFFFFFFFFFFE as Count
+
+let processOpenFailed = 0xFFFFFFFFFFFFFFFD as Count
+
+let processDetailsNoProcess = 0xFFFFFFFFFFFFFFFF as Count
+
+// wordPadded is a number of bytes rounded up to a whole number of words.
+function wordPadded(bytes Count) returns Count
+	return __Raw.wrappingAdd(bytes, right: wordBytes - 1) / wordBytes * wordBytes
+end 'wordPadded'
+
+// osProcessOpen opens the process of an id and gives the word of its record in the handle table, or what it failed with. A check that
+// is not 0 asks for the process that started at the raw start time (a listed process's), which is how an id that was reused since
+// the listing is refused.
+function osProcessOpen(pid Count, start Count, check Count) returns Count
+	if pid == 0 or pid > highestProbedProcessId then return processOpenNotFound
+	let record = alloc(openBytes)
+	zeroRange(record, from: 0, count: openBytes as ZeroedBytes)
+	__Raw.storeWord(record, offset: childKindOffset, value: processKind)
+	__Raw.storeWord(record, offset: openPidOffset, value: pid)
+	let failure = hostOpen(record, start: start, check: check != 0)
+	if failure != 0 'refused'
+		free(record)
+		return failure
+	end 'refused'
+	return handleInsert(record)
+end 'osProcessOpen'
+
+// osProcessClose takes an open process's record out of the table, so that no word of it names anything, closes what the host opened
+// and frees the record.
+function osProcessClose(handle Count)
+	let record = handleFind(handle, kind: processKind, remove: true)
+	if record == 0 then return
+	hostCloseOpen(record)
+	free(record)
+end 'osProcessClose'
+
+// detailsKnow notes in the details of a work block that a figure is known.
+function detailsKnow(work Count, figure Count)
+	__Raw.storeWord(work, offset: processDetailsKnownOffset, value: wordAt(work, offset: processDetailsKnownOffset) or figure)
+end 'detailsKnow'
+
+// detailsDeny notes that the system refused a figure to this user.
+function detailsDeny(work Count, figure Count)
+	__Raw.storeWord(work, offset: processDetailsDeniedOffset, value: wordAt(work, offset: processDetailsDeniedOffset) or figure)
+end 'detailsDeny'
+
+// detailsEnd notes that the process has ended.
+function detailsEnd(work Count)
+	__Raw.storeWord(work, offset: processDetailsEndedOffset, value: 1)
+end 'detailsEnd'
+
+// The room that a work block holds for the owner's name, in bytes: a Windows SID's string is under 200.
+let detailsOwnerRoomBytes = 256 as Count
+
+// detailsPathAt is the address of the bytes of the executable's path in a work block (each system's detailsPathRoomBytes of room),
+// and detailsOwnerAt that of the owner's name after it, which the host writes there with their lengths in the details' words.
+function detailsPathAt(work Count) returns Count
+	return fieldAt(work, offset: processDetailsFixedBytes)
+end 'detailsPathAt'
+
+function detailsOwnerAt(work Count) returns Count
+	return fieldAt(work, offset: __Raw.wrappingAdd(processDetailsFixedBytes, right: detailsPathRoomBytes))
+end 'detailsOwnerAt'
+
+// bytesEqual is whether a number of bytes at two addresses are the same.
+function bytesEqual(address Count, other Count, count Count) returns bool
+	for i in 0 upto count 'bytes'
+		if __Raw.loadByte(address, offset: i) != __Raw.loadByte(other, offset: i) then return false
+	end 'bytes'
+	return true
+end 'bytesEqual'
+
+// osProcessDetails fills the buffer with one record of what the host says of the open process now, as many bytes as fit of the capacity
+// and the buffer's length, and gives the bytes the whole record needs, or processDetailsNoProcess for a word that names none. The host
+// writes the record into a work block, the path and the owner's name after its words, and the bytes are given to the buffer where
+// they fit, so that the buffer is never written half.
+function osProcessDetails(handle Count, buffer Count, capacity Count) returns Count
+	let record = handleFind(handle, kind: processKind, remove: false)
+	if record == 0 then return processDetailsNoProcess
+	let work = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(processDetailsFixedBytes, right: detailsPathRoomBytes), right: detailsOwnerRoomBytes))
+	zeroRange(work, from: 0, count: processDetailsFixedBytes as ZeroedBytes)
+	hostDetails(record, work: work)
+	let pathLength = wordAt(work, offset: processDetailsPathLengthOffset)
+	let ownerLength = wordAt(work, offset: processDetailsOwnerLengthOffset)
+	let pathPadded = wordPadded(pathLength)
+	let ownerPadded = wordPadded(ownerLength)
+	let needed = __Raw.wrappingAdd(__Raw.wrappingAdd(processDetailsFixedBytes, right: pathPadded), right: ownerPadded)
+	let length = collectionLength(buffer)
+	let room = capacity if capacity < length else length
+	if needed <= room 'whole'
+		let data = collectionData(buffer)
+		copyBytes(work, target: data, count: processDetailsFixedBytes)
+		let pathAt = fieldAt(data, offset: processDetailsFixedBytes)
+		let ownerAt = fieldAt(pathAt, offset: pathPadded)
+		if pathPadded != 0 then __Raw.storeWord(pathAt, offset: __Raw.wrappingSub(pathPadded, right: wordBytes), value: 0)
+		if ownerPadded != 0 then __Raw.storeWord(ownerAt, offset: __Raw.wrappingSub(ownerPadded, right: wordBytes), value: 0)
+		if pathLength != 0 then copyBytes(detailsPathAt(work), target: pathAt, count: pathLength)
+		if ownerLength != 0 then copyBytes(detailsOwnerAt(work), target: ownerAt, count: ownerLength)
+	end 'whole'
+	free(work)
+	return needed
+end 'osProcessDetails'
+
 // descendantPause waits a while between two looks at a process: a green thread sleeps as a program's sleep does, and the gate,
 // which runs on no green thread, by the thread's own sleep.
 function descendantPause(greenThread bool)
@@ -1165,15 +1288,42 @@ end 'foundReport'
 		return read
 	end 'statNumbers'
 
-	// addListed adds the process of an id to the listing from the stat that was read into a buffer, as the figures of its fields
-	// give: its parent, its start time in ticks, its CPU times and resident memory converted, and its threads. A stat that holds no
-	// parent is not a process's.
-	function addListed(lister Count, pid Count, buffer Count, length Count, numbers Count, tickNanos Count, pageBytes Count)
+	// closeParenOf is where the name of a stat ends, its last `)` (the name in parentheses may hold any byte, `)` too), or 0 where
+	// it has none.
+	function closeParenOf(buffer Count, length Count) returns Count
 		var close = length
 		while close > 0 'paren'
 			close = close - 1
 			if __Raw.loadByte(buffer, offset: close) == closeParenByte then break 'paren'
 		end 'paren'
+		return close
+	end 'closeParenOf'
+
+	// statFigures converts the CPU times and the resident memory that the numbers of a stat hold, from clock ticks and pages to
+	// nanoseconds and bytes, into the words at the addresses, and gives the bits (processKnownTimes, processKnownResident) of the ones
+	// that were read and fit.
+	function statFigures(numbers Count, read Count, tickNanos Count, pageBytes Count, userAddress Count, systemAddress Count, residentAddress Count) returns Count
+		var known = 0 as Count
+		let userTicks = __Raw.loadWord(numbers, offset: statUserTimeOffset)
+		let systemTicks = __Raw.loadWord(numbers, offset: statSystemTimeOffset)
+		if (read and statBitUserTime) != 0 and (read and statBitSystemTime) != 0 and tickNanos >= 1 and tickNanos <= nanosPerSecond and userTicks >= 0 and userTicks <= listTicksMost and systemTicks >= 0 and systemTicks <= listTicksMost 'timed'
+			__Raw.storeWord(userAddress, offset: 0, value: userTicks * tickNanos)
+			__Raw.storeWord(systemAddress, offset: 0, value: systemTicks * tickNanos)
+			known = known or processKnownTimes
+		end 'timed'
+		let pages = __Raw.loadWord(numbers, offset: statResidentOffset)
+		if (read and statBitResident) != 0 and pages >= 0 and pages <= listPagesMost and pageBytes >= 1 and pageBytes <= listPageBytesMost 'sized'
+			__Raw.storeWord(residentAddress, offset: 0, value: pages * pageBytes)
+			known = known or processKnownResident
+		end 'sized'
+		return known
+	end 'statFigures'
+
+	// addListed adds the process of an id to the listing from the stat that was read into a buffer, as the figures of its fields
+	// give: its parent, its start time in ticks, its CPU times and resident memory converted, and its threads. A stat that holds no
+	// parent is not a process's.
+	function addListed(lister Count, pid Count, buffer Count, length Count, numbers Count, tickNanos Count, pageBytes Count)
+		let close = closeParenOf(buffer, length: length)
 		var open = 0 as Count
 		while open < close and __Raw.loadByte(buffer, offset: open) != openParenByte 'open'
 			open = open + 1
@@ -1189,19 +1339,8 @@ end 'foundReport'
 		end 'started'
 		var userNanos = 0 as Count
 		var systemNanos = 0 as Count
-		let userTicks = __Raw.loadWord(numbers, offset: statUserTimeOffset)
-		let systemTicks = __Raw.loadWord(numbers, offset: statSystemTimeOffset)
-		if (read and statBitUserTime) != 0 and (read and statBitSystemTime) != 0 and tickNanos >= 1 and tickNanos <= nanosPerSecond and userTicks >= 0 and userTicks <= listTicksMost and systemTicks >= 0 and systemTicks <= listTicksMost 'timed'
-			userNanos = userTicks * tickNanos
-			systemNanos = systemTicks * tickNanos
-			known = known or processKnownTimes
-		end 'timed'
 		var resident = 0 as Count
-		let pages = __Raw.loadWord(numbers, offset: statResidentOffset)
-		if (read and statBitResident) != 0 and pages >= 0 and pages <= listPagesMost and pageBytes >= 1 and pageBytes <= listPageBytesMost 'sized'
-			resident = pages * pageBytes
-			known = known or processKnownResident
-		end 'sized'
+		known = known or statFigures(numbers, read: read, tickNanos: tickNanos, pageBytes: pageBytes, userAddress: __Raw.addressOf(userNanos), systemAddress: __Raw.addressOf(systemNanos), residentAddress: __Raw.addressOf(resident))
 		var threads = 0 as Count
 		if (read and statBitThreads) != 0 'threaded'
 			threads = __Raw.loadWord(numbers, offset: statThreadsOffset)
@@ -1256,6 +1395,228 @@ end 'foundReport'
 		closeFd(procFd)
 		return listed
 	end 'hostList'
+
+	// An open process is a pidfd where the kernel has pidfd_open (5.3), which pins the process object, as Go's os.Process does; a
+	// pid that another process has taken cannot be told from the process by the pidfd alone, since /proc/<pid> names the number, so
+	// every read of the details compares the start time of /proc/<pid>/stat with the one the open kept, and a process that is
+	// not the one that was opened is the ended one. Where the kernel has no pidfd_open (ENOSYS, or a sandbox that refuses it) the
+	// record holds noPidfd and the start time alone is the identity, as Go's fallback is.
+	let noPidfd = 0xFFFFFFFFFFFFFFFF as Count
+
+	// The bytes of /proc/<pid>/stat that the details read, with room for the numbers the listing keeps of it (statNumbers); of
+	// /proc/<pid>/status, whose Uid and Vm lines are in its first kilobyte or two; and the longest path that readlink gives.
+	let detailsStatBytes = 1024 as Count
+
+	let detailsStatusBytes = 4096 as Count
+
+	let exePathMost = 4096 as Count
+
+	let detailsPathRoomBytes = exePathMost
+
+	// The keys of the lines of /proc/<pid>/status that the details read: the real user id first of its four, and the peak size of the
+	// address space, its size and the peak of the resident set, which the kernel counts in kB.
+	let statusUidKey = "Uid:"
+
+	let statusPeakKey = "VmPeak:"
+
+	let statusSizeKey = "VmSize:"
+
+	let statusPeakResidentKey = "VmHWM:"
+
+	let statusKibBytes = 1024 as Count
+
+	// The figures that /proc keeps from a process of another user where it is mounted so (hidepid): all but the start time.
+	let detailsReadFigures = processDetailTimes or processDetailResident or processDetailPeakResident or processDetailVirtual or processDetailPeakCommit or processDetailPath or processDetailOwnerId
+
+	// pidfdMissing is whether an error of pidfd_open says that the kernel does not give one to this process, which is no failure of the
+	// open: an old kernel, a seccomp filter and a kernel built without it.
+	function pidfdMissing(error Count) returns bool
+		return error == linuxEnosys or error == linuxEperm or error == linuxEacces or error == linuxEinval
+	end 'pidfdMissing'
+
+	// openFailureOf is what an open answers for the errno of a file of /proc that it could not read.
+	function openFailureOf(error Count) returns Count
+		if error == linuxEnoent or error == linuxEsrch then return processOpenNotFound
+		if error == linuxEacces or error == linuxEperm then return processOpenNotPermitted
+		return processOpenFailed
+	end 'openFailureOf'
+
+	// readProcFile reads the first room bytes of a file of /proc/<pid>/ into a buffer and gives the bytes read, or -errno.
+	function readProcFile(pid Count, file String, buffer Count, room Count) returns Count
+		let path = cStringOf("/proc/{pid}/{file}")
+		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
+		free(path)
+		if failed(fd) then return fd
+		let length = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: buffer, arg3: room)
+		closeFd(fd)
+		return length
+	end 'readProcFile'
+
+	// statStartOf reads the stat of a process into the scratch of the details (detailsStatBytes of it, then room for the numbers),
+	// stores its start time, in clock ticks since the boot, at an address, and gives 0, or what an open answers where it could not.
+	function statStartOf(scratch Count, pid Count, startAddress Count) returns Count
+		let length = readProcFile(pid, file: "stat", buffer: scratch, room: detailsStatBytes)
+		if failed(length) then return openFailureOf(errnoOf(length))
+		let close = closeParenOf(scratch, length: length)
+		if close == 0 then return processOpenFailed
+		let numbers = fieldAt(scratch, offset: detailsStatBytes)
+		if (statNumbers(scratch, length: length, close: close, numbers: numbers) and statBitStart) == 0 then return processOpenFailed
+		__Raw.storeWord(startAddress, offset: 0, value: __Raw.loadWord(numbers, offset: statStartOffset))
+		return 0
+	end 'statStartOf'
+
+	// hostOpen opens a pidfd for the record's process where the kernel gives one, and keeps the start time that the record's process
+	// has: the one asked for, which a check says the process must have (read once before the pidfd and once after it, so that an
+	// id taken by another process between the entry and the open is refused), or the one it has when the open reads it.
+	function hostOpen(record Count, start Count, check bool) returns Count
+		let pid = wordAt(record, offset: openPidOffset)
+		let scratch = alloc(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes))
+		var before = start
+		var failure = 0 as Count
+		if not check then failure = statStartOf(scratch, pid: pid, startAddress: __Raw.addressOf(before))
+		var host = noPidfd
+		if failure == 0 'opening'
+			let fd = __Raw.syscall2(linuxSysPidfdOpen, arg1: pid, arg2: 0)
+			if not failed(fd) 'opened'
+				host = fd
+			end 'opened' else if errnoOf(fd) == linuxEsrch 'gone'
+				failure = processOpenNotFound
+			end 'gone' else if not pidfdMissing(errnoOf(fd)) 'refused'
+				failure = processOpenFailed
+			end 'refused'
+		end 'opening'
+		var after = 0 as Count
+		if failure == 0 then failure = statStartOf(scratch, pid: pid, startAddress: __Raw.addressOf(after))
+		if failure == 0 and after != before then failure = processOpenNotFound
+		free(scratch)
+		if failure != 0 'failed'
+			if host != noPidfd then closeFd(host)
+			return failure
+		end 'failed'
+		__Raw.storeWord(record, offset: openStartOffset, value: after)
+		__Raw.storeWord(record, offset: openHostOffset, value: host)
+		return 0
+	end 'hostOpen'
+
+	function hostCloseOpen(record Count)
+		let host = wordAt(record, offset: openHostOffset)
+		if host != noPidfd then closeFd(host)
+	end 'hostCloseOpen'
+
+	// statusValue is whether a line of a status's bytes starts with the key, and then stores the number after the key (and its
+	// blanks), which is the first of the line's numbers, at an address.
+	function statusValue(status Count, length Count, key String, valueAddress Count) returns bool
+		let keyLength = __Raw.stringLength(key)
+		let keyBytes = __Raw.stringBytes(key)
+		var line = 0 as Count
+		while line < length 'lines'
+			var stop = line
+			while stop < length and __Raw.loadByte(status, offset: stop) != hostnameLineFeed 'line'
+				stop = stop + 1
+			end 'line'
+			if __Raw.wrappingSub(stop, right: line) > keyLength and bytesEqual(fieldAt(status, offset: line), other: keyBytes, count: keyLength) 'matched'
+				var at = __Raw.wrappingAdd(line, right: keyLength)
+				while at < stop and (__Raw.loadByte(status, offset: at) == spaceByte or __Raw.loadByte(status, offset: at) == tabByte) 'blanks'
+					at = at + 1
+				end 'blanks'
+				var digitsEnd = at
+				while digitsEnd < stop and isDigit(__Raw.loadByte(status, offset: digitsEnd)) 'digits'
+					digitsEnd = digitsEnd + 1
+				end 'digits'
+				return digitsValue(status, from: at, to: digitsEnd, valueAddress: valueAddress)
+			end 'matched'
+			line = __Raw.wrappingAdd(stop, right: 1)
+		end 'lines'
+		return false
+	end 'statusValue'
+
+	// noteStatusKib stores a figure of kB that a line of the status holds, as bytes, at an offset of the work block, and notes it known.
+	function noteStatusKib(work Count, status Count, length Count, key String, offset Count, figure Count)
+		var found = 0 as Count
+		if not statusValue(status, length: length, key: key, valueAddress: __Raw.addressOf(found)) then return
+		let kib = found
+		if kib <= usageKibMost 'fits'
+			__Raw.storeWord(work, offset: offset, value: kib * statusKibBytes)
+			detailsKnow(work, figure: figure)
+		end 'fits'
+	end 'noteStatusKib'
+
+	// detailsFromStatus notes what the status of the process says: its owner's id, and its memory figures where it has an address
+	// space (a kernel thread and a process that has ended have no Vm lines, and those figures are then absent).
+	function detailsFromStatus(work Count, pid Count, status Count)
+		let length = readProcFile(pid, file: "status", buffer: status, room: detailsStatusBytes)
+		if failed(length) 'unread'
+			if errnoOf(length) == linuxEacces or errnoOf(length) == linuxEperm then detailsDeny(work, figure: detailsReadFigures)
+			return
+		end 'unread'
+		var uid = 0 as Count
+		if statusValue(status, length: length, key: statusUidKey, valueAddress: __Raw.addressOf(uid)) 'owned'
+			__Raw.storeWord(work, offset: processDetailsOwnerIdOffset, value: uid)
+			detailsKnow(work, figure: processDetailOwnerId)
+		end 'owned'
+		noteStatusKib(work, status: status, length: length, key: statusPeakKey, offset: processDetailsPeakCommitOffset, figure: processDetailPeakCommit)
+		noteStatusKib(work, status: status, length: length, key: statusSizeKey, offset: processDetailsVirtualOffset, figure: processDetailVirtual)
+		noteStatusKib(work, status: status, length: length, key: statusPeakResidentKey, offset: processDetailsPeakResidentOffset, figure: processDetailPeakResident)
+	end 'detailsFromStatus'
+
+	// detailsPathOf notes the target of /proc/<pid>/exe, which the kernel gives with " (deleted)" after it where the file was
+	// removed, as the path, or that it refused it (the link needs the right to trace the process).
+	function detailsPathOf(work Count, pid Count)
+		let link = cStringOf("/proc/{pid}/exe")
+		let length = __Raw.syscall4(linuxSysReadlinkat, arg1: atCwd(), arg2: link, arg3: detailsPathAt(work), arg4: exePathMost)
+		free(link)
+		if not failed(length) 'read'
+			__Raw.storeWord(work, offset: processDetailsPathLengthOffset, value: length)
+			detailsKnow(work, figure: processDetailPath)
+		end 'read' else if errnoOf(length) == linuxEacces or errnoOf(length) == linuxEperm 'refused'
+			detailsDeny(work, figure: processDetailPath)
+		end 'refused'
+	end 'detailsPathOf'
+
+	// detailsFromStat notes what the stat of the process says (length bytes of it are in the scratch): its CPU times and resident
+	// memory, and whether it has ended. A stat whose start time is not the one the open kept is another process's, the id's new
+	// one, which says nothing of this one but that it has ended.
+	function detailsFromStat(work Count, record Count, scratch Count, length Count) returns bool
+		let close = closeParenOf(scratch, length: length)
+		let numbers = fieldAt(scratch, offset: detailsStatBytes)
+		let read = statNumbers(scratch, length: length, close: close, numbers: numbers) if close != 0 else 0
+		if (read and statBitStart) == 0 or __Raw.loadWord(numbers, offset: statStartOffset) != wordAt(record, offset: openStartOffset) 'other'
+			detailsEnd(work)
+			return false
+		end 'other'
+		let stateAt = __Raw.wrappingAdd(close, right: 2)
+		if stateAt < length and endedState(__Raw.loadByte(scratch, offset: stateAt)) then detailsEnd(work)
+		let known = statFigures(numbers, read: read, tickNanos: listTickNanos(), pageBytes: auxiliaryValue(linuxAtPagesz), userAddress: fieldAt(work, offset: processDetailsUserNanosOffset), systemAddress: fieldAt(work, offset: processDetailsSystemNanosOffset), residentAddress: fieldAt(work, offset: processDetailsResidentOffset))
+		if (known and processKnownTimes) != 0 then detailsKnow(work, figure: processDetailTimes)
+		if (known and processKnownResident) != 0 and wordAt(work, offset: processDetailsEndedOffset) == 0 then detailsKnow(work, figure: processDetailResident)
+		return true
+	end 'detailsFromStat'
+
+	// hostDetails writes what /proc says of the open process into a work block: the start time is the record's, whatever /proc says.
+	// The status and the exe link are read only once the stat has shown the process to be the one that was opened; between the two
+	// reads an id could still be taken by another process, a window of microseconds that /proc cannot close (the pidfd names the
+	// process, not the id /proc is read by), and which the start time compared on the next read shows.
+	function hostDetails(record Count, work Count)
+		let pid = wordAt(record, offset: openPidOffset)
+		__Raw.storeWord(work, offset: processDetailsStartTickNanosOffset, value: listTickNanos())
+		__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
+		detailsKnow(work, figure: processDetailStart)
+		let scratch = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes), right: detailsStatusBytes))
+		let length = readProcFile(pid, file: "stat", buffer: scratch, room: detailsStatBytes)
+		if failed(length) 'unread'
+			if errnoOf(length) == linuxEacces or errnoOf(length) == linuxEperm 'refused'
+				detailsDeny(work, figure: detailsReadFigures)
+			end 'refused' else 'gone'
+				detailsEnd(work)
+			end 'gone'
+		end 'unread' else 'read'
+			if detailsFromStat(work, record: record, scratch: scratch, length: length) 'same'
+				detailsFromStatus(work, pid: pid, status: fieldAt(fieldAt(scratch, offset: detailsStatBytes), offset: statNumbersBytes))
+				detailsPathOf(work, pid: pid)
+			end 'same'
+		end 'read'
+		free(scratch)
+	end 'hostDetails'
 
 	let pidNamespaceLink = "/proc/self/ns/pid"
 
@@ -1463,6 +1824,24 @@ end 'foundReport'
 		return __Raw.loadWord(word, offset: 0) if read else 0
 	end 'tickFrequency'
 
+	// startMicros stores a start time of seconds and microseconds since 1970 as microseconds at an address, and says whether it fits.
+	function startMicros(seconds Count, micros Count, startAddress Count) returns bool
+		if seconds < 0 or seconds > listSecondsMost or micros >= listMicrosPerSecond then return false
+		__Raw.storeWord(startAddress, offset: 0, value: seconds * listMicrosPerSecond + micros)
+		return true
+	end 'startMicros'
+
+	// taskTimes converts the two CPU times of a struct proc_taskinfo from mach ticks to nanoseconds, into the words at the addresses,
+	// at a frequency of ticks a second, and says whether both fit (a frequency or a figure outside what a system gives is absent).
+	function taskTimes(taskInfo Count, frequency Count, userAddress Count, systemAddress Count) returns bool
+		let userTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoUserOffset)
+		let systemTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoSystemOffset)
+		if frequency < listFrequencyLeast or frequency > listFrequencyMost or userTicks < 0 or userTicks > listMachTicksMost or systemTicks < 0 or systemTicks > listMachTicksMost then return false
+		__Raw.storeWord(userAddress, offset: 0, value: userTicks / frequency * nanosPerSecond + userTicks mod frequency * nanosPerSecond / frequency)
+		__Raw.storeWord(systemAddress, offset: 0, value: systemTicks / frequency * nanosPerSecond + systemTicks mod frequency * nanosPerSecond / frequency)
+		return true
+	end 'taskTimes'
+
 	// hostStartTickNanos is the nanoseconds of the tick that the start times of a listing count in: p_starttime's microsecond.
 	function hostStartTickNanos() returns Count
 		return nanosPerMicro
@@ -1482,10 +1861,7 @@ end 'foundReport'
 			var start = 0 as Count
 			let seconds = __Raw.loadWord(info, offset: kinfoStartOffset)
 			let micros = __Raw.loadWord32(info, offset: kinfoStartMicrosOffset)
-			if seconds >= 0 and seconds <= listSecondsMost and micros < listMicrosPerSecond 'started'
-				start = seconds * listMicrosPerSecond + micros
-				known = known or processKnownStart
-			end 'started'
+			if startMicros(seconds, micros: micros, startAddress: __Raw.addressOf(start)) then known = known or processKnownStart
 			var userNanos = 0 as Count
 			var systemNanos = 0 as Count
 			var resident = 0 as Count
@@ -1498,13 +1874,7 @@ end 'foundReport'
 				end 'sized'
 				threads = __Raw.loadWord32(taskInfo, offset: macosTaskInfoThreadsOffset)
 				known = known or processKnownThreads
-				let userTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoUserOffset)
-				let systemTicks = __Raw.loadWord(taskInfo, offset: macosTaskInfoSystemOffset)
-				if frequency >= listFrequencyLeast and frequency <= listFrequencyMost and userTicks >= 0 and userTicks <= listMachTicksMost and systemTicks >= 0 and systemTicks <= listMachTicksMost 'timed'
-					userNanos = userTicks / frequency * nanosPerSecond + userTicks mod frequency * nanosPerSecond / frequency
-					systemNanos = systemTicks / frequency * nanosPerSecond + systemTicks mod frequency * nanosPerSecond / frequency
-					known = known or processKnownTimes
-				end 'timed'
+				if taskTimes(taskInfo, frequency: frequency, userAddress: __Raw.addressOf(userNanos), systemAddress: __Raw.addressOf(systemNanos)) then known = known or processKnownTimes
 			end 'tasked' else 'refused'
 				let state = stateIn(pid, info: taskInfo)
 				if state != 0 and state != stateZombie then known = known or processKnownDenied
@@ -1573,6 +1943,136 @@ end 'foundReport'
 		free(info)
 		return read
 	end 'uniqueIdOf'
+
+	// An open process has no pidfd on macOS: it is the process's unique id, which no other process of the boot has (uniqueIdOf), kept
+	// by the open, and every read of the details compares the id's unique id now with it, so a process whose id another process has
+	// taken is the ended one. The unique id is read before the start time and again after it, so that an id taken between the two is
+	// no open of either. The room of a path is the most proc_pidpath takes.
+	let detailsPathRoomBytes = macosProcPidPathInfoMaxBytes
+
+	// The figures that PROC_PIDTASKINFO gives. The system refuses it (EPERM) for a process of another user, as it refuses
+	// proc_bsdinfo, so a refusal for a process that is still there denies them; the path is asked on its own, which that refusal does
+	// not decide.
+	let detailsTaskFigures = processDetailTimes or processDetailResident or processDetailVirtual
+
+	// bsdInfoOf reads the struct proc_bsdinfo of a process, a zombie too, into a block of macosProcBsdInfoBytes, and says whether it
+	// could.
+	function bsdInfoOf(pid Count, info Count) returns bool
+		return intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: macosProcPidBsdInfo, arg3: includeZombies, arg4: info, arg5: macosProcBsdInfoBytes)) == macosProcBsdInfoBytes
+	end 'bsdInfoOf'
+
+	// bsdStart stores the start time of a struct proc_bsdinfo as microseconds since 1970, and says whether it fits.
+	function bsdStart(info Count, startAddress Count) returns bool
+		return startMicros(__Raw.loadWord(info, offset: macosBsdInfoStartSecondsOffset), micros: __Raw.loadWord(info, offset: macosBsdInfoStartMicrosOffset), startAddress: startAddress)
+	end 'bsdStart'
+
+	// unreadOpenFailure is what an open gives for a process that proc_pidinfo would not read, by the errno it left: a process of
+	// another user that the system keeps from this one (launchd's) is one the user may not open, and one with no state is not there.
+	function unreadOpenFailure(pid Count, refusal Count) returns Count
+		if refusal == macosEperm or refusal == macosEacces then return processOpenNotPermitted
+		if stateOf(pid) == 0 then return processOpenNotFound
+		return processOpenFailed
+	end 'unreadOpenFailure'
+
+	// hostOpen reads the start time of the record's process and its unique id, and keeps both: the process is the one asked for where
+	// a check says which start it must have.
+	function hostOpen(record Count, start Count, check bool) returns Count
+		let pid = wordAt(record, offset: openPidOffset)
+		let info = alloc(macosProcBsdInfoBytes)
+		var before = 0 as Count
+		var after = 0 as Count
+		var parent = 0 as Count
+		var began = 0 as Count
+		var failure = 0 as Count
+		clearErrno()
+		if not (uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(before), parentAddress: __Raw.addressOf(parent)) and bsdInfoOf(pid, info: info) and uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(after), parentAddress: __Raw.addressOf(parent))) 'unread'
+			failure = unreadOpenFailure(pid, refusal: errno())
+		end 'unread' else if before != after 'reused'
+			failure = processOpenNotFound
+		end 'reused' else if not bsdStart(info, startAddress: __Raw.addressOf(began)) 'unstarted'
+			failure = processOpenFailed
+		end 'unstarted' else if check and began != start 'other'
+			failure = processOpenNotFound
+		end 'other'
+		free(info)
+		if failure != 0 then return failure
+		__Raw.storeWord(record, offset: openStartOffset, value: began)
+		__Raw.storeWord(record, offset: openIdentityOffset, value: after)
+		return 0
+	end 'hostOpen'
+
+	function hostCloseOpen(record Count)
+	end 'hostCloseOpen'
+
+	// detailsFromTask notes the memory and CPU figures that PROC_PIDTASKINFO gives, or that the system refused them: the call is
+	// refused for a process of another user, which is then no more than denied, where the process still runs. The peak of the
+	// resident memory is not in it, nor is there a peak commit: they stay absent, as unsupported.
+	function detailsFromTask(work Count, pid Count, taskInfo Count)
+		if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: macosProcPidTaskInfo, arg3: 0, arg4: taskInfo, arg5: macosProcTaskInfoBytes)) != macosProcTaskInfoBytes 'refused'
+			let state = stateOf(pid)
+			if state != 0 and state != stateZombie then detailsDeny(work, figure: detailsTaskFigures)
+			return
+		end 'refused'
+		let resident = __Raw.loadWord(taskInfo, offset: macosTaskInfoResidentOffset)
+		if resident >= 0 'resident'
+			__Raw.storeWord(work, offset: processDetailsResidentOffset, value: resident)
+			detailsKnow(work, figure: processDetailResident)
+		end 'resident'
+		let addressSpace = __Raw.loadWord(taskInfo, offset: macosTaskInfoVirtualOffset)
+		if addressSpace >= 0 'addressSpace'
+			__Raw.storeWord(work, offset: processDetailsVirtualOffset, value: addressSpace)
+			detailsKnow(work, figure: processDetailVirtual)
+		end 'addressSpace'
+		let frequency = tickFrequency(__Raw.wrappingAdd(taskInfo, right: macosProcTaskInfoBytes))
+		if taskTimes(taskInfo, frequency: frequency, userAddress: fieldAt(work, offset: processDetailsUserNanosOffset), systemAddress: fieldAt(work, offset: processDetailsSystemNanosOffset)) then detailsKnow(work, figure: processDetailTimes)
+	end 'detailsFromTask'
+
+	// PROC_PIDPATHINFO's proc_pidinfo gives 0 whether it wrote the path or not, never the path's length, and tells a buffer too small
+	// for it only by errno (ENOMEM), so what it wrote is what the buffer then holds, NUL-terminated.
+	let pathInfoResult = 0 as Count
+
+	// detailsPathOf notes the path of the process's executable, which proc_pidpath is a call of proc_pidinfo for, into the room of the
+	// work block, or that the system refused it to this user. A process of another user can refuse the other figures and give this
+	// one (launchd's), so each is noted on its own.
+	function detailsPathOf(work Count, pid Count)
+		let path = detailsPathAt(work)
+		__Raw.storeByte(path, offset: 0, value: terminatorByte)
+		clearErrno()
+		let result = intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: macosProcPidPathInfo, arg3: 0, arg4: path, arg5: macosProcPidPathInfoMaxBytes))
+		let failure = errno()
+		if result == pathInfoResult and failure != macosEnomem and __Raw.loadByte(path, offset: 0) != terminatorByte 'read'
+			__Raw.storeWord(work, offset: processDetailsPathLengthOffset, value: cLengthWithin(path, most: macosProcPidPathInfoMaxBytes))
+			detailsKnow(work, figure: processDetailPath)
+		end 'read' else if failure == macosEperm or failure == macosEacces 'refused'
+			detailsDeny(work, figure: processDetailPath)
+		end 'refused'
+	end 'detailsPathOf'
+
+	// hostDetails writes what macOS says of the open process into a work block, once the process's unique id is the one the open
+	// kept: another process of the id is the ended one.
+	function hostDetails(record Count, work Count)
+		let pid = wordAt(record, offset: openPidOffset)
+		__Raw.storeWord(work, offset: processDetailsStartTickNanosOffset, value: nanosPerMicro)
+		__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
+		detailsKnow(work, figure: processDetailStart)
+		var unique = 0 as Count
+		var parent = 0 as Count
+		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(record, offset: openIdentityOffset) 'other'
+			detailsEnd(work)
+			return
+		end 'other'
+		let scratch = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(macosProcBsdInfoBytes, right: macosProcTaskInfoBytes), right: wordBytes))
+		if bsdInfoOf(pid, info: scratch) 'owned'
+			__Raw.storeWord(work, offset: processDetailsOwnerIdOffset, value: __Raw.loadWord32(scratch, offset: macosBsdInfoUidOffset))
+			detailsKnow(work, figure: processDetailOwnerId)
+			if __Raw.loadWord32(scratch, offset: macosBsdInfoStatusOffset) == (stateZombie as Count) then detailsEnd(work)
+		end 'owned'
+		if wordAt(work, offset: processDetailsEndedOffset) == 0 'running'
+			detailsFromTask(work, pid: pid, taskInfo: fieldAt(scratch, offset: macosProcBsdInfoBytes))
+			detailsPathOf(work, pid: pid)
+		end 'running'
+		free(scratch)
+	end 'hostDetails'
 
 	// hostStartedEntry is what the list of started children holds of one: its unique id, by which an end knows its orphans
 	// after launchd has adopted them, as maxon's ledger does (mrt_darwin_descendants_record), or 0 where it could not be read.
@@ -1685,14 +2185,6 @@ end 'foundReport'
 		if not read then return 0
 		return size
 	end 'procArgsOf'
-
-	// bytesEqual is whether a number of bytes at two addresses are the same.
-	function bytesEqual(address Count, other Count, count Count) returns bool
-		for i in 0 upto count 'bytes'
-			if __Raw.loadByte(address, offset: i) != __Raw.loadByte(other, offset: i) then return false
-		end 'bytes'
-		return true
-	end 'bytesEqual'
 
 	// confirmStopped waits until a process it stopped is stopped, or has ended, a bounded number of looks.
 	// Every look reads into one buffer, which is given back where the confirmation ends.
@@ -2105,6 +2597,171 @@ end 'foundReport'
 		if query != 0 and listFromSystem(lister, query: query) then return true
 		return listFromSnapshot(lister)
 	end 'hostList'
+
+	// An open process is a Windows process handle, which pins the process object, so that the id cannot be another process's while the
+	// handle is open; the one race is between a listing and the open, which the creation time that the entry carries closes. The
+	// handle asks the least that the details need, PROCESS_QUERY_LIMITED_INFORMATION, and SYNCHRONIZE for a look at whether the
+	// process has ended (and, later, a wait); a protected process refuses a stronger access, not these.
+	// The most units of a path that QueryFullProcessImageNameW takes, which is the longest path the system has, and the room of that
+	// path as UTF-8.
+	let imageFullPathUnits = 32768 as Count
+
+	let detailsPathRoomBytes = imageFullPathUnits * maxUtf8BytesPerUnit
+
+	// The most bytes of the text of a SID: "S-", a revision, an authority of 10 digits at most and fifteen sub-authorities of 11
+	// characters each, which detailsOwnerRoomBytes holds.
+	let sidSubAuthoritiesMost = 15 as Count
+
+	let sidAuthorityLimit = 0x100000000 as Count
+
+	let sidByteRange = 256 as Count
+
+	let sidPrefix = 0x53 as Byte
+
+	let sidDash = 0x2D as Byte
+
+	// hostOpen opens the process of the record's id for the details, and keeps its creation time as the start, which a check refuses
+	// to be other than the start asked for.
+	function hostOpen(record Count, start Count, check bool) returns Count
+		let pid = wordAt(record, offset: openPidOffset)
+		if (pid and processIdGranuleMask) != 0 then return processOpenNotFound
+		let process = __Raw.callImport3("OpenProcess", arg1: processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
+		if process == 0 'unopened'
+			let error = win32Error()
+			if error == errorInvalidParameter then return processOpenNotFound
+			if error == errorAccessDenied then return processOpenNotPermitted
+			return processOpenFailed
+		end 'unopened'
+		let times = alloc(processTimesBytes)
+		let timed = readProcessTimes(process, times: times)
+		let created = __Raw.loadWord(times, offset: 0)
+		free(times)
+		if not timed 'untimed'
+			closeHandle(process)
+			return processOpenFailed
+		end 'untimed'
+		if check and created != start 'reused'
+			closeHandle(process)
+			return processOpenNotFound
+		end 'reused'
+		__Raw.storeWord(record, offset: openStartOffset, value: created)
+		__Raw.storeWord(record, offset: openHostOffset, value: process)
+		return 0
+	end 'hostOpen'
+
+	function hostCloseOpen(record Count)
+		closeHandle(wordAt(record, offset: openHostOffset))
+	end 'hostCloseOpen'
+
+	// putSidNumber writes the decimal text of a number after a dash at an address and gives where the text ends.
+	function putSidNumber(at Count, number Count) returns Count
+		__Raw.storeByte(at, offset: 0, value: sidDash)
+		let length = decimalLength(number, unsigned: true)
+		writeDecimal(__Raw.wrappingAdd(at, right: 1), n: number, unsigned: true, length: length)
+		return __Raw.wrappingAdd(__Raw.wrappingAdd(at, right: 1), right: length)
+	end 'putSidNumber'
+
+	// sidText writes the text of a SID at an address as ConvertSidToStringSidW gives it (`S-1-5-18`) and gives its bytes, or 0 for one
+	// whose identifier authority does not fit 32 bits, which that function writes in hexadecimal and this does not.
+	function sidText(sid Count, text Count) returns Count
+		let count = __Raw.loadByte(sid, offset: windowsSidSubAuthorityCountOffset) as Count
+		if count > sidSubAuthoritiesMost then return 0
+		var authority = 0 as Count
+		for i in 0 upto windowsSidAuthorityBytes 'authority'
+			authority = try authority * sidByteRange + (__Raw.loadByte(sid, offset: windowsSidAuthorityOffset + i) as Count) otherwise return 0
+		end 'authority'
+		if authority >= sidAuthorityLimit then return 0
+		__Raw.storeByte(text, offset: 0, value: sidPrefix)
+		var stop = putSidNumber(fieldAt(text, offset: 1), number: __Raw.loadByte(sid, offset: 0) as Count)
+		stop = putSidNumber(stop, number: authority)
+		for i in 0 upto count 'subs'
+			stop = putSidNumber(stop, number: __Raw.loadWord32(sid, offset: windowsSidSubAuthorityOffset + i * windowsSidSubAuthorityBytes))
+		end 'subs'
+		return __Raw.wrappingSub(stop, right: text)
+	end 'sidText'
+
+	// The library with the token functions that kernel32 does not export: kernelbase, which every process has loaded and which
+	// advapi32 forwards them to, found by name as the listing finds ntdll's function.
+	let tokenLibrary = "kernelbase.dll"
+
+	// detailsOwnerOf notes the owner of the process, as the text of the SID of its token's user, or that the token was refused.
+	function detailsOwnerOf(work Count, process Count)
+		let module = libraryLoaded(tokenLibrary)
+		let openToken = libraryFunction(module, name: "OpenProcessToken")
+		let queryToken = libraryFunction(module, name: "GetTokenInformation")
+		if openToken == 0 or queryToken == 0 then return
+		var token = 0 as Count
+		if dword(__Raw.callHost3(openToken, arg1: process, arg2: windowsTokenQuery, arg3: __Raw.addressOf(token))) == 0 'unopened'
+			if win32Error() == errorAccessDenied then detailsDeny(work, figure: processDetailOwnerText)
+			return
+		end 'unopened'
+		let user = alloc(windowsTokenUserBytes)
+		var returned = 0 as Count
+		if dword(__Raw.callHost5(queryToken, arg1: token, arg2: windowsTokenUser, arg3: user, arg4: windowsTokenUserBytes, arg5: __Raw.addressOf(returned))) != 0 'read'
+			let length = sidText(__Raw.loadWord(user, offset: 0), text: detailsOwnerAt(work))
+			if length != 0 'named'
+				__Raw.storeWord(work, offset: processDetailsOwnerLengthOffset, value: length)
+				detailsKnow(work, figure: processDetailOwnerText)
+			end 'named'
+		end 'read'
+		free(user)
+		closeHandle(token)
+	end 'detailsOwnerOf'
+
+	// detailsPathOf notes the full path of the process's executable as UTF-8, or that the system refused it.
+	function detailsPathOf(work Count, process Count)
+		let units = alloc(imageFullPathUnits * wideUnitBytes)
+		var size = imageFullPathUnits as Count
+		if dword(__Raw.callImport4("QueryFullProcessImageNameW", arg1: process, arg2: 0, arg3: units, arg4: __Raw.addressOf(size))) != 0 'read'
+			__Raw.storeWord(work, offset: processDetailsPathLengthOffset, value: utf8FromUtf16(units, units: dword(size), dst: detailsPathAt(work)))
+			detailsKnow(work, figure: processDetailPath)
+		end 'read' else if win32Error() == errorAccessDenied 'refused'
+			detailsDeny(work, figure: processDetailPath)
+		end 'refused'
+		free(units)
+	end 'detailsPathOf'
+
+	// hostDetails writes what Windows says of the open process into a work block. The handle keeps the process object, so its times and
+	// memory are still to be had once it has ended, which is said by the handle's signal.
+	function hostDetails(record Count, work Count)
+		let process = wordAt(record, offset: openHostOffset)
+		if dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitObjectSignalled then detailsEnd(work)
+		__Raw.storeWord(work, offset: processDetailsStartTickNanosOffset, value: windowsFiletimeNanos)
+		__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
+		detailsKnow(work, figure: processDetailStart)
+		let times = alloc(processTimesBytes)
+		if readProcessTimes(process, times: times) 'times'
+			let userTicks = __Raw.loadWord(times, offset: processTimesUserOffset)
+			let systemTicks = __Raw.loadWord(times, offset: processTimesKernelOffset)
+			if userTicks >= 0 and userTicks <= usageTicksMost and systemTicks >= 0 and systemTicks <= usageTicksMost 'timed'
+				__Raw.storeWord(work, offset: processDetailsUserNanosOffset, value: userTicks * windowsFiletimeNanos)
+				__Raw.storeWord(work, offset: processDetailsSystemNanosOffset, value: systemTicks * windowsFiletimeNanos)
+				detailsKnow(work, figure: processDetailTimes)
+			end 'timed'
+		end 'times'
+		free(times)
+		let counters = alloc(windowsProcessMemoryCountersBytes)
+		if readMemoryCounters(process, counters: counters) 'memory'
+			let resident = __Raw.loadWord(counters, offset: windowsProcessMemoryCountersWorkingSetOffset)
+			let peakResident = __Raw.loadWord(counters, offset: windowsProcessMemoryCountersPeakWorkingSetOffset)
+			let peakCommit = __Raw.loadWord(counters, offset: windowsProcessMemoryCountersPeakPagefileOffset)
+			if resident >= 0 'resident'
+				__Raw.storeWord(work, offset: processDetailsResidentOffset, value: resident)
+				detailsKnow(work, figure: processDetailResident)
+			end 'resident'
+			if peakResident >= 0 'peakResident'
+				__Raw.storeWord(work, offset: processDetailsPeakResidentOffset, value: peakResident)
+				detailsKnow(work, figure: processDetailPeakResident)
+			end 'peakResident'
+			if peakCommit >= 0 'peakCommit'
+				__Raw.storeWord(work, offset: processDetailsPeakCommitOffset, value: peakCommit)
+				detailsKnow(work, figure: processDetailPeakCommit)
+			end 'peakCommit'
+		end 'memory'
+		free(counters)
+		detailsPathOf(work, process: process)
+		detailsOwnerOf(work, process: process)
+	end 'hostDetails'
 
 	// The machine's GUID, which names its one pid space: the value MachineGuid of HKLM\SOFTWARE\Microsoft\Cryptography, read
 	// from the registry's 64-bit view as a string.

@@ -248,6 +248,22 @@ function lowerProcessList(mutates l Lowerer, p ast.Project, ms ast.ModuleState, 
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessList, kind: IrKind.kindScalar, args: argsOf2(buffer, b: capacity))
 end 'lowerProcessList'
 
+// lowerProcessOpen opens the process of an id, whose start time it checks where it is told to, and gives the word that names it.
+function lowerProcessOpen(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessOpen, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessOpen'
+
+// lowerProcessDetails fills the buffer it is given with what the host says of an open process and gives the bytes that takes.
+function lowerProcessDetails(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessDetails, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessDetails'
+
+// lowerProcessClose closes an open process.
+function lowerProcessClose(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessClose, args: args)
+	return konst(l, value: 0 as Word)
+end 'lowerProcessClose'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

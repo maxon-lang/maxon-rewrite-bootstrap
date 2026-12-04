@@ -351,6 +351,12 @@ let windowsProcessMemoryCountersBytes = 72 as Count
 // windowsProcessMemoryCountersPeakWorkingSetOffset is where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
 let windowsProcessMemoryCountersPeakWorkingSetOffset = 8 as Count
 
+// windowsProcessMemoryCountersWorkingSetOffset is where a PROCESS_MEMORY_COUNTERS holds WorkingSetSize, in bytes.
+let windowsProcessMemoryCountersWorkingSetOffset = 16 as Count
+
+// windowsProcessMemoryCountersPeakPagefileOffset is where a PROCESS_MEMORY_COUNTERS holds PeakPagefileUsage, the most the process has committed, in bytes.
+let windowsProcessMemoryCountersPeakPagefileOffset = 64 as Count
+
 // processListCountOffset is where the listing's header holds the count of the processes it lists.
 let processListCountOffset = 0 as Count
 
@@ -404,6 +410,102 @@ let processKnownThreads = 8 as Count
 
 // processKnownDenied is the bit of the known word that says the system refused the CPU times, the resident memory and the threads of this process to this user, which is why they are absent.
 let processKnownDenied = 16 as Count
+
+// processDetailsKnownOffset is where the details' record holds the bits of the figures that are known (processDetailStart and its kin).
+let processDetailsKnownOffset = 0 as Count
+
+// processDetailsDeniedOffset is where the details' record holds the bits of the figures that the system refused to this user, by the same bits.
+let processDetailsDeniedOffset = 8 as Count
+
+// processDetailsEndedOffset is where the details' record holds 1 where the process has ended (the system still holds it, or its id is another process's now), else 0.
+let processDetailsEndedOffset = 16 as Count
+
+// processDetailsStartTickNanosOffset is where the details' record holds the nanoseconds in a tick of the start time.
+let processDetailsStartTickNanosOffset = 24 as Count
+
+// processDetailsStartOffset is where the details' record holds the start time in ticks, from the system's own epoch, as a listed process's does.
+let processDetailsStartOffset = 32 as Count
+
+// processDetailsUserNanosOffset is where the details' record holds the user CPU time in nanoseconds.
+let processDetailsUserNanosOffset = 40 as Count
+
+// processDetailsSystemNanosOffset is where the details' record holds the system CPU time in nanoseconds.
+let processDetailsSystemNanosOffset = 48 as Count
+
+// processDetailsResidentOffset is where the details' record holds the resident memory in bytes.
+let processDetailsResidentOffset = 56 as Count
+
+// processDetailsPeakResidentOffset is where the details' record holds the most resident memory the process has held, in bytes.
+let processDetailsPeakResidentOffset = 64 as Count
+
+// processDetailsVirtualOffset is where the details' record holds the size of the process's address space in bytes.
+let processDetailsVirtualOffset = 72 as Count
+
+// processDetailsPeakCommitOffset is where the details' record holds the most memory the process has had committed, in bytes (Windows' peak pagefile usage; Linux's VmPeak, the peak of the address space, which is the closest the system keeps).
+let processDetailsPeakCommitOffset = 80 as Count
+
+// processDetailsOwnerIdOffset is where the details' record holds the id of the process's owner, where the system names the owner by a number.
+let processDetailsOwnerIdOffset = 88 as Count
+
+// processDetailsPathLengthOffset is where the details' record holds the bytes of the executable's path, which follow the record's fixed words.
+let processDetailsPathLengthOffset = 96 as Count
+
+// processDetailsOwnerLengthOffset is where the details' record holds the bytes of the owner's name, which follow the path's padded bytes.
+let processDetailsOwnerLengthOffset = 104 as Count
+
+// processDetailsFixedBytes is the size of the details' record before the path.
+let processDetailsFixedBytes = 112 as Count
+
+// processDetailStart is the bit of the known word (and of the denied word) of the start time.
+let processDetailStart = 1 as Count
+
+// processDetailTimes is the bit of the two CPU times.
+let processDetailTimes = 2 as Count
+
+// processDetailResident is the bit of the resident memory.
+let processDetailResident = 4 as Count
+
+// processDetailPeakResident is the bit of the most resident memory.
+let processDetailPeakResident = 8 as Count
+
+// processDetailVirtual is the bit of the virtual size.
+let processDetailVirtual = 16 as Count
+
+// processDetailPeakCommit is the bit of the most committed memory.
+let processDetailPeakCommit = 32 as Count
+
+// processDetailPath is the bit of the executable's path.
+let processDetailPath = 64 as Count
+
+// processDetailOwnerId is the bit of the owner's numeric id.
+let processDetailOwnerId = 128 as Count
+
+// processDetailOwnerText is the bit of the owner's name as text (a Windows SID's string).
+let processDetailOwnerText = 256 as Count
+
+// windowsTokenQuery is TOKEN_QUERY: the access to a token that GetTokenInformation needs.
+let windowsTokenQuery = 8 as Count
+
+// windowsTokenUser is TokenUser: the TOKEN_INFORMATION_CLASS that gives a TOKEN_USER, whose first word is the pointer of the user's SID.
+let windowsTokenUser = 1 as Count
+
+// windowsTokenUserBytes is room for a TOKEN_USER and its SID, which hold at most 16 and 68 bytes.
+let windowsTokenUserBytes = 256 as Count
+
+// windowsSidSubAuthorityCountOffset is where a SID holds its count of sub-authorities, a byte.
+let windowsSidSubAuthorityCountOffset = 1 as Count
+
+// windowsSidAuthorityOffset is where a SID holds its identifier authority, six bytes, the most significant first.
+let windowsSidAuthorityOffset = 2 as Count
+
+// windowsSidAuthorityBytes is the bytes of a SID's identifier authority.
+let windowsSidAuthorityBytes = 6 as Count
+
+// windowsSidSubAuthorityOffset is where a SID holds its first sub-authority, 32 bits, the others after it.
+let windowsSidSubAuthorityOffset = 8 as Count
+
+// windowsSidSubAuthorityBytes is the bytes of a SID's sub-authority.
+let windowsSidSubAuthorityBytes = 4 as Count
 
 // windowsSystemProcessInformation is SystemProcessInformation: the SYSTEM_INFORMATION_CLASS that gives every process's record in one call.
 let windowsSystemProcessInformation = 5 as Count
@@ -1809,6 +1911,9 @@ let macosEintr = 4 as Count
 // macosEbadf is EBADF: an fd that is not open.
 let macosEbadf = 9 as Count
 
+// macosEnomem is ENOMEM: what proc_pidinfo leaves for a buffer too small for the path of PROC_PIDPATHINFO, with 0 as its result like a success.
+let macosEnomem = 12 as Count
+
 // macosRlimitNofile is RLIMIT_NOFILE: the limit of the fds a process may have open, a struct rlimit of the soft limit then the hard one, 64 bits each.
 let macosRlimitNofile = 8 as Count
 
@@ -1832,6 +1937,33 @@ let macosTaskInfoSystemOffset = 24 as Count
 
 // macosTaskInfoThreadsOffset is where a struct proc_taskinfo holds pti_threadnum, 32 bits.
 let macosTaskInfoThreadsOffset = 84 as Count
+
+// macosTaskInfoVirtualOffset is where a struct proc_taskinfo holds pti_virtual_size, in bytes.
+let macosTaskInfoVirtualOffset = 0 as Count
+
+// macosProcPidBsdInfo is PROC_PIDTBSDINFO: the flavor of proc_pidinfo that gives a struct proc_bsdinfo.
+let macosProcPidBsdInfo = 3 as Count
+
+// macosProcBsdInfoBytes is the size of a struct proc_bsdinfo, which a successful proc_pidinfo of the flavor returns.
+let macosProcBsdInfoBytes = 136 as Count
+
+// macosBsdInfoStatusOffset is where a struct proc_bsdinfo holds pbi_status, 32 bits: the process's state, as kern.proc.all's.
+let macosBsdInfoStatusOffset = 4 as Count
+
+// macosBsdInfoUidOffset is where a struct proc_bsdinfo holds pbi_uid, 32 bits: the user that owns the process.
+let macosBsdInfoUidOffset = 20 as Count
+
+// macosBsdInfoStartSecondsOffset is where a struct proc_bsdinfo holds pbi_start_tvsec, since 1970.
+let macosBsdInfoStartSecondsOffset = 120 as Count
+
+// macosBsdInfoStartMicrosOffset is where a struct proc_bsdinfo holds pbi_start_tvusec, the microseconds after the seconds.
+let macosBsdInfoStartMicrosOffset = 128 as Count
+
+// macosProcPidPathInfo is PROC_PIDPATHINFO: the flavor of proc_pidinfo that gives the path of the process's executable.
+let macosProcPidPathInfo = 11 as Count
+
+// macosProcPidPathInfoMaxBytes is PROC_PIDPATHINFO_MAXSIZE: the most bytes of a path that the flavor takes.
+let macosProcPidPathInfoMaxBytes = 4096 as Count
 
 // macosEbusy is EBUSY.
 let macosEbusy = 16 as Count

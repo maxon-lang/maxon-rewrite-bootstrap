@@ -279,6 +279,9 @@ let childCollected = 2 as Count
 
 let childEnding = 3 as Count
 
+// An open process (process.maxon's osProcessOpen) is the third kind that the handle table names.
+let processKind = 3 as Count
+
 // A result: what became of the child and the output it wrote, kept until the result is released. The texts are rooms of
 // __Raw.stringRoom, which the result owns, each with its length; the raw status is the system's word, which a POSIX wait status
 // keeps whole.

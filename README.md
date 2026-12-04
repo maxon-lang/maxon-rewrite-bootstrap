@@ -8783,6 +8783,36 @@ their rule).
   They give `ProcessEntry` values (id and parent as fields; the name, as a view that `.clone()` keeps, and `Reading`s of the start, the processor time and the resident memory as functions of the entry) and
   throw the library's `ProcessError` (`notFound`, `failed`); see "The OS". The interpreter halts on the row, so a program that lists
   is `// native-only`.
+- **`__Builtins.processOpen`, `processDetails` and `processClose` are minimaxon's, additions beyond maxon, which has no handle of another
+  process (the floor of the library's `ProcessHandle`, which follows).** `processOpen(pid, start, check)` opens the process of an id
+  and gives a word of the handle table (the one of the subprocess rows), or `-1` (no such process, or, where `check` is not 0, none
+  of that id that started at the raw start time given, which is how an id that was used again since a listing is refused), `-2` (the
+  user may not open it) or `-3` (the open failed). What it holds is the process's identity: on Windows a process handle
+  (`PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE`), which pins the process object, with its creation time; on Linux a pidfd
+  where the kernel has `pidfd_open` (Go's `os.Process` does the same; `ENOSYS`, `EPERM`, `EACCES` and `EINVAL` mean none, and the
+  start time of `/proc/<pid>/stat`, read before and after the open, is the identity alone); on macOS the unique id of
+  `PROC_PIDUNIQIDENTIFIERINFO`, read before and after the start time of `PROC_PIDTBSDINFO`, which no other process of the boot has.
+  Where the system refuses that identity read to this user (macOS gives `EPERM` for another user's process, `launchd` among them),
+  the open gives `-2`, as Windows and Linux do for a process the user may not open; such a process is still seen by `Process.list`,
+  with its id, its parent's and its name from the listing.
+  `processDetails(handle, buffer, capacity)` is a fresh read each call: one record in the buffer (the `processDetails` rows of
+  `self/backend/abi.tsv`) of which figures are known, which the system refused to this user and whether the process has ended, and
+  the start, the CPU times, the resident memory, the most resident memory, the virtual size, the most committed memory, the owner
+  (a number on Linux and macOS, the SID's text on Windows) and the executable's path; a figure the host does not give is absent,
+  never 0, and the ended and denied words say why. Each read compares the process with what the open kept, so an id that another
+  process has taken reads as ended. A record that does not fit the capacity is not written, and the bytes it needs are given.
+  `processClose` ends the word. Where each figure comes from: Windows `GetProcessTimes`, `K32GetProcessMemoryInfo` (working set, peak
+  working set, peak pagefile usage), `QueryFullProcessImageNameW` and the process token's `TokenUser` (found in `kernelbase.dll` by
+  name, as `NtQuerySystemInformation` is); Linux `/proc/<pid>/stat`, `/proc/<pid>/status` (`Uid`, `VmPeak`, `VmSize`, `VmHWM`) and the
+  `exe` link; macOS `PROC_PIDTBSDINFO`, `PROC_PIDTASKINFO` and `PROC_PIDPATHINFO`. The most committed memory is Windows' peak pagefile
+  usage; on Linux it is `VmPeak`, the peak of the address space, which is the closest the kernel keeps (it has no commit accounting
+  for a process); macOS has no such figure without `proc_pid_rusage`, which needs a libSystem import, so it is unsupported there, as the
+  most resident memory is. A figure absent for a process of another user is `denied` where the system says it refused it. The
+  interpreter halts on the rows, so a program that opens a process is `// native-only`.
+- **`__Builtins.subprocessResultUsage` and `subprocessChildUsage` give the most memory a child had committed** (figure 4, bit 2 of
+  figure 0) where the system keeps it of a process that has ended: Windows' peak pagefile usage. Linux and macOS do not (a reaped
+  Linux child has no address space to read `VmPeak` from, `wait4` gives no such figure, and macOS's footprint peak is read from a live
+  process), so the figure is absent there.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
   union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.
@@ -9460,7 +9490,7 @@ their rule).
   (`// native-only`). maxon's `Subprocess.maxon` is converted over them (`stdlib/system/subprocess`, next bullet).
   `subprocessResultUsage` (a collected run's result) and `subprocessChildUsage` (a streaming child) are minimaxon's, an addition
   beyond maxon: what the reap of the child measured of it, one figure by number (0 which of the others the system gave, 1 the peak
-  memory in bytes, 2 the user and 3 the system CPU time in nanoseconds), 0 where it is not known. Every reap of a child that has a wait
+  memory in bytes, 2 the user and 3 the system CPU time in nanoseconds, 4 the most memory it had committed in bytes, Windows only), 0 where it is not known. Every reap of a child that has a wait
   takes them in one place of each system (`wait4`, whose `struct rusage` gives `ru_maxrss` in KiB on Linux and in bytes on macOS and
   the times as `struct timeval`s; on Windows `GetProcessTimes`, in ticks of 100 ns, and `K32GetProcessMemoryInfo`'s
   `PeakWorkingSetSize`, asked of the child's handle before it is closed), converted to bytes and nanoseconds before they are kept in

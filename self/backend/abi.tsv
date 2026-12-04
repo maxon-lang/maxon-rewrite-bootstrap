@@ -230,6 +230,8 @@ const	windowsComputerNamePhysicalDnsHostname	5	plain	runtime	-	ComputerNamePhysi
 const	windowsFiletimeNanos	100	plain	runtime	-	the nanoseconds of a FILETIME's tick: the times GetProcessTimes gives are counts of 100 ns.
 const	windowsProcessMemoryCountersBytes	72	plain	runtime	-	the size of a PROCESS_MEMORY_COUNTERS: two 32-bit words, cb and PageFaultCount, then eight SIZE_Ts; its cb is set to it.
 const	windowsProcessMemoryCountersPeakWorkingSetOffset	8	plain	runtime	-	where a PROCESS_MEMORY_COUNTERS holds PeakWorkingSetSize, in bytes.
+const	windowsProcessMemoryCountersWorkingSetOffset	16	plain	runtime	-	where a PROCESS_MEMORY_COUNTERS holds WorkingSetSize, in bytes.
+const	windowsProcessMemoryCountersPeakPagefileOffset	64	plain	runtime	-	where a PROCESS_MEMORY_COUNTERS holds PeakPagefileUsage, the most the process has committed, in bytes.
 
 # The listing of the processes (rt.os.processList): the buffer it fills is a header of the count of the processes and of the
 # nanoseconds of a tick of the start times, then a record of each process, words of eight bytes: its id, its parent's id, its start
@@ -254,6 +256,50 @@ const	processKnownTimes	2	plain	runtime	-	the bit of the known word that says th
 const	processKnownResident	4	plain	runtime	-	the bit of the known word that says the resident memory is the system's.
 const	processKnownThreads	8	plain	runtime	-	the bit of the known word that says the count of threads is the system's.
 const	processKnownDenied	16	plain	runtime	-	the bit of the known word that says the system refused the CPU times, the resident memory and the threads of this process to this user, which is why they are absent.
+
+# The details of one process (rt.os.processDetails), which a handle that rt.os.processOpen gave names: the buffer it fills is one
+# record of words of eight bytes: which of its figures are known and which the system refused to this user (a bit each, the same
+# bits), whether the process has ended, the nanoseconds in a tick of the start time, the start time as the system counts it (raw,
+# as a listed process's), the user and system CPU times in nanoseconds, the resident memory, the most resident memory, the virtual
+# size and the most committed memory in bytes, the id of the owner where the system names one by a number, the bytes of the
+# executable's path and the bytes of the owner's name where the system names one by text, and then the path and the owner's name,
+# each zero-padded to a whole word. A figure that the system did not give is no 0: its bit of the known word is clear, and the
+# figure is absent for the reason that the other words say (ended before denied before unsupported).
+const	processDetailsKnownOffset	0	plain	runtime	-	where the details' record holds the bits of the figures that are known (processDetailStart and its kin).
+const	processDetailsDeniedOffset	8	plain	runtime	-	where the details' record holds the bits of the figures that the system refused to this user, by the same bits.
+const	processDetailsEndedOffset	16	plain	runtime	-	where the details' record holds 1 where the process has ended (the system still holds it, or its id is another process's now), else 0.
+const	processDetailsStartTickNanosOffset	24	plain	runtime	-	where the details' record holds the nanoseconds in a tick of the start time.
+const	processDetailsStartOffset	32	plain	runtime	-	where the details' record holds the start time in ticks, from the system's own epoch, as a listed process's does.
+const	processDetailsUserNanosOffset	40	plain	runtime	-	where the details' record holds the user CPU time in nanoseconds.
+const	processDetailsSystemNanosOffset	48	plain	runtime	-	where the details' record holds the system CPU time in nanoseconds.
+const	processDetailsResidentOffset	56	plain	runtime	-	where the details' record holds the resident memory in bytes.
+const	processDetailsPeakResidentOffset	64	plain	runtime	-	where the details' record holds the most resident memory the process has held, in bytes.
+const	processDetailsVirtualOffset	72	plain	runtime	-	where the details' record holds the size of the process's address space in bytes.
+const	processDetailsPeakCommitOffset	80	plain	runtime	-	where the details' record holds the most memory the process has had committed, in bytes (Windows' peak pagefile usage; Linux's VmPeak, the peak of the address space, which is the closest the system keeps).
+const	processDetailsOwnerIdOffset	88	plain	runtime	-	where the details' record holds the id of the process's owner, where the system names the owner by a number.
+const	processDetailsPathLengthOffset	96	plain	runtime	-	where the details' record holds the bytes of the executable's path, which follow the record's fixed words.
+const	processDetailsOwnerLengthOffset	104	plain	runtime	-	where the details' record holds the bytes of the owner's name, which follow the path's padded bytes.
+const	processDetailsFixedBytes	112	plain	runtime	-	the size of the details' record before the path.
+const	processDetailStart	1	plain	runtime	-	the bit of the known word (and of the denied word) of the start time.
+const	processDetailTimes	2	plain	runtime	-	the bit of the two CPU times.
+const	processDetailResident	4	plain	runtime	-	the bit of the resident memory.
+const	processDetailPeakResident	8	plain	runtime	-	the bit of the most resident memory.
+const	processDetailVirtual	16	plain	runtime	-	the bit of the virtual size.
+const	processDetailPeakCommit	32	plain	runtime	-	the bit of the most committed memory.
+const	processDetailPath	64	plain	runtime	-	the bit of the executable's path.
+const	processDetailOwnerId	128	plain	runtime	-	the bit of the owner's numeric id.
+const	processDetailOwnerText	256	plain	runtime	-	the bit of the owner's name as text (a Windows SID's string).
+
+# What the owner of a Windows process is read from (<winnt.h>): the process's token, asked for TOKEN_USER, whose SID is a revision, a
+# count of sub-authorities, a 48-bit identifier authority (big endian) and that many 32-bit sub-authorities.
+const	windowsTokenQuery	8	plain	runtime	-	TOKEN_QUERY: the access to a token that GetTokenInformation needs.
+const	windowsTokenUser	1	plain	runtime	-	TokenUser: the TOKEN_INFORMATION_CLASS that gives a TOKEN_USER, whose first word is the pointer of the user's SID.
+const	windowsTokenUserBytes	256	plain	runtime	-	room for a TOKEN_USER and its SID, which hold at most 16 and 68 bytes.
+const	windowsSidSubAuthorityCountOffset	1	plain	runtime	-	where a SID holds its count of sub-authorities, a byte.
+const	windowsSidAuthorityOffset	2	plain	runtime	-	where a SID holds its identifier authority, six bytes, the most significant first.
+const	windowsSidAuthorityBytes	6	plain	runtime	-	the bytes of a SID's identifier authority.
+const	windowsSidSubAuthorityOffset	8	plain	runtime	-	where a SID holds its first sub-authority, 32 bits, the others after it.
+const	windowsSidSubAuthorityBytes	4	plain	runtime	-	the bytes of a SID's sub-authority.
 
 # What NtQuerySystemInformation(SystemProcessInformation) answers (ntexapi.h: SYSTEM_PROCESS_INFORMATION, x64, which follows each
 # process with its threads): a record of each process, whose first word is the bytes to the next, 0 for the last.
@@ -957,6 +1003,7 @@ const	macosEnoent	2	plain	runtime	-	ENOENT.
 const	macosEsrch	3	plain	runtime	-	ESRCH: a kevent of EVFILT_PROC for a process that has ended or is ending, which the filter cannot watch, and a signal to a process or a group that has no member left.
 const	macosEintr	4	plain	runtime	-	EINTR: a call that a signal broke off, which is made again.
 const	macosEbadf	9	plain	runtime	-	EBADF: an fd that is not open.
+const	macosEnomem	12	plain	runtime	-	ENOMEM: what proc_pidinfo leaves for a buffer too small for the path of PROC_PIDPATHINFO, with 0 as its result like a success.
 const	macosRlimitNofile	8	plain	runtime	-	RLIMIT_NOFILE: the limit of the fds a process may have open, a struct rlimit of the soft limit then the hard one, 64 bits each.
 const	macosEacces	13	plain	runtime	-	EACCES.
 
@@ -969,6 +1016,19 @@ const	macosTaskInfoResidentOffset	8	plain	runtime	-	where a struct proc_taskinfo
 const	macosTaskInfoUserOffset	16	plain	runtime	-	where a struct proc_taskinfo holds pti_total_user, in mach absolute time units.
 const	macosTaskInfoSystemOffset	24	plain	runtime	-	where a struct proc_taskinfo holds pti_total_system, in mach absolute time units.
 const	macosTaskInfoThreadsOffset	84	plain	runtime	-	where a struct proc_taskinfo holds pti_threadnum, 32 bits.
+const	macosTaskInfoVirtualOffset	0	plain	runtime	-	where a struct proc_taskinfo holds pti_virtual_size, in bytes.
+
+# proc_pidinfo's PROC_PIDTBSDINFO (<sys/proc_info.h>: struct proc_bsdinfo), which the system refuses (EPERM) for a process of another
+# user: its state, its owner and the time it started, as kern.proc.all gives them; and PROC_PIDPATHINFO, which proc_pidpath is (a zeroed buffer that the
+# system fills with the path of the executable, at most PROC_PIDPATHINFO_MAXSIZE bytes).
+const	macosProcPidBsdInfo	3	plain	runtime	-	PROC_PIDTBSDINFO: the flavor of proc_pidinfo that gives a struct proc_bsdinfo.
+const	macosProcBsdInfoBytes	136	plain	runtime	-	the size of a struct proc_bsdinfo, which a successful proc_pidinfo of the flavor returns.
+const	macosBsdInfoStatusOffset	4	plain	runtime	-	where a struct proc_bsdinfo holds pbi_status, 32 bits: the process's state, as kern.proc.all's.
+const	macosBsdInfoUidOffset	20	plain	runtime	-	where a struct proc_bsdinfo holds pbi_uid, 32 bits: the user that owns the process.
+const	macosBsdInfoStartSecondsOffset	120	plain	runtime	-	where a struct proc_bsdinfo holds pbi_start_tvsec, since 1970.
+const	macosBsdInfoStartMicrosOffset	128	plain	runtime	-	where a struct proc_bsdinfo holds pbi_start_tvusec, the microseconds after the seconds.
+const	macosProcPidPathInfo	11	plain	runtime	-	PROC_PIDPATHINFO: the flavor of proc_pidinfo that gives the path of the process's executable.
+const	macosProcPidPathInfoMaxBytes	4096	plain	runtime	-	PROC_PIDPATHINFO_MAXSIZE: the most bytes of a path that the flavor takes.
 const	macosEbusy	16	plain	runtime	-	EBUSY.
 const	macosEexist	17	plain	runtime	-	EEXIST.
 const	macosEnotdir	20	plain	runtime	-	ENOTDIR.

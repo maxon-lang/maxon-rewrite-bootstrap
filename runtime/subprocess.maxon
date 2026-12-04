@@ -182,9 +182,12 @@ let waitInputOffset = waitErrorOffset + streamBytes
 
 let waitBytes = waitInputOffset + inputRecordBytes
 
-// A usage is what the reap of a child measured of it, four words: which of its figures the system gave (the bits of usageHasMemory
-// and usageHasTimes), then the child's peak memory in bytes, its user CPU time and its system CPU time in nanoseconds. A figure the
-// system did not give is no 0: its bit is clear. The reap of a child notes it in the child's wait (noteUsage's callers: every system's
+// A usage is what the reap of a child measured of it, five words: which of its figures the system gave (the bits of usageHasMemory,
+// usageHasTimes and usageHasCommit), then the child's peak memory in bytes, its user CPU time and its system CPU time in
+// nanoseconds, and the most memory it had committed in bytes, which only Windows keeps of a process that has ended (PeakPagefileUsage;
+// a reaped Linux child has no address space left to read VmPeak from, and wait4 gives no such figure, and macOS's footprint peak
+// is read from a live process by an import that this commit does not add). A figure the system did not give is no 0: its bit is
+// clear. The reap of a child notes it in the child's wait (noteUsage's callers: every system's
 // one way of taking a child's status), and the result of a run copies it.
 let usageKnownOffset = 0 as Count
 
@@ -194,11 +197,15 @@ let usageUserNanosOffset = 16 as Count
 
 let usageSystemNanosOffset = 24 as Count
 
-let usageBytes = 32 as Count
+let usagePeakCommitOffset = 32 as Count
+
+let usageBytes = 40 as Count
 
 let usageHasMemory = 1 as Count
 
 let usageHasTimes = 2 as Count
+
+let usageHasCommit = 4 as Count
 
 // The figures of a usage that a reader asks for by number: which of them are known, and then each.
 let usageFigureKnown = 0 as Count
@@ -209,12 +216,15 @@ let usageFigureUserNanos = 2 as Count
 
 let usageFigureSystemNanos = 3 as Count
 
+let usageFigurePeakCommit = 4 as Count
+
 // usageFigure is a figure of a usage, or 0 for a number that names none.
 function usageFigure(usage Count, figure Count) returns Count
 	if figure == usageFigureKnown then return wordAt(usage, offset: usageKnownOffset)
 	if figure == usageFigurePeakMemory then return wordAt(usage, offset: usagePeakMemoryOffset)
 	if figure == usageFigureUserNanos then return wordAt(usage, offset: usageUserNanosOffset)
 	if figure == usageFigureSystemNanos then return wordAt(usage, offset: usageSystemNanosOffset)
+	if figure == usageFigurePeakCommit then return wordAt(usage, offset: usagePeakCommitOffset)
 	return 0
 end 'usageFigure'
 
@@ -224,6 +234,13 @@ function noteUsageMemory(usage Count, bytes Count)
 	__Raw.storeWord(usage, offset: usagePeakMemoryOffset, value: bytes)
 	__Raw.storeWord(usage, offset: usageKnownOffset, value: wordAt(usage, offset: usageKnownOffset) or usageHasMemory)
 end 'noteUsageMemory'
+
+// noteUsageCommit records the most memory a child had committed, in bytes, in a usage, where it is not negative.
+function noteUsageCommit(usage Count, bytes Count)
+	if bytes < 0 then return
+	__Raw.storeWord(usage, offset: usagePeakCommitOffset, value: bytes)
+	__Raw.storeWord(usage, offset: usageKnownOffset, value: wordAt(usage, offset: usageKnownOffset) or usageHasCommit)
+end 'noteUsageCommit'
 
 // noteUsageTimes records the nanoseconds of a child's user and system CPU time in a usage.
 function noteUsageTimes(usage Count, userNanos Count, systemNanos Count)
@@ -1015,17 +1032,28 @@ end 'osRunCommandLine'
 	// still to be had.
 	function noteChildUsage(usage Count, child Count)
 		let times = alloc(processTimesBytes)
-		if dword(__Raw.callImport5("GetProcessTimes", arg1: child, arg2: times, arg3: fieldAt(times, offset: wordBytes), arg4: fieldAt(times, offset: processTimesKernelOffset), arg5: fieldAt(times, offset: processTimesUserOffset))) != 0 'times'
-			noteUsageTicks(usage, userTicks: __Raw.loadWord(times, offset: processTimesUserOffset), systemTicks: __Raw.loadWord(times, offset: processTimesKernelOffset))
-		end 'times'
+		if readProcessTimes(child, times: times) then noteUsageTicks(usage, userTicks: __Raw.loadWord(times, offset: processTimesUserOffset), systemTicks: __Raw.loadWord(times, offset: processTimesKernelOffset))
 		free(times)
 		let counters = alloc(windowsProcessMemoryCountersBytes)
-		__Raw.storeWord32(counters, offset: 0, value: windowsProcessMemoryCountersBytes)
-		if dword(__Raw.callImport3("K32GetProcessMemoryInfo", arg1: child, arg2: counters, arg3: windowsProcessMemoryCountersBytes)) != 0 'memory'
+		if readMemoryCounters(child, counters: counters) 'memory'
 			noteUsageMemory(usage, bytes: __Raw.loadWord(counters, offset: windowsProcessMemoryCountersPeakWorkingSetOffset))
+			noteUsageCommit(usage, bytes: __Raw.loadWord(counters, offset: windowsProcessMemoryCountersPeakPagefileOffset))
 		end 'memory'
 		free(counters)
 	end 'noteChildUsage'
+
+	// readProcessTimes has GetProcessTimes write the four FILETIMEs of a process (processTimesBytes of room) and says whether it
+	// did; it asks no more of the handle than PROCESS_QUERY_LIMITED_INFORMATION, and works for a process that has ended.
+	function readProcessTimes(process Count, times Count) returns bool
+		return dword(__Raw.callImport5("GetProcessTimes", arg1: process, arg2: times, arg3: fieldAt(times, offset: wordBytes), arg4: fieldAt(times, offset: processTimesKernelOffset), arg5: fieldAt(times, offset: processTimesUserOffset))) != 0
+	end 'readProcessTimes'
+
+	// readMemoryCounters has K32GetProcessMemoryInfo write the PROCESS_MEMORY_COUNTERS of a process (windowsProcessMemoryCountersBytes
+	// of room) and says whether it did.
+	function readMemoryCounters(process Count, counters Count) returns bool
+		__Raw.storeWord32(counters, offset: 0, value: windowsProcessMemoryCountersBytes)
+		return dword(__Raw.callImport3("K32GetProcessMemoryInfo", arg1: process, arg2: counters, arg3: windowsProcessMemoryCountersBytes)) != 0
+	end 'readMemoryCounters'
 
 	// childExited is whether the child has exited, which its handle says, and keeps its exit code in the wait then. The job reports
 	// the child's exit (processHasExited), or that it holds no process, a moment before the handle is signalled, and an entry may

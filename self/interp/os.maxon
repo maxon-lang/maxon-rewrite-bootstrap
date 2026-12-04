@@ -184,6 +184,18 @@ function entryOsProcessList(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	throw unmodelled(vm, what: "Process.list is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessList'
 
+function entryOsProcessOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.open is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessOpen'
+
+function entryOsProcessDetails(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.details is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessDetails'
+
+function entryOsProcessClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.close is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessClose'
+
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")
 end 'entryOsEndDescendants'

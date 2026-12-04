@@ -323,6 +323,9 @@ entry	OsProcessNamespace	rt.os.processNamespace	Os	call	change	() -> ByteArray: 
 entry	OsEndDescendants	rt.os.endDescendants	Os	call	change	(buffer ByteArray, capacity) -> Count: ends every live descendant of the process and writes `<pid> <name>` lines of them into the buffer, giving the bytes the whole report needs, or the word of -1 where the host could not list every descendant or one did not end
 entry	OsExecutablePathBytes	rt.os.executablePathBytes	Os	call	change	() -> ByteArray: the full path of the running executable, empty where the host cannot give it
 entry	OsProcessList	rt.os.processList	Os	call	change	(buffer ByteArray, capacity) -> Count: fills the buffer with a record of every process the host lists, the figures of each that the same source gives, as many bytes as fit of the capacity and of the buffer's length, and gives the bytes the whole listing needs, or the word of -1 where the host could not list the processes
+entry	OsProcessOpen	rt.os.processOpen	Os	call	change	(pid, start, check) -> a word that names the opened process (Windows' process handle, Linux's pidfd where there is one, macOS's unique id), or the word of -1 where no process has the id (or, where check is not 0, none of that id started at the raw start time), -2 where the user may not open it and -3 where the open failed
+entry	OsProcessDetails	rt.os.processDetails	Os	call	change	(handle, buffer ByteArray, capacity) -> Count: fills the buffer with one record of what the host says of the open process now, as many bytes as fit of the capacity and of the buffer's length, and gives the bytes the whole record needs, or the word of -1 for a word that names no open process
+entry	OsProcessClose	rt.os.processClose	Os	call	change	(handle): ends the open process's record and closes what the host gave for it, which does nothing for a word that names no open process
 entry	OsHostname	rt.os.hostname	Os	call	change	() -> ByteArray: the machine's name as Go's os.Hostname gives it (Linux's uname nodename, or /proc/sys/kernel/hostname where that is empty or 64 bytes or more; macOS's kern.hostname; Windows' physical DNS host name), empty where the host cannot say
 entry	PagesReserve	rt.pages.reserve	Os	call	change	(bytes) -> base: pages of their own, committed, or 0 where the system refuses
 entry	PagesRelease	rt.pages.release	Os	call	change	(base, bytes): gives the pages back to the system
@@ -486,7 +489,7 @@ entry	SubprocessResultStatusCode	rt.subprocess.resultStatusCode	Os	call	change	(
 entry	SubprocessResultStdout	rt.subprocess.resultStdout	Os	call	change	(result) -> ByteArray: a fresh copy of what the child wrote to its standard output, empty for a stream that was not collected or a word that names no result
 entry	SubprocessResultStderr	rt.subprocess.resultStderr	Os	call	change	(result) -> ByteArray: a fresh copy of what the child wrote to its standard error, empty for a stream that was not collected or a word that names no result
 entry	SubprocessResultDurationMs	rt.subprocess.resultDurationMs	Os	call	change	(result) -> milliseconds from the spawn to the end of the wait; 0 for a word that names no result
-entry	SubprocessResultUsage	rt.subprocess.resultUsage	Os	call	change	(result, figure) -> a figure of what the reap of the child measured: figure 0 is which of the others the system gave (bit 0 the peak memory, bit 1 the CPU times), 1 the peak memory in bytes, 2 the user CPU time and 3 the system CPU time in nanoseconds; 0 for another figure and for a word that names no result
+entry	SubprocessResultUsage	rt.subprocess.resultUsage	Os	call	change	(result, figure) -> a figure of what the reap of the child measured: figure 0 is which of the others the system gave (bit 0 the peak memory, bit 1 the CPU times, bit 2 the most committed memory), 1 the peak memory in bytes, 2 the user CPU time and 3 the system CPU time in nanoseconds, 4 the most memory it had committed in bytes (Windows only); 0 for another figure and for a word that names no result
 entry	SubprocessResultRelease	rt.subprocess.resultRelease	Os	call	change	(result): gives back the result and the output it holds; a word that names no result is skipped
 entry	SubprocessReleaseHandle	rt.subprocess.releaseHandle	Os	call	change	(handle): gives back the child's slot and what it still holds; a word that names no live child is skipped
 entry	SubprocessEndTree	rt.subprocess.endTree	Os	call	change	(handle) -> 0 when the child and every process it started are gone, -3 when part of the tree is still running after the kill, -1 for a word that names no child that no wait has taken or a kill the system refused
@@ -785,6 +788,9 @@ function	OsProcessNamespace	osProcessNamespace() Count
 function	OsEndDescendants	osEndDescendants(buffer Count, capacity Count) Count
 function	OsExecutablePathBytes	osExecutablePathBytes() Count
 function	OsProcessList	osProcessList(buffer Count, capacity Count) Count
+function	OsProcessOpen	osProcessOpen(pid Count, start Count, check Count) Count
+function	OsProcessDetails	osProcessDetails(handle Count, buffer Count, capacity Count) Count
+function	OsProcessClose	osProcessClose(handle Count)
 function	OsHostname	osHostname() Count
 function	PagesReserve	pagesReserve(bytes Count) Count
 function	PagesRelease	pagesRelease(base Count, bytes Count)

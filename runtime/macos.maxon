@@ -304,6 +304,11 @@
 		return __Raw.loadWord32(__Raw.callImport0("__error"), offset: 0)
 	end 'errno'
 
+	// clearErrno makes the errno of the thread 0, so that what a call that reports its failure by errno alone leaves in it is its own.
+	function clearErrno()
+		__Raw.storeWord32(__Raw.callImport0("__error"), offset: 0, value: 0)
+	end 'clearErrno'
+
 	// checked is what a libSystem function returned, or -errno where it failed, and checkedInt the same of one that
 	// returns an int.
 	function checked(result Count) returns Count
@@ -1058,7 +1063,7 @@
 		var listing = true
 		while listing 'entries'
 			enterBlocking()
-			__Raw.storeWord32(__Raw.callImport0("__error"), offset: 0, value: 0)
+			clearErrno()
 			let entry = __Raw.callImport1("readdir", arg1: directory)
 			let readError = errno()
 			exitBlocking()
