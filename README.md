@@ -7206,10 +7206,12 @@ maxon's surface, on the records of the service table, behaviours and green threa
   `T.request.unionCases` are declared by nothing: the checker makes each where code of any module first names it, in a type, a
   case it makes or a member it reads (`check.requestUnionOf`, `requestTypeOf`), as a structure keyed by the service
   (`ast.nestedShape`), so every module that names it has the one type, the text of a string makes none, and a service whose body
-  declares a member `request` or that has type parameters has none; its payloads are the parameters alone, where maxon's add a
-  `__reply` slot to a kind with a reply. The library's `PerClientFair` (`PerClientFair.create(clientOf)`, a field of the service) is
-  fair to the clients of a service that is behind: it sheds the oldest messages of each client that holds more than its
-  share of a turn, the client named by the key function it is given, which reads the message's arguments.
+  declares a member `request` has none, and so has one that has type parameters until after the cutover ("After the
+  cutover: the request union of a generic service" in "Where it differs from Maxon"); its payloads are the parameters alone,
+  where maxon's add a `__reply` slot to a kind with a reply. The library's `PerClientFair` (`PerClientFair.create(clientOf)`,
+  a field of the service) is fair to the clients of a service that is behind: it sheds the oldest messages of each client
+  that holds more than its share of a turn, the client named by the key function it is given, which reads the message's
+  arguments.
 - **Shedding** (`SheddingPolicy`, `PendingView` and `DropOldest` in `stdlib/services/Overload.maxon`, `startShedding` in
   `self/ir/services.maxon`, "Shedding" in `runtime/service.maxon`): a policy that also implements `SheddingPolicy` has
   `function shed(mutates self, pending PendingView with Api.Message)`, which runs on the receiver, single-threaded as a handler, at
@@ -9713,6 +9715,10 @@ their rule).
 - **After the cutover: naming a message's compiler-made error in a type.** The error of an await of a message that may be
   shed or stopped is an enum the compiler makes (`Worker.work.Error`); a program cannot name it in a type until after the
   cutover, so it keeps an array of such replies only as `[first]` and `push` infer its type.
+- **After the cutover: the request union of a generic service.** maxon makes one `Box.request` for a generic service that it
+  can spawn, which serves each of its instances; here a service has a request union only when it has no type parameters
+  (see "The message union"), and naming a generic service's, `Box.request` in a type, is refused (`E2015`,
+  `check.requestTypeOf`) until after the cutover.
 - **After the cutover: debug info for an inlined callee's locals and a box split into slots.** The debug sidecar does not
   describe the locals of a function copied into its caller, at the copy, nor a record whose box the optimizer made a slot
   per field, which reads as optimized out, until after the cutover (see "Debug info").
