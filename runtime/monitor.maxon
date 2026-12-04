@@ -1,4 +1,5 @@
-// The monitor, Go's sysmon: a thread of its own that holds no processor, runs no green thread and allocates nothing, and
+// The monitor, Go's sysmon: a thread of its own that holds no processor, runs no green thread and allocates no box (it frees
+// some, the dead timers it sweeps when it hands off a processor, so its heap is among those a sum of the boxes reads), and
 // wakes every monitorFirstMicros, sleeping longer while it finds nothing to do, up to monitorLongestMicros. Each round it
 // takes events when no thread has for eventsStaleNanos, starts a thread for a timer that is due when no thread waits in the
 // event queue, and retakes processors: a processor whose green thread has run for preemptNanos is asked to stop it, and asked

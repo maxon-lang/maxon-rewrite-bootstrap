@@ -44,10 +44,10 @@ function sweepScratch(context Count)
 		sweepScratchOf(__Raw.loadWord(context, offset: contextHeapOffset))
 		return
 	end 'alone'
-	var thread = __Raw.loadWord(scheduler, offset: schedAllThreadsOffset)
+	var thread = firstHeapThread(scheduler)
 	while thread != noThread 'threads'
 		sweepScratchOf(__Raw.loadWord(thread, offset: contextHeapOffset))
-		thread = __Raw.loadWord(thread, offset: contextAllNextOffset)
+		thread = nextHeapThread(scheduler, thread: thread)
 	end 'threads'
 end 'sweepScratch'
 
