@@ -21,7 +21,7 @@ function functionValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'generic'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).result != ast.ResultConv.resultOwned 'borrowed'
 		// A function type gives a value, and has no way to say which of its arguments a lent place is borrowed from.
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "'{name}' returns a borrowed place, so it is not a value of a function type yet; pass a closure that copies the place: 'function(x T) gives {name}(x).clone()'", errs: errs)
+		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "'{name}' returns a borrowed place, and a function type has no borrowed result, so it is no function value; pass a closure that copies the place: 'function(x T) gives {name}(x).clone()'", errs: errs)
 		return ast.noType
 	end 'borrowed'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).errTy != ast.noType 'throws'

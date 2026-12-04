@@ -4941,8 +4941,10 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   variable (see "Primitives"). It may throw: a failure leaves before any place is lent, since the lend is the `return`
   and nothing runs after it, so a `try` around the call gives the place only where it is lent (a `try` block, an argument,
   propagation, a handler that leaves, `otherwise panic(...)`), and a scalar read out of it takes a value fallback
-  (`try p.counter() otherwise 0`). For now it may not be a function value, be the `createIterator()` of a for, or be
-  the `init` of `Type from "text"` (each `E9000`); a function type and a closure have no syntax for it.
+  (`try p.counter() otherwise 0`). The checker refuses it as a function value, since a function type and a closure have
+  no syntax for a borrowed result (`E9000`: pass a closure that clones the place), and as the `createIterator()` of a for
+  or the `init` of `Type from "text"`, each of which takes a value of its own from what it calls (`E9000`: declare it
+  `returns T`).
 - **A requirement can lend a place.** `function label() returns borrowed String` in an interface is met by a method that
   lends one, and by one that gives a value only where the value is a scalar that is not a float, the one kind whose
   borrow and value are the same word (`E3016`, naming `returns borrowed`, for any other: a call through the requirement
@@ -4981,8 +4983,9 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   a `mutates` parameter (`bump(p.first().n)`), calls a `mutates self` method on, and reads as the form above lets it. The
   place lies in `self` alone (`check.requireLentToChange`): a place in a parameter, the contents of a frozen value and a
   place that another method lends only to be read are `E3926`, while a lend of a place that another `mutates self` method
-  lends is one (`h.inner().first().n = 7`). An element of a collection and a tuple are not lent so yet (`E9000`): a byte of
-  a byte array and a record an array holds in place have no word of their own that outlives the call. The call passes its
+  lends is one (`h.inner().first().n = 7`), and so is an element of a collection that lies in `self`
+  (`self.cells.get(0)`). The checker refuses a tuple lent to be changed (`E9000`: lend each place from a method of its
+  own), since a tuple is lent as a box of borrows, which are read-only. The call passes its
   receiver `mutates`, so the receiver must be a variable that may change, and the place holds the receiver, and nothing
   else, as long as the caller uses it: changing the receiver while an assignment's value or a later argument is computed,
   and two places it lends passed `mutates` to one call, are `E3186`. The callee returns the address of the place's word,

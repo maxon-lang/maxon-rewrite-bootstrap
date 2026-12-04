@@ -1135,7 +1135,7 @@ end 'requireNotFrozenChange'
 function requireOwnedResult(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, target ast.FuncID, use String, mutates errs diag.ErrorList) returns bool
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).result == ast.ResultConv.resultOwned then return true
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).name.clone()
-	failAt(c, p: p, ms: ms, node: node, code: diag.errUnsupported, msg: "'{name}' returns a borrowed place, and {use} takes a value of its own from it, which is not supported yet; declare it 'returns T' to give a value", errs: errs)
+	failAt(c, p: p, ms: ms, node: node, code: diag.errUnsupported, msg: "'{name}' returns a borrowed place, and {use} takes a value of its own from it, which a borrowed place does not give; declare it 'returns T' to give a value", errs: errs)
 	return false
 end 'requireOwnedResult'
 

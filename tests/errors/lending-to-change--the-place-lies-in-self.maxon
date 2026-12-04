@@ -3,8 +3,8 @@
 // expect-error: E3926 at 30:10
 // expect-error: E3926 at 26:10
 // expect-error: E9000 at 46:10
-// A place lent to be changed lies in 'self', outside any frozen value, and is no element yet: a parameter's place and a
-// frozen value's contents are E3926, an element and a tuple E9000.
+// A place lent to be changed lies in 'self', outside any frozen value: a parameter's place and a frozen value's
+// contents are E3926, and a tuple lent to be changed is E9000, while an element of a field of 'self' is lent.
 typealias Integer = int(i64.min to i64.max)
 
 typealias Integers = Array with Integer

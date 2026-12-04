@@ -628,9 +628,7 @@ function returnStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 end 'returnStmtOwn'
 
 // requireLentToChange is the law of a place that a 'mutates self' method lends to be changed: it lies in 'self', which the
-// caller passed mutates and holds while it uses the place, so the place is writable and reached through no other name. An
-// element is not lent so yet: a byte of a byte array and a record an array holds in place have no word of their own that
-// outlives the call.
+// caller passed mutates and holds while it uses the place, so the place is writable and reached through no other name.
 function requireLentToChange(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, site diag.U32, fnName String, text String, root ast.LocalEntry, path AccessPath)
 	if not root.isSelf 'notSelf'
 		fail(o, p: p, site: site, code: diag.errBorrowedReturn, msg: "'{fnName}' lends a place to be changed, which lies in 'self', and '{text}' lies in '{root.name}'; return a place in 'self', or declare 'returns T' to give a value")
@@ -648,7 +646,7 @@ end 'requireLentToChange'
 function lentTupleOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
 	if ast.lendsToChange(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result, selfConv: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).selfConv) 'changing'
 		let fnName = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).name.clone()
-		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errUnsupported, msg: "'{fnName}' lends a tuple to be changed, which is not supported yet; lend each place from a method of its own")
+		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errUnsupported, msg: "'{fnName}' lends a tuple to be changed, and a tuple, a box of borrows, is lent only to be read; lend each place from a method of its own")
 	end 'changing'
 	let lit = try o.c.typing.structLits.get(e as Count) otherwise panic("ownership: the tuple at node {e} was not typed")
 	let elements = lit.ordered.clone()
