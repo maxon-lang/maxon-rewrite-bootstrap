@@ -1,8 +1,10 @@
-/// Why `Process.list` or `Process.entry` gave nothing: no process has the id (`notFound`), or the host could not list the processes,
-/// or what it listed is not what the runtime's row gives (`failed`).
+/// Why `Process.list`, `Process.entry`, `Process.open` or `ProcessEntry.open` gave nothing: no process has the id, or none of that id
+/// started when the entry says (`notFound`), the host does not let this user open the process (`notPermitted`), or the host could
+/// not list the processes, could not open or read the process, or what it gave is not what the runtime's row gives (`failed`).
 /// @category System
 public enum ProcessError implements Error
 	notFound
+	notPermitted
 	failed
 end 'ProcessError'
 
@@ -46,6 +48,15 @@ public type ProcessEntry
 	public function resident() returns core.Reading with ByteCount
 		return listing.residentAt(at)
 	end 'resident'
+
+	/// Opens the process this entry is a record of, as `Process.open` opens an id, but only if it is still the process that started
+	/// when the entry says: an id that another process has taken since the listing is `notFound`. An entry that has no start (the host
+	/// gave none for it) is opened by its id alone, since there is nothing to hold it to. The process is the handle's until
+	/// `close`.
+	public function open() returns ProcessHandle throws ProcessError
+		if listing.startKnownAt(at) then return try ProcessHandle.opened(pid, start: listing.rawStartAt(at), check: OpenChecksStart)
+		return try ProcessHandle.opened(pid, start: 0, check: OpenChecksNothing)
+	end 'open'
 end 'ProcessEntry'
 
 public typealias ProcessEntryArray = Array with ProcessEntry
@@ -110,6 +121,12 @@ function wordOf(bytes ByteArray, at Count) returns Count throws ProcessError
 	return word as Count
 end 'wordOf'
 
+// paddedToWord is `length` bytes rounded up to a whole word: a name or a path is padded to one in the runtime's records.
+function paddedToWord(length Count) returns Count throws ProcessError
+	let words = try (length + ListingWordBytes - 1) / ListingWordBytes otherwise throw ProcessError.failed
+	return words * ListingWordBytes
+end 'paddedToWord'
+
 // momentOf is the timestamp of nanoseconds since 1970, or `unsupported` where they are not one.
 function momentOf(nanos Count) returns core.Reading with Timestamp
 	let since = try nanos as UnixNanos otherwise return core.Reading.unsupported
@@ -160,6 +177,17 @@ end 'momentOf'
 		return momentOf(nanos)
 	end 'startOf'
 #endif
+
+// momentSince is the moment of a start of `raw` ticks of tickNanos, from the boot (or from 0 where the host does not count from it)
+// that bootNanos gave, or `unsupported` where that gave none.
+function momentSince(boot core.Reading with Count, raw Count, tickNanos Count) returns core.Reading with Timestamp
+	return match boot 'boot'
+		value(since) gives startOf(raw, tickNanos: tickNanos, boot: since)
+		unsupported or
+		denied or
+		ended gives core.Reading.unsupported
+	end 'boot'
+end 'momentSince'
 
 // cpuOf is the processor time of a record whose known bits are `known`.
 function cpuOf(known Count, userNanos Count, systemNanos Count) returns core.Reading with CpuTime
@@ -217,8 +245,7 @@ type ProcessListing
 	// nextAfter is where the record after the one at `at` begins: a name is padded to a whole word.
 	function nextAfter(at Count) returns Count throws ProcessError
 		let nameLength = try field(at, offset: RecordNameLengthOffset)
-		let words = try (nameLength + ListingWordBytes - 1) / ListingWordBytes otherwise throw ProcessError.failed
-		let padded = words * ListingWordBytes
+		let padded = try paddedToWord(nameLength)
 		let fixedEnd = try at + RecordFixedBytes otherwise throw ProcessError.failed
 		return try fixedEnd + padded otherwise throw ProcessError.failed
 	end 'nextAfter'
@@ -246,15 +273,20 @@ type ProcessListing
 		return text.sliceBytes(nameStart, endPos: nameEnd)
 	end 'nameAt'
 
+	// startKnownAt is whether the host gave a start for the checked record at `at`.
+	function startKnownAt(at Count) returns bool
+		return (figure(at, offset: RecordKnownOffset) and KnownStart) != 0
+	end 'startKnownAt'
+
+	// rawStartAt is the start of the checked record at `at` as the host counts it, which identifies the process among those of its id.
+	function rawStartAt(at Count) returns Count
+		return figure(at, offset: RecordStartOffset)
+	end 'rawStartAt'
+
 	// startAt is when the checked record at `at` started.
 	function startAt(at Count) returns core.Reading with Timestamp
-		if (figure(at, offset: RecordKnownOffset) and KnownStart) == 0 then return core.Reading.unsupported
-		return match boot 'boot'
-			value(since) gives startOf(figure(at, offset: RecordStartOffset), tickNanos: tickNanos, boot: since)
-			unsupported or
-			denied or
-			ended gives core.Reading.unsupported
-		end 'boot'
+		if not startKnownAt(at) then return core.Reading.unsupported
+		return momentSince(boot, raw: rawStartAt(at), tickNanos: tickNanos)
 	end 'startAt'
 
 	// cpuAt is the processor time of the checked record at `at`.

@@ -107,6 +107,7 @@ function isNotFound(pid Pid) returns bool
 	_ = try Process.entry(pid) otherwise (e) 'refused'
 		return match e 'error'
 			notFound gives true
+			notPermitted or
 			failed gives false
 		end 'error'
 	end 'refused'

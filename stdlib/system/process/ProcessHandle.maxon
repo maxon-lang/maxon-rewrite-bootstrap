@@ -1,0 +1,280 @@
+/// A user number, as a POSIX host names the owner of a process.
+public typealias UserId = int(0 to u32.max)
+
+/// Who owns a process, as the host names the owner: by a number on Linux and macOS (`uid`), and on Windows by the text of the
+/// security identifier of the user of its token (`sid`, as `S-1-5-21-...`).
+/// @category System
+public union ProcessOwner
+	uid(id UserId)
+	sid(text String)
+end 'ProcessOwner'
+
+// The details of an open process are the one record that `__Builtins.processDetails` fills: words of eight bytes, then the path of the
+// executable and the owner's name each padded to a whole word. Its layout is the processDetails and processDetail rows of
+// self/backend/abi.tsv, which the library cannot name and so repeats.
+let DetailsKnownOffset = 0 as Count
+
+let DetailsDeniedOffset = 8 as Count
+
+let DetailsEndedOffset = 16 as Count
+
+let DetailsTickNanosOffset = 24 as Count
+
+let DetailsStartOffset = 32 as Count
+
+let DetailsUserNanosOffset = 40 as Count
+
+let DetailsSystemNanosOffset = 48 as Count
+
+let DetailsResidentOffset = 56 as Count
+
+let DetailsPeakResidentOffset = 64 as Count
+
+let DetailsVirtualOffset = 72 as Count
+
+let DetailsPeakCommitOffset = 80 as Count
+
+let DetailsOwnerIdOffset = 88 as Count
+
+let DetailsPathLengthOffset = 96 as Count
+
+let DetailsOwnerLengthOffset = 104 as Count
+
+let DetailsFixedBytes = 112 as Count
+
+let DetailStart = 1 as Count
+
+let DetailTimes = 2 as Count
+
+let DetailResident = 4 as Count
+
+let DetailPeakResident = 8 as Count
+
+let DetailVirtual = 16 as Count
+
+let DetailPeakCommit = 32 as Count
+
+let DetailPath = 64 as Count
+
+let DetailOwnerId = 128 as Count
+
+let DetailOwnerText = 256 as Count
+
+// The room that the first ask for a record has: the fixed words and a path of ordinary length. A record that needs more says how much,
+// and is asked for once more with that (the row's sizing protocol).
+let DetailsFirstRoom = 1024 as Count
+
+// What `__Builtins.processOpen` answers for a process it did not open (the answers of its row): no such process, the user may not open it.
+let OpenNotFound = -1 as FullRangeInt
+
+let OpenNotPermitted = -2 as FullRangeInt
+
+// Whether the open holds the process to the start it is given: 1 refuses an id whose process did not start then, 0 asks nothing.
+let OpenChecksStart = 1 as Count
+
+let OpenChecksNothing = 0 as Count
+
+// ownerStartAfter is where the owner's name begins in a record whose path is `pathLength` bytes: after the path, padded to a whole word.
+function ownerStartAfter(pathLength Count) returns Count throws ProcessError
+	let padded = try paddedToWord(pathLength)
+	return try DetailsFixedBytes + padded otherwise throw ProcessError.failed
+end 'ownerStartAfter'
+
+// A DetailsRecord is the record of the details of an open process, whole in its buffer.
+type DetailsRecord
+	let bytes as ByteArray
+	// The buffer's bytes as one string, from which the path and the owner's name are cut.
+	let text as String
+	let known as Count
+	let denied as Count
+	let ended as bool
+
+	// read takes the buffer of a record, of the bytes the row said it needs, and checks that its fixed words, its path and its owner's
+	// name lie in it, which is what the readings below rely on.
+	static function read(consumes bytes ByteArray) returns DetailsRecord throws ProcessError
+		let text = String.from(bytes)
+		if text.byteLength() < DetailsFixedBytes then throw ProcessError.failed
+		let known = try wordOf(bytes, at: DetailsKnownOffset)
+		let denied = try wordOf(bytes, at: DetailsDeniedOffset)
+		let ended = try wordOf(bytes, at: DetailsEndedOffset)
+		let pathLength = try wordOf(bytes, at: DetailsPathLengthOffset)
+		let ownerLength = try wordOf(bytes, at: DetailsOwnerLengthOffset)
+		let pathEnd = try DetailsFixedBytes + pathLength otherwise throw ProcessError.failed
+		let ownerStart = try ownerStartAfter(pathLength)
+		let ownerEnd = try ownerStart + ownerLength otherwise throw ProcessError.failed
+		if pathEnd > text.byteLength() or ownerEnd > text.byteLength() then throw ProcessError.failed
+		return DetailsRecord{bytes: bytes, text: text, known: known, denied: denied, ended: ended != 0}
+	end 'read'
+
+	// figure is a fixed word of a record that `read` has passed, so that the word lies in the buffer: UnreadFigure is only what the type
+	// needs of a read that the check has ruled out.
+	function figure(offset Count) returns Count
+		return (try wordOf(bytes, at: offset) otherwise UnreadFigure)
+	end 'figure'
+
+	// has is whether the figure of the bit is known.
+	function has(bit Count) returns bool
+		return (known and bit) != 0
+	end 'has'
+
+	// lacking is the reason for a figure that the record does not give, whose bits are `bits`: the process has ended, else the system
+	// refused it to this user, else the system has none.
+	function lacking(bits Count) uses T returns core.Reading with T
+		if ended then return core.Reading.ended
+		if (denied and bits) != 0 then return core.Reading.denied
+		return core.Reading.unsupported
+	end 'lacking'
+
+	// bytesOf is the figure of bytes of the bit, whose word is at `offset`.
+	function bytesOf(bit Count, offset Count) returns core.Reading with ByteCount
+		if has(bit) then return core.Reading.value(figure(offset) as ByteCount)
+		return lacking(bit)
+	end 'bytesOf'
+
+	// startTime is when the process started, in UTC.
+	function startTime() returns core.Reading with Timestamp
+		if has(DetailStart) then return momentSince(bootNanos(), raw: figure(DetailsStartOffset), tickNanos: figure(DetailsTickNanosOffset))
+		return lacking(DetailStart)
+	end 'startTime'
+
+	// cpu is the processor time the process has used.
+	function cpu() returns core.Reading with CpuTime
+		if has(DetailTimes) then return core.Reading.value(CpuTime.create(figure(DetailsUserNanosOffset) as clock.DurationNanos, system: figure(DetailsSystemNanosOffset) as clock.DurationNanos))
+		return lacking(DetailTimes)
+	end 'cpu'
+
+	// owner is who owns the process: the number the host gives, or the text of the user's SID.
+	function owner() returns core.Reading with ProcessOwner
+		if has(DetailOwnerText) then return sidOwner()
+		if has(DetailOwnerId) then return idOwner()
+		return lacking(DetailOwnerId or DetailOwnerText)
+	end 'owner'
+
+	// sidOwner is the owner that the host names by text, which follows the path.
+	function sidOwner() returns core.Reading with ProcessOwner
+		let start = try ownerStartAfter(figure(DetailsPathLengthOffset)) otherwise return core.Reading.unsupported
+		let named = slice(start, length: figure(DetailsOwnerLengthOffset))
+		return core.Reading.value(ProcessOwner.sid(named.clone()))
+	end 'sidOwner'
+
+	// idOwner is the owner that the host names by a number.
+	function idOwner() returns core.Reading with ProcessOwner
+		let id = try figure(DetailsOwnerIdOffset) as UserId otherwise return core.Reading.unsupported
+		return core.Reading.value(ProcessOwner.uid(id))
+	end 'idOwner'
+
+	// slice is the text of the record that begins at `from` and is `length` bytes long, a view of the buffer's text.
+	function slice(from Count, length Count) returns borrowed String
+		let stop = (try from + length otherwise from)
+		return text.sliceBytes(from, endPos: stop)
+	end 'slice'
+
+	// path is the path of the executable, or `unsupported` where it is not one that a `FilePath` holds.
+	function path() returns core.Reading with FilePath
+		if not has(DetailPath) then return lacking(DetailPath)
+		let spelled = slice(DetailsFixedBytes, length: figure(DetailsPathLengthOffset))
+		let found = try FilePath.from(spelled) otherwise return core.Reading.unsupported
+		return core.Reading.value(found)
+	end 'path'
+end 'DetailsRecord'
+
+/// What the host said of a process at the moment `ProcessHandle.details` asked: a value, never refreshed. Each figure is a
+/// `Reading`: the figure where the host gave it, else `ended` where the process has ended, else `denied` where the host keeps it
+/// from this user, else `unsupported` where the host has none for any process (and a figure that is absent is never 0).
+/// @category System
+public type ProcessDetails
+	/// When the process started, in UTC. On Linux the start is read as ticks since the boot and the boot is the clock minus the
+	/// uptime, so two reads of one process may differ by the clock's few milliseconds; the process is the same by its ticks.
+	public let startTime as core.Reading with Timestamp
+	/// The processor time the process has used.
+	public let cpu as core.Reading with CpuTime
+	/// The memory the process holds resident, in bytes.
+	public let resident as core.Reading with ByteCount
+	/// The most memory the process has held resident at once. macOS keeps none for a live process.
+	public let peakResident as core.Reading with ByteCount
+	/// The size of the process's address space, in bytes. Windows's process counters have none: `unsupported` there.
+	public let virtualSize as core.Reading with ByteCount
+	/// The most memory the process has had committed: on Windows its peak pagefile usage, and on Linux the peak of its address space
+	/// (`VmPeak`), which is the closest the kernel keeps. macOS keeps none for a live process.
+	public let peakCommit as core.Reading with ByteCount
+	/// Who owns the process: a number on Linux and macOS, the text of a SID on Windows.
+	public let owner as core.Reading with ProcessOwner
+	/// The path of the process's executable.
+	public let path as core.Reading with FilePath
+
+	static function of(record DetailsRecord) returns ProcessDetails
+		return ProcessDetails{startTime: record.startTime(), cpu: record.cpu(), resident: record.bytesOf(DetailResident, offset: DetailsResidentOffset), peakResident: record.bytesOf(DetailPeakResident, offset: DetailsPeakResidentOffset), virtualSize: record.bytesOf(DetailVirtual, offset: DetailsVirtualOffset), peakCommit: record.bytesOf(DetailPeakCommit, offset: DetailsPeakCommitOffset), owner: record.owner(), path: record.path()}
+	end 'of'
+end 'ProcessDetails'
+
+/// An open process, whose id cannot be taken by another process while this handle is open (Windows and Linux; on macOS the open is
+/// checked against the process's unique id). It is linear, as an open file is: it has no copy and no drop, and `close` ends it, so
+/// forgetting it is `E3919`. It is an addition beyond maxon, which has no handle of another process.
+/// @category System
+public type ProcessHandle is noncopyable
+	// The word of the runtime's handle table that names the open process, good until `close`.
+	let word as FullRangeInt
+
+	// opened opens the process of an id, held to the start `start` where `check` is `OpenChecksStart`.
+	export static function opened(pid Pid, start Count, check Count) returns ProcessHandle throws ProcessError
+		let raw = __Builtins.processOpen(pid as Count, start, check)
+		if raw == OpenNotFound then throw ProcessError.notFound
+		if raw == OpenNotPermitted then throw ProcessError.notPermitted
+		if raw <= 0 then throw ProcessError.failed
+		return ProcessHandle{word: raw}
+	end 'opened'
+
+	// ask fills the buffer with the record of the process now, and gives the bytes the whole record needs.
+	function ask(mutates bytes ByteArray, room Count) returns Count throws ProcessError
+		let answered = __Builtins.processDetails(word, bytes.managed, room)
+		return try answered as Count otherwise throw ProcessError.failed
+	end 'ask'
+
+	// record is what the host says of the process now: a fresh read each call, in the room that holds an ordinary record and, where
+	// the record needs more, again with the bytes the row said (the row's sizing protocol, not a retry: a record that is larger yet
+	// is `failed`).
+	function record() returns DetailsRecord throws ProcessError
+		var bytes = ByteArray.create(DetailsFirstRoom as ElementIndex)
+		var size = try ask(bytes, room: DetailsFirstRoom)
+		if size > DetailsFirstRoom 'larger'
+			let needed = size
+			bytes = ByteArray.create(needed as ElementIndex)
+			size = try ask(bytes, room: needed)
+			if size > needed then throw ProcessError.failed
+		end 'larger'
+		bytes.truncate(size as ElementIndex)
+		return try DetailsRecord.read(bytes)
+	end 'record'
+
+	/// What the host says of the process now: a fresh read each call, as a value that is never refreshed. Throws `failed` where the
+	/// host's answer is not what the runtime's row gives.
+	public function details() returns ProcessDetails throws ProcessError
+		let record = try self.record()
+		return ProcessDetails.of(record)
+	end 'details'
+
+	/// Whether the process has ended: true once it has, whether or not its parent has waited for it, and for an id that another
+	/// process has taken since the open (on Windows and Linux the open holds the id, so that cannot happen there). Throws `failed`
+	/// as `details` does.
+	public function hasEnded() returns bool throws ProcessError
+		let record = try self.record()
+		return record.ended
+	end 'hasEnded'
+
+	/// Ends the handle: the host's hold on the process is let go. The process itself is untouched.
+	public function close(destructs self)
+		__Builtins.processClose(word)
+	end 'close'
+end 'ProcessHandle'
+
+/// The process of an id, opened.
+extension Process
+	/// Opens the process that has the id `pid` now, as a `ProcessHandle` that is the program's to close. It is an addition beyond
+	/// maxon. An id that another process may take once its process ends is held by the open, except on macOS, where the open is
+	/// checked against the process's unique id and a window of microseconds remains; `ProcessEntry.open` also holds the process to
+	/// the start of its listing. Throws `notFound` where no process has the id, `notPermitted` where the host does not let this user
+	/// open it (a process of another user, or a protected one) and `failed` where the open failed.
+	public static function open(pid Pid) returns ProcessHandle throws ProcessError
+		return try ProcessHandle.opened(pid, start: 0, check: OpenChecksNothing)
+	end 'open'
+end 'Process'

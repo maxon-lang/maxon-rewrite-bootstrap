@@ -1163,7 +1163,8 @@ public type StreamingSubprocess is noncopyable
 		end 'polled'
 	end 'pollTermination'
 
-	/// What the child used, as the reap that took it measured it: its processor time and its peak resident memory. An
+	/// What the child used, as the reap that took it measured it: its processor time, its peak resident memory and, on Windows, the
+	/// most memory it had committed (`unsupported` elsewhere). An
 	/// addition beyond maxon. It is known once the child has been reaped, by `wait`, `pollExit` or `pollTermination`; every
 	/// figure is `unsupported` before that, after `release()`, where the system gives none, and for a child that nothing
 	/// reaped (a detached one).
