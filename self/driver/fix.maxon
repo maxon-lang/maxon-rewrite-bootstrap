@@ -1084,7 +1084,7 @@ function prepareSharedRuntimes(needed Flags, home ast.Home) returns SharedRuntim
 	var shared = SharedRuntimes.create(0)
 	for i in 0 upto known.count() 'targets'
 		if (try needed.get(i) otherwise panic("needed: index out of range")) 'needed'
-			shared.push(prepareCachedRuntime(known.get(i), cacheDir: "", sharesLibrary: true, keepsLowered: false, home: home))
+			shared.push(prepareCachedRuntime(known.get(i), cacheDir: "", sharesLibrary: true, keepsLowered: false, verifies: false, home: home))
 		end 'needed' else 'unneeded'
 			shared.push(SharedRuntime.none())
 		end 'unneeded'

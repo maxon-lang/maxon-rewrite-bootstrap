@@ -1305,7 +1305,9 @@ function modulesFrom(order check.ModuleOrder, first Count) returns check.ModuleO
 end 'modulesFrom'
 
 // holdProgram holds the runtime's source to the functions the compiler calls in it; then a compile that makes code writes
-// --emit-ir and reports what only the interpreter runs. It reads the project whole, which holds the modules' homes while it
+// --emit-ir and reports what only the interpreter runs. A compile that makes code verifies the IR that the emits get (--verify-ir)
+// here, before any emit runs and so before any unit is kept in the cache: units as well as an executable, since the units of
+// the runtime and of a shared library are linked into programs that never see their IR. It reads the project whole, which holds the modules' homes while it
 // runs, and the code of each module, which it knows. It gives the text of the IR when the options keep it (keepsIrText), and
 // nothing otherwise.
 function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.ErrorList) returns String
@@ -1320,7 +1322,7 @@ function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.Er
 	var irText = ""
 	if c.goal == Goal.executable and c.options.emitIr then writeIr(p, lowered: lowered, path: "{c.output}{irExtension}")
 	if c.goal == Goal.executable and c.options.keepsIrText then irText = programIrText(p, lowered: lowered)
-	if c.goal == Goal.executable and c.options.verifyIr 'verifyIr'
+	if makesCode(c.goal) and c.options.verifyIr 'verifyIr'
 		verifyIr(p, lowered: lowered)
 		if p.keepsSpans then verifySpans(p, lowered: lowered)
 	end 'verifyIr'

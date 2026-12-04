@@ -97,6 +97,7 @@ type StagedTiers
 		options.cacheDir = shared.cacheDir.clone()
 		options.compiler = shared.compiler.clone()
 		options.speculates = shared.cacheDir != ""
+		options.verifyIr = shared.verifiesIr
 		return SharedRuntime.prepare(options, errs: errs)
 	end 'runtimeFrom'
 

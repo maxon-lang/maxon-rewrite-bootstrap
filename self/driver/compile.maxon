@@ -114,6 +114,9 @@ type SharedRuntime
 	var libraryFunctions as frozen with backend.FunctionLists
 	var sharesLibrary as bool
 	var keepsLibraryFunctions as bool
+	// verifiesIr is whether the runtime's and the library's functions passed the verifier as they were compiled (--verify-ir),
+	// which a program compiled with it may then link with in place of compiling them again.
+	var verifiesIr as bool
 
 	// prepare is the runtime of the options' target, with the library where options.sharesLibrary asks for it, and with
 	// the library's IR where options.keepsLowered does too.
@@ -130,12 +133,12 @@ type SharedRuntime
 			libraryReady = backend.UnitList.create(0)
 			libraryFunctions = backend.FunctionLists.create(0)
 		end 'unshared'
-		return SharedRuntime{p: freeze(p), ready: freeze(ready), cacheDir: options.cacheDir.clone(), compiler: options.compiler.clone(), library: freeze(library), libraryReady: freeze(libraryReady), libraryFunctions: freeze(libraryFunctions), sharesLibrary: shares, keepsLibraryFunctions: shares and options.keepsLowered}
+		return SharedRuntime{p: freeze(p), ready: freeze(ready), cacheDir: options.cacheDir.clone(), compiler: options.compiler.clone(), library: freeze(library), libraryReady: freeze(libraryReady), libraryFunctions: freeze(libraryFunctions), sharesLibrary: shares, keepsLibraryFunctions: shares and options.keepsLowered, verifiesIr: options.verifyIr}
 	end 'prepare'
 
 	// none is the runtime of a run that compiles no executable: nothing is loaded or checked.
 	static function none() returns SharedRuntime
-		return SharedRuntime{p: freeze(ast.Project.new("", home: ast.Home.none())), ready: noReadyUnits(), cacheDir: "", compiler: table.Digest.none(), library: freeze(ast.Project.new("", home: ast.Home.none())), libraryReady: noReadyUnits(), libraryFunctions: freeze(backend.FunctionLists.create(0)), sharesLibrary: false, keepsLibraryFunctions: false}
+		return SharedRuntime{p: freeze(ast.Project.new("", home: ast.Home.none())), ready: noReadyUnits(), cacheDir: "", compiler: table.Digest.none(), library: freeze(ast.Project.new("", home: ast.Home.none())), libraryReady: noReadyUnits(), libraryFunctions: freeze(backend.FunctionLists.create(0)), sharesLibrary: false, keepsLibraryFunctions: false, verifiesIr: false}
 	end 'none'
 
 	// atHome is this runtime for programs whose library is the one at home's and is not shared, as a spec test that stages a
@@ -143,7 +146,7 @@ type SharedRuntime
 	function atHome(home ast.Home) returns SharedRuntime
 		var held = copyOfProject(p)
 		held.home = home.clone()
-		return SharedRuntime{p: freeze(held), ready: share(ready), cacheDir: cacheDir.clone(), compiler: compiler.clone(), library: freeze(ast.Project.new("", home: home.clone())), libraryReady: noReadyUnits(), libraryFunctions: freeze(backend.FunctionLists.create(0)), sharesLibrary: false, keepsLibraryFunctions: false}
+		return SharedRuntime{p: freeze(held), ready: share(ready), cacheDir: cacheDir.clone(), compiler: compiler.clone(), library: freeze(ast.Project.new("", home: home.clone())), libraryReady: noReadyUnits(), libraryFunctions: freeze(backend.FunctionLists.create(0)), sharesLibrary: false, keepsLibraryFunctions: false, verifiesIr: verifiesIr}
 	end 'atHome'
 
 	// projectForProgram is a copy of the project for one program to be added to: the runtime's, or the runtime's and the
@@ -203,7 +206,8 @@ function prepareLibrary(mutates p ast.Project, mutates ready backend.UnitList, m
 end 'prepareLibrary'
 
 // libraryOptionsOf are the options of the compile of the library on the shared runtime: those that its code depends on, which
-// are the same as every program's that is compiled on it, and no cache.
+// are the same as every program's that is compiled on it, and no cache; and --verify-ir, so that the library's functions are
+// verified once, here, for every program that is compiled on it.
 function libraryOptionsOf(options Options) returns Options
 	var libraryOptions = Options.new(options.home.clone())
 	libraryOptions.target = options.target.clone()
@@ -211,6 +215,7 @@ function libraryOptionsOf(options Options) returns Options
 	libraryOptions.countsBoundsTests = options.countsBoundsTests
 	libraryOptions.debugStream = options.debugStream
 	libraryOptions.keepsLowered = options.keepsLowered
+	libraryOptions.verifyIr = options.verifyIr
 	return libraryOptions
 end 'libraryOptionsOf'
 
@@ -378,7 +383,7 @@ end 'compileRuntimeTest'
 function prepareRuntime(mutates p ast.Project, options Options, mutates errs diag.ErrorList) returns backend.UnitList
 	let first = p.modules.count()
 	project.discoverRuntime(p)
-	if options.cacheDir != "" and not options.emitIr and not options.verifyIr and not options.debugInfo and not options.verifiesCache 'probe'
+	if options.cacheDir != "" and not options.emitIr and not options.debugInfo and not options.verifiesCache 'probe'
 		match consumes loadedRuntime(p, options: options) 'cached'
 			some(units) then return units
 			none then break
@@ -423,6 +428,7 @@ function runtimeOptionsOf(options Options) returns Options
 	runtimeOptions.countsBoundsTests = options.countsBoundsTests
 	runtimeOptions.debugStream = options.debugStream
 	runtimeOptions.debugInfo = options.debugInfo
+	runtimeOptions.verifyIr = options.verifyIr
 	return runtimeOptions
 end 'runtimeOptionsOf'
 

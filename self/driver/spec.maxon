@@ -1630,11 +1630,11 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	let cacheDir = specCacheDirectory(directory)
 	var host = SharedRuntime.none()
 	if corpus.target.name() != hostTarget().name() 'foreign'
-		host = prepareCachedRuntime(hostTarget(), cacheDir: cacheDir, sharesLibrary: false, keepsLowered: false, home: corpus.home)
+		host = prepareCachedRuntime(hostTarget(), cacheDir: cacheDir, sharesLibrary: false, keepsLowered: false, verifies: false, home: corpus.home)
 	end 'foreign'
 	let target = corpus.target.clone()
-	let sharesLibrary = options.sharesLibraryFor(jobs.count()) and not corpus.verifiesIr
-	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets, home: corpus.home), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
+	let sharesLibrary = options.sharesLibraryFor(jobs.count())
+	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets, verifies: corpus.verifiesIr, home: corpus.home), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
 end 'runSpecs'
 
 // sharedLibraryFromTests is how many tests a run names from which it compiles the standard library once for all of them
@@ -1895,10 +1895,11 @@ function compileOnRuntime(shared SharedRuntime, exe String, test SpecTest, sourc
 	options.keepsLowered = keepsLowered
 	options.debugStream = tracesLog(test)
 	// A program is compiled on the run's library (SharedRuntime) when the library's modules are what every program has: none
-	// that writes debug info, whose spans the library was not compiled with, and none whose IR is verified, which is of every
-	// module; one that the interpreter runs needs the library's IR as well (SharedRuntime.keepsLibraryFunctions). A runtime of
-	// a test's own tiers shares no library (StagedTiers.runtimeFrom).
-	let onLibrary = shared.sharesLibrary and not options.debugInfo and not options.debugStream and not verifies and (shared.keepsLibraryFunctions or not keepsLowered)
+	// that writes debug info, whose spans the library was not compiled with, and none whose IR is verified unless the library's
+	// was as it was compiled (SharedRuntime.verifiesIr), so that each of its functions is verified once for the run; one that
+	// the interpreter runs needs the library's IR as well (SharedRuntime.keepsLibraryFunctions). A runtime of a test's own tiers
+	// shares no library (StagedTiers.runtimeFrom).
+	let onLibrary = shared.sharesLibrary and not options.debugInfo and not options.debugStream and (shared.verifiesIr or not verifies) and (shared.keepsLibraryFunctions or not keepsLowered)
 	if onLibrary 'shared'
 		options.sharesLibrary = true
 	end 'shared' else if not options.debugInfo and not keepsLowered 'cached'

@@ -195,10 +195,13 @@ type CacheSetup
 	end 'enabled'
 end 'CacheSetup'
 
-// cacheSetupOf is how a compile of the modules of p from first on, with options, uses the cache. A compile that writes the IR or
-// verifies it needs every module's, so it uses none.
+// cacheSetupOf is how a compile of the modules of p from first on, with options, uses the cache. A compile that writes the IR
+// needs every module's, so it uses none. One that verifies the IR has entries of its own (the key holds Options.verifyIr), and
+// such an entry is written only after the verifier passed every function of its module: the lower's, the program's (holdProgram,
+// which every emit waits on) and the emit's checks, so a module that a verifying compile takes from the cache was verified as
+// it was made.
 function cacheSetupOf(p ast.Project, first Count, options Options) returns CacheSetup
-	if options.cacheDir == "" or options.emitIr or options.verifyIr then return CacheSetup.off()
+	if options.cacheDir == "" or options.emitIr then return CacheSetup.off()
 	var h = table.Hasher.new()
 	h.addText(entryMagic)
 	h.addCount(entryFormat)
@@ -209,6 +212,7 @@ function cacheSetupOf(p ast.Project, first Count, options Options) returns Cache
 	h.addBool(options.countsBoundsTests)
 	h.addBool(options.preemptsFast)
 	h.addBool(options.debugStream)
+	h.addBool(options.verifyIr)
 	if first > 0 and p.moduleAt(0).isRuntime then h.addDigest(p.moduleAt(0).sourceDigest)
 	return CacheSetup.make(options.cacheDir.clone(), base: h.digest(), verifies: options.verifiesCache, speculates: options.speculates and not options.verifiesCache, now: fileSystemNow(options.cacheDir))
 end 'cacheSetupOf'
@@ -693,10 +697,10 @@ function namedSettled(c Compile, p ast.Project, m Count, settled Placed, plans A
 end 'namedSettled'
 
 // withCache is options with the build cache that the environment names (cacheVariable, off for none), unless the compile
-// writes or verifies the IR, which needs every module's, or writes debug info, whose lines a cached unit does not keep.
+// writes the IR, which needs every module's, or writes debug info, whose lines a cached unit does not keep.
 function withCache(options Options) returns Options
 	var cached = options.clone()
-	if options.emitIr or options.verifyIr or options.debugInfo then return cached
+	if options.emitIr or options.debugInfo then return cached
 	cached.cacheDir = cacheDirectory()
 	if cached.cacheDir != "" 'on'
 		cached.compiler = compilerIdentity()
