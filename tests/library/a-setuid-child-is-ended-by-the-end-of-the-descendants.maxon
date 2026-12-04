@@ -1,7 +1,7 @@
 // A child that is setuid is a child to spawn, open and end as any other. macOS refuses to the user the fuller reads of such a process
 // (proc_bsdinfo), but its unique id and its parent's read and the kill is the real user's to give, so its streaming spawn opens it by
-// that identity (before the identity open, the spawn failed: "started, but its process could not be opened"), its details say the
-// start and the owner are denied, and it is ended by Process.endDescendants and by the descendants gate at a clean exit, which the same
+// that identity (before the identity open, the spawn failed: "started, but its process could not be opened"), its details give the
+// start (kern.proc.pid's) and say the owner is denied, and it is ended by Process.endDescendants and by the descendants gate at a clean exit, which the same
 // end serves. On macOS the child is /usr/bin/top, setuid root, which stays alive without a terminal when it is asked for no end to its
 // samples (-l 0). On Linux no setuid program is certain to stay alive without a terminal (su and sudo ask one for a password and end),
 // and the host refuses the user nothing of the identity of one (pidfd_open and /proc/<pid>/stat are open to every process whatever its
@@ -44,15 +44,15 @@ function spawnChild() returns StreamingSubprocess throws MxSubprocessError
 	#endif
 end 'spawnChild'
 
-// detailsAsHostGives is whether the child's details are what the host gives of it: on macOS the start and the owner are denied, as
-// proc_bsdinfo is to the user for a setuid process, and the path reads; elsewhere the start reads.
+// detailsAsHostGives is whether the child's details are what the host gives of it: on macOS the start and the path read and the owner
+// is denied, as proc_bsdinfo is to the user for a setuid process; elsewhere the start reads.
 function detailsAsHostGives(child StreamingSubprocess) returns bool
 	let details = try child.details() otherwise return false
 	#if os(macOS)
-		let startDenied = match details.startTime 'start'
-			value(_) gives false
+		let startRead = match details.startTime 'start'
+			value(_) gives true
 			unsupported gives false
-			denied gives true
+			denied gives false
 			ended gives false
 		end 'start'
 		let ownerDenied = match details.owner 'owner'
@@ -67,7 +67,7 @@ function detailsAsHostGives(child StreamingSubprocess) returns bool
 			denied gives false
 			ended gives false
 		end 'path'
-		return startDenied and ownerDenied and pathRead
+		return startRead and ownerDenied and pathRead
 	#else
 		return match details.startTime 'start'
 			value(_) gives true
