@@ -1,5 +1,7 @@
 # minimaxon
 
+**Archived.** minimaxon became the Maxon compiler and lives on in [maxon-lang/maxon](https://github.com/maxon-lang/maxon) (`maxon-bin/`); this repository is read-only and holds its history.
+
 A Maxon compiler for trying out language changes, and the seed of the next full Maxon compiler. It is written in
 Maxon (`self/`), compiles itself, targets x64 Windows and x64 Linux (`--target`), and writes a PE executable or a static ELF
 one directly, with no external assembler, linker or C runtime.
