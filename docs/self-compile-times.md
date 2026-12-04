@@ -599,6 +599,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | f39a9dd9 | A socket call that would block takes back the arm its mode held, and makes the call again where the arm took the edge | 210203 | 1761 | 1776 | 1763 | 8631300 | 823.6 | — | joyces-macbook-pro.local arm64-macos |  | 1128 |
 | 2026-12-03 | f9bcc87a | The runtime arms an open process with a posted message: processNotify and processNotifyCancel | 210276 | 3594 | 3618 | 3547 | 8909557 | 813.0 | 842.4 | eric-pc x64-windows |  | 2460 |
 | 2026-12-04 | e09daab7 | The runtime signals and ends the tree of any open process: processSignal and processEndTree, every act on a tree tied to an identity, and a Windows sweep that ends what left the job | 210388 | 3607 | 3646 | 3539 | 8917365 | 823.9 | 854.6 | eric-pc x64-windows |  | 2458 |
+| 2026-12-04 | d1495754 | The Windows tree sweep ends a process that left the job through a parent that had ended, which the job's own record of its members finds | 210388 | 3699 | 3636 | 3608 | 8918453 | 813.9 | 844.8 | eric-pc x64-windows |  | 2450 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
