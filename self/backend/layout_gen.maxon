@@ -165,14 +165,11 @@ export let contextSignalCodeOffset = 136
 // contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
 export let contextStackGuardOffset = 184
 
-// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
-export let contextInterruptHandlerOffset = 192
-
-// contextInterruptsOffset is where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
-export let contextInterruptsOffset = 200
+// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler: the word of contextStartCodeOffset, which only a thread the runtime starts reads, and never the main thread's, so the main context of a program built by a compiler that emits no handler (the seed, for C1) holds 0 there and needs no word past its layout.
+export let contextInterruptHandlerOffset = 168
 
 // contextBytes is the size of a thread's context.
-export let contextBytes = 208
+export let contextBytes = 192
 
 // interruptPendingOffset is where the hub holds the word of signal 0, the first of interruptSignalLimit, each the one of its number.
 export let interruptPendingOffset = 0
@@ -257,6 +254,9 @@ export let tebDeallocationStackOffset = 5240
 
 // schedExitClaimOffset is where the scheduler's record holds the context of the thread that holds the claim of exiting and stopping threads (Go's suspendLock), 0 for none: the monitor holds it while a thread it stops is suspended, and a thread that ends the process takes it for good, so ExitProcess never meets a thread the monitor suspended.
 export let schedExitClaimOffset = 208
+
+// schedInterruptsOffset is where the scheduler's record holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext and its scheduler, never a thread's own context, since the system may run it on a thread that is not the runtime's; the record is the runtime's, so the word needs nothing of the layout the compiler emits.
+export let schedInterruptsOffset = 2656
 
 // greenStackOffset is where a green thread holds its pooled stack, 0 until it first runs and after it finishes.
 export let greenStackOffset = 16

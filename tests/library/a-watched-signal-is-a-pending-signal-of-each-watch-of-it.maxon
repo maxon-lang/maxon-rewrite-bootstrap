@@ -8,12 +8,15 @@
 // (defaultActions in the child of a clone); a watch armed with a message posts it when its signal comes, a rearm posts at once
 // where a signal is pending and again when one comes, a cancel takes back a message that its busy service has not started, and the
 // end of the service drops an armed one; a program whose only wait is a next is no deadlock (exit 92), the signal coming from a
-// child after a while; and one that returns from main with watches ends at once.
+// child after a while; and one that returns from main with watches ends at once. A signal whose default ignores it (SIGWINCH) is
+// watched and cancelled again and again while a service sends it to the process as fast as it can, which the process lives through
+// (macOS ended it where the last cancel gave the signal SIG_DFL back as it came), and a watch after it still takes it.
 // native-only
 // unsupported-targets: x64-windows
 //> a signal the process sends itself is the next of its watch: true
 //> two watches of a signal each get it, and a watch of another signal nothing: true
 //> signals that come while nothing takes them are one pending signal: true
+//> a signal whose default ignores it, watched and cancelled while it comes, is taken by a watch after: true
 //> a child that cancels its watch and is sent the signal dies by it: true
 //> a child that watches SIGINT is sent it and lives: true
 //> a child started while its parent watches SIGINT dies by it: true
@@ -54,6 +57,14 @@ let noDeadline = 0 as Count
 let interrupt = 2 as FullRangeInt
 
 let terminate = 15 as FullRangeInt
+
+// SIGWINCH, the same number on both hosts, whose default ignores it; how many times a storm sends it, and how many watches and
+// cancels of it the program makes meanwhile.
+let windowChange = 28 as FullRangeInt
+
+let stormSignals = 2000 as Count
+
+let stormRounds = 200 as Count
 
 // What a next gives where its deadline passed first, the deadline a test of it takes, in milliseconds, and how many signals a test
 // of coalescing sends.
@@ -104,6 +115,15 @@ service Catcher
 	export function holdUntil(mutates self, watch FullRangeInt)
 		_ = __Builtins.interruptNext(watch, noDeadline)
 	end 'holdUntil'
+
+	// storm sends the process SIGWINCH a number of times, and says whether the system took each.
+	export function storm(count Count) returns bool
+		var sent = true
+		for _ in 0 upto count 'sends'
+			if not signalSelf(windowChange) then sent = false
+		end 'sends'
+		return sent
+	end 'storm'
 end 'Catcher'
 
 // told is how many posts the catcher has handled, asked after everything queued before the question.
@@ -230,6 +250,27 @@ function coalesced() returns bool
 	__Builtins.interruptCancel(paced)
 	return clean and once and none
 end 'coalesced'
+
+// ignoredByDefault watches and cancels SIGWINCH while a catcher sends it to the process, on a thread of its own, and then watches it
+// once more and sends it itself, which the watch takes.
+function ignoredByDefault() returns bool
+	let c = spawn Catcher.create()
+	let stormed = try c.storm(stormSignals) otherwise panic("a send to a service that runs")
+	var watched = true
+	for _ in 0 upto stormRounds 'rounds'
+		let w = watch(bit(windowChange))
+		if w < 0 then watched = false
+		__Builtins.interruptCancel(w)
+	end 'rounds'
+	let sent = await stormed
+	let after = watch(bit(windowChange))
+	_ = signalSelf(windowChange)
+	let got = next(after)
+	__Builtins.interruptCancel(after)
+	c.handle.shutdown()
+	c.wait()
+	return watched and sent and after > 0 and got == windowChange
+end 'ignoredByDefault'
 
 // cancelsThenDies is a child that watches SIGTERM, cancels the watch and sends itself SIGTERM, which ends it.
 function cancelsThenDies() returns ExitCode
@@ -392,6 +433,7 @@ function main() returns ExitCode
 	print("a signal the process sends itself is the next of its watch: {selfDelivered()}\n")
 	print("two watches of a signal each get it, and a watch of another signal nothing: {twoWatches()}\n")
 	print("signals that come while nothing takes them are one pending signal: {coalesced()}\n")
+	print("a signal whose default ignores it, watched and cancelled while it comes, is taken by a watch after: {ignoredByDefault()}\n")
 	print("a child that cancels its watch and is sent the signal dies by it: {runChild("cancels") == diedBy(terminate)}\n")
 	print("a child that watches SIGINT is sent it and lives: {runChild("survives") == 0}\n")
 	print("a child started while its parent watches SIGINT dies by it: {childOfAWatcher()}\n")

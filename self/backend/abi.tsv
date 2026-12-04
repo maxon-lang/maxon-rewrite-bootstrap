@@ -180,9 +180,8 @@ const	contextIdleNextOffset	20	words	runtime	-	where a thread's context holds th
 const	contextStartCodeOffset	21	words	runtime	-	where a thread's context holds the address of the code that the thread the runtime starts with it runs, called with the context: the monitor's loop, or 0 for a worker's.
 const	contextHashOffset	22	words	runtime	-	where the main thread's context holds the address of the process's hash state (hashStateBytes), 0 until the first hash that needs the seed makes it; every other thread's context holds it too once that thread has read it from the main thread's, so a hash reads it from its own thread's context.
 const	contextStackGuardOffset	23	words	runtime backend	-	where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
-const	contextInterruptHandlerOffset	24	words	runtime backend	-	where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
-const	contextInterruptsOffset	25	words	runtime backend	-	where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
-const	contextBytes	26	words	runtime backend	-	the size of a thread's context.
+const	contextInterruptHandlerOffset	21	words	runtime backend	-	where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler: the word of contextStartCodeOffset, which only a thread the runtime starts reads, and never the main thread's, so the main context of a program built by a compiler that emits no handler (the seed, for C1) holds 0 there and needs no word past its layout.
+const	contextBytes	24	words	runtime backend	-	the size of a thread's context.
 
 # The interrupts' hub (runtime/interrupts.maxon): what rt.interruptHandler reads and writes of it. A word for each signal's
 # number, 1 while the signal has come and the hub has not taken it, which the handler stores plainly and the hub takes with an
@@ -449,7 +448,8 @@ const	schedProcessListBytesOffset	328	words	runtime	-	where the scheduler's reco
 const	schedProcessKernelBytesOffset	329	words	runtime	-	where the scheduler's record holds, on Windows, the bytes that NtQuerySystemInformation gave the last listing of the processes, 0 until the first, so that the next listing's one call has room for what the kernel answers.
 const	schedIdleThreadCountOffset	330	words	runtime	-	where the scheduler's record holds how many threads wait on the list of idle threads (Go's sched.nmidle), stepped under the lock by the list's three doors, so it is the list's length.
 const	schedLockedThreadCountOffset	331	words	runtime	-	where the scheduler's record holds how many threads are counted as waiting for what only another thread can give them (Go's sched.nmidlelocked): a thread that waits for its pinned green thread, and the bracket of a party that holds a processor or events outside every thread (the monitor's retake and take), stepped under the lock.
-const	schedProcessorsOffset	332	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
+const	schedInterruptsOffset	332	words	runtime backend	-	where the scheduler's record holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext and its scheduler, never a thread's own context, since the system may run it on a thread that is not the runtime's; the record is the runtime's, so the word needs nothing of the layout the compiler emits.
+const	schedProcessorsOffset	333	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
 
 # A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts
 # at the tail of and that the owner and thieves take from the head of, and runnext, the green thread readied last),
@@ -942,6 +942,8 @@ const	linuxSigkill	9	plain	runtime	-	SIGKILL.
 const	linuxSighup	1	plain	runtime	-	SIGHUP, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	linuxSigint	2	plain	runtime	-	SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	linuxSigstop	19	plain	runtime	-	SIGSTOP, whose action cannot be changed.
+const	linuxSigcont	18	plain	runtime	-	SIGCONT, whose default action, past continuing a stopped process, is to ignore it.
+const	linuxSigwinch	28	plain	runtime	-	SIGWINCH, whose default action is to ignore it.
 const	linuxSigchld	17	plain	runtime	-	SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
 const	linuxSigsegv	11	plain	runtime	-	SIGSEGV, which the fault handler takes: no watch may take it.
 const	linuxSigbus	7	plain	runtime	-	SIGBUS, which the fault handler takes: no watch may take it.
@@ -1122,6 +1124,10 @@ const	macosSighup	1	plain	runtime	-	SIGHUP, which a child keeps ignored when thi
 const	macosSigint	2	plain	runtime	-	SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	macosSigstop	17	plain	runtime	-	SIGSTOP, whose action cannot be changed.
 const	macosSigchld	20	plain	runtime	-	SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
+const	macosSigcont	19	plain	runtime	-	SIGCONT, whose default action, past continuing a stopped process, is to ignore it.
+const	macosSigio	23	plain	runtime	-	SIGIO, whose default action is to ignore it.
+const	macosSigwinch	28	plain	runtime	-	SIGWINCH, whose default action is to ignore it.
+const	macosSiginfo	29	plain	runtime	-	SIGINFO, whose default action is to ignore it.
 const	macosLastSignal	31	plain	runtime	-	the last signal's number: the signals are 1 to it, a bit each of a 32-bit sigset_t.
 const	macosSigbus	10	plain	runtime backend	-	SIGBUS: an access a mapped page refuses, which a stack's guard page gives.
 const	macosSigsegv	11	plain	runtime backend	-	SIGSEGV.

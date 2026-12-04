@@ -1,11 +1,13 @@
 // rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), for each target: the action of a watched
 // signal on Linux and macOS, the console's control handler on Windows. The system may run it on any thread, one that is not the
 // runtime's among them (libSystem's on macOS, the console's on Windows) and one parked in a system call, so it reads no thread's
-// context: it reaches the hub through rt.mainContext, whose word the runtime writes once, and does no more than a store of 1 in the
-// hub's word of the signal and one wake of the hub. It takes no lock, allocates nothing and calls no code of the runtime. The entry
-// keeps its address in the main thread's context (contextInterruptHandlerOffset), where the runtime finds it.
+// context: it reaches the hub through rt.mainContext and its scheduler's record, whose word the runtime writes once, and does no
+// more than a store of 1 in the hub's word of the signal and one wake of the hub. It takes no lock, allocates nothing and calls no
+// code of the runtime. The entry keeps its address in the main thread's context (contextInterruptHandlerOffset), where the runtime
+// finds it. The scheduler's record is there whenever the handler is an action, since the watch that installs it makes the hub, which
+// needs the scheduler, first.
 
-// hubUnmade is the most that the main context's word of the hub holds while there is no hub: 0, or 1 while the first watch makes it.
+// hubUnmade is the most that the scheduler's word of the hub holds while there is no hub: 0, or 1 while the first watch makes it.
 let hubUnmade = 1
 
 // pendingStored is what the handler stores in the hub's word of a signal that came.
@@ -30,10 +32,11 @@ function emitArm64InterruptAddress(mutates u CodeUnit, context Arm64Register, ha
 	u.asm.arm64Store(context, disp: contextInterruptHandlerOffset, src: handler)
 end 'emitArm64InterruptAddress'
 
-// emitX64HubOrLeave loads the hub into a register from rt.mainContext, and goes to a label where there is none yet.
+// emitX64HubOrLeave loads the hub into a register from rt.mainContext's scheduler, and goes to a label where there is none yet.
 function emitX64HubOrLeave(mutates u CodeUnit, hub X64Register, leave LabelID)
 	u.asm.leaSymbol(hub, symbol: ir.rtSymbol(ir.Rt.rtMainContext))
-	u.asm.load(hub, base: hub, disp: imm32Of(contextInterruptsOffset))
+	u.asm.load(hub, base: hub, disp: imm32Of(contextSchedulerOffset))
+	u.asm.load(hub, base: hub, disp: imm32Of(schedInterruptsOffset))
 	u.asm.cmpImm(hub, imm: hubUnmade)
 	u.asm.jcc(MCond.belowEqual, label: leave)
 end 'emitX64HubOrLeave'
@@ -94,7 +97,8 @@ function emitArm64InterruptHandler(mutates u CodeUnit, system ast.TargetSystem)
 	let leave = u.asm.newLabel()
 	u.asm.arm64Enter()
 	u.asm.arm64Address(interruptHub, symbol: ir.rtSymbol(ir.Rt.rtMainContext))
-	u.asm.arm64Load(interruptHub, base: interruptHub, disp: contextInterruptsOffset)
+	u.asm.arm64Load(interruptHub, base: interruptHub, disp: contextSchedulerOffset)
+	u.asm.arm64Load(interruptHub, base: interruptHub, disp: schedInterruptsOffset)
 	u.asm.arm64CmpImm(interruptHub, value: hubUnmade)
 	u.asm.arm64BranchIf(MCond.belowEqual, label: leave)
 	// The signal is an int, whose upper half the host convention leaves undefined on macOS.
@@ -103,7 +107,7 @@ function emitArm64InterruptHandler(mutates u CodeUnit, system ast.TargetSystem)
 	u.asm.arm64CmpImm(signal, value: interruptSignalLimit)
 	u.asm.arm64BranchIf(MCond.aboveEqual, label: leave)
 	encodeArm64AddRegRegLsl(u.asm.code, dest: interruptAt, left: interruptHub, right: signal, shift: wordShift)
-	u.asm.arm64AddImm(interruptAt, src: interruptAt, value: interruptPendingOffset)
+	if interruptPendingOffset != 0 then u.asm.arm64AddImm(interruptAt, src: interruptAt, value: interruptPendingOffset)
 	u.asm.arm64MovImm(interruptOne, value: pendingStored)
 	encodeArm64Stlr(u.asm.code, src: interruptOne, base: interruptAt)
 	match system 'system'

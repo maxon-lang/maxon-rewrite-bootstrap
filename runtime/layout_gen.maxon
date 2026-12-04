@@ -273,14 +273,11 @@ let contextHashOffset = 176 as Count
 // contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
 let contextStackGuardOffset = 184 as Count
 
-// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
-let contextInterruptHandlerOffset = 192 as Count
-
-// contextInterruptsOffset is where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
-let contextInterruptsOffset = 200 as Count
+// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler: the word of contextStartCodeOffset, which only a thread the runtime starts reads, and never the main thread's, so the main context of a program built by a compiler that emits no handler (the seed, for C1) holds 0 there and needs no word past its layout.
+let contextInterruptHandlerOffset = 168 as Count
 
 // contextBytes is the size of a thread's context.
-let contextBytes = 208 as Count
+let contextBytes = 192 as Count
 
 // interruptPendingOffset is where the hub holds the word of signal 0, the first of interruptSignalLimit, each the one of its number.
 let interruptPendingOffset = 0 as Count
@@ -864,8 +861,11 @@ let schedIdleThreadCountOffset = 2640 as Count
 // schedLockedThreadCountOffset is where the scheduler's record holds how many threads are counted as waiting for what only another thread can give them (Go's sched.nmidlelocked): a thread that waits for its pinned green thread, and the bracket of a party that holds a processor or events outside every thread (the monitor's retake and take), stepped under the lock.
 let schedLockedThreadCountOffset = 2648 as Count
 
+// schedInterruptsOffset is where the scheduler's record holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext and its scheduler, never a thread's own context, since the system may run it on a thread that is not the runtime's; the record is the runtime's, so the word needs nothing of the layout the compiler emits.
+let schedInterruptsOffset = 2656 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2656 as Count
+let schedProcessorsOffset = 2664 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
@@ -1758,6 +1758,12 @@ let linuxSigint = 2 as Count
 // linuxSigstop is SIGSTOP, whose action cannot be changed.
 let linuxSigstop = 19 as Count
 
+// linuxSigcont is SIGCONT, whose default action, past continuing a stopped process, is to ignore it.
+let linuxSigcont = 18 as Count
+
+// linuxSigwinch is SIGWINCH, whose default action is to ignore it.
+let linuxSigwinch = 28 as Count
+
 // linuxSigchld is SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
 let linuxSigchld = 17 as Count
 
@@ -2189,6 +2195,18 @@ let macosSigstop = 17 as Count
 
 // macosSigchld is SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
 let macosSigchld = 20 as Count
+
+// macosSigcont is SIGCONT, whose default action, past continuing a stopped process, is to ignore it.
+let macosSigcont = 19 as Count
+
+// macosSigio is SIGIO, whose default action is to ignore it.
+let macosSigio = 23 as Count
+
+// macosSigwinch is SIGWINCH, whose default action is to ignore it.
+let macosSigwinch = 28 as Count
+
+// macosSiginfo is SIGINFO, whose default action is to ignore it.
+let macosSiginfo = 29 as Count
 
 // macosLastSignal is the last signal's number: the signals are 1 to it, a bit each of a 32-bit sigset_t.
 let macosLastSignal = 31 as Count

@@ -3977,7 +3977,8 @@ link keeps only when the runtime's code names it (`self/backend/green.maxon`):
   context, which may rewrite its rsp and rip to return into `rt.asyncPreempt`; on Windows the monitor suspends the thread
   and sets its registers (`SuspendThread`, `GetThreadContext`, `SetThreadContext`, `ResumeThread`, kernel32 imports). Every target's stub has
   `rt.interruptHandler`, the handler of a watched interrupt (`self/backend/interrupt.maxon`, `runtime/interrupts.maxon`), whose address
-  the entry keeps in the main thread's context (`contextInterruptHandlerOffset`) for the runtime to install.
+  the entry keeps in the main thread's context (`contextInterruptHandlerOffset`, a word the main thread has no other use for) for the
+  runtime to install.
 
 The monitor may stop a green thread only in code that holds nothing of the OS thread it runs on, which is maxon's and
 Go's rule that the runtime's own functions are not asynchronously preemptible: a section of code is preemptible when it
@@ -9054,10 +9055,15 @@ their rule).
   first watch of a signal**: a program that watches nothing keeps the system's default and dies by the signal, as it did; the first
   watch makes `rt.interruptHandler` (a stub of the back end, `self/backend/interrupt.maxon`) the signal's action with the preemption
   signal's flags and keeps the action it found, which the last cancel gives back, and lets the signal through to its thread (and to
-  every thread that starts while it is watched), as Go's `Notify` unblocks a blocked signal. The handler runs on whatever thread the
-  system chose, one that is not the runtime's among them, so it reaches the hub through `rt.mainContext`, whose word of the handler's
-  address the entry writes (`contextInterruptHandlerOffset`) and whose word of the hub the first watch writes
-  (`contextInterruptsOffset`): it stores 1 in the hub's word of the signal and wakes the hub once (a write to the eventfd of its user
+  every thread that starts while it is watched), as Go's `Notify` unblocks a blocked signal. The one exception is a signal found with
+  its default action where that default ignores it (SIGWINCH, SIGCONT, and on macOS SIGIO and SIGINFO): its handler stays after the
+  last cancel and drops what comes, since giving such a signal its default back while it comes can kill a process of many threads on
+  macOS, and Go keeps its handler for every signal; an exec gives a caught signal its default, so a child sees no difference. A signal
+  whose default ends the process gets its action back, so a program that cancels its watch is ended by the next Ctrl-C again. The
+  handler runs on whatever thread the system chose, one that is not the runtime's among them, so it reaches the hub through
+  `rt.mainContext`, whose word of the handler's address the entry writes (`contextInterruptHandlerOffset`, the main context's word of
+  `contextStartCodeOffset`, which only a thread the runtime starts reads, so that the runtime needs no word past the context a seed
+  emits), and through its scheduler's record, whose word of the hub the first watch writes (`schedInterruptsOffset`): it stores 1 in the hub's word of the signal and wakes the hub once (a write to the eventfd of its user
   entry on Linux; a byte to a pipe on macOS, with `errno` kept around the write; on Windows a packet posted to the port, keyed by the
   hub's entry, and for a close, a logoff or a shutdown a park for good after it, as Go's handler does, so the program has until the
   system ends it). The hub, its entry and its wake are made once and kept for the life of the process (no box the leak check counts),
