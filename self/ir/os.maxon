@@ -285,6 +285,16 @@ function lowerProcessNotifyCancel(mutates l Lowerer, p ast.Project, ms ast.Modul
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessNotifyCancel, kind: IrKind.kindScalar, args: args)
 end 'lowerProcessNotifyCancel'
 
+// lowerProcessSignal sends a signal to an open process and says whether it was delivered.
+function lowerProcessSignal(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessSignalOpen, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessSignal'
+
+// lowerProcessEndTree ends an open process and the tree below it, and says whether it did.
+function lowerProcessEndTree(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessEndTree, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessEndTree'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

@@ -88,6 +88,10 @@ let locked = 1 as Count
 // descendantEndBoundMs is how long an end waits for the descendants it killed to end, maxon's five seconds.
 let descendantEndBoundMs = 5000 as Count
 
+// descendantAfterKillRounds is how many rounds an end lists after its kills, for what the processes it ended were making: a fork that
+// a kill raced, whose process is listed once the fork is done.
+let descendantAfterKillRounds = 16 as Count
+
 // descendantPauseMicros is how long an end pauses between two looks at a process it waits for.
 let descendantPauseMicros = 1000 as Count
 
@@ -114,7 +118,9 @@ let frameTokenSeparator = "\t"
 let gateReportBytes = 65536 as Count
 
 // The descendants an end found: a block of a header, the count and the capacity, and an entry of each, its id, the length of its
-// name and the name, sanitized, at most foundNameBytes of it. The first entry is this process, which no report names.
+// name and the name, sanitized, at most foundNameBytes of it, and the record of the open process that it is, which holds the identity
+// that every act on it is tied to (0 for an entry that only names an id: the descendants of this process). The first entry is the
+// process the descendants descend from (this one, or the root of an open process's tree), which no report names.
 let foundCountOffset = 0 as Count
 
 let foundCapacityOffset = 8 as Count
@@ -129,7 +135,12 @@ let foundNameOffset = 16 as Count
 
 let foundNameBytes = 32 as Count
 
-let foundEntryBytes = 48 as Count
+let foundRecordOffset = 48 as Count
+
+let foundEntryBytes = 56 as Count
+
+// noMember is the record of an entry that has none.
+let noMember = 0 as Count
 
 let foundFirstCapacity = 32 as Count
 
@@ -645,6 +656,74 @@ function osProcessExitStatus(handle Count) returns Count
 	return hostExitStatus(record)
 end 'osProcessExitStatus'
 
+// What a signal to an open process and the end of its tree answer where they do not deliver or end it all: the word of -1 for a word
+// that names no open process, and, for a signal, for a process that has ended or whose id another process has taken (never delivered
+// to that process); -2 where the host refuses the user the signal, or the end of the root; -3 where the host failed, its error the
+// last failure's (subprocessLastErrorCode), or, for an end, where part of the tree still ran after the bound; and, for a signal
+// alone, -4 for a signal that the host has no way to give (Windows gives the kill and no other).
+let processSignalNotFound = 0xFFFFFFFFFFFFFFFF as Count
+
+let processSignalNotPermitted = 0xFFFFFFFFFFFFFFFE as Count
+
+let processSignalFailed = 0xFFFFFFFFFFFFFFFD as Count
+
+let processSignalUnsupported = 0xFFFFFFFFFFFFFFFC as Count
+
+let processEndTreeNotFound = 0xFFFFFFFFFFFFFFFF as Count
+
+let processEndTreeNotPermitted = 0xFFFFFFFFFFFFFFFE as Count
+
+let processEndTreeSurvived = 0xFFFFFFFFFFFFFFFD as Count
+
+// osProcessSignalOpen sends the host's signal number to the open process that a word names, which is that process and no other
+// (hostSignal holds the identity the open kept), and gives 0 where it was delivered: a request, the process ends on its own time,
+// which a wait for its end confirms. A process that has been seen to have ended is never signalled, and the call that finds it so says
+// it so. (osProcessSignal is the sampler's: a signal to an id, from the profiler.)
+function osProcessSignalOpen(handle Count, number Count) returns Count
+	let record = handleFindHolding(handle, kind: processKind, remove: false, hold: openUsersOffset)
+	if record == 0 then return processSignalNotFound
+	let answer = signalOpen(record, number: number)
+	_ = __Raw.atomicAdd(record, offset: openUsersOffset, value: stepDown)
+	return answer
+end 'osProcessSignalOpen'
+
+// signalOpen is what a signal to the process of a record answers: the host's refusal of a number it has no signal for first, since
+// the process cannot change that, then the end of the process, which no host's signal may follow.
+function signalOpen(record Count, number Count) returns Count
+	if not hostSignals(number) then return processSignalUnsupported
+	if __Raw.loadAcquire(record, offset: openEndedOffset) != unset or hostEnded(record) 'ended'
+		processMarkEnded(record, own: 0)
+		return processSignalNotFound
+	end 'ended'
+	return hostSignal(record, number: number)
+end 'signalOpen'
+
+// osProcessEndTree ends the open process that a word names and every process below it, as the host knows the tree (hostEndOpenTree),
+// and gives 0 once none is left running, -2 where the root's end was refused (nothing was ended), and -3 where part of the tree
+// still ran after descendantEndBoundMs. It gives -1 for a word that names no open process, and where the host cannot tie the tree to
+// the root's identity any more: a root that has ended (Linux and macOS), or whose id another process has taken.
+function osProcessEndTree(handle Count) returns Count
+	let record = handleFindHolding(handle, kind: processKind, remove: false, hold: openUsersOffset)
+	if record == 0 then return processEndTreeNotFound
+	let answer = hostEndOpenTree(record)
+	_ = __Raw.atomicAdd(record, offset: openUsersOffset, value: stepDown)
+	return answer
+end 'osProcessEndTree'
+
+// osDebugProcessRetarget is the door of the test of the end of a tree whose root's id another process has taken: it re-aims the record
+// that a word names at the process of another id, and keeps the identity that its open pinned, so that the record is what every
+// other record of a process that has ended is once an id is taken (its identity names an ended process, its id a live one), which
+// a test cannot wait for, the counter of ids having to wrap. It gives 0, or -1 for a word that names no open process. It is kept out
+// of production paths as the debug rows are: reachable from __Builtins alone, and no library function calls it (builtins_library.tsv
+// names none).
+function osDebugProcessRetarget(handle Count, pid Count) returns Count
+	let record = handleFindHolding(handle, kind: processKind, remove: false, hold: openUsersOffset)
+	if record == 0 then return processOpenNotFound
+	__Raw.storeWord(record, offset: openPidOffset, value: pid)
+	_ = __Raw.atomicAdd(record, offset: openUsersOffset, value: stepDown)
+	return 0
+end 'osDebugProcessRetarget'
+
 // A notify of an open process's end (osProcessNotify) posts a record to its service once, when the process has ended, as a timer's
 // fire or a socket's readiness does (service.maxon, "Posted messages"). Its watch is the object that the library's ExitWatch holds
 // the word of until its cancel, which is no table word: its holds are the library's, its helper's (a green thread of the runtime,
@@ -938,12 +1017,12 @@ function entriesBytes(count Count, each Count) returns Count
 	return try count * each otherwise panic("a table of the descendants past memory")
 end 'entriesBytes'
 
-// foundNew is an empty list of the descendants an end found, whose first entry is this process.
-function foundNew() returns Count
+// foundNew is an empty list of the descendants an end found, whose first entry is the process they descend from.
+function foundNew(root Count) returns Count
 	let found = alloc(__Raw.wrappingAdd(foundEntriesOffset, right: entriesBytes(foundFirstCapacity, each: foundEntryBytes)))
 	__Raw.storeWord(found, offset: foundCountOffset, value: 0)
 	__Raw.storeWord(found, offset: foundCapacityOffset, value: foundFirstCapacity)
-	return foundPush(found, pid: osProcessId(), name: 0, nameLength: 0)
+	return foundPush(found, pid: root, name: 0, nameLength: 0)
 end 'foundNew'
 
 function foundCount(found Count) returns Count
@@ -957,6 +1036,14 @@ end 'foundEntry'
 function foundPid(found Count, index Count) returns Count
 	return __Raw.loadWord(foundEntry(found, index: index), offset: foundPidOffset)
 end 'foundPid'
+
+function foundRecord(found Count, index Count) returns Count
+	return __Raw.loadWord(foundEntry(found, index: index), offset: foundRecordOffset)
+end 'foundRecord'
+
+function foundRecordSet(found Count, index Count, record Count)
+	__Raw.storeWord(foundEntry(found, index: index), offset: foundRecordOffset, value: record)
+end 'foundRecordSet'
 
 // foundHas is whether the list holds the process of an id.
 function foundHas(found Count, pid Count) returns bool
@@ -982,6 +1069,7 @@ function foundPush(found Count, pid Count, name Count, nameLength Count) returns
 	let kept = nameLength if nameLength < foundNameBytes else foundNameBytes
 	__Raw.storeWord(entry, offset: foundPidOffset, value: pid)
 	__Raw.storeWord(entry, offset: foundNameLengthOffset, value: kept)
+	__Raw.storeWord(entry, offset: foundRecordOffset, value: noMember)
 	for i in 0 upto kept 'name'
 		let byte = __Raw.loadByte(name, offset: i)
 		let shown = byte if byte >= nameFirstPrintable and byte <= nameLastPrintable else nameReplacement
@@ -1011,9 +1099,6 @@ end 'foundReport'
 #if os(Linux) or os(macOS)
 	let probeSignal = 0 as Count
 
-	// descendantAfterKillRounds is how many rounds an end lists after its kills, for what the processes it ended were making.
-	let descendantAfterKillRounds = 16 as Count
-
 	// processRunning is whether a process of the id has not ended: kill delivers nothing for signal 0 and answers whether the
 	// id names a process (a refusal names one that is not this process's to signal), and a process the kernel still lists
 	// after it has ended, one its parent has not waited for, has ended too. The state is read first and the probe sent after, so
@@ -1021,9 +1106,15 @@ end 'foundReport'
 	// gone, which the probe then says, where the other order saw it named by the probe and found its state unreadable.
 	function processRunning(pid Count) returns bool
 		if processEnded(pid) then return false
+		return processNamed(pid)
+	end 'processRunning'
+
+	// processNamed is whether the id names a process, one that has ended and is not waited for yet included: kill delivers nothing for
+	// signal 0 and answers whether the id names a process, and a refusal names one that is not this process's to signal.
+	function processNamed(pid Count) returns bool
 		let probe = signalProcess(pid, signal: probeSignal)
 		return not (failed(probe) and errnoOf(probe) == esrchErrno())
-	end 'processRunning'
+	end 'processNamed'
 
 	// environmentSlot is the word of the environment's vector that holds the entry of a name, or 0 where none does.
 	function environmentSlot(name String) returns Count
@@ -1140,7 +1231,7 @@ end 'foundReport'
 	// hostEndDescendants finds every live descendant, stopping each as it finds it, until a round finds no new one, then kills
 	// them newest first, waits until each has ended and writes their report.
 	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
-		var found = foundNew()
+		var found = foundNew(osProcessId())
 		var complete = true
 		var listing = true
 		while listing 'rounds'
@@ -1154,21 +1245,8 @@ end 'foundReport'
 		var ended = 1 as Count
 		var afterKills = 0 as Count
 		while ended < foundCount(found) 'ends'
-			var i = foundCount(found)
-			while i > ended 'kill'
-				i = i - 1
-				_ = signalProcess(foundPid(found, index: i), signal: killSignal)
-			end 'kill'
-			for k in ended upto foundCount(found) 'await'
-				while processRunning(foundPid(found, index: k)) 'running'
-					if monotonicNanos() > deadline 'late'
-						complete = false
-						noteUnended(unendedAddress, pid: foundPid(found, index: k))
-						break 'running'
-					end 'late'
-					descendantPause(greenThread)
-				end 'running'
-			end 'await'
+			killFound(found, from: ended)
+			if not foundAwaited(found, from: ended, deadline: deadline, greenThread: greenThread, unendedAddress: unendedAddress) then complete = false
 			ended = foundCount(found)
 			// A process that a found one was forking when it was stopped appears once that fork is done, which macOS lets
 			// finish after it reports the parent stopped: by the time the parent has ended it is listed, an orphan of a child
@@ -1186,6 +1264,234 @@ end 'foundReport'
 		free(found)
 		return needed if complete else endFailed
 	end 'hostEndDescendants'
+
+	// killFound sends the kill to the processes of the list from an index on, newest first, which are all stopped: none starts another.
+	// An entry that holds a record is killed by the identity of the record (signalOpen), so that an id another process has taken since
+	// the entry was made is never signalled; an entry that holds none names an id alone.
+	function killFound(found Count, from Count)
+		var i = foundCount(found)
+		while i > from 'kill'
+			i = i - 1
+			let record = foundRecord(found, index: i)
+			if record == noMember 'byId'
+				_ = signalProcess(foundPid(found, index: i), signal: killSignal)
+			end 'byId' else 'byIdentity'
+				_ = signalOpen(record, number: killSignal)
+			end 'byIdentity'
+		end 'kill'
+	end 'killFound'
+
+	// foundRunning is whether the process of an entry has not ended: by its record's identity where it has one, which an id that
+	// another process has taken is not.
+	function foundRunning(found Count, index Count) returns bool
+		let record = foundRecord(found, index: index)
+		if record == noMember then return processRunning(foundPid(found, index: index))
+		return not hostEnded(record)
+	end 'foundRunning'
+
+	// foundAwaited waits until each process of the list from an index on has ended, at most until the deadline (the event queue's
+	// clock, in nanoseconds), noting the first that had not, and says whether all had.
+	function foundAwaited(found Count, from Count, deadline Count, greenThread bool, unendedAddress Count) returns bool
+		var complete = true
+		for k in from upto foundCount(found) 'await'
+			while foundRunning(found, index: k) 'running'
+				if monotonicNanos() > deadline 'late'
+					complete = false
+					noteUnended(unendedAddress, pid: foundPid(found, index: k))
+					break 'running'
+				end 'late'
+				descendantPause(greenThread)
+			end 'running'
+		end 'await'
+		return complete
+	end 'foundAwaited'
+
+	// signalAnswerOf is what a host's signal call answered, as processSignal answers it: 0 for a delivery, -1 for a process that is
+	// gone (ESRCH), -2 for a refusal of the user (EPERM), and else -3 with the error as the last failure's.
+	function signalAnswerOf(result Count) returns Count
+		if not failed(result) then return 0
+		let error = errnoOf(result)
+		if error == esrchErrno() then return processSignalNotFound
+		if error == errnoPermission then return processSignalNotPermitted
+		setLastError(systemFailure(failureStepProgram, code: win32CodeOf(error)))
+		return processSignalFailed
+	end 'signalAnswerOf'
+
+	// foundRecordOfPid is the record of the entry of an id, or noMember for an id that is no entry's or an entry that holds none.
+	function foundRecordOfPid(found Count, pid Count) returns Count
+		for i in 0 upto foundCount(found) 'entries'
+			if foundPid(found, index: i) == pid then return foundRecord(found, index: i)
+		end 'entries'
+		return noMember
+	end 'foundRecordOfPid'
+
+	// memberOpen opens the process of an id as a member of an end: a record of the kind of an open process's, outside the handle table,
+	// which the host's open fills with the identity of the process (a pidfd and its start time on Linux, the unique id on macOS), so that
+	// every act on the member afterwards is on that process. It gives noMember where the process is gone or the host refused the open.
+	function memberOpen(pid Count) returns Count
+		let record = alloc(openBytes)
+		zeroRange(record, from: 0, count: openBytes as ZeroedBytes)
+		__Raw.storeWord(record, offset: openPidOffset, value: pid)
+		if hostOpen(record, start: 0, check: false) != 0 'refused'
+			free(record)
+			return noMember
+		end 'refused'
+		return record
+	end 'memberOpen'
+
+	function memberRelease(record Count)
+		hostCloseOpen(record)
+		free(record)
+	end 'memberRelease'
+
+	// foundRelease gives back the records of the members of a list, every entry but the first, whose record is the caller's.
+	function foundRelease(found Count)
+		for i in 1 upto foundCount(found) 'members'
+			let record = foundRecord(found, index: i)
+			if record != noMember then memberRelease(record)
+		end 'members'
+	end 'foundRelease'
+
+	// memberOf is whether the open process of a record is a child of the open process of another that is alive: the host says by the
+	// identities of both that the first has the second for its parent (hostChildOf), the first started no earlier than the second did (a
+	// child is made after its parent, which Windows' sweep requires alike), and the second has not ended since, so that its id was its
+	// own when the first was read to have it for its parent: an id that another process has taken is never one of the tree's.
+	function memberOf(child Count, parent Count) returns bool
+		return hostChildOf(child, parent: parent) and wordAt(child, offset: openStartOffset) >= wordAt(parent, offset: openStartOffset) and not hostEnded(parent)
+	end 'memberOf'
+
+	// stopRound lists the processes and adds to the list each live one that descends by its parent from a process of the list and
+	// leads no session of its own (one that does has left, as a detached child has, and nothing below it is of the tree), stopped
+	// and its stop confirmed, so that it starts no other; and gives the list. A process that is this one is never of it.
+	// A listing names a process by its id and its parent's, and an id can have been taken since by another process, so a listed process
+	// is a member only once it is open (memberOpen), which pins its identity, and is the child of a member that is alive (memberOf):
+	// it is stopped by that identity. A member that has ended is no parent: its children are another's by then, so what is found
+	// through it is found by the next listing's parent, never by its id.
+	function stopRound(found Count, unlistedAddress Count) returns Count
+		var count = 0 as Count
+		let table = hostListProcesses(__Raw.addressOf(count))
+		if table == 0 'unlisted'
+			__Raw.storeWord(unlistedAddress, offset: 0, value: set)
+			return found
+		end 'unlisted'
+		let own = osProcessId()
+		var list = found
+		var grew = true
+		while grew 'walk'
+			grew = false
+			for i in 0 upto count 'processes'
+				let listed = listedAt(table, index: i)
+				let pid = __Raw.loadWord(listed, offset: listedPidOffset)
+				if pid == own or __Raw.loadWord(listed, offset: listedEndedOffset) != 0 or __Raw.loadWord(listed, offset: listedLeaderOffset) != 0 or foundHas(list, pid: pid) then continue 'processes'
+				let parent = foundRecordOfPid(list, pid: __Raw.loadWord(listed, offset: listedParentOffset))
+				if parent == noMember then continue 'processes'
+				let member = memberOpen(pid)
+				if member == noMember then continue 'processes'
+				if memberOf(member, parent: parent) and signalOpen(member, number: stopSignal) != processSignalNotFound 'below'
+					confirmStopped(pid, greenThread: true)
+					list = foundPush(list, pid: pid, name: 0, nameLength: 0)
+					foundRecordSet(list, index: __Raw.wrappingSub(foundCount(list), right: 1), record: member)
+					grew = true
+				end 'below' else 'other'
+					memberRelease(member)
+				end 'other'
+			end 'processes'
+		end 'walk'
+		free(table)
+		return list
+	end 'stopRound'
+
+	// leadsGroup is whether the open process of a record leads a process group, which the host lists it as: its group is its id. The
+	// listing is by the id, so it counts only where the process has not ended since it was read.
+	function leadsGroup(record Count) returns bool
+		let pid = wordAt(record, offset: openPidOffset)
+		var count = 0 as Count
+		let table = hostListProcesses(__Raw.addressOf(count))
+		if table == 0 then return false
+		var leads = false
+		for i in 0 upto count 'processes'
+			let listed = listedAt(table, index: i)
+			if __Raw.loadWord(listed, offset: listedPidOffset) == pid then leads = __Raw.loadWord(listed, offset: listedGroupOffset) == pid
+		end 'processes'
+		free(table)
+		return leads and not hostEnded(record)
+	end 'leadsGroup'
+
+	// killRoot sends the kill to the root of an open tree: to the group it leads where it leads one, which holds what it started and
+	// left in its group, and else to the process, by the identity its record keeps. The root has been stopped, so it is alive here, and
+	// its id is its own while it is: no other process has taken it, nor the group's.
+	function killRoot(record Count, leads bool)
+		if leads and not hostEnded(record) 'group'
+			_ = signalProcess(__Raw.wrappingSub(0, right: wordAt(record, offset: openPidOffset)), signal: killSignal)
+		end 'group'
+		_ = signalOpen(record, number: killSignal)
+	end 'killRoot'
+
+	// rootEnded waits, parked on the event queue, until the process of a record has ended, at most until the deadline, and says whether
+	// it has: the identity of the record, which a process that has taken its id is not.
+	function rootEnded(record Count, deadline Count) returns bool
+		if hostEnded(record) then return true
+		if monotonicNanos() > deadline then return false
+		return waitForEnd(record, deadline: eventDeadline(__Raw.wrappingSub(deadline, right: monotonicNanos()))) == processWaitEnded
+	end 'rootEnded'
+
+	// hostEndOpenTree ends the open process of a record and what descends from it by parent, as the end of a child's tree does, and
+	// gives 0, -1 where the root has ended (or its id is another process's: nothing was touched, since what is below an id is of
+	// the tree only through the process that had it), -2 where the root's stop was refused (nothing was touched) or -3. The root is
+	// stopped first, by its identity, so that it starts no other process, and its stop is confirmed (macOS) as each member's is, so
+	// that a fork it was making is done before the first listing, a round after the kills cannot find what such a fork made (its
+	// parent has ended by then, and nothing is linked through an ended process); each process below it that leads no session is
+	// found and stopped, round after round until a round finds none, each by the identity it was opened with and as a child of a
+	// member that is alive (stopRound); then they are killed newest first, the root last with the group it leads, and waited for, at
+	// most descendantEndBoundMs. A process whose parent had ended before the end began is not linked to the root (its parent is
+	// init's now), and a session leader is not ended: the departure that the README states. The windows that remain are the host's:
+	// a signal by id where there is no pidfd (Linux without one, and macOS: microseconds after the identity was read), and the
+	// group's kill of the root's own id.
+	function hostEndOpenTree(record Count) returns Count
+		let root = wordAt(record, offset: openPidOffset)
+		if root != osProcessId() 'stopping'
+			let stopped = signalOpen(record, number: stopSignal)
+			if stopped != 0 then return stopped
+			confirmStopped(root, greenThread: true)
+		end 'stopping'
+		var found = foundNew(root)
+		foundRecordSet(found, index: 0, record: record)
+		var complete = true
+		var listing = true
+		while listing 'rounds'
+			let before = foundCount(found)
+			var unlisted = 0 as Count
+			found = stopRound(found, unlistedAddress: __Raw.addressOf(unlisted))
+			if unlisted != 0 then complete = false
+			listing = unlisted == 0 and foundCount(found) != before
+		end 'rounds'
+		let leads = leadsGroup(record)
+		let deadline = __Raw.wrappingAdd(monotonicNanos(), right: descendantEndBoundMs * nanosPerMilli)
+		var unended = 0 as Count
+		var ended = 1 as Count
+		var afterKills = 0 as Count
+		var ending = true
+		while ending 'ends'
+			killFound(found, from: ended)
+			if afterKills == 0 then killRoot(record, leads: leads)
+			if not foundAwaited(found, from: ended, deadline: deadline, greenThread: true, unendedAddress: __Raw.addressOf(unended)) then complete = false
+			if afterKills == 0 and not rootEnded(record, deadline: deadline) then complete = false
+			ended = foundCount(found)
+			ending = complete and afterKills < descendantAfterKillRounds
+			if ending 'again'
+				afterKills = __Raw.wrappingAdd(afterKills, right: 1)
+				var unlisted = 0 as Count
+				found = stopRound(found, unlistedAddress: __Raw.addressOf(unlisted))
+				if unlisted != 0 then complete = false
+				ending = unlisted == 0 and foundCount(found) != ended
+			end 'again'
+		end 'ends'
+		foundRelease(found)
+		free(found)
+		if complete then return 0
+		setLastError(systemFailure(failureStepProgram, code: codeGeneralFailure))
+		return processEndTreeSurvived
+	end 'hostEndOpenTree'
 
 	// cLengthWithin is the length of the zero-terminated text at an address, at most a number of bytes.
 	function cLengthWithin(address Count, most Count) returns Count
@@ -1968,6 +2274,61 @@ end 'foundReport'
 		return processExitUnknown
 	end 'hostExitStatus'
 
+	// The arguments of pidfd_send_signal that a signal does not use: no siginfo, which makes the signal the one kill sends, and no flags.
+	let noSignalInfo = 0 as Count
+
+	let noSignalFlags = 0 as Count
+
+	// hostSignals is whether the host has a signal of a number to give: the numbers that the library hands a Linux are the kernel's.
+	function hostSignals(number Count) returns bool
+		return true
+	end 'hostSignals'
+
+	// hostSignal sends a signal to the open process. A pidfd names the process exactly, so that a signal never reaches another that took
+	// its id (pidfd_send_signal answers ESRCH for one that has ended and been waited for); a record with no pidfd (a kernel without
+	// pidfd_open or pidfd_send_signal) signals by id once the start time that the open kept is the one the process has now, which Go's
+	// fallback does too: the reuse of an id needs the kernel's counter to wrap between that read and the signal.
+	function hostSignal(record Count, number Count) returns Count
+		let host = wordAt(record, offset: openHostOffset)
+		if host != noPidfd then return signalAnswerOf(__Raw.syscall4(linuxSysPidfdSendSignal, arg1: host, arg2: number, arg3: noSignalInfo, arg4: noSignalFlags))
+		let pid = wordAt(record, offset: openPidOffset)
+		let scratch = alloc(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes))
+		var start = 0 as Count
+		let failure = statStartOf(scratch, pid: pid, startAddress: __Raw.addressOf(start))
+		free(scratch)
+		if failure == processOpenNotFound then return processSignalNotFound
+		if failure == processOpenNotPermitted then return processSignalNotPermitted
+		if failure != 0 'unread'
+			setLastError(systemFailure(failureStepProgram, code: codeGeneralFailure))
+			return processSignalFailed
+		end 'unread'
+		if start != wordAt(record, offset: openStartOffset) then return processSignalNotFound
+		return signalAnswerOf(signalProcess(pid, signal: number))
+	end 'hostSignal'
+
+	// hostChildOf is whether the open process of a record is a child of the open process of another, by what /proc/<pid>/stat says now:
+	// its parent is the other's id and its start time is the one its open kept (the pidfd pins the process; where there is none, the start
+	// time alone is the identity). memberOf asks after it whether the parent has ended, which no later read can reach back to.
+	function hostChildOf(child Count, parent Count) returns bool
+		let scratch = alloc(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes))
+		let length = readProcFile(wordAt(child, offset: openPidOffset), file: "stat", buffer: scratch, room: detailsStatBytes)
+		var linked = false
+		if not failed(length) 'read'
+			let close = closeParenOf(scratch, length: length)
+			let numbers = fieldAt(scratch, offset: detailsStatBytes)
+			let read = statNumbers(scratch, length: length, close: close, numbers: numbers) if close != 0 else 0
+			let wanted = statBitParent or statBitStart
+			linked = (read and wanted) == wanted and __Raw.loadWord(numbers, offset: statParentOffset) == wordAt(parent, offset: openPidOffset) and __Raw.loadWord(numbers, offset: statStartOffset) == wordAt(child, offset: openStartOffset)
+		end 'read'
+		free(scratch)
+		return linked
+	end 'hostChildOf'
+
+	// confirmStopped has nothing to wait for: a stop is delivered as the process returns to user mode, after any fork it was in has made
+	// its child, which the next listing finds.
+	function confirmStopped(pid Count, greenThread bool)
+	end 'confirmStopped'
+
 	// statusValue is whether a line of a status's bytes starts with the key, and then stores the number after the key (and its
 	// blanks), which is the first of the line's numbers, at an address.
 	function statusValue(status Count, length Count, key String, valueAddress Count) returns bool
@@ -2508,6 +2869,30 @@ end 'foundReport'
 		return processExitUnknown
 	end 'hostExitStatus'
 
+	// hostSignals is whether the host has a signal of a number to give: the numbers that the library hands a Mac are the system's.
+	function hostSignals(number Count) returns bool
+		return true
+	end 'hostSignals'
+
+	// hostSignal sends a signal to the open process by its id, there being no handle on macOS that names a process: the call that asks
+	// whether the process has ended (hostEnded, which signalOpen made just before) reads the process's unique id, which no other process of
+	// the boot has, and finds it the one the open kept and not a zombie, and the signal follows. The window left is the one between
+	// that read and the signal, microseconds, in which another process would need the kernel's counter of 99999 ids to wrap to take the id;
+	// it is documented (README, "Where it differs from Maxon"), not closed.
+	function hostSignal(record Count, number Count) returns Count
+		return signalAnswerOf(signalProcess(wordAt(record, offset: openPidOffset), signal: number))
+	end 'hostSignal'
+
+	// hostChildOf is whether the open process of a record is a child of the open process of another: the unique id it has now is the one
+	// its open kept, and the parent's unique id that the kernel recorded when it started (uniqueIdOf) is the other's, which no process of
+	// the boot shares.
+	function hostChildOf(child Count, parent Count) returns bool
+		var unique = 0 as Count
+		var parentUnique = 0 as Count
+		if not uniqueIdOf(wordAt(child, offset: openPidOffset), uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parentUnique)) then return false
+		return unique == wordAt(child, offset: openIdentityOffset) and parentUnique == wordAt(parent, offset: openIdentityOffset)
+	end 'hostChildOf'
+
 	// detailsFromTask notes the memory and CPU figures that PROC_PIDTASKINFO gives, or that the system refused them: the call is
 	// refused for a process of another user, which is then no more than denied, where the process still runs. The peak of the
 	// resident memory is not in it, nor is there a peak commit: they stay absent, as unsupported.
@@ -2914,7 +3299,7 @@ end 'foundReport'
 	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
 		let job = __Raw.loadWord(tracking, offset: trackHostOffset)
 		let own = osProcessId()
-		var found = foundNew()
+		var found = foundNew(own)
 		var complete = true
 		var first = true
 		let room = alloc(imagePathUnits * (wideUnitBytes + maxUtf8BytesPerUnit))
@@ -2932,9 +3317,7 @@ end 'foundReport'
 				if pid == own then continue 'members'
 				let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
 				if process == 0 then continue 'members'
-				var inJob = 0 as Count
-				let held = dword(__Raw.callImport3("IsProcessInJob", arg1: process, arg2: job, arg3: __Raw.addressOf(inJob))) != 0 and dword(inJob) != 0
-				if held and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitTimeout 'running'
+				if processInJob(process, job: job) and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitTimeout 'running'
 					live = __Raw.wrappingAdd(live, right: 1)
 					if first 'named'
 						var nameLength = 0 as Count
@@ -3037,10 +3420,11 @@ end 'foundReport'
 		return __Raw.wrappingAdd(last, right: last / processListSlackDivisor)
 	end 'kernelRoom'
 
-	// listFromSystem adds the processes to the listing with one NtQuerySystemInformation, asked again with the bytes it said it
-	// needs and a share more for as long as the room proves too small, which is how the call is used (its last argument is that
-	// size), and gives whether it answered. The bytes it answers with are kept for the next listing's room.
-	function listFromSystem(lister Count, query Count) returns bool
+	// systemProcessBlock gives a new block that one NtQuerySystemInformation filled with every process, asked again with the bytes it
+	// said it needs and a share more for as long as the room proves too small, which is how the call is used (its last argument is
+	// that size), with the bytes it answered at an address, or 0 where the call failed. The bytes it answers with are kept for the next
+	// listing's room. The caller frees the block.
+	function systemProcessBlock(query Count, bytesAddress Count) returns Count
 		let scheduler = schedulerOf(__Raw.threadContext())
 		var size = kernelRoom(scheduler)
 		while true 'ask'
@@ -3048,18 +3432,27 @@ end 'foundReport'
 			var returned = 0 as Count
 			let status = dword(__Raw.callHost4(query, arg1: windowsSystemProcessInformation, arg2: block, arg3: size, arg4: __Raw.addressOf(returned)))
 			if status == statusSuccess 'answered'
-				addListedBlock(lister, block: block)
-				free(block)
 				__Raw.storeRelease(scheduler, offset: schedProcessKernelBytesOffset, value: dword(returned))
-				return true
+				__Raw.storeWord(bytesAddress, offset: 0, value: dword(returned))
+				return block
 			end 'answered'
 			free(block)
-			if status != windowsStatusInfoLengthMismatch then return false
+			if status != windowsStatusInfoLengthMismatch then return 0
 			let reported = dword(returned)
 			let needed = __Raw.wrappingAdd(reported, right: reported / processListSlackDivisor)
 			size = needed if needed > size else __Raw.wrappingAdd(size, right: ntGrowBytes)
 		end 'ask'
-		return false
+		return 0
+	end 'systemProcessBlock'
+
+	// listFromSystem adds the processes to the listing with the system's block of them, and gives whether it answered.
+	function listFromSystem(lister Count, query Count) returns bool
+		var bytes = 0 as Count
+		let block = systemProcessBlock(query, bytesAddress: __Raw.addressOf(bytes))
+		if block == 0 then return false
+		addListedBlock(lister, block: block)
+		free(block)
+		return true
 	end 'listFromSystem'
 
 	// listFromSnapshot adds the processes to the listing from a snapshot, which gives no time, memory or start, and gives whether it
@@ -3178,6 +3571,393 @@ end 'foundReport'
 		if dword(__Raw.callImport2("GetExitCodeProcess", arg1: wordAt(record, offset: openHostOffset), arg2: __Raw.addressOf(code))) == 0 then return processExitUnknown
 		return dword(code)
 	end 'hostExitStatus'
+
+	// windowsKillSignal is the one signal that Windows gives: Signal.kill's number, which ends the process as TerminateProcess does,
+	// with the exit code terminatedExitCode. Windows has no other signal to give a process that is not a console's.
+	let windowsKillSignal = 9 as Count
+
+	// hostSignals is whether the host has the signal of a number to give.
+	function hostSignals(number Count) returns bool
+		return number == windowsKillSignal
+	end 'hostSignals'
+
+	// processInJob is whether a process is in a job, which the system says of the process and the job alone.
+	function processInJob(process Count, job Count) returns bool
+		var inJob = 0 as Count
+		return dword(__Raw.callImport3("IsProcessInJob", arg1: process, arg2: job, arg3: __Raw.addressOf(inJob))) != 0 and dword(inJob) != 0
+	end 'processInJob'
+
+	// hostSignal ends the open process, with the access to do it that the open did not ask for (a protected process refuses it, and
+	// not the read): the process is opened again by its id and is the one that the record keeps if its creation time is the one the
+	// open read, the handle that the record holds pinning the id for as long as it is open. A process that has ended refuses
+	// TerminateProcess with ACCESS_DENIED, which its handle's signal tells from a refusal.
+	function hostSignal(record Count, number Count) returns Count
+		let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: wordAt(record, offset: openPidOffset))
+		if process == 0 'unopened'
+			let error = win32Error()
+			if error == errorInvalidParameter then return processSignalNotFound
+			if error == errorAccessDenied then return processSignalNotPermitted
+			setLastError(systemFailure(failureStepProgram, code: error))
+			return processSignalFailed
+		end 'unopened'
+		let times = alloc(processTimesBytes)
+		let timed = readProcessTimes(process, times: times)
+		let created = __Raw.loadWord(times, offset: 0)
+		free(times)
+		var answer = 0 as Count
+		if not timed or created != wordAt(record, offset: openStartOffset) 'other'
+			answer = processSignalNotFound
+		end 'other' else if dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitObjectSignalled 'ended'
+			answer = processSignalNotFound
+		end 'ended' else if dword(__Raw.callImport2("TerminateProcess", arg1: process, arg2: terminatedExitCode)) == 0 'refused'
+			let error = win32Error()
+			if dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitObjectSignalled 'late'
+				answer = processSignalNotFound
+			end 'late' else if error == errorAccessDenied 'denied'
+				answer = processSignalNotPermitted
+			end 'denied' else 'failed'
+				setLastError(systemFailure(failureStepProgram, code: error))
+				answer = processSignalFailed
+			end 'failed'
+		end 'refused'
+		closeHandle(process)
+		return answer
+	end 'hostSignal'
+
+	// The sweep ends a tree where the job that a child's tree is in cannot hold all of it, which is every tree of a process that is
+	// not a child (it has no job), and a child's own where a process of it was created outside its job (CREATE_BREAKAWAY_FROM_JOB,
+	// which a job that allows a detach lets any process of it use, and which a fork of msys's sh uses where it can). The system's
+	// list of the processes gives each one's parent and creation time, and a process is of the tree where its parent is, and it
+	// was created after its parent: Windows keeps the id of a parent that has ended, which another process may have taken, and
+	// that process is created after the one whose child this is. Every process of the tree is opened first, which keeps its id from
+	// being another's, and is the one listed only if its creation time is: then the job is ended, then each process, newest
+	// first, and each is waited for, at most descendantEndBoundMs from the start. The list is read again after the ends, as often as
+	// a round finds a process that the ends were racing (descendantAfterKillRounds at most), each new one found from the parent
+	// that it was created by, which is kept open.
+	//
+	// A listed process: its id, its parent's and its creation time, which GetProcessTimes gives alike.
+	let sweepListedPidOffset = 0 as Count
+
+	let sweepListedParentOffset = 8 as Count
+
+	let sweepListedCreatedOffset = 16 as Count
+
+	let sweepListedBytes = 24 as Count
+
+	// The members of a sweep: a block of a header, the count and the capacity, and an entry of each: its id, its creation time (0 for
+	// one that the job holds that no list named, which the job vouches for), the handle that holds it open, and its state.
+	let sweepCountOffset = 0 as Count
+
+	let sweepCapacityOffset = 8 as Count
+
+	let sweepEntriesOffset = 16 as Count
+
+	let sweepFirstCapacity = 16 as Count
+
+	let memberPidOffset = 0 as Count
+
+	let memberCreatedOffset = 8 as Count
+
+	let memberHandleOffset = 16 as Count
+
+	let memberStateOffset = 24 as Count
+
+	let memberBytes = 32 as Count
+
+	// The states of a member: listed and not opened yet, open and the one that was listed (its end asked for, or it had ended), seen
+	// to have ended, still running after its end was asked for (or refused it), and not the process that was listed (it was gone, or
+	// another had its id), which has nothing to end.
+	let memberListed = 0 as Count
+
+	let memberHeld = 1 as Count
+
+	let memberEnded = 2 as Count
+
+	let memberRunning = 3 as Count
+
+	let memberOther = 4 as Count
+
+	// noJob is the job of a tree that is in none.
+	let noJob = 0 as Count
+
+	function sweepNew() returns Count
+		let members = alloc(__Raw.wrappingAdd(sweepEntriesOffset, right: entriesBytes(sweepFirstCapacity, each: memberBytes)))
+		__Raw.storeWord(members, offset: sweepCountOffset, value: 0)
+		__Raw.storeWord(members, offset: sweepCapacityOffset, value: sweepFirstCapacity)
+		return members
+	end 'sweepNew'
+
+	function sweepCount(members Count) returns Count
+		return __Raw.loadWord(members, offset: sweepCountOffset)
+	end 'sweepCount'
+
+	function sweepAt(members Count, index Count) returns Count
+		return __Raw.wrappingAdd(members, right: __Raw.wrappingAdd(sweepEntriesOffset, right: entriesBytes(index, each: memberBytes)))
+	end 'sweepAt'
+
+	// sweepHas is whether the members hold a process of an id.
+	function sweepHas(members Count, pid Count) returns bool
+		for i in 0 upto sweepCount(members) 'members'
+			if __Raw.loadWord(sweepAt(members, index: i), offset: memberPidOffset) == pid then return true
+		end 'members'
+		return false
+	end 'sweepHas'
+
+	// sweepPush adds a listed process to the members, and gives them, moved where they grew.
+	function sweepPush(members Count, pid Count, created Count) returns Count
+		var list = members
+		let count = sweepCount(members)
+		let capacity = __Raw.loadWord(members, offset: sweepCapacityOffset)
+		if count == capacity 'full'
+			let grown = __Raw.wrappingAdd(capacity, right: capacity)
+			list = alloc(__Raw.wrappingAdd(sweepEntriesOffset, right: entriesBytes(grown, each: memberBytes)))
+			copyBytes(members, target: list, count: __Raw.wrappingAdd(sweepEntriesOffset, right: entriesBytes(count, each: memberBytes)))
+			__Raw.storeWord(list, offset: sweepCapacityOffset, value: grown)
+			free(members)
+		end 'full'
+		let member = sweepAt(list, index: count)
+		__Raw.storeWord(member, offset: memberPidOffset, value: pid)
+		__Raw.storeWord(member, offset: memberCreatedOffset, value: created)
+		__Raw.storeWord(member, offset: memberHandleOffset, value: 0)
+		__Raw.storeWord(member, offset: memberStateOffset, value: memberListed)
+		__Raw.storeWord(list, offset: sweepCountOffset, value: __Raw.wrappingAdd(count, right: 1))
+		return list
+	end 'sweepPush'
+
+	// sweepHasParent is whether the members hold the parent of a process that was created at a time: one with the parent's id that
+	// was created no later than the process, which no process that has taken the id of a parent that ended is.
+	function sweepHasParent(members Count, parent Count, created Count) returns bool
+		for i in 0 upto sweepCount(members) 'members'
+			let member = sweepAt(members, index: i)
+			if __Raw.loadWord(member, offset: memberPidOffset) == parent and __Raw.loadWord(member, offset: memberStateOffset) != memberOther and created >= __Raw.loadWord(member, offset: memberCreatedOffset) then return true
+		end 'members'
+		return false
+	end 'sweepHasParent'
+
+	// sweepListing gives a table of every process the system lists, with its parent and creation time, and their count at an
+	// address, or 0 where the system could not list them. No process takes more bytes in the system's block than an entry of the
+	// table, so a table of as many bytes as the block holds them all.
+	function sweepListing(countAddress Count) returns Count
+		let query = querySystemInformation()
+		if query == 0 then return 0
+		var bytes = 0 as Count
+		let block = systemProcessBlock(query, bytesAddress: __Raw.addressOf(bytes))
+		if block == 0 then return 0
+		let table = alloc(bytes)
+		var count = 0 as Count
+		var at = block
+		var more = true
+		while more 'processes'
+			let listed = __Raw.wrappingAdd(table, right: entriesBytes(count, each: sweepListedBytes))
+			__Raw.storeWord(listed, offset: sweepListedPidOffset, value: __Raw.loadWord32(at, offset: windowsProcessInfoPidOffset))
+			__Raw.storeWord(listed, offset: sweepListedParentOffset, value: __Raw.loadWord32(at, offset: windowsProcessInfoParentOffset))
+			__Raw.storeWord(listed, offset: sweepListedCreatedOffset, value: __Raw.loadWord(at, offset: windowsProcessInfoCreateTimeOffset))
+			count = __Raw.wrappingAdd(count, right: 1)
+			let next = __Raw.loadWord32(at, offset: windowsProcessInfoNextOffset)
+			if next == 0 'last'
+				more = false
+			end 'last' else 'following'
+				at = __Raw.wrappingAdd(at, right: next)
+			end 'following'
+		end 'processes'
+		free(block)
+		__Raw.storeWord(countAddress, offset: 0, value: count)
+		return table
+	end 'sweepListing'
+
+	// sweepExtend adds to the members every process of a listing that descends from a member (sweepHasParent), until a pass adds none.
+	// A process that is this one is never added, so what is below it is not reached through it.
+	function sweepExtend(members Count, table Count, count Count) returns Count
+		let own = osProcessId()
+		var list = members
+		var grew = true
+		while grew 'walk'
+			grew = false
+			for i in 0 upto count 'processes'
+				let listed = __Raw.wrappingAdd(table, right: entriesBytes(i, each: sweepListedBytes))
+				let pid = __Raw.loadWord(listed, offset: sweepListedPidOffset)
+				let created = __Raw.loadWord(listed, offset: sweepListedCreatedOffset)
+				if pid != own and not sweepHas(list, pid: pid) and sweepHasParent(list, parent: __Raw.loadWord(listed, offset: sweepListedParentOffset), created: created) 'below'
+					list = sweepPush(list, pid: pid, created: created)
+					grew = true
+				end 'below'
+			end 'processes'
+		end 'walk'
+		return list
+	end 'sweepExtend'
+
+	// sweepJob adds to the members the processes that the job holds that they do not hold already, whose parents the list did not
+	// show (a process whose parent had ended before the sweep began): the job vouches for each.
+	function sweepJob(members Count, job Count) returns Count
+		if job == noJob then return members
+		let ids = jobIds(job)
+		if ids == 0 then return members
+		let own = osProcessId()
+		var list = members
+		for i in 0 upto __Raw.loadWord32(ids, offset: jobListedOffset) 'ids'
+			let pid = __Raw.loadWord(ids, offset: __Raw.wrappingAdd(jobIdsOffset, right: entriesBytes(i, each: wordBytes)))
+			if pid != own and not sweepHas(list, pid: pid) then list = sweepPush(list, pid: pid, created: 0)
+		end 'ids'
+		free(ids)
+		return list
+	end 'sweepJob'
+
+	// sweepOpen opens a listed member with the access to end it and to wait for it, which keeps its id from another process, and
+	// keeps the handle if the process is the one that was listed: its creation time is the one listed, or, for one that only the job
+	// named, the job holds it. It gives the Win32 error of an open that was refused, and else 0.
+	function sweepOpen(member Count, job Count) returns Count
+		let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: __Raw.loadWord(member, offset: memberPidOffset))
+		if process == 0 'unopened'
+			let error = win32Error()
+			if error == errorInvalidParameter 'gone'
+				__Raw.storeWord(member, offset: memberStateOffset, value: memberOther)
+				return 0
+			end 'gone'
+			__Raw.storeWord(member, offset: memberStateOffset, value: memberRunning)
+			return error
+		end 'unopened'
+		let times = alloc(processTimesBytes)
+		let timed = readProcessTimes(process, times: times)
+		let created = __Raw.loadWord(times, offset: 0)
+		free(times)
+		let listed = __Raw.loadWord(member, offset: memberCreatedOffset)
+		var same = false
+		if timed and listed != 0 'ofTime'
+			same = created == listed
+		end 'ofTime' else if timed and job != noJob 'ofJob'
+			same = processInJob(process, job: job)
+		end 'ofJob'
+		if not same 'other'
+			closeHandle(process)
+			__Raw.storeWord(member, offset: memberStateOffset, value: memberOther)
+			return 0
+		end 'other'
+		__Raw.storeWord(member, offset: memberCreatedOffset, value: created)
+		__Raw.storeWord(member, offset: memberHandleOffset, value: process)
+		__Raw.storeWord(member, offset: memberStateOffset, value: memberHeld)
+		return 0
+	end 'sweepOpen'
+
+	// sweepTerminate ends the open members from an index on, newest first. The handle of a member has the access to end it, so a refusal
+	// is a process that is ending already (the end of the job is, for the members it holds, which answers ACCESS_DENIED until the
+	// process is gone): the wait that follows says whether it ended.
+	function sweepTerminate(members Count, from Count)
+		var i = sweepCount(members)
+		while i > from 'terminate'
+			i = i - 1
+			let member = sweepAt(members, index: i)
+			let process = __Raw.loadWord(member, offset: memberHandleOffset)
+			if __Raw.loadWord(member, offset: memberStateOffset) == memberHeld and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) != waitObjectSignalled 'held'
+				_ = __Raw.callImport2("TerminateProcess", arg1: process, arg2: terminatedExitCode)
+			end 'held'
+		end 'terminate'
+	end 'sweepTerminate'
+
+	// sweepWait waits for each open member from an index on to have ended, at most until the deadline (the monotonic clock, in
+	// nanoseconds), and notes which had. The wait blocks the thread, which the scheduler is told.
+	function sweepWait(members Count, from Count, deadline Count)
+		for i in from upto sweepCount(members) 'members'
+			let member = sweepAt(members, index: i)
+			if __Raw.loadWord(member, offset: memberStateOffset) == memberHeld 'held'
+				var left = 0 as Count
+				if monotonicNanos() < deadline then left = __Raw.wrappingSub(deadline, right: monotonicNanos()) / nanosPerMilli
+				enterBlocking()
+				let waited = dword(__Raw.callImport2("WaitForSingleObject", arg1: __Raw.loadWord(member, offset: memberHandleOffset), arg2: left))
+				exitBlocking()
+				__Raw.storeWord(member, offset: memberStateOffset, value: memberEnded if waited == waitObjectSignalled else memberRunning)
+			end 'held'
+		end 'members'
+	end 'sweepWait'
+
+	// sweepEnd ends the tree of a root process, whose id is pinned by a handle the caller holds, and, where the tree is in a job, the
+	// job, and gives the Win32 error of a refused end of the job or of the open of the root, or 0, and at an address how many
+	// processes were still running after descendantEndBoundMs (a tree that the system could not list counts one: it is not known to
+	// have ended). The root is opened first: where it refuses the open, nothing is ended.
+	function sweepEnd(job Count, rootPid Count, rootCreated Count, survivedAddress Count) returns Count
+		var members = sweepPush(sweepNew(), pid: rootPid, created: rootCreated)
+		let denied = sweepOpen(sweepAt(members, index: 0), job: job)
+		if denied != 0 'denied'
+			free(members)
+			__Raw.storeWord(survivedAddress, offset: 0, value: 0)
+			return denied
+		end 'denied'
+		let deadline = __Raw.wrappingAdd(monotonicNanos(), right: descendantEndBoundMs * nanosPerMilli)
+		var refused = 0 as Count
+		var listable = true
+		var processed = 0 as Count
+		var rounds = 0 as Count
+		var ending = true
+		while ending 'rounds'
+			var count = 0 as Count
+			let table = sweepListing(__Raw.addressOf(count))
+			if table == 0 'unlisted'
+				listable = false
+			end 'unlisted' else 'listed'
+				members = sweepExtend(members, table: table, count: count)
+				free(table)
+			end 'listed'
+			if rounds == 0 then members = sweepJob(members, job: job)
+			for i in processed upto sweepCount(members) 'open'
+				let member = sweepAt(members, index: i)
+				if __Raw.loadWord(member, offset: memberStateOffset) == memberListed then _ = sweepOpen(member, job: job)
+			end 'open'
+			if rounds == 0 and job != noJob and dword(__Raw.callImport2("TerminateJobObject", arg1: job, arg2: killedExitCode)) == 0 then refused = win32Error()
+			sweepTerminate(members, from: processed)
+			sweepWait(members, from: processed, deadline: deadline)
+			let found = sweepCount(members)
+			ending = listable and rounds < descendantAfterKillRounds and found != processed
+			processed = found
+			rounds = __Raw.wrappingAdd(rounds, right: 1)
+		end 'rounds'
+		var running = 0 as Count
+		if not listable then running = 1
+		for i in 0 upto sweepCount(members) 'ends'
+			let member = sweepAt(members, index: i)
+			if __Raw.loadWord(member, offset: memberStateOffset) == memberRunning then running = __Raw.wrappingAdd(running, right: 1)
+			let process = __Raw.loadWord(member, offset: memberHandleOffset)
+			if process != 0 then closeHandle(process)
+		end 'ends'
+		free(members)
+		__Raw.storeWord(survivedAddress, offset: 0, value: running)
+		return refused
+	end 'sweepEnd'
+
+	// hostRootStands is whether the id of a record still names the process that its open pinned: the creation time of the process that
+	// has the id is the one the open read. The handle that the record holds keeps the id from every other process for as long as it is
+	// open, a process that has ended included, so only a record whose identity was made stale (the test's door, debugProcessRetarget) is not
+	// the process of its id.
+	function hostRootStands(record Count) returns bool
+		let process = __Raw.callImport3("OpenProcess", arg1: processQueryLimited, arg2: 0, arg3: wordAt(record, offset: openPidOffset))
+		if process == 0 then return false
+		let times = alloc(processTimesBytes)
+		let timed = readProcessTimes(process, times: times)
+		let created = __Raw.loadWord(times, offset: 0)
+		free(times)
+		closeHandle(process)
+		return timed and created == wordAt(record, offset: openStartOffset)
+	end 'hostRootStands'
+
+	// hostEndOpenTree ends the open process of a record and every process that descends from it by parent (sweepEnd), a process that
+	// was detached from it included, which a Windows process keeps the id of its parent through: the README states the difference
+	// from the POSIX hosts, which leave one that leads a session of its own. Where the root has ended the sweep goes on, as the
+	// handle of the record keeps the id its own (and the sweep takes a process only by the creation time its parent's id and time
+	// allow: sweepHasParent, and sweepOpen's comparison of each id's creation time with the listing's). It gives 0, -1 where the id
+	// is not the root's (nothing was touched), -2 where the end of the root was refused (nothing was ended) and -3 where part of the
+	// tree still ran after the bound.
+	function hostEndOpenTree(record Count) returns Count
+		if not hostRootStands(record) then return processEndTreeNotFound
+		var survived = 0 as Count
+		let refused = sweepEnd(noJob, rootPid: wordAt(record, offset: openPidOffset), rootCreated: wordAt(record, offset: openStartOffset), survivedAddress: __Raw.addressOf(survived))
+		if refused != 0 'refused'
+			setLastError(systemFailure(failureStepProgram, code: refused))
+			return processEndTreeNotPermitted
+		end 'refused'
+		if survived != 0 'survived'
+			setLastError(systemFailure(failureStepProgram, code: codeGeneralFailure))
+			return processEndTreeSurvived
+		end 'survived'
+		return 0
+	end 'hostEndOpenTree'
 
 	// putSidNumber writes the decimal text of a number after a dash at an address and gives where the text ends.
 	function putSidNumber(at Count, number Count) returns Count

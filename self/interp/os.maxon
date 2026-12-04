@@ -212,6 +212,14 @@ function entryOsProcessNotifyCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) 
 	throw unmodelled(vm, what: "ProcessHandle.notifyExit is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessNotifyCancel'
 
+function entryOsProcessSignalOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.signal is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessSignalOpen'
+
+function entryOsProcessEndTree(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.killTree is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessEndTree'
+
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")
 end 'entryOsEndDescendants'

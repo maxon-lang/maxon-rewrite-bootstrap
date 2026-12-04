@@ -8984,6 +8984,57 @@ their rule).
   ends, and the close waits for the helper's hold of the record, as it does for a wait's) and the process runs on; the watch stays
   until the library's `cancel`, which answers `1`. The end of the service takes an arm back as it takes a timer's and a socket's
   (`disarmArmed`), the record dropped. The interpreter halts on the rows.
+- **`__Builtins.processSignal` and `processEndTree` are minimaxon's, additions beyond maxon** (`rt.os.processSignalOpen` and
+  `rt.os.processEndTree`, `runtime/process.maxon`; the floor of the library's `ProcessHandle.signal`, `kill` and `killTree`, which come
+  after): maxon has no handle of a process that is not its child and no row that signals or ends one, so these end or signal any
+  process the user may open, whoever started it, **a departure from maxon**. `processSignal(handle, number)` gives the host's signal
+  number to the process of an open word and to that process alone: `0` for a delivery (a request: the process ends in its own time,
+  which `processWait` confirms), `-1` for a word that names no open process, for a process seen to have ended and for one whose id another
+  process has taken, `-2` where the host refuses the user the signal, `-3` where it failed (its error is the last failure's) and `-4`
+  for a number that the host has no signal for (Windows gives the kill, 9, which ends the process with the exit code 1 as
+  `TerminateProcess(…, 1)` does, and no other). Linux sends it with `pidfd_send_signal` on the pidfd of the open (`linuxSysPidfdSendSignal`,
+  kernel 5.1, an `abi.tsv` const and no import), which names the process exactly, so that no process that took its id is signalled; a
+  Linux with no pidfd signals by id once `/proc/<pid>/stat` gives the start time the open kept, a window of microseconds (the reuse of an
+  id needs the kernel's counter to wrap in it), as Go's fallback does. **macOS has no pidfd and signals by id**: the call asks whether the
+  process has ended (its unique id, which no other process of the boot has, is the one the open kept, and it is no zombie) and then
+  `kill`s, so that the window left is the microseconds between the two, in which another process would have to take the id by the
+  counter of 99999 ids wrapping: documented and not closed. Windows opens the process again with the access to end it (the open
+  asked for the least) and compares its creation time with the open's before `TerminateProcess`; a process that has ended answers
+  ACCESS_DENIED to it, which its handle's signal tells from a refusal. A child of this process and one that is not are the same row. A
+  signal number that the library hands over is the host's own (`Signal.number()`); `0` and a number the host has none for never reach
+  the row. `processEndTree(handle)` ends the process and the tree below it as the host knows it, whoever started it, and answers `0`
+  once none is left running, `-1` for a word that names no open process, for a root that has ended on Linux and macOS and for a root
+  whose id another process has taken, `-2` where the end of the root was refused (nothing was ended) and `-3` where part of the tree
+  still ran five seconds after (`descendantEndBoundMs`), its error the last failure's. **The tree is the host's, and every act on it is
+  tied to the identity of the process it is on, never to an id alone.** On Linux and macOS it is the process, stopped first, by its own
+  identity, so that it forks no more, and what descends from it by parent, found round after round and each stopped as found until a
+  round finds none, then killed newest first, the root last with the process group it leads where it leads one, and waited for; a
+  descendant that leads a session of its own (`setsid`, a detached start) is exempt and so is what is below it, and a process whose
+  parent had ended before the end began is init's and no part of it. A process the listing names is a member only once it is
+  opened (the pidfd and start time of Linux, the unique id of macOS: `memberOpen`), is the child of a member that is alive (its parent
+  by `/proc/<pid>/stat` on Linux, by the parent's unique id that macOS records at the start, and started no earlier than the parent) and
+  that parent has not ended since; it is then stopped, killed and waited for by that identity, so that an id taken meanwhile is never
+  signalled. **A root that has ended has no tree on Linux and macOS**: its children are init's, an id that names a process now may be any
+  process, and nothing below it is touched, so the answer is `-1` (as a signal to it answers), whether or not the id has been taken
+  (before, the end walked the children of whatever process held the id). **This is a host difference**: on Windows the orphans of
+  an ended root are still found, through the record's pinned handle and the creation times (and, for a run's child, the job), and
+  answer `0`; on Linux and macOS a tree whose root has ended can no longer be found (`-1`). **What the POSIX end covers when a live
+  root's middle process has exited** (root, then a middle process that exited, then its child re-parented to init or launchd): the
+  members of a process group that the root leads are ended with its group kill, and a process that is in no such group is not linked
+  (its parent is 1) and is left; a cheap improvement would be to record the processes of the tree, with their identities, as the
+  end finds them, which is the tree of a run's child only (`PR_SET_CHILD_SUBREAPER` makes orphans the caller's own children, never
+  another process's, and a cgroup is out of scope), and it is not built. The windows that remain are the host's: a kill by id where
+  Linux has no pidfd and on macOS (microseconds after the identity was read, the counter of ids having to wrap in them), and the
+  group's kill of the root's own id. On Windows it is the sweep (`sweepEnd`, which the deadline of a run and `subprocessEndTree`
+  share): every process that descends from the root by the parent id and the creation times is opened, then ended, newest first, **a
+  process that was detached from the tree included, which a Windows process keeps no mark of**, so a tree end ends a descendant on
+  Windows that it leaves on Linux and macOS; and an orphan of a root that has ended is found there too (`0`), the open's handle pinning
+  the root's id for as long as it is open, which no process can take, and each member's creation time is compared with the list's
+  after it is opened, so that a root whose id was taken (a record made stale, `-1` from `hostRootStands`) is never swept. A refused
+  member is skipped after the others are ended, and answers `-3` if it runs on. `__Builtins.debugProcessRetarget(handle, id)` (one of the debug rows, as `debugProcessSignal` is, and halted by the interpreter alike) is the
+  door of the test of the end of a tree whose root's id was taken (`tests/library/process-rows-leave-the-tree-of-a-reused-id-alone.maxon`):
+  it re-aims a record at another id and keeps the identity its open pinned, which no test can otherwise reach, the counter of ids having
+  to wrap; no library function calls it. The interpreter halts on the rows.
 - **`__Builtins.subprocessResultUsage` and `subprocessChildUsage` give the most memory a child had committed** (figure 4, bit 2 of
   figure 0) where the system keeps it of a process that has ended: Windows' peak pagefile usage. Linux and macOS do not (a reaped
   Linux child has no address space to read `VmPeak` from, `wait4` gives no such figure, and macOS's footprint peak is read from a live
@@ -9677,10 +9728,23 @@ their rule).
   child's pidfd on Linux, its `EVFILT_PROC` on macOS), where no green thread waits on it, which would keep the program from ending while it runs. A POSIX child starts with the default action of every signal but SIGHUP and SIGINT, whatever this process inherited (the Linux child resets them before its `execve`, the macOS spawn has `POSIX_SPAWN_SETSIGDEF`), as Go's `os/exec` children do, so a program started with SIGPIPE ignored does not hand that down (`tests/run/a-child-gets-the-default-sigpipe-action-under-a-parent-that-ignores-it.maxon`). A deadline ends the child and the tree it started and keeps the
   output it had written (the result's kind is `timedOut`, or `treeNotEnded` when part of the tree still ran five seconds after the
   kill), and `subprocessEndTree` does the same for a child that is not waited for (0, -3 for a tree still running after the bound, -1
-  for a word that names no child that no wait has taken, so after a wait it is -1). The tree is a Windows job object that holds the
-  child and every process it starts but those started with `CREATE_BREAKAWAY_FROM_JOB`, which escape the kill, and on Linux and macOS
-  the child's process group (the child leads one of its own), so that a descendant that leads a group of its own (`setsid`,
-  `setpgid`) escapes it. A POSIX child that a signal ended is `signalled` (the code is the
+  for a word that names no child that no wait has taken, so after a wait it is -1). The tree on Windows is what a job object holds, the child and every process it starts (the job's end,
+  `TerminateJobObject`), and the sweep that goes with it (`sweepEnd`, the runtime's one end of a tree on Windows, which the deadline,
+  `subprocessEndTree` and `processEndTree` all share): the system's list of the processes gives each one's parent and creation time,
+  and every process whose parent is of the tree and that was created after it is ended too, newest first, a process that left the
+  job (`CREATE_BREAKAWAY_FROM_JOB`, which a job lets any of its processes use, as a detached start does) and a detached one
+  included; each is opened before any end, so that no id is another's, and waited for, at most five seconds in all, and the list is read
+  again after the ends for what a fork that raced them made. `treeNotEnded` is what a process of the tree still running after that bound
+  makes it, or a list that the system would not give. A process whose parent had already ended when the sweep listed the processes
+  (Windows keeps the id of a parent that has ended) is no part of the tree it can find, and so is a process that left the job whose
+  parent ended before the end: the sweep does not reach it. On Linux and macOS
+  the tree is the child's process group (the child leads one of its own) and what descends by parent from a member of the group, a
+  descendant that leads a session of its own (`setsid`) excepted: a detached start leaves it, where Windows' end reaches a detached
+  descendant too, since a Windows process is no session leader and nothing but its parent links it to the tree. A process that leads a
+  group of its own and is no session leader is ended with the tree on both. A child that no wait has taken keeps its id (a zombie
+  holds it), so the end by the group is its own; once the child has been waited for, its id is free as soon as no member of the group
+  holds it, and where a process has it the end does nothing by it (the group is gone: `reapedIdTaken`), the microseconds between that
+  look and a signal being the host's window. A POSIX child that a signal ended is `signalled` (the code is the
   signal's number) in a result, whose record keeps the raw wait status, while `Subprocess.run` goes on giving 128 plus the signal;
   a child whose tree was killed and that the kill ended reports the kill's code (1). `Subprocess.run`'s deadline ends the tree too.
   `subprocessReleaseHandle` closes the handles of a child that no wait took and leaves it running, as maxon's does; on Linux and macOS the event
@@ -9750,9 +9814,11 @@ their rule).
   tree's job as any streaming child's (`modules()` of a held one answers `moduleListUnavailable` until the program detaches it); on
   Linux and macOS it fails as the rows refuse the flag. A status that went to another process (`statusLost`, `reapedElsewhere`) is
   declared and never given: only this program waits for its children, and maxon gives them only where its own debugger or test
-  harness reaps a child, which nothing of its library or spec tests does (they name them only in arms of a match). There is no
-  `subprocessKill` or `subprocessSendSignal`: maxon's compiler does not provide them either, and nothing of its library or spec
-  tests calls them. A tree end walks the processes below each member of the
+  harness reaps a child, which nothing of its library or spec tests does (they name them only in arms of a match). `subprocessKill` and
+  `subprocessSendSignal` stay absent as built-ins, as in maxon, whose compiler does not provide them and whose library and spec tests
+  call neither, and the bare `subp*` names stay unprovided; what ends or signals a process of any id is the rows `processSignal` and
+  `processEndTree` below (`ProcessHandle.signal`, `kill` and `killTree`, which the library gives, a departure from maxon, which has
+  no handle of a process that is not its child: "Where it differs from Maxon"). A tree end walks the processes below each member of the
   child's group by parent, as maxon's walks the session, so a member's own child that leads a group of its own is ended too.
   The pumps over a streaming child are maxon's `helpers/stream/childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon` and
   `streamCapture.maxon`, written by hand in the module (`childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon`,

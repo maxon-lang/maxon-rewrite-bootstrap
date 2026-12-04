@@ -710,6 +710,7 @@ const	linuxSysEpollCtl	233	plain	runtime	21	epoll_ctl(epoll fd, operation, fd, e
 const	linuxSysEpollWait	232	plain	runtime	none	epoll_wait(epoll fd, events, most events, timeout in milliseconds).
 const	linuxSysEventfd2	290	plain	runtime	19	eventfd2(initial count, flags): a counter that the event queue sees readable while it is above 0.
 const	linuxSysPidfdOpen	434	plain	runtime	-	pidfd_open(pid, flags): an fd that the event queue sees readable once the process has ended, which the kernel has from 5.3, under the same number on every architecture.
+const	linuxSysPidfdSendSignal	424	plain	runtime	-	pidfd_send_signal(pidfd, signal, siginfo, flags): a signal to the process that a pidfd names, which is that process alone and never one that took its id after it ended, which the kernel has from 5.1, under the same number on every architecture.
 const	linuxSysSocket	41	plain	runtime	198	socket(domain, type, protocol).
 const	linuxSysConnect	42	plain	runtime	203	connect(fd, address, address length).
 const	linuxSysAccept4	288	plain	runtime	242	accept4(fd, address, address length, flags).

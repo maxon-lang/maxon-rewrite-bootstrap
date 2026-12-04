@@ -1263,6 +1263,9 @@ let byteBytes = 1 as Count
 // linuxSysPidfdOpen is pidfd_open(pid, flags): an fd that the event queue sees readable once the process has ended, which the kernel has from 5.3, under the same number on every architecture.
 let linuxSysPidfdOpen = 434 as Count
 
+// linuxSysPidfdSendSignal is pidfd_send_signal(pidfd, signal, siginfo, flags): a signal to the process that a pidfd names, which is that process alone and never one that took its id after it ended, which the kernel has from 5.1, under the same number on every architecture.
+let linuxSysPidfdSendSignal = 424 as Count
+
 // linuxEpollCloexec is EPOLL_CLOEXEC: the event queue is closed in a child that execs.
 let linuxEpollCloexec = 524288 as Count
 

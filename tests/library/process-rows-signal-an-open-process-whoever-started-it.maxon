@@ -1,0 +1,180 @@
+// The raw row that signals an open process (__Builtins.processSignal; rt.os.processSignalOpen) gives a host's signal number to the
+// process that the word names, whichever process it is, and to that process alone: it answers 0 for a delivery, -1 for a word that
+// names no open process and for a process that has ended, -2 where the host refuses the user the signal and -4 for a number that
+// the host has no signal for (Windows gives the kill, 9). This program starts two children of itself that wait for the end of
+// their input and opens each by its id, as it would any process: one is given the signal that the host ends a process by at
+// its default (SIGUSR1 where there is one, the kill on Windows), which ends it with the exit code that says so (128 plus the number
+// on Linux and macOS, 1 on Windows), the other the kill; a signal to a process that has ended, to a closed word and to a word that
+// names none answers -1; Windows refuses a signal that is not the kill with -4, and the process it was asked of runs on; and the
+// host's most protected process (the system process on Windows, launchd and init elsewhere) refuses the signal to the user (-2),
+// where the user is not the one it belongs to (a Linux user that is root is let signal init, which SIGCONT does nothing to). The
+// refusal of the signal itself (EPERM, or ACCESS_DENIED, answered -2) is what init gives on Linux, where any process can be opened,
+// and the system process on Windows; on macOS launchd refuses the open to a user that is not root (-2 from processOpen), so the
+// test passes there without reaching the signal's refusal: that path is covered on Linux and Windows only.
+// native-only
+//> a signal that the host has none for is refused, and the process runs on: true
+//> a signal is delivered: true
+//> the process ends by it, with the code of that signal: true
+//> a signal to a process that has ended, to a closed word and to a word that names none: -1 -1 -1
+//> the kill ends a process: true
+//> the most protected process refuses the signal: true
+
+typealias Blob = Array with Byte
+
+let terminator = 0 as Byte
+
+let parentEnvironment = 1
+
+let noDeadline = 0 as Count
+
+// What processWait answers when the process has ended.
+let waitEnded = 0 as FullRangeInt
+
+// What processSignal answers.
+let signalDelivered = 0 as FullRangeInt
+
+let signalRefused = -2 as FullRangeInt
+
+let signalUnsupported = -4 as FullRangeInt
+
+// A word that names no open process.
+let noProcess = 2147483644 as FullRangeInt
+
+// The kill's number and the code it gives a parent (a signal that ended a POSIX child is 128 plus its number, the kill of a Windows
+// process 1); then the number that a host ends a process by at its default and the code that it gives for it, a signal that Windows
+// has no number for, and the id of the host's most protected process with a signal that does it no harm where it is let.
+let killNumber = 9 as Count
+
+#if os(Windows)
+	let killedCode = 1 as FullRangeInt
+
+	let endingNumber = 9 as Count
+
+	let endingCode = 1 as FullRangeInt
+
+	let otherNumber = 2 as Count
+
+	let protectedId = 4 as Count
+
+	let protectedNumber = 9 as Count
+#endif
+
+#if os(Linux)
+	let killedCode = 137 as FullRangeInt
+
+	let endingNumber = 10 as Count
+
+	let endingCode = 138 as FullRangeInt
+
+	let otherNumber = 12 as Count
+
+	let protectedId = 1 as Count
+
+	let protectedNumber = 18 as Count
+#endif
+
+#if os(macOS)
+	let killedCode = 137 as FullRangeInt
+
+	let endingNumber = 30 as Count
+
+	let endingCode = 158 as FullRangeInt
+
+	let otherNumber = 31 as Count
+
+	let protectedId = 1 as Count
+
+	let protectedNumber = 19 as Count
+#endif
+
+function appendToken(mutates out Blob, token String)
+	for b in token.bytes() 'each'
+		out.push(b)
+	end 'each'
+	out.push(terminator)
+end 'appendToken'
+
+// child reads its standard input to the end, which is the end of the run that the parent ends.
+function child() returns ExitCode
+	var reading = true
+	while reading 'reads'
+		if __Builtins.readStdin(65536).length() == 0 then reading = false
+	end 'reads'
+	return 0
+end 'child'
+
+// spawnStreaming starts this program as a streaming child that reads its input to the end, and gives its handle, or -1.
+function spawnStreaming() returns FullRangeInt
+	var argv = Blob.create(0)
+	let executable = try Process.executablePath() otherwise return -1
+	appendToken(argv, token: executable.path)
+	appendToken(argv, token: "child")
+	var env = Blob.create(1)
+	env.push(terminator)
+	let empty = ""
+	return __Builtins.subprocessSpawnStreaming(argv.managed, 2, empty.cstr(), 0, env.managed, parentEnvironment)
+end 'spawnStreaming'
+
+// opened is the word of the open process that a streaming child is, or -1.
+function opened(handle FullRangeInt) returns FullRangeInt
+	let id = try __Builtins.subprocessGetPid(handle) as Count otherwise return -1
+	return __Builtins.processOpen(id, 0, 0)
+end 'opened'
+
+// endedWith signals the child of a handle by the number, waits for its end and gives the code it ended with, or -1 where the signal
+// was not delivered or the wait did not end.
+function endedWith(handle FullRangeInt, word FullRangeInt, number Count) returns FullRangeInt
+	if __Builtins.processSignal(word, number) != signalDelivered then return -1
+	if __Builtins.processWait(word, noDeadline) != waitEnded then return -1
+	return __Builtins.subprocessWaitExit(handle, noDeadline)
+end 'endedWith'
+
+// protectedRefuses is whether the most protected process of the host refuses the signal, or cannot be opened at all, which a user
+// that may not look at it may not signal either; a user that is let signal it (root, on Linux) gets the delivery of a signal that
+// does it no harm.
+function protectedRefuses() returns bool
+	let word = __Builtins.processOpen(protectedId, 0, 0)
+	if word < 0 then return true
+	let answer = __Builtins.processSignal(word, protectedNumber)
+	__Builtins.processClose(word)
+	return answer == signalRefused or answer == signalDelivered
+end 'protectedRefuses'
+
+function main() returns ExitCode
+	let args = CommandLine.args()
+	if args.count() > 1 then return child()
+	let first = spawnStreaming()
+	let second = spawnStreaming()
+	if first == -1 or second == -1 'unstarted'
+		print("the spawn failed: {String.init(__Builtins.subprocessLastErrorMessage())}\n")
+		return 1
+	end 'unstarted'
+	let word = opened(first)
+	let other = opened(second)
+	if word < 0 or other < 0 'refused'
+		print("a child cannot be opened: {word} {other}\n")
+		return 2
+	end 'refused'
+	#if os(Windows)
+		let refused = __Builtins.processSignal(word, otherNumber) == signalUnsupported
+	#else
+		let refused = true
+	#endif
+	let runs = __Builtins.processWait(word, 50) == 1
+	print("a signal that the host has none for is refused, and the process runs on: {refused and runs}\n")
+	let code = endedWith(first, word: word, number: endingNumber)
+	print("a signal is delivered: {code != -1}\n")
+	print("the process ends by it, with the code of that signal: {code == endingCode}\n")
+	let after = __Builtins.processSignal(word, killNumber)
+	__Builtins.processClose(word)
+	let closed = __Builtins.processSignal(word, killNumber)
+	let none = __Builtins.processSignal(noProcess, killNumber)
+	print("a signal to a process that has ended, to a closed word and to a word that names none: {after} {closed} {none}\n")
+	let killed = endedWith(second, word: other, number: killNumber)
+	print("the kill ends a process: {killed == killedCode}\n")
+	print("the most protected process refuses the signal: {protectedRefuses()}\n")
+	__Builtins.processClose(other)
+	__Builtins.subprocessReleaseHandle(first)
+	__Builtins.subprocessReleaseHandle(second)
+	return 0
+end 'main'

@@ -752,6 +752,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrProcessNotifyCancel 'intrProcessNotifyCancel'
 		return lowerProcessNotifyCancel(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessNotifyCancel'
+	if op == ast.Intrinsic.intrProcessSignal 'intrProcessSignal'
+		return lowerProcessSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessSignal'
+	if op == ast.Intrinsic.intrProcessEndTree 'intrProcessEndTree'
+		return lowerProcessEndTree(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessEndTree'
 	if op == ast.Intrinsic.intrProcessHostname 'intrProcessHostname'
 		return lowerProcessHostname(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessHostname'
@@ -770,6 +776,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrDebugProcessSignal 'intrDebugProcessSignal'
 		return lowerDebugProcessSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrDebugProcessSignal'
+	if op == ast.Intrinsic.intrDebugProcessRetarget 'intrDebugProcessRetarget'
+		return lowerDebugProcessRetarget(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugProcessRetarget'
 	if op == ast.Intrinsic.intrPortReadMemory 'intrPortReadMemory'
 		return lowerPortReadMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPortReadMemory'
@@ -1938,6 +1947,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProcessExitStatus then return false
 	if op == ast.Intrinsic.intrProcessNotify then return false
 	if op == ast.Intrinsic.intrProcessNotifyCancel then return false
+	if op == ast.Intrinsic.intrProcessSignal then return false
+	if op == ast.Intrinsic.intrProcessEndTree then return false
 	if op == ast.Intrinsic.intrProcessHostname then return false
 	if op == ast.Intrinsic.intrPagesReserve then return false
 	if op == ast.Intrinsic.intrPagesRelease then return false
@@ -1946,6 +1957,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProfileReadWord then return false
 	if op == ast.Intrinsic.intrProfileWriteWord then return false
 	if op == ast.Intrinsic.intrDebugProcessSignal then return false
+	if op == ast.Intrinsic.intrDebugProcessRetarget then return false
 	if op == ast.Intrinsic.intrPortReadMemory then return false
 	if op == ast.Intrinsic.intrPortWriteMemory then return false
 	if op == ast.Intrinsic.intrPortReadContext then return false

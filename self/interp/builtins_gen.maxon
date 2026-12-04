@@ -951,6 +951,18 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsProcessNotifyCancel(vm, f: f, x: x)
 		return
 	end 'rtOsProcessNotifyCancel'
+	if symbol == ir.Rt.rtOsProcessSignalOpen 'rtOsProcessSignalOpen'
+		try entryOsProcessSignalOpen(vm, f: f, x: x)
+		return
+	end 'rtOsProcessSignalOpen'
+	if symbol == ir.Rt.rtOsProcessEndTree 'rtOsProcessEndTree'
+		try entryOsProcessEndTree(vm, f: f, x: x)
+		return
+	end 'rtOsProcessEndTree'
+	if symbol == ir.Rt.rtOsDebugProcessRetarget 'rtOsDebugProcessRetarget'
+		try entryOsDebugProcessRetarget(vm, f: f, x: x)
+		return
+	end 'rtOsDebugProcessRetarget'
 	if symbol == ir.Rt.rtOsHostname 'rtOsHostname'
 		try entryOsHostname(vm, f: f, x: x)
 		return

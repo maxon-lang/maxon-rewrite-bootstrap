@@ -125,6 +125,18 @@ function	Builtins	processExitStatus	static	_ FullRangeInt	FullRangeInt	-	Process
 # it answers 1 where the message was dropped (never handled), 0 where it had started (handled, or dropped by its service's state).
 function	Builtins	processNotify	static	_ FullRangeInt, _ Count	FullRangeInt	-	ProcessNotify	-	ProcessHandle.notifyExit(message)
 function	Builtins	processNotifyCancel	static	_ FullRangeInt	FullRangeInt	-	ProcessNotifyCancel	-	an ExitWatch's cancel()
+# processSignal and processEndTree are the floor of the library's ProcessHandle.signal and ProcessHandle.killTree (and kill, which is the
+# kill signal), for any open process, a child of this one or not. processSignal sends the host's signal number to the process that the
+# word names, which is that process and no other that took its id since it was opened, and answers 0 for a delivery (a request: the
+# process ends in its own time, which a wait for its end confirms), -1 where the word names no open process or the process has been seen
+# to have ended or has been replaced, -2 where the host refuses the user the signal, -3 where it failed (its error is the last failure's,
+# subprocessLastErrorCode) and -4 for a number that the host has no signal for (Windows gives the kill, 9, and no other). processEndTree
+# ends the process and the tree below it as the host knows it (README, "Where it differs from Maxon") and answers 0 once none is left
+# running, -1 for a word that names no open process, for a root that has ended (Linux and macOS: nothing below it is its by an id) and
+# for a root whose id another process has taken, -2 where the host refused the end of the root (nothing was ended) and -3 where part
+# of the tree still ran after the bound (the last failure's error). Both wait for nothing but the ends they ask of the host.
+function	Builtins	processSignal	static	_ FullRangeInt, _ Count	FullRangeInt	-	ProcessSignal	-	ProcessHandle.signal(signal)
+function	Builtins	processEndTree	static	_ FullRangeInt	FullRangeInt	-	ProcessEndTree	-	ProcessHandle.killTree()
 # hostname is the floor of the library's Process.hostname, which is no maxon function: a fresh buffer of the bytes of the
 # machine's name as Go's os.Hostname gives it, empty where the host cannot say.
 function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	Process.hostname()
@@ -135,7 +147,10 @@ function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	
 # system refuses; pagesRelease gives them back, so a read of them afterwards faults. handleClose closes a handle of the
 # sampler (CloseHandle on Windows, a Mach port's right on macOS, the seized table on Linux). profileReadWord and profileWriteWord read and write the
 # word at an address and a byte offset, which the caller has bounded. debugProcessSignal sends a POSIX signal to a process
-# and gives 1 where the system took it, else 0. The debug* rows of the debug port are the Win32 debug API's calls over
+# and gives 1 where the system took it, else 0. debugProcessRetarget is the door of one test and no library call: it re-aims the
+# record of an open process (the word of processOpen) at another id and keeps the identity its open pinned, which is what a record is
+# once its process has ended and another process has taken the id, so that the end of that tree can be tried without the counter of
+# ids wrapping; it gives 0, or -1 for a word that names no open process. The debug* rows of the debug port are the Win32 debug API's calls over
 # words, the addresses of the caller's scratch region among them, each giving what its call returns, and the trace rows
 # ptrace's, wait4's, process_vm_readv's and tgkill's on Linux; each panics on the systems that have no such call, where
 # maxon's library calls none.
@@ -146,6 +161,7 @@ function	Builtins	profileTimerCreate	static	-	FullRangeInt	-	ProfileTimerCreate	
 function	Builtins	profileReadWord	static	_ MachineWord, _ MachineWord	FullRangeInt	-	ProfileReadWord	-	it has no public replacement
 function	Builtins	profileWriteWord	static	_ MachineWord, _ MachineWord, _ MachineWord	-	-	ProfileWriteWord	-	it has no public replacement
 function	Builtins	debugProcessSignal	static	_ MachineWord, _ MachineWord	FullRangeInt	-	DebugProcessSignal	-	signalProcess(process, signal: s)
+function	Builtins	debugProcessRetarget	static	_ MachineWord, _ MachineWord	FullRangeInt	-	DebugProcessRetarget	-	no library call: the test of the end of a tree whose root's id was taken
 function	Builtins	debugReadMemory	static	_ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord	FullRangeInt	-	PortReadMemory	-	DebugPort
 function	Builtins	debugWriteMemory	static	_ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord	FullRangeInt	-	PortWriteMemory	-	DebugPort
 function	Builtins	debugReadContext	static	_ MachineWord, _ MachineWord	FullRangeInt	-	PortReadContext	-	DebugPort
