@@ -51,7 +51,10 @@ public type ProcessEntry
 		return listing.cpuAt(at)
 	end 'cpu'
 
-	/// The memory the process holds resident, in bytes.
+	/// The memory the process holds resident, in bytes. On Linux this is the kernel's approximate figure (the `rss` of
+	/// `/proc/<pid>/stat`), which can read low, even 0, for a small process while the reading is still `known`; the resident memory
+	/// in the details of the process (`ProcessEntry.open()`, then `details()`) is exact (`VmRSS` of `/proc/<pid>/status`), so a
+	/// caller who needs the true figure opens the process.
 	public function resident() returns core.Reading with ByteCount
 		return listing.residentAt(at)
 	end 'resident'

@@ -8822,7 +8822,11 @@ their rule).
   throw the library's `ProcessError`: `list()` throws `failed` where the host cannot list (or gave what the runtime's row does not), and
   `entry(pid)` throws that, and `notFound` where no listed process has the id; see "The
   OS". The interpreter halts on the row, so a program that lists
-  is `// native-only`.
+  is `// native-only`. On Linux the resident memory of a listing's entry is the kernel's approximate figure (the `rss` of
+  `/proc/<pid>/stat`), which can read low, even 0, for a small process, and it is still `known` when it does (measured: 0 for the
+  listing's own live process in 1 of 300 runs); the resident memory in the details of a process is exact, the sum that `VmRSS` of
+  `/proc/<pid>/status` gives (never 0 for a live process in 800 runs), so a caller who needs the true figure opens the process
+  (`ProcessEntry.open()`, then `details()`).
 - **`Process.open(pid)`, `ProcessEntry.open()` and `ProcessHandle` are minimaxon's, additions beyond maxon, which has no handle of another
   process** (`stdlib/system/process/ProcessHandle.maxon`, over `__Builtins.processOpen`, `processDetails` and `processClose`, below).
   `Process.open(pid)` opens the process that has the id and gives a `ProcessHandle`, `entry.open()` opens the process of a listed
