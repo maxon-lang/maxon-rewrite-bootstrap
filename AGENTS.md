@@ -30,13 +30,14 @@ language subset, the pipeline, the packages and the IR; read it before changing 
 - **Keep the architecture.** Per-module stages scheduled by what they read, unions over closed sets of types, explicit
   passes, and data the program owns. A reference that is not an owner's hold on its part (a declaration, a caller, an
   instance, an IR block) is a handle or an index, never a shared pointer. No dependency outside the repository, and no
-  runtime-specific trick that the design depends on. The Go of the generators and tools is idiomatic Go with no
+  runtime-specific trick that the design depends on. The generators (`gen/`) and the tools (`gate/`, `convert/`) are Maxon
+  programs; the only Go is the Go side of the benchmarks' comparisons (`bench/`, `tests/bench/go/`), idiomatic Go with no
   dependency outside the standard library.
 - **Generated code is allowed when its input is the source of truth** (for example the parser's dispatch generated
   from the grammar). The generator is a module of the Maxon program `gen/` (`gen/README.md`), its output is checked in
   and deterministic, and the gate regenerates it and fails if the checked-in file differs.
 - **Speed is a requirement.** Both the compiler's own build and its compile speed must stay fast. The landing measures it: `gate land`
-  times the build of `self/` after each push that changes `self/` or `runtime/` (`go run ./cmd/gate selftime`, one row of
+  times the build of `self/` after each push that changes `self/` or `runtime/` (`gate selftime`, one row of
   `docs/self-compile-times.md`) and its `Landed:` line says `WATCH` when either figure is more than 3% slower than the median of
   this machine's last five rows (a machine is its name and target): C2's uncached build of `self/`, or C2's cached rebuild after a
   touch in one module (the Cached column); the line says which. Do not run `.\selftime.ps1` after a task; run it by hand only when asked.
@@ -48,9 +49,10 @@ language subset, the pipeline, the packages and the IR; read it before changing 
 ## Building and testing
 
 The compiler is `self/`, written in Maxon, and nothing else in the repository compiles Maxon. Every build starts from
-the seed, `seed\minimaxon.exe`: a committed compiler built from `self/` (`seed/README.md`). Go 1.27 is for the
-tools (`cmd/`, `internal/`) only; it may not be on `PATH` in a fresh shell, and is at
-`C:\Program Files\Go\bin`.
+the seed, `seed\minimaxon.exe`: a committed compiler built from `self/` (`seed/README.md`). The gate itself
+(`gate/`) is a Maxon program that `.\gate.ps1` (`./gate.sh` on Linux and macOS) builds with the seed and runs: every command
+of the repository is `.\gate.ps1 <command>`. Nothing in the gate needs Go; Go 1.27 (at `C:\Program Files\Go\bin`, which may
+not be on `PATH` in a fresh shell) builds only the Go side of the benchmarks' comparisons.
 
 ```powershell
 .\build.ps1
@@ -64,26 +66,26 @@ not built from the sources as they are.
 .\check.ps1
 ```
 
-is the gate: it formats and vets the Go, builds one compiler from the seed (`bin\minimaxon.exe`), runs the generators
-(`gen/` built by that compiler) and fails if a generated file changed, runs the Go tests, and then has it run `selftest`, `check runtime`, `check self`,
+is the gate (`.\gate.ps1 check`): it builds one compiler from the seed (`bin\minimaxon.exe`), runs the generators
+(`gen/`, built by the seed) and fails if a generated file changed, and then has that compiler run `selftest`, `check runtime`, `check self`,
 `fmt --check`, the corpus, the corpus again for `--target=x64-linux` (compiled for Linux and run under WSL, so WSL and
 a distribution must be installed: the step fails without them and never skips), every spec test (failing when one that
 `specs/passed.txt` lists does not pass) and `fuzz`. Where maxon is checked out, `MAXON_STDLIB` naming its `stdlib`
-directory adds a step that fails when regenerating `stdlib/` (`.\stdlib.ps1 <that directory>`, `go run ./cmd/gate stdlib`)
+directory adds a step that fails when regenerating `stdlib/` (`.\stdlib.ps1 <that directory>`, `.\gate.ps1 stdlib`)
 gives anything but what is committed (the files that have not graduated, and the curves' generated `CombTables.maxon`).
 `.\seed.ps1` renews the three seeds, Windows's, Linux's and macOS's, all built on Windows (the Linux and macOS ones cross-built) with only
 the check that C2 builds a C3 identical to it; every gate whose parts include `main` holds the host's seed to reproducing itself (seed
 builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves each platform's new seed.
 
 - **On Linux** the seed is `seed/minimaxon-x64-linux` and the gate is `./check.sh`, **on macOS** (arm64) the seed is
-  `seed/minimaxon-arm64-macos` and the gate is the same `./check.sh`: every script runs `go run ./cmd/gate check`, which
+  `seed/minimaxon-arm64-macos` and the gate is the same `./check.sh`: every script runs `gate check` (`./gate.sh check`, `.\gate.ps1 check`), which
   holds the one list of steps (README, "Building on Linux" and "Building on macOS"). A step is added or changed there, never
   in a script.
 - **CI** (`.github/workflows/ci.yml`, README, "Continuous integration") runs the Linux gate (as three jobs at once, `--part=main`,
   `--part=fuzz` and `--part=cross` of `./check.sh`) and the macOS gate (two jobs, `--part=main,fuzz` and `--part=cross`) and, natively on GitHub's
-  arm64 Linux runner, the `arm64-linux` lanes (`go run ./cmd/gate suites <compiler>`) on every push; on GitHub's Windows runner, which has no
-  WSL distribution or Mac, it runs the lanes of x64 Windows alone (`go run ./cmd/gate check --host-only`, as two jobs at once, `--part=main,fuzz` and `--part=cross`).
-- **A landing on `main` is `go run ./cmd/gate land`** (README, "Tests"; `.claude/skills/land`): the focused gate on the branch, then
+  arm64 Linux runner, the `arm64-linux` lanes (`./gate.sh suites <compiler>`) on every push; on GitHub's Windows runner, which has no
+  WSL distribution or Mac, it runs the lanes of x64 Windows alone (`.\check.ps1 --host-only`, as two jobs at once, `--part=main,fuzz` and `--part=cross`).
+- **A landing on `main` is `.\gate.ps1 land`** (`./gate.sh land`) (README, "Tests"; `.claude/skills/land`): the focused gate on the branch, then
   a rebase and as much of the gate again as what main gained calls for, without the landing lock, then the lock on origin (the branch
   `land-lock`, so that agents on several machines push one at a time) and a fast-forward push, the last round holding the lock through
   its checks. Never push to `main` around it.
@@ -93,7 +95,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
   Land the feature written without using it, run `.\seed.ps1`, and commit the new seed on its own (`seed/README.md`).
 - **Add a test only when** a bug would otherwise come back, or nothing in the corpus covers a feature. A test of a part
   of the compiler is a `test 'name'` declaration in a `.maxtest` file of its module's directory, run by
-  `minimaxon test self/<module>` (all of them by `selftest`); a Go test is for a generator or a tool.
+  `minimaxon test self/<module>` (all of them by `selftest`); a test of a generator or of the gate is a `.maxtest` file of its module in `gen/` or `gate/`.
 - **Corpus tests** under `tests/` run whole programs (`tests/run/`), diagnostics (`tests/errors/`, with
   `// expect-error: CODE [at L:C]`), programs that must only compile clean (`tests/check/`), claims about the optimized IR
   of a program's functions (`tests/ir/`, with `// expect-ir: <function> has no|has some|has N <op>` and `calls|does not call
@@ -132,7 +134,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
   `self/syntax/Maxon.g4`, the diagnostics in `self/diag/codes.tsv` and `messages.tsv`, the targets' register files and
   conventions in `self/backend/targets.tsv`, the IR's operations in `self/ir/ops.tsv`, the x64 and arm64 forms in
   `self/backend/x64.tsv` and `arm64.tsv`, the layouts and the system's numbers and imports in `self/backend/abi.tsv`, and
-  the built-in types in `self/ast/builtins_types.tsv`, the runtime's entries in `self/ir/runtime_entries.tsv` and the built-in functions in `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
+  the built-in types in `self/ast/builtins_types.tsv`, the runtime's entries in `self/ir/runtime_entries.tsv` and the built-in functions in `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv`; then `.\gate.ps1 generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
   kind, an IR operation) matches on every one, with no default arm, so a new member fails the build where it is not
   handled yet.
 - **No silent unhandled cases.** A type switch or `if` chain that does not cover every case ends in a panic with a
@@ -149,7 +151,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
 - **Automate repetitive work with tools.** A change that repeats across many files (renaming built-ins, renumbering
   error codes, rewriting `tests/` and `self/`, importing maxon code or specs) is done by a tool, not by hand. A tool
   that will be run again is a command of the compiler (`self/driver`, as `rewrite`, `qualify` and `rename` are) or
-  goes in `cmd/<name>/` as plain Go with no dependencies, as `cmd/gate` does, or is a Maxon program of its own, as `convert/` is; a one-off goes in the scratch
+  is a command of the gate (`gate/`), or is a Maxon program of its own, as `convert/` is; a one-off goes in the scratch
   directory.
 - **Scratch files stay out of the repository**: logs, generated test projects, diffs and notes go in the system temp
   directory or your session's scratch directory.
