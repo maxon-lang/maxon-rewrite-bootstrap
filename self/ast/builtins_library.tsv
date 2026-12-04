@@ -139,8 +139,9 @@ function	Builtins	processSignal	static	_ FullRangeInt, _ Count	FullRangeInt	-	Pr
 function	Builtins	processEndTree	static	_ FullRangeInt	FullRangeInt	-	ProcessEndTree	-	ProcessHandle.killTree()
 # interruptWatch, interruptNext, interruptTake, interruptRearm and interruptCancel are the floor of the library's InterruptWatch, as
 # timerNew and timerCancel are a Timer's. interruptWatch watches the signals of the mask (bit n for the host's signal n; on Windows 2
-# for Ctrl-C and Ctrl-Break, 15 for the close of the console, a logoff and a shutdown) and arms the watch with the record of a posted
-# message, or 0 for none: the first watch of a signal makes the runtime's handler its action, and the action it found is given back by
+# for Ctrl-C and Ctrl-Break, 15 for what Go's Notify calls SIGTERM: the close of the console always, and a logoff or a shutdown
+# where the system delivers one to the program, which it does to a service and not to an interactive console program) and arms
+# the watch with the record of a posted message, or 0 for none: the first watch of a signal makes the runtime's handler its action, and the action it found is given back by
 # the last cancel. It gives the word of the watch, or -1 where the host refused an action, with nothing armed and the record dropped. A
 # signal of the runtime's own (SIGPIPE, SIGCHLD, SIGURG, SIGSEGV, SIGBUS, SIGFPE, SIGKILL, SIGSTOP) panics: the library refuses it
 # first. A signal that comes while watched is one pending bit of each watch of it, however often it comes. interruptNext parks until

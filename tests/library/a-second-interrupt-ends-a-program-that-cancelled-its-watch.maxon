@@ -1,0 +1,98 @@
+// The second-Ctrl-C idiom of `InterruptWatch`: a child of this program watches `interrupt`, says it is ready, takes the first
+// interrupt from its watch and lives, cancels the watch (the last of `interrupt`, which gives the signal its default action back)
+// and says it is stopping, then sleeps far longer than the test: the second interrupt ends it at once, as SIGINT's default does
+// (128 + 2). A child started while its parent watches `interrupt` has the default action, and the interrupt ends it.
+// native-only
+// unsupported-targets: x64-windows
+//> a child that watches interrupt lives through the first: true
+//> the child that cancelled its watch is ended by the second: true
+//> a child that was started while its parent watches interrupt dies by it: true
+
+// What a shell gives for a process that SIGINT ended, how long a child sleeps where nothing ends it, the most a child may take
+// to end, and what it exits with where it was not ended as it should have been.
+let interruptedExit = 130 as ExitInt
+
+let sleepMs = 5000 as Milliseconds
+
+let endLimitMs = 1500
+
+let unexpectedExit = 3 as ExitCode
+
+// second is the child that watches interrupt, lives through the first and cancels its watch.
+function second() returns ExitCode
+	var w = try InterruptWatch.watch([Signal.interrupt]) otherwise return unexpectedExit
+	print("ready\n")
+	_ = w.next()
+	w.cancel()
+	print("stopping\n")
+	sleep(sleepMs)
+	return unexpectedExit
+end 'second'
+
+// plain is the child that watches nothing.
+function plain() returns ExitCode
+	print("ready\n")
+	sleep(sleepMs)
+	return unexpectedExit
+end 'plain'
+
+function started(mode String) returns StreamingSubprocess
+	let own = try Process.executablePath() otherwise panic("this program's path is known")
+	var arguments = StringArray.create(0)
+	arguments.push("child")
+	arguments.push(mode.clone())
+	return try StreamingSubprocess.spawn(MxExecutable.path(own.clone()), arguments: arguments) otherwise panic("this program starts")
+end 'started'
+
+// lineIs reads the child's next line, and says whether it is the one expected.
+function lineIs(mutates reader ChildOutputReader, expected String) returns bool
+	let read = try reader.readLine() otherwise return false
+	return match consumes read 'read'
+		line(text) gives text == expected
+		ended gives false
+	end 'read'
+end 'lineIs'
+
+function interrupt(child StreamingSubprocess) returns bool
+	try child.signal(Signal.interrupt) otherwise return false
+	return true
+end 'interrupt'
+
+// endedByInterrupt waits for the child's end, and says whether SIGINT ended it.
+function endedByInterrupt(mutates child StreamingSubprocess) returns bool
+	let code = try child.wait(MxWaitDeadline.within(endLimitMs)) otherwise return false
+	return code == interruptedExit
+end 'endedByInterrupt'
+
+function secondInterrupt() returns bool
+	var child = started("second")
+	var reader = try child.takeStdout() otherwise panic("the output of a child just started")
+	let ready = lineIs(reader, expected: "ready") and interrupt(child)
+	let lived = ready and lineIs(reader, expected: "stopping")
+	print("a child that watches interrupt lives through the first: {lived}\n")
+	let ended = lived and interrupt(child) and endedByInterrupt(child)
+	print("the child that cancelled its watch is ended by the second: {ended}\n")
+	child.release()
+	return ended
+end 'secondInterrupt'
+
+function childOfAWatcher() returns bool
+	var w = try InterruptWatch.watch([Signal.interrupt]) otherwise panic("interrupt is watched on every host")
+	var child = started("plain")
+	var reader = try child.takeStdout() otherwise panic("the output of a child just started")
+	let died = lineIs(reader, expected: "ready") and interrupt(child) and endedByInterrupt(child)
+	child.release()
+	w.cancel()
+	return died
+end 'childOfAWatcher'
+
+function main() returns ExitCode
+	let args = CommandLine.args()
+	if args.count() > 2 'child'
+		if args.get(2) == "second" then return second()
+		return plain()
+	end 'child'
+	_ = secondInterrupt()
+	print("a child that was started while its parent watches interrupt dies by it: {childOfAWatcher()}\n")
+	return 0
+end 'main'

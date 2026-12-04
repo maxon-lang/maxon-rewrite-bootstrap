@@ -6583,6 +6583,11 @@ records that have no fields (`self/ast/builtins_library.tsv`), so a program call
 | `ProcessHandle.waitExit(deadline)` | `ProcessWait`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processWait` and `processExitStatus`, `rt.os.processWait`, `stdlib/system/process/ProcessHandle.maxon`): parks the green thread until the open process has ended (`ended(code)`, the code a `Reading with ProcessExitCode`: Windows gives it for any process, Linux and macOS do not for a process that is not this program's child) or the deadline (`WaitDeadline`, which ends nothing) has passed (`stillRunning`); `StreamingSubprocess` has `details()`, `hasEnded()` and `waitExit(deadline)` over the open process it holds for its child, the code being the child's own. The interpreter halts on the rows, so a program that waits is `// native-only` | `ProcessError.unsupported`, `ProcessError.failed` |
 | `ProcessHandle.notifyExit(message)` | `ExitWatch`, minimaxon's own, an addition beyond maxon (the library's, over `__Builtins.processNotify` and `processNotifyCancel`, `rt.os.processNotify`, `stdlib/system/process/ProcessHandle.maxon`): arms the process with a `services.PostedMessage` that the runtime posts to its service once when the process has ended (at once where it had), as `Timer.notifyAfter` posts one when its time is up; the linear `ExitWatch`'s `cancel()` answers `true` where the message was dropped and `false` where it had started. A watch costs one parked green thread of the runtime, which a `Timer` does not (the host must be asked before every park and after every wake); `StreamingSubprocess.notifyExit(message)` is the same over the child's open process. The interpreter halts on the rows, so a program that arms a watch is `// native-only` | `ProcessError.unsupported` (a process that still runs on a host that cannot be told of its end) |
 | `ProcessHandle.kill()`, `signal(Signal)`, `killTree()` | `Signal`, `SignalNumber` and `TreeEnd`, minimaxon's own, additions beyond maxon, which has no handle of a process that is not its child: **a departure from maxon, the library ends or signals any process the user may open** (over `__Builtins.processSignal` and `processEndTree`, `rt.os.processSignalOpen` and `rt.os.processEndTree`, `stdlib/system/process/ProcessHandle.maxon` and `Signal.maxon`): `kill()` is `signal(Signal.kill)` (the exit code 1 on Windows, SIGKILL elsewhere); `Signal` has `number()` and `fromNumber(raw)` per host (Windows: `kill` alone); `killTree()` gives `ended` or `survived(osError)` (`notPermitted` where the root's end was refused), where on Linux and macOS `ended` means every process FOUND was ended and not that no descendant remains (a re-parented grandchild outside the root's process group is left, and a tree whose root has ended is `notFound`), and on Windows the orphans of an ended root are found and a detached descendant is ended. `StreamingSubprocess.kill()` and `signal(Signal)` are the same over the child's open process. The interpreter halts on the rows, so a program that signals is `// native-only` | `ProcessError.notFound` (the process has ended, or its id was taken), `ProcessError.notPermitted` (also `killTree`'s refused root), `ProcessError.unsupported` (a signal the host has no number for), `ProcessError.failed` |
+| `InterruptWatch.watch(signals)` | `InterruptWatch`, minimaxon's own, an addition beyond maxon, Go's `signal.Notify` (the library's, over `__Builtins.interruptWatch`, `rt.os.interruptWatch`, `stdlib/system/process/InterruptWatch.maxon`): a linear watch (`cancel()` ends it, `E3919` where it is left) from which each signal of the set that comes is a pending signal instead of its default action; a signal named twice is watched once, and a set of no signals panics, a programming error. On Windows `interrupt` is Ctrl-C and Ctrl-Break, and `terminate` is what Go's `Notify` calls SIGTERM: the close of the console always, and a logoff or a shutdown where the system delivers one to the program, which it does to a service and not to an interactive console program (nor to one whose process loaded user32 or gdi32). The interpreter halts on the rows, so a program that watches is `// native-only` | `InterruptError.notSubscribable(signal)` (`kill` or `stop`), `InterruptError.unsupported(signal)` (a signal the host never gives a program: on Windows all but `interrupt` and `terminate`), naming the first refused in the set's order |
+| `InterruptWatch.notify(signals, message)` | `InterruptWatch`, as `watch`, armed with a `services.PostedMessage` that the runtime posts to its service once, when a signal of the set comes (at once where one is pending) | as `watch`, with the message dropped, never handled |
+| `w.next(deadline)`, `w.take()` | `Reading with Signal`, `Signals`, minimaxon's own (over `__Builtins.interruptNext` and `interruptTake`): `next` parks until a signal is pending and takes the lowest (`value(signal)`), or gives `ended` where the deadline passed first and where the coroutine was cancelled, which a `Reading` cannot tell apart; `take` takes every pending signal, the lowest number first, without waiting | — |
+| `w.rearm(message)`, `w.cancel()` | arm the watch with a fresh posted message, posted at once where a signal is pending (one it was armed with, or posted and not started, is dropped); end the watch, Go's `Stop`, after which nothing is given to it or posted by it, the last watch of a signal giving the signal its found action back (over `__Builtins.interruptRearm` and `interruptCancel`) | — |
+| `InterruptAlarm.start(signals)`, `spawn InterruptAlarm.create(watch)` | `InterruptAlarm.owner`, minimaxon's own, an addition beyond maxon (`stdlib/system/process/InterruptAlarm.maxon`; `create(watch)` itself gives the alarm's state, `Self`, over a watch the program made, which the `spawn` starts, and `start(signals)` is that spawn over a new watch): a library service over a watch armed with its own message, whose messages `whenSignalled()` (a deferred reply of the lowest pending signal, or of the next to come, every request waiting answered) and `take()` a program sends through its handle; its end (`shutdown()`, `wait()`) cancels the watch and fails a request still waiting with `serviceStopped` | `start`: as `watch`, nothing started |
 | `Process.endDescendants()` | `DescendantProcessArray`, maxon's (over `__Builtins.processEndDescendants`, `runtime/process.maxon`): ends every live descendant of the process, detached ones included, waits until each has ended (at most five seconds after the kills, past which it panics) and answers each as a `DescendantProcess` (`pid`, and `name`, the host's name of its executable with each byte outside printable ASCII a `?`). A program that calls it tracks its descendants from its start, decided before `main` runs as maxon arms it at bring-up: Linux makes it the subreaper of its orphans (`PR_SET_CHILD_SUBREAPER`), Windows puts it in a job that nothing it starts can leave, with one inside it that a detached child breaks away from; macOS finds what the parents it lists lead to, an orphan that launchd adopted from a child it started by the parent's unique id the kernel keeps (`PROC_PIDUNIQIDENTIFIERINFO`, against the list of the children it started, maxon's ledger), and an orphan further below by `MAXON_TRACK_DESCENDANTS=D<pid>` in its environment (`KERN_PROCARGS2`), which the tracking writes for every process it starts to inherit, as maxon's sweep finds it (an Apple platform binary aside, whose environment the kernel hides). Any other program that starts a child tracks them where its environment holds `MAXON_TRACK_DESCENDANTS=A<token>`, and one that starts none does nothing for it at start (the link leaves the decision out), turns the `A` into a `D` for its children (on macOS the whole value into `D<pid>`, as maxon's does), and when main and everything it started have finished, ends what it left running and writes `@@maxon-spec@@!<pid> <name>\t<token>` of each to standard error, as maxon's harness gate does | — |
 | `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it, and on Linux, which keeps a nice value for each thread, every thread already running is set too (`Process.setPriority`'s walk; macOS and Windows keep it for the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
 | `Process.setPriority(level)` | sets the process's scheduling priority to a `ProcessPriority`, `idle`, `background`, `normal` or `high`, the same on every host: Windows' priority classes IDLE (0x40), BELOW_NORMAL (0x4000), NORMAL (0x20) and ABOVE_NORMAL (0x8000), and nice values 19, 10, 0 and -10 on Linux and macOS (no realtime or high class). It throws `ProcessPriorityError`: `notPermitted` where the host refuses it for want of privilege (on Linux and macOS a level above the process's own, so a process that lowered itself rises again only with privilege), `refused` for any other refusal, and `unsettled` on Linux where threads kept starting through eight walks of `/proc/self/task`; nothing is substituted for a refused level. On Linux, which keeps a nice value for each thread (`setpriority(PRIO_PROCESS, 0)` sets the calling thread's alone, Go's `syscall.Setpriority`), the calling thread is set first, so that a refusal for want of privilege changes nothing, then every thread the directory lists, walk after walk until one finds every thread at the level; macOS keeps the nice value for the process, Windows the class. `// native-only` in the interpreter | — |
@@ -6679,7 +6684,7 @@ records that have no fields (`self/ast/builtins_library.tsv`), so a program call
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
-  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace`, `endDescendants` and `hostname` (above), `HostnameError`, `DescendantProcess` and `DescendantProcessArray`, and with `CpuTime`, `ProcessUse` and `ByteCount` (what a child used, see "Where it differs from Maxon") and `list`, `entry`, `ProcessEntry`, `ProcessEntryArray` and `ProcessError` (the processes of the host, see "The OS"), and `open`, `ProcessHandle`, `ProcessDetails`, `ProcessOwner` and `UserId` (an open process, see "The OS"), and `Signal`, `SignalNumber`, `TreeEnd` and `OsErrorCode` (`kill`, `signal` and `killTree`, see "The OS"; `TreeEnd` is also what `StreamingSubprocess.endTree` gives). The walk is `__Builtins.osEnvironmentEntry(index)`
+  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace`, `endDescendants` and `hostname` (above), `HostnameError`, `DescendantProcess` and `DescendantProcessArray`, and with `CpuTime`, `ProcessUse` and `ByteCount` (what a child used, see "Where it differs from Maxon") and `list`, `entry`, `ProcessEntry`, `ProcessEntryArray` and `ProcessError` (the processes of the host, see "The OS"), and `open`, `ProcessHandle`, `ProcessDetails`, `ProcessOwner` and `UserId` (an open process, see "The OS"), and `Signal`, `SignalNumber`, `TreeEnd` and `OsErrorCode` (`kill`, `signal` and `killTree`, see "The OS"; `TreeEnd` is also what `StreamingSubprocess.endTree` gives), and `InterruptWatch`, `InterruptError`, `Signals` and `InterruptAlarm` (a watch of signals, see "The OS"). The walk is `__Builtins.osEnvironmentEntry(index)`
   (`rt.os.environmentEntry`, `runtime/environment.maxon`), a fresh buffer of bytes for the entry at an index, empty past the
   last and one NUL byte where the system has no environment, neither of which an entry is: `GetEnvironmentStringsW` on
   Windows, converted from UTF-16 entry by entry, and on Linux and macOS the vector of entries the process started with.
@@ -8921,6 +8926,112 @@ their rule).
   (`tests/library/a-signal-has-the-number-its-host-gives-it-and-the-number-names-it-back.maxon`,
   `a-process-handle-kills-and-signals-a-process-through-the-library.maxon`,
   `a-process-handle-ends-the-tree-of-a-process-through-the-library.maxon`).
+- **`InterruptWatch` is minimaxon's, an addition beyond maxon, which handles no SIGINT, SIGTERM or SIGHUP: Go's `os/signal` over the
+  interrupts rows** (`stdlib/system/process/InterruptWatch.maxon` and `InterruptAlarm.maxon`, over `__Builtins.interruptWatch`,
+  `interruptNext`, `interruptTake`, `interruptRearm` and `interruptCancel`, below). `InterruptWatch.watch(signals)` takes each signal of
+  the set from the system, from then until `cancel()`, as a pending signal of the watch instead of its default action, so Ctrl-C no
+  longer ends the program and the program reads it. A set is refused, nothing watched, with `InterruptError.notSubscribable(signal)`
+  for `kill` or `stop`, which no program may take, and `unsupported(signal)` for a signal the host never gives a program (on Windows
+  every signal but `interrupt` and `terminate`), naming the first refused in the set's order; a set of no signals panics, a
+  programming error, where Go's `Notify` would
+  watch every signal. On Windows `interrupt` is Ctrl-C and Ctrl-Break, and `terminate` is what Go's `Notify` calls SIGTERM: the close
+  of the console always, and a logoff or a shutdown where the system delivers one to the program, which it does to a service and not
+  to an interactive console program (nor to one whose process loaded user32 or gdi32). A signal that comes again before it is
+  taken is still one pending signal (Go's queue coalesces each signal), and
+  every watch of a signal gets its own copy. `next(deadline)` parks until a signal is pending and gives the lowest as a `Reading with
+  Signal`: `ended` where the deadline passed first and also where the coroutine was cancelled, a `Reading` having no cause that tells
+  the two apart. `take()` takes every pending signal, the lowest number first, without waiting. The watch is linear, as a `Timer` is:
+  `cancel()` ends it, and a service's state that holds one implements `Ends`, whose `finish` cancels it. `notify(signals, message)`
+  watches as `watch` does and arms the watch with a posted message, which the runtime posts once when a signal comes, and
+  `rearm(message)` arms it again (posting at once where a signal is pending); a refused `notify` drops its message. The rows' `-1`, a
+  host that refused an action, is a panic naming the host's refusal, since the library refuses every signal the host would refuse
+  first. Every watch of the program shares one green thread of the runtime, the hub; a watch costs no thread of its own, and the
+  handler takes no lock and allocates nothing. The hub is an event waiter, so **a watch hides a deadlock**: a program whose only wait
+  is a signal is no deadlock (no exit 92), and one that waits for what never comes while it holds a watch waits until a signal;
+  `Scheduler.quiesce()` does not return while a watch lives, whether a signal comes or not, and returns once the watch is
+  cancelled. The last cancel of a signal gives it the action its first watch found
+  (the default, or the ignore of a `nohup` start), but for a signal whose default ignores it (`resume`, `windowChange`) on Linux and
+  macOS, whose handler stays and drops what comes. On Windows the console's control handler stays installed once a watch made it; after
+  a close of its console the program has until the system ends it: Windows documents this as its hung-application time-out
+  (`SPI_GETHUNGAPPTIMEOUT`, 5000 ms by default, which the system may configure differently). The library neither enforces nor
+  measures it. The close was measured by hand on Windows, with a pseudo console (ConPTY) closed under the program: one that watched
+  nothing ended in 1 ms with `STATUS_CONTROL_C_EXIT` (`0xC000013A`); one that watched `terminate` and had short work left got
+  `terminate` at 15 ms and exited 0; one that watched it and had long work left was ended by the system at 5011 ms, the default
+  time-out. **The second-Ctrl-C idiom**: on the first `interrupt` the program cancels its watch, the last of `interrupt`, and
+  begins its graceful stop, and a second Ctrl-C ends it at once through the default action.
+
+  **To wait for a signal or other work, the way is the notify form through a service, and the library's is `InterruptAlarm`.**
+  `async w.next()` is no promise of an `awaitAny` array: a spawn has no receiver (`E2015`), a coroutine that borrows the watch gives a
+  tied promise that cannot be stored (`E3212`), and a linear watch is not moved into a coroutine (`E2015`). `InterruptAlarm` is a
+  public service of the library that owns a watch armed with its own message (`signalled`, an `export` kind that only the library
+  posts) and re-arms it as each signal comes. `start(signals)` watches and starts it in one call, giving its owner; `create(watch)`
+  gives the alarm's state over a watch the program made, which `spawn InterruptAlarm.create(watch)` starts, as `start` does; a
+  signal that came between the watch and the alarm is posted at once, never lost. Its `public` messages are sent through its handle
+  as any service's are: `whenSignalled()` is answered at once with the lowest pending signal, taken, or
+  else with the next signal to come, which answers every request then waiting (a signal is a request to stop, which each part of a
+  program that waits for it is to see), and `take()` takes the pending signals without waiting. Its end, `shutdown()` and `wait()`,
+  cancels the watch in its `finish`, so the signal's default is back, and fails a request still waiting with `serviceStopped`. A
+  reply of `whenSignalled()` is a `Promise with (Signal, ReplyStopped)`; an `awaitAny` array holds promises of one type (`E3098`), so
+  work of another type is joined through a coroutine that awaits the reply and gives the work's type. It costs a service, one posted
+  message per signal and one held reply per request, and no green thread while it waits; the coroutine costs one more. A whole
+  program:
+
+  ```maxon
+  // A program that does its work but stops early at Ctrl-C. `InterruptAlarm` answers `whenSignalled()` when Ctrl-C comes, and
+  // `interrupted` turns the answer into the program's exit code, so that main waits for both in one `awaitAny`.
+  typealias Outcomes = Array with Promise with ExitCode
+
+  // The exit code of a program that Ctrl-C stopped, as a shell gives it: 128 and the number of SIGINT.
+  let InterruptedCode = 130 as ExitCode
+
+  // work is the program's own work, which ends of itself: here, a pause of three tenths of a second.
+  function work() returns ExitCode
+  	sleep(300)
+  	return 0
+  end 'work'
+
+  // interrupted is InterruptedCode once a signal of the alarm comes, or 0 where the alarm ends first.
+  function interrupted(consumes alarm InterruptAlarm.handle) returns ExitCode
+  	let signalled = try alarm.whenSignalled() otherwise return 0
+  	_ = try await signalled otherwise return 0
+  	return InterruptedCode
+  end 'interrupted'
+
+  function main() returns ExitCode
+  	let alarm = try InterruptAlarm.start([Signal.interrupt]) otherwise panic("interrupt is watched on every host")
+  	var outcomes = Outcomes.create(0)
+  	outcomes.push(async work())
+  	outcomes.push(async interrupted(alarm.handle))
+  	let first = outcomes.awaitAny() as Count
+  	let code = await (try outcomes.remove(first) otherwise panic("awaitAny gives an index of the array"))
+  	// The end of the alarm cancels its watch, so that a second Ctrl-C ends the program, and fails the request it holds.
+  	alarm.handle.shutdown()
+  	alarm.wait()
+  	let other = try outcomes.remove(0) otherwise panic("one promise is left")
+  	if first != 0 'signalFirst'
+  		// The work lost: it is cancelled where it waits. A graceful stop would await it instead.
+  		other.cancel()
+  		return code
+  	end 'signalFirst'
+  	// interrupted lost: its request failed at the alarm's end, so it gives 0 at once.
+  	_ = await other
+  	return code
+  end 'main'
+  ```
+
+  When the work finishes first, the alarm's end fails the request that `interrupted` waits on, which then gives 0 at once; when Ctrl-C
+  comes first, the work is cancelled where it waits (or awaited, for a graceful stop). The program is a test
+  (`tests/library/an-interrupt-alarm-lets-main-wait-for-a-signal-or-its-work.maxon`, which runs it along both paths, its main named
+  `sampleMain` there), and `gate/suites/readme.maxtest` holds this block to it. A simple command-line tool with one piece of work
+  may instead keep the watch and call `next` with a deadline in a loop, looking at `promise.isComplete()` between the calls; a program
+  whose only wait is the signal calls `next`. The interpreter halts on the rows, so a program that watches is `// native-only`; the
+  watch runs (`tests/library/an-interrupt-watch-takes-the-signals-it-watches-through-the-library.maxon`,
+  `an-interrupt-watch-refuses-the-signals-it-cannot-watch.maxon`,
+  `an-interrupt-watch-posts-a-message-and-is-armed-again-through-the-library.maxon`,
+  `a-second-interrupt-ends-a-program-that-cancelled-its-watch.maxon`,
+  `an-interrupt-alarm-answers-every-request-when-a-signal-comes.maxon`; on Windows, where those send POSIX signals and are
+  unsupported, `a-console-break-reaches-an-interrupt-watch-and-alarm-through-the-library.maxon` sends Ctrl-Break to a grandchild
+  that holds the library, in a console of its own).
 - **`__Builtins.processOpen`, `processDetails` and `processClose` are minimaxon's, additions beyond maxon, which has no handle of another
   process (the floor of the library's `ProcessHandle`, above).** `processOpen(pid, start, check)` opens the process of an id
   and gives a word of the handle table (the one of the subprocess rows), or `-1` (no such process, or, where `check` is not 0, none
@@ -9075,9 +9186,11 @@ their rule).
   to wrap; no library function calls it. The interpreter halts on the rows.
 - **`__Builtins.interruptWatch`, `interruptNext`, `interruptTake`, `interruptRearm`, `interruptCancel` and `processConsoleBreak` are
   minimaxon's, additions beyond maxon, which handles no SIGINT, SIGTERM or SIGHUP and has no console control handler: Go's
-  `os/signal`, as the runtime's rows that the library's `InterruptWatch` is to be written on.** `interruptWatch(mask, record)` watches
-  the signals of a set (bit n for the host's signal n, 1 to 31; on Windows Go's numbers, 2 for Ctrl-C and Ctrl-Break and 15 for the
-  close of the console, a logoff and a shutdown) and arms the watch with the record of a posted message, or 0 for none, and gives the
+  `os/signal`, the runtime's rows under the library's `InterruptWatch` (above).** `interruptWatch(mask, record)` watches
+  the signals of a set (bit n for the host's signal n, 1 to 31; on Windows Go's numbers, 2 for Ctrl-C and Ctrl-Break and 15 for what
+  Go's `Notify` calls SIGTERM: the close of the console always, and a logoff or a shutdown where the system delivers one to the
+  program, which it does to a service and not to an interactive console program, nor to one whose process loaded user32 or gdi32)
+  and arms the watch with the record of a posted message, or 0 for none, and gives the
   word of the watch, or `-1` where the host refused an action, nothing armed and the record dropped; a signal of the runtime's own
   (SIGPIPE, SIGCHLD, SIGURG, SIGSEGV, SIGBUS, SIGFPE, SIGKILL, SIGSTOP, or any but 2 and 15 on Windows) panics. A signal that comes
   while watched is one pending signal of each watch of it, however often it comes (Go's queue, which coalesces each signal); a
@@ -9093,8 +9206,9 @@ their rule).
   every thread that starts while it is watched), as Go's `Notify` unblocks a blocked signal. The one exception is a signal found with
   its default action where that default ignores it (SIGWINCH, SIGCONT, and on macOS SIGIO and SIGINFO): its handler stays after the
   last cancel and drops what comes, since giving such a signal its default back while it comes can kill a process of many threads on
-  macOS, and Go keeps its handler for every signal; an exec gives a caught signal its default, so a child sees no difference. A signal
-  whose default ends the process gets its action back, so a program that cancels its watch is ended by the next Ctrl-C again. The
+  macOS, and Go keeps its handler for every signal; an exec gives a caught signal its default, so a child sees no difference for
+  these (SIGHUP and SIGINT in a child are below). A signal whose default ends the process gets its action back, so a program that
+  cancels its watch is ended by the next Ctrl-C again. The
   handler runs on whatever thread the system chose, one that is not the runtime's among them, so it reaches the hub through
   `rt.mainContext`, whose word of the handler's address the entry writes (`contextInterruptHandlerOffset`, the main context's word of
   `contextStartCodeOffset`, which only a thread the runtime starts reads, so that the runtime needs no word past the context a seed
@@ -9107,15 +9221,20 @@ their rule).
   (abort 92), one that watches nothing more is held to the deadlock again, and, as with a timer, a watch keeps nothing alive past
   `main`'s return. On Windows the console's control handler is installed by the first watch and kept, and it answers only the events
   whose number a watch has, leaving the others to the system's default; a child started in a process group of its own has Ctrl-C
-  disabled by the system, and a watch does not enable it again (Go's behaviour), so only Ctrl-Break reaches it. A Linux child of a
-  run gives every signal the runtime handles its default before its `execve` (an ignored SIGHUP or SIGINT alone kept), so the handler
-  never runs in the child on the parent's memory. `processConsoleBreak(handle)` sends Ctrl-Break to the process group that an open
-  process leads and that shares this console (`GenerateConsoleCtrlEvent`), `0` where the system took it, `1` where it refused; Linux
-  and macOS never call it. **It differs from Go** in three things: SIGQUIT keeps the system's default (a core and 131), not Go's dump
-  and exit 2; a signal other than SIGHUP and SIGINT that the program was started with ignored stays ignored while nothing watches it,
-  where Go's runtime would install its handler and die by it; and the five seconds that the system gives a handler before it ends the
-  process hold only for the close of the console (a logoff and a shutdown have the system's own timeouts). The interpreter halts on the
-  rows.
+  disabled by the system, and a watch does not enable it again (the system's rule: `CREATE_NEW_PROCESS_GROUP` disables Ctrl-C for
+  the group; a watch only adds a handler and leaves that setting alone, as Go does), so only Ctrl-Break reaches it. A POSIX child of a
+  run starts with the default action of every signal but SIGHUP and SIGINT (the Linux child gives them their default before its
+  `execve`, so the handler never runs in the child on the parent's memory; macOS's spawn has `POSIX_SPAWN_SETSIGDEF`). SIGHUP and
+  SIGINT keep an ignore that the parent has while nothing watches them, and a watched one, which is caught, reaches the child as its
+  default, even where the program was started with it ignored. `processConsoleBreak(handle)` sends Ctrl-Break to the process group
+  whose id is the open process's id, where the process was started in a group of its own (`CREATE_NEW_PROCESS_GROUP`) on this
+  console, and to every process in it that shares this console (`GenerateConsoleCtrlEvent`); the system gives `0` where it took the
+  event and `1` where it did not (for example a process that leads no group or has no console of this program's), and the runtime
+  checks neither condition. Linux and macOS never call it. **It differs from Go** in two things: SIGQUIT keeps the system's
+  default (a core and 131), not Go's dump
+  and exit 2; and a signal other than SIGHUP and SIGINT that the program was started with ignored stays ignored while nothing watches
+  it, where Go's runtime would install its handler and die by it. On Windows the time-out that the system gives a handler holds
+  only for the close of the console. The interpreter halts on the rows.
 - **`__Builtins.subprocessResultUsage` and `subprocessChildUsage` give the most memory a child had committed** (figure 4, bit 2 of
   figure 0) where the system keeps it of a process that has ended: Windows' peak pagefile usage. Linux and macOS do not (a reaped
   Linux child has no address space to read `VmPeak` from, `wait4` gives no such figure, and macOS's footprint peak is read from a live
