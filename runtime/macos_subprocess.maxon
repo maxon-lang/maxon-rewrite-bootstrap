@@ -42,7 +42,7 @@
 
 	// joinedPath is a new zero-terminated path of the bytes of a directory, a separator and a name.
 	function joinedPath(directory Count, directoryLength Count, name Count, nameLength Count) returns Count
-		let path = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(directoryLength, right: nameLength), right: 2))
+		let path = allocUncounted(__Raw.wrappingAdd(__Raw.wrappingAdd(directoryLength, right: nameLength), right: 2))
 		if directoryLength != 0 then copyBytes(directory, target: path, count: directoryLength)
 		let at = storeNextByte(path, offset: directoryLength, value: slashByte)
 		if nameLength != 0 then copyBytes(name, target: __Raw.wrappingAdd(path, right: at), count: nameLength)
@@ -69,7 +69,7 @@
 			end 'directory'
 			let candidate = joinedPath(__Raw.wrappingAdd(searchBytes, right: start), directoryLength: __Raw.wrappingSub(stop, right: start), name: name, nameLength: nameLength)
 			if isProgramAt(candidate) then return candidate
-			free(candidate)
+			freeUncounted(candidate)
 			start = __Raw.wrappingAdd(stop, right: 1)
 		end 'directories'
 		return 0
@@ -231,7 +231,7 @@
 		prepareRun(wait, request: request)
 		let opened = openPipes(run, pipes: pipes)
 		if opened != 0 'pipes'
-			free(program)
+			freeUncounted(program)
 			return opened
 		end 'pipes'
 		let files = fieldAt(run, offset: runStreamFilesOffset)
@@ -239,7 +239,7 @@
 		if unfiled != 0 'unfiled'
 			closeChildEnds(fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 			closeOurEnds(wait)
-			free(program)
+			freeUncounted(program)
 			return unfiled
 		end 'unfiled'
 		var nullFd = noFd
@@ -250,7 +250,7 @@
 				closeStreamFiles(files)
 				closeChildEnds(fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 				closeOurEnds(wait)
-				free(program)
+				freeUncounted(program)
 				return failure
 			end 'unopened'
 		end 'nulled'
@@ -268,10 +268,10 @@
 		// when the directory is not one.
 		var failedStep = failureStepProgram
 		if failed(pid) and start != noDirectory and not directoryAt(start) then failedStep = failureStepDirectory
-		if start != noDirectory then free(start)
-		if own != 0 then free(own)
-		free(vector)
-		free(program)
+		if start != noDirectory then freeUncounted(start)
+		if own != 0 then freeUncounted(own)
+		freeUncounted(vector)
+		freeUncounted(program)
 		closeChildEnds(fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 		closeStreamFiles(files)
 		if nullFd != noFd then closeFd(nullFd)

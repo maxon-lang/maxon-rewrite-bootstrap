@@ -272,14 +272,14 @@ function traceAwait(a0 Count, a1 Count, a2 Count) returns Count
 	#if os(Linux)
 		let who = __Raw.wrappingSub(0, right: 1) if a2 == 0 else a2
 		let deadline = __Raw.wrappingAdd(monotonicNanos(), right: try a1 * traceNanosPerMilli otherwise panic("a wait for a traced thread past the clock"))
-		let pause = alloc(16)
+		let pause = allocUncounted(16)
 		__Raw.storeWord(pause, offset: 0, value: 0)
 		__Raw.storeWord(pause, offset: 8, value: tracePollNanos)
 		while true 'poll'
 			let reporter = __Raw.syscall4(linuxSysWait4, arg1: who, arg2: a0, arg3: traceWaitOptions, arg4: 0)
 			if failed(reporter) then break 'poll'
 			if reporter != 0 'reported'
-				free(pause)
+				freeUncounted(pause)
 				return reporter
 			end 'reported'
 			if monotonicNanos() >= deadline then break 'poll'
@@ -287,7 +287,7 @@ function traceAwait(a0 Count, a1 Count, a2 Count) returns Count
 			_ = sysNanosleep(pause, remaining: 0)
 			exitBlocking()
 		end 'poll'
-		free(pause)
+		freeUncounted(pause)
 		return 0
 	#else
 		panic("ptrace was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
@@ -492,13 +492,13 @@ function profileSleepMicros(a0 Count)
 	#if os(Windows)
 		panic("a microsecond sleep was asked of Windows, whose sampler waits on a timer")
 	#else
-		let time = alloc(16)
+		let time = allocUncounted(16)
 		__Raw.storeWord(time, offset: 0, value: a0 / 1000000)
 		__Raw.storeWord(time, offset: 8, value: (a0 mod 1000000) * 1000)
 		enterBlocking()
 		_ = sysNanosleep(time, remaining: 0)
 		exitBlocking()
-		free(time)
+		freeUncounted(time)
 	#endif
 end 'profileSleepMicros'
 
@@ -568,10 +568,10 @@ end 'profileSleepMicros'
 	function ntdllFunction(name String) returns Count
 		let library = cStringOf("ntdll.dll")
 		let module = __Raw.callImport1("GetModuleHandleA", arg1: library)
-		free(library)
+		freeUncounted(library)
 		let text = cStringOf(name)
 		let address = __Raw.callImport2("GetProcAddress", arg1: module, arg2: text)
-		free(text)
+		freeUncounted(text)
 		if address == 0 then panic("a function of ntdll is missing")
 		return address
 	end 'ntdllFunction'

@@ -407,9 +407,10 @@ function cStringOf(text String) returns Count
 	return cStringOfBytes(__Raw.stringBytes(text), length: __Raw.stringLength(text))
 end 'cStringOf'
 
-// cStringOfBytes is a new zero-terminated copy of a number of bytes at an address, which the caller frees.
+// cStringOfBytes is a new zero-terminated copy of a number of bytes at an address, which the caller frees: scratch that a
+// system call reads and the program never owns, so it comes and goes through the uncounted doors (heap.maxon).
 function cStringOfBytes(bytes Count, length Count) returns Count
-	let copy = alloc(__Raw.wrappingAdd(length, right: 1))
+	let copy = allocUncounted(__Raw.wrappingAdd(length, right: 1))
 	if length != 0 then copyBytes(bytes, target: copy, count: length)
 	return copy
 end 'cStringOfBytes'

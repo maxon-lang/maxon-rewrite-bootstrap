@@ -761,33 +761,33 @@ let nanosPerFileTimeStep = 100 as Count
 
 	// osExecutablePath is the full path of the running executable, which Windows may not be able to give.
 	function osExecutablePath(errorAddress Count) returns String
-		let buffer = alloc(longPathUnits * wideUnitBytes)
+		let buffer = allocUncounted(longPathUnits * wideUnitBytes)
 		enterBlocking()
 		let units = dword(__Raw.callImport3("GetModuleFileNameW", arg1: noBytes, arg2: buffer, arg3: longPathUnits))
 		exitBlocking()
 		if units == 0 or units == longPathUnits 'failed'
-			free(buffer)
+			freeUncounted(buffer)
 			failWith(errorAddress, errorCase: pathUnavailable)
 			return noString()
 		end 'failed'
 		let text = stringOfUnits(buffer, units: units)
-		free(buffer)
+		freeUncounted(buffer)
 		succeed(errorAddress)
 		return text
 	end 'osExecutablePath'
 
 	// osCurrentPath is the working directory, which stops the program when Windows cannot give it.
 	function osCurrentPath() returns String
-		let buffer = alloc(longPathUnits * wideUnitBytes)
+		let buffer = allocUncounted(longPathUnits * wideUnitBytes)
 		enterBlocking()
 		let units = dword(__Raw.callImport2("GetCurrentDirectoryW", arg1: longPathUnits, arg2: buffer))
 		exitBlocking()
 		if units == 0 or units >= longPathUnits 'failed'
-			free(buffer)
+			freeUncounted(buffer)
 			panic("Directory.currentPath: GetCurrentDirectory failed")
 		end 'failed'
 		let text = stringOfUnits(buffer, units: units)
-		free(buffer)
+		freeUncounted(buffer)
 		return text
 	end 'osCurrentPath'
 
@@ -795,19 +795,19 @@ let nanosPerFileTimeStep = 100 as Count
 	// separator at its end unless it is a drive's root. GetTempPath2W is not asked, since older Windows lacks it and an import
 	// is bound when the program loads.
 	function osTemporaryPath(errorAddress Count) returns String
-		let buffer = alloc(longPathUnits * wideUnitBytes)
+		let buffer = allocUncounted(longPathUnits * wideUnitBytes)
 		enterBlocking()
 		var units = dword(__Raw.callImport2("GetTempPathW", arg1: longPathUnits, arg2: buffer))
 		exitBlocking()
 		if units == 0 or units >= longPathUnits 'failed'
-			free(buffer)
+			freeUncounted(buffer)
 			failWith(errorAddress, errorCase: pathUnavailable)
 			return noString()
 		end 'failed'
 		let isDriveRoot = units == driveRootUnits and unitAt(buffer, index: driveRootColonIndex) == driveColonUnit
 		if not isDriveRoot and unitAt(buffer, index: units - 1) == pathSeparator then units = units - 1
 		let text = stringOfUnits(buffer, units: units)
-		free(buffer)
+		freeUncounted(buffer)
 		succeed(errorAddress)
 		return text
 	end 'osTemporaryPath'
@@ -1140,13 +1140,13 @@ let nanosPerFileTimeStep = 100 as Count
 	// (GetFileInformationByHandle), as two words at identity, and gives the Win32 error, read before exitBlocking, or 0.
 	function logFileIdentity(file Count, identity Count) returns Count
 		var win32 = 0 as Count
-		let info = alloc(byHandleInformationBytes)
+		let info = allocUncounted(byHandleInformationBytes)
 		enterBlocking()
 		if dword(__Raw.callImport2("GetFileInformationByHandle", arg1: file, arg2: info)) == 0 then win32 = win32Error()
 		exitBlocking()
 		__Raw.storeWord(identity, offset: 0, value: __Raw.loadWord32(info, offset: byHandleVolumeSerialOffset))
 		__Raw.storeWord(identity, offset: wordBytes, value: (((__Raw.loadWord32(info, offset: byHandleFileIndexHighOffset) as Word64) shl 32) as Count) or __Raw.loadWord32(info, offset: byHandleFileIndexLowOffset))
-		free(info)
+		freeUncounted(info)
 		return win32
 	end 'logFileIdentity'
 
@@ -1277,13 +1277,13 @@ let nanosPerFileTimeStep = 100 as Count
 		var flags = 0 as Count
 		if exclusive then flags = flags or lockfileExclusiveLock
 		if not wait then flags = flags or lockfileFailImmediately
-		let overlapped = alloc(overlappedBytes)
+		let overlapped = allocUncounted(overlappedBytes)
 		zeroRange(overlapped, from: 0, count: overlappedBytes as ZeroedBytes)
 		var win32 = 0 as Count
 		enterBlocking()
 		if dword(__Raw.callImport6("LockFileEx", arg1: file, arg2: flags, arg3: 0, arg4: lockEveryByte, arg5: lockEveryByte, arg6: overlapped)) == 0 then win32 = win32Error()
 		exitBlocking()
-		free(overlapped)
+		freeUncounted(overlapped)
 		return win32
 	end 'lockFileHandle'
 
@@ -1294,13 +1294,13 @@ let nanosPerFileTimeStep = 100 as Count
 
 	// unlockFileHandle is UnlockFileEx of the range lockFileHandle locks, as Go's filelock gives the lock up: its Win32 error or 0.
 	function unlockFileHandle(file Count) returns Count
-		let overlapped = alloc(overlappedBytes)
+		let overlapped = allocUncounted(overlappedBytes)
 		zeroRange(overlapped, from: 0, count: overlappedBytes as ZeroedBytes)
 		var win32 = 0 as Count
 		enterBlocking()
 		if dword(__Raw.callImport5("UnlockFileEx", arg1: file, arg2: 0, arg3: lockEveryByte, arg4: lockEveryByte, arg5: overlapped)) == 0 then win32 = win32Error()
 		exitBlocking()
-		free(overlapped)
+		freeUncounted(overlapped)
 		return win32
 	end 'unlockFileHandle'
 
@@ -1502,19 +1502,19 @@ end 'osReadBinary'
 			endWithError(errorAddress, osError: win32, table: resolveFailures())
 			return 0
 		end 'refused'
-		let buffer = alloc(longPathUnits * wideUnitBytes)
+		let buffer = allocUncounted(longPathUnits * wideUnitBytes)
 		enterBlocking()
 		let units = dword(__Raw.callImport4("GetFinalPathNameByHandleW", arg1: handle, arg2: buffer, arg3: longPathUnits, arg4: finalPathNormalized))
 		exitBlocking()
 		closeHandle(handle)
 		if units == 0 or units >= longPathUnits 'unnamed'
-			free(buffer)
+			freeUncounted(buffer)
 			failWith(errorAddress, errorCase: managedDirectoryResolveFailed)
 			return 0
 		end 'unnamed'
 		let room = alloc(units * maxUtf8BytesPerUnit)
 		let length = utf8FromUtf16(buffer, units: units, dst: room)
-		free(buffer)
+		freeUncounted(buffer)
 		let bytes = bytesNew()
 		appendBytesOf(bytes, address: room, length: length)
 		free(room)
@@ -1629,23 +1629,23 @@ end 'osReadBinary'
 	// osSetTimes sets the times a file was last read and written, as Go's os.Chtimes does: the file a link names opened for
 	// FILE_WRITE_ATTRIBUTES, a directory too, and SetFileTime on its handle, which keeps 100 ns. A time past a FILETIME fails.
 	function osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
-		let times = alloc(fileTimePairBytes)
+		let times = allocUncounted(fileTimePairBytes)
 		if not storeFileTime(accessed, nanos: accessedNanos, at: times) or not storeFileTime(modified, nanos: modifiedNanos, at: __Raw.wrappingAdd(times, right: wordBytes)) 'range'
-			free(times)
+			freeUncounted(times)
 			failWith(errorAddress, errorCase: infoFailed)
 			return
 		end 'range'
 		var win32 = 0 as Count
 		let handle = openWide(widePathOf(path), access: fileWriteAttributes, share: fileShareAll, disposition: openExisting, flags: fileFlagBackupSemantics, win32Address: __Raw.addressOf(win32))
 		if handle == invalidHandle 'refused'
-			free(times)
+			freeUncounted(times)
 			endWithError(errorAddress, osError: win32, table: infoFailures())
 			return
 		end 'refused'
 		enterBlocking()
 		if dword(__Raw.callImport4("SetFileTime", arg1: handle, arg2: noCreationTime, arg3: times, arg4: __Raw.wrappingAdd(times, right: wordBytes))) == 0 then win32 = win32Error()
 		exitBlocking()
-		free(times)
+		freeUncounted(times)
 		closeHandle(handle)
 		endWithError(errorAddress, osError: win32, table: infoFailures())
 	end 'osSetTimes'
@@ -1661,7 +1661,7 @@ end 'osReadBinary'
 			endWithError(errorAddress, osError: win32, table: infoFailures())
 			return 0
 		end 'refused'
-		let info = alloc(byHandleInformationBytes)
+		let info = allocUncounted(byHandleInformationBytes)
 		enterBlocking()
 		let fileType = dword(__Raw.callImport1("GetFileType", arg1: handle))
 		let read = dword(__Raw.callImport2("GetFileInformationByHandle", arg1: handle, arg2: info))
@@ -1669,7 +1669,7 @@ end 'osReadBinary'
 		exitBlocking()
 		closeHandle(handle)
 		let attributes = dword(__Raw.loadWord(info, offset: 0))
-		free(info)
+		freeUncounted(info)
 		var kind = modeKindRegular as ModeKind
 		if fileType == fileTypeChar 'character'
 			kind = modeKindCharacterDevice
@@ -1727,7 +1727,7 @@ end 'osReadBinary'
 			endWithError(errorAddress, osError: win32, table: linkFailures())
 			return noString()
 		end 'refused'
-		let buffer = alloc(maximumReparseDataBytes)
+		let buffer = allocUncounted(maximumReparseDataBytes)
 		var returned = 0 as Count
 		enterBlocking()
 		let done = dword(__Raw.callImport8("DeviceIoControl", arg1: handle, arg2: fsctlGetReparsePoint, arg3: 0, arg4: 0, arg5: buffer, arg6: maximumReparseDataBytes, arg7: __Raw.addressOf(returned), arg8: 0))
@@ -1735,7 +1735,7 @@ end 'osReadBinary'
 		exitBlocking()
 		closeHandle(handle)
 		if done == 0 'unread'
-			free(buffer)
+			freeUncounted(buffer)
 			if win32 == win32NotAReparsePoint 'notALink'
 				failWith(errorAddress, errorCase: linkNotALink)
 				return noString()
@@ -1752,14 +1752,14 @@ end 'osReadBinary'
 		end 'symlink' else if tag == ioReparseTagMountPoint 'mountPoint'
 			names = __Raw.wrappingAdd(buffer, right: reparseMountPointPathOffset)
 		end 'mountPoint' else 'other'
-			free(buffer)
+			freeUncounted(buffer)
 			failWith(errorAddress, errorCase: linkNotALink)
 			return noString()
 		end 'other'
 		let start = __Raw.wrappingAdd(names, right: __Raw.loadWord16(buffer, offset: reparseSubstituteOffsetOffset))
 		let units = __Raw.loadWord16(buffer, offset: reparseSubstituteLengthOffset) / wideUnitBytes
 		let text = linkText(start, units: units, relative: relative)
-		free(buffer)
+		freeUncounted(buffer)
 		succeed(errorAddress)
 		return text
 	end 'osReadLink'
@@ -1884,12 +1884,12 @@ end 'osReadBinary'
 	function osList(path String, errorAddress Count) returns Count
 		let pattern = concat(path, right: listPatternSuffix)
 		let widePattern = widePathOf(pattern)
-		let findData = alloc(findDataBytes)
+		let findData = allocUncounted(findDataBytes)
 		var win32 = 0 as Count
 		let search = findFirst(widePattern, findData: findData, win32Address: __Raw.addressOf(win32))
 		if search == invalidHandle 'open'
 			free(widePattern)
-			free(findData)
+			freeUncounted(findData)
 			endWithError(errorAddress, osError: win32, table: listFailures())
 			return noBox
 		end 'open'
@@ -1905,7 +1905,7 @@ end 'osReadBinary'
 			exitBlocking()
 		end 'entries'
 		_ = __Raw.callImport1("FindClose", arg1: search)
-		free(findData)
+		freeUncounted(findData)
 		succeed(errorAddress)
 		return entries
 	end 'osList'

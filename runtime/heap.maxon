@@ -169,7 +169,8 @@ end 'allocFirst'
 // runtime gives it to own; every record of the runtime's that the program never owns goes through these: a behaviour's record
 // (the record of a message) and a posted one, a timer's, a socket's, a watch of a service's end, awaitAny's selector, a
 // service's pending words, and the scratch of a system call or a thread's start that runs on the scheduler's paths or across
-// a switch of threads. Such a record is freed by whichever thread lets it go last, often after a reply or a wake has let
+// a switch of threads (a C string or an argument vector a call reads, a buffer it fills, freed after exitBlocking, which may
+// resume the green thread on another thread). Such a record is freed by whichever thread lets it go last, often after a reply or a wake has let
 // another thread go on (a message's record after its reply, a thread's start records after the new thread stole the green
 // thread just readied), so a count of it would land in that thread's window of the process totals by chance. A slot
 // they give or take is still carved and freed, so heapOutOffset and the leak check of --count-allocations (liveBoxes) hold it

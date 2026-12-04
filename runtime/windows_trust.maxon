@@ -193,9 +193,9 @@
 	// intermediate or a revocation list over the network, and judges them, the best first.
 	function windowsTrustOfLeaf(table Count, output Count, leaf Count, host Count, at Count) returns Count
 		let usage = cStringOf(windowsServerAuthUsage)
-		let usages = alloc(wordBytes)
+		let usages = allocUncounted(wordBytes)
 		__Raw.storeWord(usages, offset: 0, value: usage)
-		let para = alloc(windowsChainParaBytes)
+		let para = allocUncounted(windowsChainParaBytes)
 		zeroRange(para, from: 0, count: windowsChainParaBytes as ZeroedBytes)
 		__Raw.storeWord32(para, offset: 0, value: windowsChainParaBytes)
 		__Raw.storeWord32(para, offset: 8, value: windowsUsageMatchOr)
@@ -207,9 +207,9 @@
 		enterBlocking()
 		let built = __Raw.callHost8(windowsTrustCall(table, slot: windowsTrustGetChainSlot), arg1: 0, arg2: leaf, arg3: time, arg4: __Raw.loadWord(leaf, offset: windowsContextStoreOffset), arg5: para, arg6: windowsChainLowerQuality, arg7: 0, arg8: __Raw.addressOf(context))
 		exitBlocking()
-		free(para)
-		free(usages)
-		free(usage)
+		freeUncounted(para)
+		freeUncounted(usages)
+		freeUncounted(usage)
 		if (built and 0xFFFFFFFF) == 0 or context == 0 then return trustCannotAsk
 		// The output starts with the best chain's code, which the library answers with where its checks refuse every chain
 		// that passed here, as Go's topErr; then every chain that passes, the best first.

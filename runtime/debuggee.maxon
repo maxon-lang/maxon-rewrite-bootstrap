@@ -80,7 +80,7 @@ let debuggeeOutOfBounds = 2
 	// debugWaitEvent is the debug event that came within budgetMs milliseconds, as a new byte array of the DEBUG_EVENT,
 	// or an empty one when none did.
 	function debugWaitEvent(budgetMs Count) returns Count
-		let event = alloc(debugEventBytes)
+		let event = allocUncounted(debugEventBytes)
 		enterBlocking()
 		let came = dword(__Raw.callImport2("WaitForDebugEvent", arg1: event, arg2: budgetMs)) != 0
 		exitBlocking()
@@ -88,7 +88,7 @@ let debuggeeOutOfBounds = 2
 		if came 'came'
 			copyBytes(event, target: collectionExtend(bytes, count: debugEventBytes, elementBytes: byteBytes), count: debugEventBytes)
 		end 'came'
-		free(event)
+		freeUncounted(event)
 		return bytes
 	end 'debugWaitEvent'
 

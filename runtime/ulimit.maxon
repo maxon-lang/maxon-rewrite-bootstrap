@@ -82,7 +82,7 @@
 		var most = 0 as Count
 		var length = intBytes
 		let result = checkedInt(__Raw.callImport5("sysctlbyname", arg1: name, arg2: __Raw.addressOf(most), arg3: __Raw.addressOf(length), arg4: 0, arg5: 0))
-		free(name)
+		freeUncounted(name)
 		if failed(result) then return hard
 		let perProcess = most and lowHalfMask
 		return perProcess if perProcess < hard else hard

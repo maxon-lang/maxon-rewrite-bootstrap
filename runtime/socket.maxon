@@ -864,7 +864,7 @@ end 'armedWordOf'
 	// getaddrinfo may wait on the network, so it is called in the blocking bracket, as Go's resolver calls the system's.
 	function socketResolve(host Count, errorAddress Count) returns Count
 		let name = cStringOfBytes(collectionData(host), length: collectionLength(host))
-		let hints = alloc(addrinfoBytes)
+		let hints = allocUncounted(addrinfoBytes)
 		zeroRange(hints, from: 0, count: addrinfoBytes as ZeroedBytes)
 		__Raw.storeWord32(hints, offset: addrinfoFamilyOffset, value: afInet)
 		__Raw.storeWord32(hints, offset: addrinfoSocktypeOffset, value: sockStream)
@@ -872,8 +872,8 @@ end 'armedWordOf'
 		enterBlocking()
 		let status = resolveCall(name, hints: hints, found: __Raw.addressOf(found))
 		exitBlocking()
-		free(hints)
-		free(name)
+		freeUncounted(hints)
+		freeUncounted(name)
 		if status != eaiNoError or found == 0 'unresolved'
 			failWith(errorAddress, errorCase: socketResolveFailed)
 			return 0

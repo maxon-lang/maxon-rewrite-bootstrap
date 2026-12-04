@@ -124,14 +124,14 @@
 	function trustOpen(path String) returns Count
 		let text = cStringOf(path)
 		let library = __Raw.callImport2("dlopen", arg1: text, arg2: trustLoadNow)
-		free(text)
+		freeUncounted(text)
 		return library
 	end 'trustOpen'
 
 	function trustFind(table Count, slot Count, library Count, name String) returns bool
 		let text = cStringOf(name)
 		let address = __Raw.callImport2("dlsym", arg1: library, arg2: text)
-		free(text)
+		freeUncounted(text)
 		__Raw.storeWord(table, offset: slot, value: address)
 		return address != 0
 	end 'trustFind'

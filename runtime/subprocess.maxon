@@ -1703,7 +1703,7 @@ end 'osRunCommandLine'
 	// execve and posix_spawn read it; it is the caller's to free, and holds no copy of the blob, which must stay until the child has
 	// executed.
 	function argumentVector(blob Count, argc Count) returns Count
-		let vector = alloc(try (argc + 1) * wordBytes otherwise panic("too many arguments for memory"))
+		let vector = allocUncounted(try (argc + 1) * wordBytes otherwise panic("too many arguments for memory"))
 		var offset = 0 as Count
 		for i in 0 upto argc 'tokens'
 			__Raw.storeWord(vector, offset: try i * wordBytes otherwise panic("too many arguments for memory"), value: __Raw.wrappingAdd(blob, right: offset))

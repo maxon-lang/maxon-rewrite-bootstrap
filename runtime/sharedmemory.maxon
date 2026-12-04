@@ -106,7 +106,7 @@ end 'shmAnswer'
 	function shmPathOf(name String) returns Count
 		let prefixLength = __Raw.stringLength(devShmPrefix)
 		let nameLength = __Raw.stringLength(name)
-		let path = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(prefixLength, right: nameLength), right: 1))
+		let path = allocUncounted(__Raw.wrappingAdd(__Raw.wrappingAdd(prefixLength, right: nameLength), right: 1))
 		copyBytes(__Raw.stringBytes(devShmPrefix), target: path, count: prefixLength)
 		if nameLength != 0 then copyBytes(__Raw.stringBytes(name), target: __Raw.wrappingAdd(path, right: prefixLength), count: nameLength)
 		return path
@@ -204,17 +204,17 @@ end 'shmAnswer'
 		let path = shmPathOf(name)
 		let fd = shmOpenPath(path, flags: shmCreateFlags, mode: shmCreateMode)
 		if failed(fd) 'unopened'
-			free(path)
+			freeUncounted(path)
 			if errnoOf(fd) == shmNameTakenErrno then return shmAnswer(shmNameTakenMagnitude)
 			return shmRefused
 		end 'unopened'
 		if failed(shmSize(fd, bytes: bytes)) 'unsized'
 			closeFd(fd)
 			shmUnlinkPath(path)
-			free(path)
+			freeUncounted(path)
 			return shmRefused
 		end 'unsized'
-		free(path)
+		freeUncounted(path)
 		return fd
 	end 'shmCreate'
 
@@ -224,7 +224,7 @@ end 'shmAnswer'
 	function shmAdopt(name String, bytes Count) returns Count
 		let path = shmPathOf(name)
 		let fd = shmOpenPath(path, flags: shmAdoptFlags, mode: 0)
-		free(path)
+		freeUncounted(path)
 		if failed(fd) 'unopened'
 			if errnoOf(fd) == shmNotPublishedErrno then return shmAnswer(shmNotYetPublishedMagnitude)
 			return shmRefused
@@ -278,7 +278,7 @@ end 'shmAnswer'
 	// shmWithdraw removes the name at a path that shmPathOf made, and frees the path.
 	function shmWithdraw(path Count)
 		shmUnlinkPath(path)
-		free(path)
+		freeUncounted(path)
 	end 'shmWithdraw'
 #endif
 

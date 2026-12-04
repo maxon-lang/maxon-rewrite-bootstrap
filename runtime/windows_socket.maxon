@@ -295,7 +295,7 @@
 	function libraryLoad(name String) returns Count
 		let text = cStringOf(name)
 		let module = __Raw.callImport1("LoadLibraryA", arg1: text)
-		free(text)
+		freeUncounted(text)
 		return module
 	end 'libraryLoad'
 
@@ -303,7 +303,7 @@
 	function libraryLoaded(name String) returns Count
 		let text = cStringOf(name)
 		let module = __Raw.callImport1("GetModuleHandleA", arg1: text)
-		free(text)
+		freeUncounted(text)
 		return module
 	end 'libraryLoaded'
 
@@ -311,7 +311,7 @@
 	function libraryFunction(module Count, name String) returns Count
 		let text = cStringOf(name)
 		let address = __Raw.callImport2("GetProcAddress", arg1: module, arg2: text)
-		free(text)
+		freeUncounted(text)
 		return address
 	end 'libraryFunction'
 

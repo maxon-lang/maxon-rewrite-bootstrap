@@ -216,7 +216,7 @@
 	function osIsDirectory(path String) returns bool
 		let cPath = cPathOf(path)
 		let directory = directoryAt(cPath)
-		free(cPath)
+		freeUncounted(cPath)
 		return directory
 	end 'osIsDirectory'
 
@@ -259,7 +259,7 @@
 			end 'separator'
 		end 'prefixes'
 		makeDirectory(cPath)
-		free(cPath)
+		freeUncounted(cPath)
 		return osIsDirectory(path)
 	end 'osCreateDirectory'
 
@@ -330,7 +330,7 @@
 				panic("cannot open the null device at a standard fd that is closed")
 			end 'unopened'
 		end 'fds'
-		free(path)
+		freeUncounted(path)
 	end 'reopenStandardFds'
 
 	// The halves of a word, and the sign of its lower half.
@@ -449,7 +449,7 @@
 			fd = checkedInt(__Raw.callImport3("open", arg1: cPath, arg2: flags, arg3: mode))
 		end 'again'
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		return fd
 	end 'openPathBytes'
 
@@ -683,7 +683,7 @@
 	function statPath(path String, stat Count) returns Count
 		let cPath = cPathOf(path)
 		let result = statCString(cPath, stat: stat)
-		free(cPath)
+		freeUncounted(cPath)
 		return result
 	end 'statPath'
 
@@ -726,17 +726,17 @@
 	// osExecutablePath is the full path of the running executable: the one dyld loaded it from, which may name links,
 	// made real, as maxon's runtime reads it.
 	function osExecutablePath(errorAddress Count) returns String
-		let buffer = alloc(macosPathBytes)
+		let buffer = allocUncounted(macosPathBytes)
 		var size = macosPathBytes as Count
 		if intResult(__Raw.callImport2("_NSGetExecutablePath", arg1: buffer, arg2: __Raw.addressOf(size))) != 0 'long'
-			free(buffer)
+			freeUncounted(buffer)
 			failWith(errorAddress, errorCase: pathUnavailable)
 			return noString()
 		end 'long'
 		enterBlocking()
 		let real = __Raw.callImport2("realpath", arg1: buffer, arg2: nullPointer)
 		exitBlocking()
-		free(buffer)
+		freeUncounted(buffer)
 		if real == nullPointer 'unreal'
 			failWith(errorAddress, errorCase: pathUnavailable)
 			return noString()
@@ -749,16 +749,16 @@
 
 	// osCurrentPath is the working directory, which stops the program when libSystem cannot give it.
 	function osCurrentPath() returns String
-		let buffer = alloc(macosPathBytes)
+		let buffer = allocUncounted(macosPathBytes)
 		enterBlocking()
 		let found = __Raw.callImport2("getcwd", arg1: buffer, arg2: macosPathBytes)
 		exitBlocking()
 		if found == nullPointer 'failed'
-			free(buffer)
+			freeUncounted(buffer)
 			panic("Directory.currentPath: getcwd failed")
 		end 'failed'
 		let text = stringOfBytes(buffer, length: cLength(buffer))
-		free(buffer)
+		freeUncounted(buffer)
 		return text
 	end 'osCurrentPath'
 
@@ -852,8 +852,8 @@
 		enterBlocking()
 		let result = checkedInt(__Raw.callImport2("rename", arg1: oldPath, arg2: newPath))
 		exitBlocking()
-		free(oldPath)
-		free(newPath)
+		freeUncounted(oldPath)
+		freeUncounted(newPath)
 		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
 	end 'osRename'
 
@@ -869,8 +869,8 @@
 			result = linkThenUnlink(oldPath, newPath: newPath)
 		end 'unexclusive'
 		exitBlocking()
-		free(oldPath)
-		free(newPath)
+		freeUncounted(oldPath)
+		freeUncounted(newPath)
 		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
 	end 'osRenameNew'
 
@@ -895,7 +895,7 @@
 		enterBlocking()
 		let fd = checkedInt(__Raw.callImport3("open", arg1: cPath, arg2: macosOpenEventOnly, arg3: 0))
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		if failed(fd) 'refused'
 			endWithError(errorAddress, osError: errnoOf(fd), table: resolveFailures())
 			return 0
@@ -923,7 +923,7 @@
 		enterBlocking()
 		let result = checkedInt(__Raw.callImport1("unlink", arg1: cPath))
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		endWithError(errorAddress, osError: osErrorOf(result), table: deleteFailures())
 	end 'osDelete'
 
@@ -933,7 +933,7 @@
 		enterBlocking()
 		let result = checkedInt(__Raw.callImport1("rmdir", arg1: cPath))
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		endDirectoryDelete(errorAddress, osError: osErrorOf(result), notDirectory: macosEnotdir, path: path)
 	end 'osDeleteDirectory'
 
@@ -964,7 +964,7 @@
 	// cannot hold fails.
 	function osSetTimes(path String, accessed Count, accessedNanos Count, modified Count, modifiedNanos Count, errorAddress Count)
 		let cPath = cPathOf(path)
-		let times = alloc(macosTimespecBytes + macosTimespecBytes)
+		let times = allocUncounted(macosTimespecBytes + macosTimespecBytes)
 		__Raw.storeWord(times, offset: 0, value: accessed)
 		__Raw.storeWord(times, offset: macosTimespecNanosOffset, value: accessedNanos)
 		__Raw.storeWord(times, offset: macosTimespecBytes, value: modified)
@@ -972,8 +972,8 @@
 		enterBlocking()
 		let result = checkedInt(__Raw.callImport4("utimensat", arg1: atCwd(), arg2: cPath, arg3: times, arg4: noFlags))
 		exitBlocking()
-		free(times)
-		free(cPath)
+		freeUncounted(times)
+		freeUncounted(cPath)
 		endWithError(errorAddress, osError: osErrorOf(result), table: infoFailures())
 	end 'osSetTimes'
 
@@ -983,20 +983,20 @@
 		enterBlocking()
 		let result = checkedInt(__Raw.callImport2("lstat", arg1: cPath, arg2: stat))
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		return result
 	end 'linkStat'
 
 	// osReadLink is the text a symbolic link holds, by readlink: EINVAL, a path that is no link, is notALink.
 	function osReadLink(path String, errorAddress Count) returns String
 		let cPath = cPathOf(path)
-		let buffer = alloc(macosPathBytes)
+		let buffer = allocUncounted(macosPathBytes)
 		enterBlocking()
 		let length = checkedInt(__Raw.callImport3("readlink", arg1: cPath, arg2: buffer, arg3: macosPathBytes))
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		if failed(length) 'refused'
-			free(buffer)
+			freeUncounted(buffer)
 			if errnoOf(length) == macosEinval 'notALink'
 				failWith(errorAddress, errorCase: linkNotALink)
 				return noString()
@@ -1006,7 +1006,7 @@
 		end 'refused'
 		let text = __Raw.stringRoom(length)
 		copyBytes(buffer, target: text, count: length)
-		free(buffer)
+		freeUncounted(buffer)
 		succeed(errorAddress)
 		return stringOfRoom(text, length: length)
 	end 'osReadLink'
@@ -1048,7 +1048,7 @@
 		let directory = __Raw.callImport1("opendir", arg1: cPath)
 		let openError = errno()
 		exitBlocking()
-		free(cPath)
+		freeUncounted(cPath)
 		if directory == nullPointer 'open'
 			endWithError(errorAddress, osError: openError, table: listFailures())
 			return noBox

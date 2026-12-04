@@ -717,7 +717,7 @@ end 'foundReport'
 	function readStat(pid Count, buffer Count, parentAddress Count, groupAddress Count, sessionAddress Count, nameStartAddress Count, nameLengthAddress Count) returns Byte
 		let path = cStringOf("/proc/{pid}/stat")
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
-		free(path)
+		freeUncounted(path)
 		if failed(fd) then return unreadState
 		let length = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: buffer, arg3: statBytes)
 		closeFd(fd)
@@ -839,7 +839,7 @@ end 'foundReport'
 		let own = osProcessId()
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
-		free(directory)
+		freeUncounted(directory)
 		if not failed(fd) 'opened'
 			let buffer = alloc(directoryBufferBytes)
 			let statBuffer = alloc(statBytes)
@@ -896,7 +896,7 @@ end 'foundReport'
 	function adoptRound(tracking Count, found Count, greenThread bool, unlistedAddress Count) returns Count
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
-		free(directory)
+		freeUncounted(directory)
 		if failed(fd) 'unopened'
 			__Raw.storeWord(unlistedAddress, offset: 0, value: set)
 			return found
@@ -948,7 +948,7 @@ end 'foundReport'
 	function hostListProcesses(countAddress Count) returns Count
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
-		free(directory)
+		freeUncounted(directory)
 		if failed(fd) then return 0
 		var capacity = listedFirstCapacity
 		var table = alloc(entriesBytes(capacity, each: listedBytes))
@@ -1265,7 +1265,7 @@ end 'foundReport'
 		let link = cStringOf(pidNamespaceLink)
 		let buffer = alloc(linuxPathBytes)
 		let length = __Raw.syscall4(linuxSysReadlinkat, arg1: atCwd(), arg2: link, arg3: buffer, arg4: linuxPathBytes)
-		free(link)
+		freeUncounted(link)
 		if not failed(length) and length < linuxPathBytes then appendBytesOf(bytes, address: buffer, length: length)
 		free(buffer)
 		return bytes
@@ -1293,7 +1293,7 @@ end 'foundReport'
 		end 'whole'
 		let path = cStringOf(hostnameFile)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
-		free(path)
+		freeUncounted(path)
 		if failed(fd) 'unopened'
 			free(room)
 			return bytes
@@ -1366,7 +1366,7 @@ end 'foundReport'
 				block = 0
 			end 'unread'
 		end 'sized'
-		free(name)
+		freeUncounted(name)
 		__Raw.storeWord(countAddress, offset: 0, value: size / kinfoProcBytes)
 		return block
 	end 'allProcesses'
@@ -1459,7 +1459,7 @@ end 'foundReport'
 		let name = cStringOf(tickFrequencyName)
 		var size = wordBytes as Count
 		let read = intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: word, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0)) == 0 and size == wordBytes
-		free(name)
+		freeUncounted(name)
 		return __Raw.loadWord(word, offset: 0) if read else 0
 	end 'tickFrequency'
 
@@ -1752,7 +1752,7 @@ end 'foundReport'
 		let room = alloc(uuidRoomBytes)
 		var size = uuidRoomBytes as Count
 		let result = intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: room, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0))
-		free(name)
+		freeUncounted(name)
 		if result == 0 then appendBytesOf(bytes, address: room, length: cLengthWithin(room, most: size))
 		free(room)
 		return bytes
@@ -1773,7 +1773,7 @@ end 'foundReport'
 			end 'read'
 			free(room)
 		end 'sized'
-		free(name)
+		freeUncounted(name)
 		return bytes
 	end 'osHostname'
 #endif
