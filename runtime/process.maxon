@@ -2905,46 +2905,73 @@ end 'foundReport'
 		return processOpenFailed
 	end 'unreadOpenFailure'
 
-	// The start of an open whose proc_bsdinfo the system refused: no start is 0, which no process has (they count from 1970).
-	let macosStartUnknown = 0 as Count
+	// kern.proc.pid, the sysctl of one process's struct kinfo_proc ({CTL_KERN, KERN_PROC, KERN_PROC_PID, pid}), whose p_starttime is
+	// the start that kern.proc.all lists. The system gives it to every user for every process, a zombie too, where proc_bsdinfo is
+	// refused (a setuid process, another user's, launchd); it answers a process that is not there with no record.
+	let kernProc = 14 as Count
+
+	let kernProcPid = 1 as Count
+
+	let procPidMibWords = 4 as Count
+
+	// kinfoStartOf stores the start of the process of an id, as kern.proc.pid gives it, as microseconds since 1970, and says whether it
+	// could: the record must be the one process's, of that id.
+	function kinfoStartOf(pid Count, startAddress Count) returns bool
+		let mib = alloc(procPidMibWords * 4)
+		__Raw.storeWord32(mib, offset: 0, value: ctlKern)
+		__Raw.storeWord32(mib, offset: 4, value: kernProc)
+		__Raw.storeWord32(mib, offset: 8, value: kernProcPid)
+		__Raw.storeWord32(mib, offset: 12, value: pid)
+		let info = alloc(kinfoProcBytes)
+		var size = kinfoProcBytes
+		var read = intResult(__Raw.callImport6("sysctl", arg1: mib, arg2: procPidMibWords, arg3: info, arg4: __Raw.addressOf(size), arg5: 0, arg6: 0)) == 0 and size == kinfoProcBytes and kinfoPid(info) == pid
+		if read then read = startMicros(__Raw.loadWord(info, offset: kinfoStartOffset), micros: __Raw.loadWord32(info, offset: kinfoStartMicrosOffset), startAddress: startAddress)
+		free(info)
+		free(mib)
+		return read
+	end 'kinfoStartOf'
+
+	// startOf stores the start of the process of an id at an address and says whether it could: proc_bsdinfo's, where the system gives it
+	// to this user, and else kern.proc.pid's, one sysctl that the system gives for every process. The two are the kernel's one p_start.
+	function startOf(pid Count, startAddress Count) returns bool
+		let info = alloc(macosProcBsdInfoBytes)
+		let read = bsdInfoOf(pid, info: info) and bsdStart(info, startAddress: startAddress)
+		free(info)
+		return read or kinfoStartOf(pid, startAddress: startAddress)
+	end 'startOf'
 
 	// hostMemberOpen opens the process of a record's id by its identity, which is its unique id (proc_pidinfo's flavor 17), read before
-	// and after the rest so that an id taken between the two is refused. Flavor 17 is not held to the caller's user in the kernel (xnu's
+	// and after the start so that an id taken between the two is refused. Flavor 17 is not held to the caller's user in the kernel (xnu's
 	// proc_pidinfo sets NO_CHECK_SAME_USER for it, as for flavors 13 and the path's), and macOS 26.5.2 gave it, as the short info and the
 	// path, for launchd, another user's process and a setuid child, to a user that is not root. So every process whose identity reads
-	// opens, whoever's it is and whether it is setuid (/usr/bin/top, sudo, su): what the refused reads would have given is then absent
+	// opens, whoever's it is and whether it is setuid (/usr/bin/top, sudo, su): what only the refused proc_bsdinfo gives is then absent
 	// (the details say denied), the signal is the host's to refuse (kill's EPERM, answered at the signal as on Linux), and a process that
-	// the system keeps its identity from, which unreadOpenFailure names, is refused here. proc_bsdinfo (flavor 3), which is held to the
-	// user and gave EPERM for all of them, gives the start time where it reads (macosStartUnknown where it does not).
+	// the system keeps its identity from, which unreadOpenFailure names, is refused here. The start is always read (startOf): where
+	// neither read gives it, a process whose identity has gone by the second read is answered by that read (it ended meanwhile), and one
+	// whose identity is still there is a failed open.
 	function hostMemberOpen(record Count) returns Count
 		let pid = wordAt(record, offset: openPidOffset)
 		var before = 0 as Count
 		var after = 0 as Count
 		var parent = 0 as Count
-		var began = macosStartUnknown
+		var began = 0 as Count
 		clearErrno()
 		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(before), parentAddress: __Raw.addressOf(parent)) then return unreadOpenFailure(pid, refusal: errno())
-		let info = alloc(macosProcBsdInfoBytes)
-		if bsdInfoOf(pid, info: info) then _ = bsdStart(info, startAddress: __Raw.addressOf(began))
-		free(info)
+		let started = startOf(pid, startAddress: __Raw.addressOf(began))
 		clearErrno()
 		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(after), parentAddress: __Raw.addressOf(parent)) then return unreadOpenFailure(pid, refusal: errno())
 		if before != after then return processOpenNotFound
+		if not started then return processOpenFailed
 		__Raw.storeWord(record, offset: openStartOffset, value: began)
 		__Raw.storeWord(record, offset: openIdentityOffset, value: after)
 		return 0
 	end 'hostMemberOpen'
 
-	// hostOpen is hostMemberOpen, and where a check says which start the process must have, the process whose start is that one: a
-	// start that proc_bsdinfo does not give (a setuid process's, or another user's) is no start to compare with the listing's, which
-	// carries no unique id (kern.proc.all's records have none, and one proc_pidinfo for each listed process is a cost the listing does
-	// not pay), so it is refused as not permitted.
+	// hostOpen is hostMemberOpen, and where a check says which start the process must have, the process whose start is that one.
 	function hostOpen(record Count, start Count, check bool) returns Count
 		let failure = hostMemberOpen(record)
 		if failure != 0 or not check then return failure
-		let began = wordAt(record, offset: openStartOffset)
-		if began == macosStartUnknown then return processOpenNotPermitted
-		if began != start then return processOpenNotFound
+		if wordAt(record, offset: openStartOffset) != start then return processOpenNotFound
 		return 0
 	end 'hostOpen'
 
@@ -3069,12 +3096,8 @@ end 'foundReport'
 	function hostDetails(record Count, work Count)
 		let pid = wordAt(record, offset: openPidOffset)
 		__Raw.storeWord(work, offset: processDetailsStartTickNanosOffset, value: nanosPerMicro)
-		if wordAt(record, offset: openStartOffset) == macosStartUnknown 'unstarted'
-			detailsDeny(work, figure: processDetailStart)
-		end 'unstarted' else 'started'
-			__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
-			detailsKnow(work, figure: processDetailStart)
-		end 'started'
+		__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
+		detailsKnow(work, figure: processDetailStart)
 		var unique = 0 as Count
 		var parent = 0 as Count
 		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(record, offset: openIdentityOffset) 'other'

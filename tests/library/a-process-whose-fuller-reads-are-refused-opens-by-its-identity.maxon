@@ -1,23 +1,24 @@
 // macOS opens a process by its identity, its unique id (proc_pidinfo's flavor 17, which the system gives for every process to every
-// user), where the system refuses the user proc_bsdinfo: launchd, another user's process and a setuid child. Such a handle's details say
-// the start and the owner are denied and give the path, its wait and its signal act by the identity, and a signal that the user may not
-// send is refused at the signal (launchd's, `notPermitted`), as on Linux. `ProcessEntry.open` holds the process to the start that the
-// listing gave, which the open cannot read for such a process (the listing carries no unique id), so it is refused `notPermitted`,
-// while an entry of this user's own process opens. A setuid child that has ended and is not yet reaped reads as ended. Two records
-// whose start is unknown are told apart by the identity: a record of an ended child, re-aimed at the id of a live one by the door of
-// the test (__Builtins.debugProcessRetarget, which keeps the identity, as a record of an ended process whose id another took is), does
-// not make a fresh open of the live one read as ended. The children are /usr/bin/top, setuid root, which stays alive without a terminal
-// when it is asked for no end to its samples (-l 0); each is killed through its own handle before it is waited for.
+// user), where the system refuses the user proc_bsdinfo: launchd, another user's process and a setuid child. Its start is read then
+// from kern.proc.pid, which the system gives for every process too, so such a handle's details give the start and the path and say
+// the owner is denied; its wait and its signal act by the identity, and a signal that the user may not send is refused at the signal
+// (launchd's, `notPermitted`), as on Linux. `ProcessEntry.open` holds the process to the start that the listing gave, which the open
+// reads for every process, so launchd's entry, a setuid child's and this process's own open. A setuid child that has ended and is not
+// yet reaped reads as ended. Two records of an id are told apart by the identity as well as the start: a record of an ended child,
+// re-aimed at the id of a live one by the door of the test (__Builtins.debugProcessRetarget, which keeps the identity, as a record of
+// an ended process whose id another took is), does not make a fresh open of the live one read as ended. The children are
+// /usr/bin/top, setuid root, which stays alive without a terminal when it is asked for no end to its samples (-l 0); each is killed
+// through its own handle before it is waited for.
 // native-only
 // unsupported-targets: x64-windows, x64-linux, arm64-linux
 //> launchd opens: true
-//> launchd's details are denied but its path: true
+//> launchd's details give the start and the path and deny the owner: true
 //> launchd still runs after a wait of a millisecond: true
 //> launchd refuses the signal: true
-//> launchd's entry refuses the open: true
+//> launchd's entry opens: true
 //> this process's entry opens: true
 //> the setuid child opens by its id: true
-//> the setuid child's entry refuses the open: true
+//> the setuid child's entry opens: true
 //> the setuid child that ended reads as ended: true
 //> a record of an ended child leaves the live child of its id running: true
 
@@ -44,11 +45,11 @@ function finish(mutates child StreamingSubprocess)
 	child.release()
 end 'finish'
 
-function deniedButPath(details ProcessDetails) returns bool
+function startPathNoOwner(details ProcessDetails) returns bool
 	let start = match details.startTime 'start'
-		value(_) gives false
+		value(_) gives true
 		unsupported gives false
-		denied gives true
+		denied gives false
 		ended gives false
 	end 'start'
 	let owner = match details.owner 'owner'
@@ -64,7 +65,7 @@ function deniedButPath(details ProcessDetails) returns bool
 		ended gives false
 	end 'path'
 	return start and owner and path
-end 'deniedButPath'
+end 'startPathNoOwner'
 
 function endedReadings(details ProcessDetails) returns bool
 	return match details.path 'path'
@@ -75,15 +76,13 @@ function endedReadings(details ProcessDetails) returns bool
 	end 'path'
 end 'endedReadings'
 
-// entryRefused is whether the open of the listed entry of an id is refused as not permitted.
-function entryRefused(pid Pid) returns bool
+// entryOpens is whether the listed entry of an id opens.
+function entryOpens(pid Pid) returns bool
 	let entry = try Process.entry(pid) otherwise return false
-	let handle = try entry.open() otherwise (e) 'refused'
-		return e == ProcessError.notPermitted
-	end 'refused'
+	let handle = try entry.open() otherwise return false
 	handle.close()
-	return false
-end 'entryRefused'
+	return true
+end 'entryOpens'
 
 function theLaunchd()
 	let handle = try Process.open(launchd) otherwise (e) 'unopened'
@@ -95,7 +94,7 @@ function theLaunchd()
 		handle.close()
 		return
 	end 'unread'
-	print("launchd's details are denied but its path: {deniedButPath(details)}\n")
+	print("launchd's details give the start and the path and deny the owner: {startPathNoOwner(details)}\n")
 	let waited = try handle.waitExit(WaitDeadline.within(1)) otherwise (e) 'unwaited'
 		handle.close()
 		return
@@ -113,13 +112,6 @@ function theLaunchd()
 	handle.close()
 end 'theLaunchd'
 
-function theOwnEntry() returns bool
-	let entry = try Process.entry(Process.id()) otherwise return false
-	let handle = try entry.open() otherwise return false
-	handle.close()
-	return true
-end 'theOwnEntry'
-
 function theSetuidChild()
 	var child = try spawnTop() otherwise (e) 'unspawned'
 		print("the setuid child did not start: {e.displayReason()}\n")
@@ -132,7 +124,7 @@ function theSetuidChild()
 		return
 	end 'unopened'
 	print("the setuid child opens by its id: true\n")
-	print("the setuid child's entry refuses the open: {entryRefused(pid)}\n")
+	print("the setuid child's entry opens: {entryOpens(pid)}\n")
 	try handle.kill() otherwise ignore
 	_ = try handle.waitExit() otherwise (e) 'unwaited'
 		print("the setuid child's wait failed\n")
@@ -175,8 +167,8 @@ end 'theRetarget'
 
 function main() returns ExitCode
 	theLaunchd()
-	print("launchd's entry refuses the open: {entryRefused(launchd)}\n")
-	print("this process's entry opens: {theOwnEntry()}\n")
+	print("launchd's entry opens: {entryOpens(launchd)}\n")
+	print("this process's entry opens: {entryOpens(Process.id())}\n")
 	theSetuidChild()
 	theRetarget()
 	return 0

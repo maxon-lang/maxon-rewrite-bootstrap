@@ -61,10 +61,8 @@ public type ProcessEntry
 
 	/// Opens the process this entry is a record of, as `Process.open` opens an id, but only if it is still the process that started
 	/// when the entry says: an id that another process has taken since the listing is `notFound`. An entry that has no start (the host
-	/// gave none for it) is opened by its id alone, since there is nothing to hold it to. On macOS the open cannot read the start of a
-	/// process whose fuller reads the host keeps from this user (another user's, a setuid one), and the listing carries no other
-	/// identity of it, so such an entry's open throws `notPermitted`; `Process.open` of its id opens it. The process is the handle's
-	/// until `close`.
+	/// gave none for it) is opened by its id alone, since there is nothing to hold it to. The process is the handle's until
+	/// `close`.
 	public function open() returns ProcessHandle throws ProcessError
 		if listing.startKnownAt(at) then return try ProcessHandle.opened(pid, start: listing.rawStartAt(at), check: OpenChecksStart)
 		return try ProcessHandle.opened(pid, start: 0, check: OpenChecksNothing)
