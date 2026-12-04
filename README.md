@@ -7372,8 +7372,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   (`busy`) or of a type that implements StopsNow (`serviceStopped`), the compiler makes an enum, named
   `Worker.work.Error` in messages, of the handler's cases, then `busy`, then `serviceStopped` (one the handler already throws
   is the one given), so the words of the handler's cases, and the happy path, are what they were. It is made where the type
-  is declared, so a sender in another module reads it with the message, never with a handler's body; a handler that throws a
-  union on such a kind is not supported yet (`E2015`). A send to a type that declares nothing, and its await, compile as they
+  is declared, so a sender in another module reads it with the message, never with a handler's body; a handler on such a kind throws an
+  enum, never a union (`E2015`). A send to a type that declares nothing, and its await, compile as they
   did, and its messages start by `rt.service.start`; a message of a StopsNow type starts by `rt.service.stopStart` (or
   `rt.service.shedStart`, which answers the stop too), a load of the gate, whose stopped-at-once flag beside `serviceClosed`
   it reads. The interpreter models both stops, and its oracles count a message dropped at a stop as delivered once and hold

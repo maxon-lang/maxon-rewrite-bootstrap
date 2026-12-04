@@ -793,7 +793,7 @@ function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	if thrown != ast.noType 'throws'
 		if ast.typeKind(ms.types, reads: p.types, t: thrown) != ast.TypeKind.enumTy 'union'
 			let why = "its policy sheds it" if busy else "'{serviceName}' implements StopsNow"
-			checkFail(c.modID, off: ms.tree().startOf(f.nodeID), code: diag.errUnsupportedFeature, msg: "the reply of '{f.name}' may fail at its sender's await with more than it throws, since {why}, and the error of such an await adds those cases to an enum only yet: throw an enum", errs: errs)
+			checkFail(c.modID, off: ms.tree().startOf(f.nodeID), code: diag.errUnsupportedFeature, msg: "the reply of '{f.name}' may fail at its sender's await with more than it throws, since {why}, and the await's error is the handler's enum with those cases added, which a union cannot take: make the error the handler throws an enum", errs: errs)
 			return
 		end 'union'
 		let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: thrown)).cases.clone()
