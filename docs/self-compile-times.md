@@ -610,6 +610,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-04 | 26379225 | The temporary-directory test is native-only: the interpreter's answer is the host's | 210893 | 2806 | 2739 | 2684 | 8931317 | 836.3 | 868.1 | desky x64-windows |  | 1825 |
 | 2026-12-04 | d58a6d45 | The E2015 message for a reply that may fail with more than its handler throws says what to write | 210893 | 2679 | 2751 | 2668 | 8931317 | 821.2 | 855.3 | desky x64-windows |  | 1839 |
 | 2026-12-04 | 9cb1ae35 | macOS opens a process by its unique id where proc_bsdinfo is refused, and the end of this process's descendants acts on identity records on Linux and macOS | 210931 | 1851 | 1843 | 1804 | 8657284 | 836.9 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
+| 2026-12-04 | 39910408 | macOS reads the start of a process whose proc_bsdinfo is refused from kern.proc.pid, so every open has its start | 210931 | 1824 | 1844 | 1818 | 8657924 | 839.0 | — | joyces-macbook-pro.local arm64-macos |  | 1152 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
