@@ -1,9 +1,18 @@
 # Maxon source is LF only; the layout rules reject a carriage return.
 *.maxon text eol=lf
+*.maxtest text eol=lf
 # This test holds a carriage return on purpose, so git keeps its bytes as written.
 tests/errors/layout-carriage-return.maxon -text
 # The seeds are compiled executables; git keeps their bytes as they are.
 seed/minimaxon.exe binary
 seed/minimaxon-x64-linux binary
+seed/minimaxon-arm64-macos binary
 # A shell script is run by sh, which rejects a carriage return.
 *.sh text eol=lf
+# A project file and a file of tasks are Maxon source that the compiler runs, so a carriage return in one is refused.
+*.maxproj text eol=lf
+*.maxtasks text eol=lf
+# The spec tests and the README hold Maxon programs in code blocks that the compiler reads, and a carriage return in one is refused.
+*.md text eol=lf
+# The fuzzers' library programs are Maxon source that the compiler embeds, so a carriage return in them reaches the layout rules.
+*.txt text eol=lf
