@@ -611,6 +611,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-04 | d58a6d45 | The E2015 message for a reply that may fail with more than its handler throws says what to write | 210893 | 2679 | 2751 | 2668 | 8931317 | 821.2 | 855.3 | desky x64-windows |  | 1839 |
 | 2026-12-04 | 9cb1ae35 | macOS opens a process by its unique id where proc_bsdinfo is refused, and the end of this process's descendants acts on identity records on Linux and macOS | 210931 | 1851 | 1843 | 1804 | 8657284 | 836.9 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
 | 2026-12-04 | 39910408 | macOS reads the start of a process whose proc_bsdinfo is refused from kern.proc.pid, so every open has its start | 210931 | 1824 | 1844 | 1818 | 8657924 | 839.0 | — | joyces-macbook-pro.local arm64-macos |  | 1152 |
+| 2026-12-04 | 05e8513e | The compiler takes maxon's names: the executable is maxon, the cache follows MAXON_RUN_CACHE_ROOT, and upgrade re-runs the install script | 211186 | 468 | 2692 | 2719 | 8944245 | 838.0 | 871.9 | desky x64-windows |  | 1816 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
