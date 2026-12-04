@@ -138,7 +138,7 @@ prim	HashDigest	b.hashDigestTy
 rawPrim	CString	the NUL-terminated pointer type is nameable	use 'String'
 
 # __ManagedFile is maxon's owned handle of an open file, which FileSource and FileWriter hold.
-library	__ManagedFile	stdlib/system/file/managedFile.maxon	openRead openWrite openWriteExecutable openCreateNew openAppend readAppending write sync size position sendOn close	-	the raw OS file handle type is nameable	use 'File'
+library	__ManagedFile	stdlib/system/file/managedFile.maxon	openRead openWrite openWriteExecutable openCreateNew openAppend readAppending write sync size position sendOn close	osHandle	the raw OS file handle type is nameable	use 'File'
 
 # __ManagedFileLock is the open file of a FileLock, minimaxon's: its lock and its close. A module of its own, so that a program
 # that never locks a file compiles none of it.
@@ -148,7 +148,7 @@ library	__ManagedFileLock	stdlib/system/filelock/managedFileLock.maxon	open lock
 library	__ManagedSocket	stdlib/net/net/managedSocket.maxon	tcpConnect bindListener boundPort accept sendFrom recv timedOut setReadDeadline setWriteDeadline shutdownWrite ofAccepted close	-	the raw OS socket type is nameable	use 'TcpClient' or 'TcpListener'
 
 # __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
-library	__ManagedDirectory	stdlib/system/filepath/managedDirectory.maxon	resolve	-	the raw OS directory type is nameable	use 'Directory' or 'FilePath'
+library	__ManagedDirectory	stdlib/system/filepath/managedDirectory.maxon	resolve	osHandle	the raw OS directory type is nameable	use 'Directory' or 'FilePath'
 
 # __ManagedPages is maxon's reservation of pages of their own, which the debugger's and the sampler's scratch regions hold.
 library	__ManagedPages	stdlib/system/debuggee/managedPages.maxon	reserve base bytes lend release	osHandle	the raw page-reservation handle type is nameable	it has no public replacement

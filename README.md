@@ -6889,7 +6889,7 @@ What the body may do is proved by the checker from the borrow rules, with no run
 - It does not name the array whose elements it lends to be changed (`E3962`): another iteration is changing it.
 - What it reads from around it is read from several threads at once, so it is what crosses (`ast.unsharable`: as
   `ast.unsendable`, borrows allowed, since the loop ends before what they borrow from does): no promise and no OS handle
-  bound to its green thread (`E3963`); an interface value is read freely, since what its box holds crossed when it was put there.
+  (`E3963`: a pin, a trace, an open file); an interface value is read freely, since what its box holds crossed when it was put there.
   The elements of an array it walks are read on those threads too, so an array of what does not cross is `E3963` at the loop.
 - `continue` of the loop ends one iteration; `break` of it, a jump to a loop around it, and `return` are `E3961`,
   which says to throw an error to stop the loop or to record what was found in the element. A `break` or `continue`
@@ -8454,7 +8454,9 @@ their rule).
   of the sends is `ast.unsendable`'s alone, which
   reads the `osHandle` column of the `library` rows of `self/ast/builtins_types.tsv` (set for `__ManagedPin`, and for the
   debugger's and sampler's `__ManagedPages` and `__ManagedHandle`, so a `ProcessTrace`, a `DebugPort` or a `SampledProcess` stays
-  with its green thread too: maxon refuses a file and a directory as well, and lets a socket move; see the note below). Its token is the green thread that took the pin
+  with its green thread too, and for `__ManagedFile` and `__ManagedDirectory`, so a `FileSource`, a `FileWriter` and a value that
+  holds one is refused at a send as maxon's walk refuses them, where a socket moves and a `FileLock`'s `__ManagedFileLock`, which
+  maxon has no counterpart of, is minimaxon's own and is not marked). Its token is the green thread that took the pin
   (the library tiers' `__Builtins.pinToMachine()`, `rt.pinToken`, which `Scheduler.pinToMachine()`'s `rt.pin` is the boolean
   form of; `0` off a green thread, `1` in a program without the scheduler, the interpreter's thread number from 1), and its
   release (`__Builtins.unpinFromMachineOf`, `rt.unpinToken`) is a fatal error with maxon's three messages when the code is on no
@@ -8463,8 +8465,9 @@ their rule).
   `surrender(destructs self)`, so it has no copy and no drop, as a file does, and where maxon's drop unpins and its `release()`
   finds a released pin released, here a pin that is left is `E3919`, a second release or a surrender after a release is a use of
   a moved value, `clone()` is `E3918`, and `held()` is read before the
-  release. The spec tests that name these are skipped by that reason. A file or a directory that crosses to a service is not yet
-  refused where maxon refuses it (`E3217`): flipping `OsHandle` for `__ManagedFile` and `__ManagedDirectory` does it.
+  release. The spec tests that name these are skipped by that reason. A file or a directory is not bound to its green thread (it has
+  no `threadBound` row): as in maxon, it passes an `async` call and a closure, and is refused where it would cross to a service
+  (a message's parameter, a factory's parameter, a reply, and a value that holds one of them) or be frozen.
 
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch

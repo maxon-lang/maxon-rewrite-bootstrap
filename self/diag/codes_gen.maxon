@@ -570,7 +570,7 @@ export let errParallelJump = "E3961"
 // A parallel loop's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
 export let errParallelWrite = "E3962"
 
-// A parallel loop's body reads a variable, or the loop walks an array of elements, whose value cannot be read from another thread: a promise, an OS handle bound to its green thread, or a value that holds one.
+// A parallel loop's body reads a variable, or the loop walks an array of elements, whose value cannot be read from another thread: a promise, an OS handle (a pin, a trace, an open file), or a value that holds one.
 export let errParallelCapture = "E3963"
 
 // A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
