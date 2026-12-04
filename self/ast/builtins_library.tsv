@@ -364,7 +364,7 @@ function	Builtins	aesGcmOpenRange	static	mutates _ ByteBuffer, _ ElementIndex, _
 # processor has them, and a count of 64-byte blocks of a buffer from an index compressed into a 32-byte state of eight
 # little-endian words. A state of another size, or blocks past the end, ends the program.
 function	Builtins	cpuHasSha	static	-	Bool	-	CpuHasSha	-	Digest.create(algorithm)
-# cpuHasSha256 is cpuHasSha's name beside cpuHasSha512; the old name goes once the seed knows this one.
+# cpuHasSha256 is cpuHasSha's second name, beside cpuHasSha512; cpuHasSha stays, being maxon's.
 function	Builtins	cpuHasSha256	static	-	Bool	-	CpuHasSha256	-	Digest.create(algorithm)
 function	Builtins	sha256Blocks	static	mutates _ ByteBuffer, _ ByteBuffer, _ ElementIndex, _ Count	-	-	Sha256Blocks	-	a Digest's update(bytes)
 # SHA-512 on arm64's SHA-512 instructions (FEAT_SHA512), runtime/sha512.maxon, which SHA-384 shares: whether the processor

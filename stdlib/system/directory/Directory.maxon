@@ -4,18 +4,6 @@ let FirstBusyPauseMs = 1
 
 let LongestBusyPauseMs = 100
 
-#if os(Windows)
-	// The length of a drive's root, `C:\`, which keeps its separator.
-	let DriveRootLength = 3
-
-	// The two separators a Windows path may end with.
-	let BackslashByte = 92
-
-	let SlashByte = 47
-#else
-	let DefaultTemporaryDirectory = "/tmp"
-#endif
-
 /// Why `Directory.temporary` names no directory: `unnamed` is a system that gives none.
 public enum TemporaryDirectoryError implements Error
 	unnamed
@@ -34,35 +22,13 @@ end 'StuckAnswer'
 
 /// Static directory operations.
 extension Directory
-	/// The directory of temporary files. On Windows it is the first of the variables TMP, TEMP, USERPROFILE and SystemRoot
-	/// that is set and not empty, without the separator at its end unless it is a root, and throws `unnamed` where none is;
-	/// elsewhere it is TMPDIR, or /tmp where that is unset or empty, as Go's os.TempDir. Whether the directory exists is not
-	/// asked.
+	/// The directory of temporary files, as Go's os.TempDir names it: on Windows what GetTempPathW gives (TMP, TEMP,
+	/// USERPROFILE, then the Windows directory), without the separator at its end unless it is a drive's root, throwing
+	/// `unnamed` where the system names none; elsewhere TMPDIR, or /tmp where that is unset or empty. Whether the directory
+	/// exists is not asked.
 	public static function temporary() returns FilePath throws TemporaryDirectoryError
-		#if os(Windows)
-			for name in ["TMP", "TEMP", "USERPROFILE", "SystemRoot"] 'variables'
-				let named = try Process.environmentVariable(name) otherwise ""
-				if named != "" then return FilePath.init(withoutTrailingSeparator(named))
-			end 'variables'
-			throw TemporaryDirectoryError.unnamed
-		#else
-			let named = try Process.environmentVariable("TMPDIR") otherwise ""
-			if named != "" then return FilePath.init(named)
-			return FilePath.init(DefaultTemporaryDirectory)
-		#endif
+		return try Directory.systemTemporaryPath() otherwise throw TemporaryDirectoryError.unnamed
 	end 'temporary'
-
-	#if os(Windows)
-		// withoutTrailingSeparator is a directory's path without the separator at its end, which GetTempPath writes and Go's
-		// os.TempDir removes, unless the path is a drive's root (`C:\`).
-		static function withoutTrailingSeparator(path String) returns String
-			let length = path.byteLength()
-			if length <= DriveRootLength then return path.clone()
-			let last = path.byteAt(length - 1)
-			if last != BackslashByte and last != SlashByte then return path.clone()
-			return path.sliceBytes(0, endPos: length - 1).clone()
-		end 'withoutTrailingSeparator'
-	#endif
 
 	/// Remove `path` and everything below it, and answer the entries that could not be removed; an empty
 	/// answer means nothing is left. A path that does not exist answers empty. A link is removed as one

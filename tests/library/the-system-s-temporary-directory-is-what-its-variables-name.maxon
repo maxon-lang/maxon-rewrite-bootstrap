@@ -1,14 +1,24 @@
-// Directory.systemTemporaryPath, the runtime's door that the library's Directory.temporary is to call, names the directory of
-// temporary files as Go's os.TempDir does: GetTempPathW on Windows, which reads the variables the library reads today (TMP,
-// TEMP, USERPROFILE, the Windows directory) and keeps no separator at its end but a drive root's, TMPDIR or /tmp elsewhere.
-// The interpreter halts on the door until the seed has it, so the program is native-only.
-// native-only
-//> as the library names it: true
+// Directory.temporary names the directory of temporary files as Go's os.TempDir does, through the runtime's
+// Directory.systemTemporaryPath: GetTempPathW on Windows, which reads TMP first and keeps no separator at its end but a drive
+// root's, and TMPDIR, or /tmp where it is unset or empty, elsewhere. The interpreter asks the host's.
+//> as the variable names it: true
 //> a directory: true
 function main() returns ExitCode
-	let system = try Directory.systemTemporaryPath() otherwise return 1
-	let library = try Directory.temporary() otherwise return 2
-	print("as the library names it: {system.toString() == library.toString()}\n")
-	print("a directory: {Directory.isDirectory(system)}\n")
+	let library = try Directory.temporary() otherwise return 1
+	print("as the variable names it: {"{library}" == expected()}\n")
+	print("a directory: {Directory.isDirectory(library)}\n")
 	return 0
 end 'main'
+
+#if os(Windows)
+	function expected() returns String
+		let named = try Process.environmentVariable("TMP") otherwise "C:\\does-not-match"
+		if named.byteLength() > 3 and named.endsWith("\\") then return named.sliceBytes(0, endPos: named.byteLength() - 1).clone()
+		return named
+	end 'expected'
+#else
+	function expected() returns String
+		let named = try Process.environmentVariable("TMPDIR") otherwise ""
+		return "/tmp" if named == "" else named
+	end 'expected'
+#endif

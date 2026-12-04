@@ -187,14 +187,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryStrReplace(vm, f: f, x: x)
 		return
 	end 'rtStrReplace'
-	if symbol == ir.Rt.rtStrTrimFirst 'rtStrTrimFirst'
-		try entryStrTrimFirst(vm, f: f, x: x)
-		return
-	end 'rtStrTrimFirst'
-	if symbol == ir.Rt.rtStrTrimLast 'rtStrTrimLast'
-		try entryStrTrimLast(vm, f: f, x: x)
-		return
-	end 'rtStrTrimLast'
 	if symbol == ir.Rt.rtStrMapCase 'rtStrMapCase'
 		try entryStrMapCase(vm, f: f, x: x)
 		return

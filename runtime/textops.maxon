@@ -619,6 +619,9 @@ function strClusterIsSpace(text String, start Count, stop Count) returns bool
 	return span == length and strIsSpace(strCodePoint(text, at: start, length: length))
 end 'strClusterIsSpace'
 
+// stringTrimFirst and stringTrimLast are no entry of this compiler's (trim is the library's), but the committed seeds' table
+// names them, and a compiler refuses a runtime that lacks a function its table names.
+//
 // stringTrimFirst is the byte position of the first cluster of text that is not whitespace, or its length where every one is.
 function stringTrimFirst(text String) returns Count
 	let size = text.byteLength()
