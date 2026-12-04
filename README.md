@@ -8978,10 +8978,11 @@ their rule).
   macOS, whose handler stays and drops what comes. On Windows the console's control handler stays installed once a watch made it; after
   a close of its console the program has until the system ends it: Windows documents this as its hung-application time-out
   (`SPI_GETHUNGAPPTIMEOUT`, 5000 ms by default, which the system may configure differently). The library neither enforces nor
-  measures it. The close was measured by hand on Windows, with a pseudo console (ConPTY) closed under the program: one that watched
-  nothing ended in 1 ms with `STATUS_CONTROL_C_EXIT` (`0xC000013A`); one that watched `terminate` and had short work left got
-  `terminate` at 15 ms and exited 0; one that watched it and had long work left was ended by the system at 5011 ms, the default
-  time-out. **The second-Ctrl-C idiom**: on the first `interrupt` the program cancels its watch, the last of `interrupt`, and
+  measures it. A test holds two outcomes of a close of the console, with a pseudo console (ConPTY) closed under the program
+  (`tests/runtime/a-closed-console-ends-an-unwatched-program-and-gives-a-watched-one-its-terminate.maxon`): a program that watched
+  nothing ends with `STATUS_CONTROL_C_EXIT` (`0xC000013A`), and one that watched `terminate` and had short work left gets
+  `terminate` and exits 0. The third outcome was measured by hand on Windows alone: a program that watched `terminate` and had long
+  work left was ended by the system at 5011 ms, the default time-out. **The second-Ctrl-C idiom**: on the first `interrupt` the program cancels its watch, the last of `interrupt`, and
   begins its graceful stop, and a second Ctrl-C ends it at once through the default action.
 
   **To wait for a signal or other work, the way is the notify form through a service, and the library's is `InterruptAlarm`.**
