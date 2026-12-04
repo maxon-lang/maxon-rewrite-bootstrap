@@ -334,7 +334,7 @@ export type Types
 	end 'empty'
 end 'Types'
 
-// TableError is a row of the table that it cannot read, at its line, in the words of the Go reader it replaced.
+// TableError is a row of the table that it cannot read, at its line.
 export union TableError implements Error
 	unreadable
 	kind(line Count, kind String)

@@ -64,8 +64,7 @@ end 'testPlaceOf'
 function testLocation(spelled String) returns TestPlace
 	_ = try FilePath.from(spelled) otherwise return TestPlace.refused("'{spelled}' is not a valid path")
 	if project.isDirectoryPath(spelled) then return TestPlace.directory(spelled.clone(), target: "")
-	let path = try FilePath.from(spelled) otherwise panic("test: a path stopped being one")
-	if not File.exists(path) then return TestPlace.refused("no such directory or `.maxtest` file: {spelled}")
+	if testPathMissing(spelled) then return TestPlace.refused("no such directory or `.maxtest` file: {spelled}")
 	if not project.endsWithMaxtest(spelled) then return TestPlace.refused("not a directory or a `.maxtest` file: {spelled}")
 	return TestPlace.file(spelled.clone())
 end 'testLocation'
@@ -107,5 +106,9 @@ function selftestCommand(rest StringArray, given Options) returns ExitCode
 			return usageExitCode
 		end 'unknown'
 	end 'arguments'
+	if testPathMissing(selfDirectory) 'elsewhere'
+		printError("selftest: no directory {selfDirectory} here: run it in the repository's root\n")
+		return usageExitCode
+	end 'elsewhere'
 	return moduleTests(selfDirectory, options: given, flags: flags)
 end 'selftestCommand'

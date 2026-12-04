@@ -1,4 +1,4 @@
-// The generator of what the target-neutral machine IR asks of every target, ported from internal/machinegen: the
+// The generator of what the target-neutral machine IR asks of every target: the
 // instruction sets of x64/ and arm64/ and the register files of the target table to self/backend/machine_gen.maxon: the
 // conditions its instructions test, the constraints of every form by FormID, and each architecture's register file and the
 // forms the target-neutral passes write.

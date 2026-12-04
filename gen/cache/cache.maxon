@@ -1,5 +1,5 @@
-// The generator of the functions that store a module's checked state in the build cache and load it back, ported from
-// internal/cachegen: from the declarations of the types of that state in self/'s source, each record field by field, each
+// The generator of the functions that store a module's checked state in the build cache and load it back:
+// from the declarations of the types of that state in self/'s source, each record field by field, each
 // union by its case, each enum by its ordinal, each array with its count, written to each module's cache_gen.maxon. Its
 // source of truth is the Maxon declarations themselves, so a field added to a stored type is stored without a word here,
 // and a field of a type it cannot store fails generation, naming it. The table self/driver/cache.tsv names the stored types

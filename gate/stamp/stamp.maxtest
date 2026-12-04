@@ -1,4 +1,4 @@
-// The digests of the stamps, which must be the bytes the Go gate's were: a file's full name, a zero byte, its length in decimal,
+// The digests of the stamps, which must stay these bytes, so that a stamp written before still matches: a file's full name, a zero byte, its length in decimal,
 // a zero byte and its content, for each file in the order of the full names, under SHA-256 in capital hex digits.
 
 test 'a digest is of each file with its name and length in the order of the names'

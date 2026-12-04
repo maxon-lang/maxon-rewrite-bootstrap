@@ -177,7 +177,7 @@ export type Built
 	end 'intrinsicOf'
 end 'Built'
 
-// FnError is a function row, or the rows of an intrinsic, that a check refuses, in the words of the Go generator it replaced.
+// FnError is a function row, or the rows of an intrinsic, that a check refuses.
 export union FnError implements Error
 	typeCell(error TypeError)
 	throwsNoEnum(name String, thrown String)
@@ -347,7 +347,7 @@ function isOwnerParam(t Types, owner String, name String) returns bool
 	return paramIndexOf(ownerParams(t, name: owner), name: name).isSome()
 end 'isOwnerParam'
 
-// loadAll is the rows parsed and checked, with the intrinsics and the runtime's functions, in the order the Go generator made them.
+// loadAll is the rows parsed and checked, with the intrinsics and the runtime's functions, in a fixed order, which the outputs keep.
 export function loadAll(types Types, rows Functions, runtime RuntimeTable) returns Built throws BuiltinError
 	var built = try loadFunctions(types, rows: rows, runtime: runtime) otherwise (error) 'functions'
 		throw BuiltinError.functions(error)

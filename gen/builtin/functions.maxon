@@ -156,8 +156,7 @@ function paramList(text String) returns StringArray
 	return out
 end 'paramList'
 
-// FunctionError is a row of a table of the built-in functions that it cannot read, at its line, in the words of
-// the Go generator it replaced.
+// FunctionError is a row of a table of the built-in functions that it cannot read, at its line.
 export union FunctionError implements Error
 	unreadable(path String)
 	kind(path String, line Count, kind String)

@@ -1,4 +1,4 @@
-// The functions every encoder of arm64_gen.maxon is written with, and its ladder, as internal/arm64gen wrote them.
+// The functions every encoder of arm64_gen.maxon is written with, and its ladder.
 
 // helpers is the text of the functions every encoder is written with, and the encodings of the immediates that are not a
 // plain field, transcribed from maxon's Arm64Backend.maxon; it ends in an empty line.

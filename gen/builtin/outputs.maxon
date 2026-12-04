@@ -30,7 +30,7 @@ let typeIDName = "TypeID"
 
 typealias ThrowingEntries = Map with String, bool
 
-// outputs are every output of the built-ins, in the order the Go generator wrote them.
+// outputs are every output of the built-ins, in a fixed order.
 function outputs(t Types, runtime RuntimeTable, built Built) returns output.Outputs throws EmitError
 	var outs = output.Outputs.create(0)
 	outs.push(output.Output.make(declareOutput.clone(), code: try declareText(t, built: built)))

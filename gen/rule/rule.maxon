@@ -1,4 +1,4 @@
-// The generator of the rewrite rules and of instruction selection, ported from internal/rulegen: from the rewrite rules in
+// The generator of the rewrite rules and of instruction selection: from the rewrite rules in
 // self/opt/generic.rules and pressure.rules, the matcher of self/opt that rewrites an IR instruction by the first rule that matches it
 // and the instructions that define its operands (the rules of pressure.rules only where the caller says they may raise
 // register pressure), self/opt/rewrite_gen.maxon; and from the rules of each instruction set (self/backend/x64.rules,

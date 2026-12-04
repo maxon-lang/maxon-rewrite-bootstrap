@@ -12,7 +12,7 @@ let overlappedSuffix = "OverlappedOffset"
 
 let overlappedWords = 4 as Count
 
-// CheckError is a table that contradicts itself, in the words of the Go generator's tests, at the row it is found at.
+// CheckError is a table that contradicts itself, at the row it is found at.
 export union CheckError implements Error
 	notLines(line Count, windows bool, words Count)
 	pastEnd(line Count, windows bool, name String)

@@ -1,4 +1,4 @@
-// The generator of the runtime's Unicode tables, ported from internal/textgen: from the Unicode data files, the table that
+// The generator of the runtime's Unicode tables: from the Unicode data files, the table that
 // the text operations of the runtime (runtime/textops.maxon) read to cut a string into grapheme clusters (UAX #29), the class
 // of every code point that is not Other; and the tables of the General_Category of every code point that
 // __Builtins.ucdByteAt and __Builtins.ucdI64At read. The classes and the categories, with their numbers, are the rows of

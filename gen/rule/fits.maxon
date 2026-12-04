@@ -110,7 +110,7 @@ function isQualified(c Byte) returns bool
 	return isWord(c) or c == dotByte
 end 'isQualified'
 
-// Scan reads a line from the left, as the regular expressions of the Go read it.
+// Scan reads a line from the left.
 type Scan
 	var text as String
 	var at as Count

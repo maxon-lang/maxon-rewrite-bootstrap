@@ -57,7 +57,7 @@ export enum BuildMethod
 end 'BuildMethod'
 
 // Builder builds the compilers of a command: the flags of HEAD's version that every build of the compiler takes, asked of git
-// once, as the Go's sync.OnceValue asked them.
+// once.
 export type Builder
 	export var defines as StringArray
 

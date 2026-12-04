@@ -18,3 +18,16 @@ test 'a directory of the corpus is a part of the corpus'
 	if kept.get(0) != ofCase then panic("corpus: the first file within tests/modules is {kept.get(0)}")
 	if filesWithin(files, dir: ofCase).count() != 1 then panic("corpus: a directory is within itself, and a directory that starts with its name is not within it")
 end 'a directory of the corpus is a part of the corpus'
+
+test 'a path of tests that names nothing is refused as a usage error'
+	let missing = project.joinPath("no-such-checkout", name: project.testsDirName)
+	var corpus = StringArray.create(0)
+	corpus.append([commandline.corpusCommandName, missing.clone()])
+	if testCommand(corpus, given: Options.new(ast.Home.none()), mode: TestMode.corpus) != usageExitCode then panic("corpus: a missing directory is not a usage error")
+	var specs = StringArray.create(0)
+	specs.append([commandline.specTestCommandName, project.joinPath(missing, name: "a.md")])
+	if testCommand(specs, given: Options.new(ast.Home.none()), mode: TestMode.specs) != usageExitCode then panic("spec-test: a missing spec file is not a usage error")
+	var tests = StringArray.create(0)
+	tests.append([commandline.testCommandName, project.joinPath(missing, name: "a.maxtest")])
+	if testCommand(tests, given: Options.new(ast.Home.none()), mode: TestMode.projectTests) != usageExitCode then panic("test: a missing file of tests is not a usage error")
+end 'a path of tests that names nothing is refused as a usage error'

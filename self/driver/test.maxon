@@ -639,6 +639,11 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 		path = nearest.unwrap()
 		hasPath = true
 	end 'nearest'
+	if hasPath and testPathMissing(path) 'missing'
+		let command = commandline.corpusCommandName if mode == TestMode.corpus else commandline.specTestCommandName
+		printError("{command}: no such file or directory: {path}\n")
+		return usageExitCode
+	end 'missing'
 	if mode == TestMode.specs and not isSpecPath(path) 'notSpecs'
 		printError("{commandline.specTestCommandName}: {path} is neither a spec file (.md) nor a directory of them\n")
 		return usageExitCode
@@ -715,6 +720,14 @@ function usageError() returns ExitCode
 	printError("test: no directory of tests: name one, or run the compiler from a checkout that has tests\n")
 	return usageExitCode
 end 'usageError'
+
+// testPathMissing is whether a path of tests given to a command names no file or directory: the command refuses it before it runs
+// anything, as it refuses any other word it cannot take.
+function testPathMissing(path String) returns bool
+	if project.isDirectoryPath(path) then return false
+	let at = try FilePath.from(path) otherwise return true
+	return not File.exists(at)
+end 'testPathMissing'
 
 // corpusRootOf is the directory of tests that holds the program at file, the nearest one up from it.
 function corpusRootOf(file String) returns Option with String

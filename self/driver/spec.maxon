@@ -2036,7 +2036,7 @@ end 'joinWith'
 let slowToolDeadlineMs = 30000 as Count
 
 // toolRunsPrefix begins the line that finishSpecs prints of the runs of the tests that have a deadline row, in the order of the tests,
-// the first of them the one that starts its tool cold: cmd/gate repeats the line, which the log of a run of CI reads it from.
+// the first of them the one that starts its tool cold: the gate repeats the line (gate/specs), which the log of a run of CI reads it from.
 let toolRunsPrefix = "Slow tool starts: "
 
 // specRunDeadlineMs is how long the executable of the test may run.

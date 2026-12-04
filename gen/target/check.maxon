@@ -6,7 +6,7 @@ typealias RegBits = bits(64)
 // maskBits is how many registers a RegBits holds.
 let maskBits = 64 as Count
 
-// CheckError is a target whose table contradicts itself, in the words of the Go generator's checks.
+// CheckError is a target whose table contradicts itself.
 export union CheckError implements Error
 	notRegister(target String, name String)
 	notGeneral(target String, name String)
