@@ -247,13 +247,13 @@ end 'descendantsAtExit'
 // once main has returned, whatever else runs, so it waits by the thread's own sleep.
 function descendantsGate(tracking Count) returns Count
 	let report = alloc(gateReportBytes)
-	let needed = hostEndDescendants(tracking, report: report, capacity: gateReportBytes, greenThread: false)
-	if needed == endFailed 'unlisted'
-		runtimeFatal("the descendants of this process could not all be listed, or one of them did not end after being killed")
-	end 'unlisted'
-	if needed > gateReportBytes 'truncated'
-		runtimeFatal("the report of the descendants this process left running does not fit 64 KiB; every one of them has been ended")
-	end 'truncated'
+	var unended = 0 as Count
+	let needed = hostEndDescendants(tracking, report: report, capacity: gateReportBytes, greenThread: false, unendedAddress: __Raw.addressOf(unended))
+	if needed == endFailed 'failed'
+		if unended != 0 then runtimeFatal("descendant {unended} did not end within {descendantEndBoundMs} ms")
+		runtimeFatal("the descendants could not be listed")
+	end 'failed'
+	if needed > gateReportBytes then runtimeFatal("the report does not fit 64 KiB")
 	let token = stringOfBytes(__Raw.loadWord(tracking, offset: trackTokenOffset), length: __Raw.loadWord(tracking, offset: trackTokenLengthOffset))
 	var lineStart = 0 as Count
 	for at in 0 upto needed 'bytes'
@@ -274,8 +274,15 @@ function osEndDescendants(buffer Count, capacity Count) returns Count
 	if tracking == trackOff then panic("Process.endDescendants: the program's descendants are not tracked")
 	let length = collectionLength(buffer)
 	let room = capacity if capacity < length else length
-	return hostEndDescendants(tracking, report: collectionData(buffer), capacity: room, greenThread: true)
+	var unended = 0 as Count
+	return hostEndDescendants(tracking, report: collectionData(buffer), capacity: room, greenThread: true, unendedAddress: __Raw.addressOf(unended))
 end 'osEndDescendants'
+
+// noteUnended records the id of the first descendant that did not end within the bound, in the word at an address, which the gate
+// names in its fatal error.
+function noteUnended(address Count, pid Count)
+	if __Raw.loadWord(address, offset: 0) == 0 then __Raw.storeWord(address, offset: 0, value: pid)
+end 'noteUnended'
 
 // The listing of the processes (osProcessList) is one buffer the library reads: a header, then a record of each process with its
 // name after it, so that the names cost no allocation of their own and the listing none per process. The layout is the
@@ -601,7 +608,7 @@ end 'foundReport'
 
 	// hostEndDescendants finds every live descendant, stopping each as it finds it, until a round finds no new one, then kills
 	// them newest first, waits until each has ended and writes their report.
-	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool) returns Count
+	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
 		var found = foundNew()
 		var complete = true
 		var listing = true
@@ -625,6 +632,7 @@ end 'foundReport'
 				while processRunning(foundPid(found, index: k)) 'running'
 					if monotonicNanos() > deadline 'late'
 						complete = false
+						noteUnended(unendedAddress, pid: foundPid(found, index: k))
 						break 'running'
 					end 'late'
 					descendantPause(greenThread)
@@ -1380,11 +1388,12 @@ end 'foundReport'
 
 	let shortInfoStatusOffset = 12 as Count
 
-	// stateOf is the state of the process of an id, or 0 where no process has it.
+	// stateOf is the state of the process of an id, or 0 where no process has it. A child that has ended and that nothing has
+	// waited for is a zombie, which the system answers for only when asked to include zombies, and else says is gone.
 	function stateOf(pid Count) returns Byte
 		let info = alloc(shortInfoBytes)
 		var state = 0 as Byte
-		if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: shortInfoFlavor, arg3: 0, arg4: info, arg5: shortInfoBytes)) == shortInfoBytes 'read'
+		if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: shortInfoFlavor, arg3: includeZombies, arg4: info, arg5: shortInfoBytes)) == shortInfoBytes 'read'
 			state = try __Raw.loadWord32(info, offset: shortInfoStatusOffset) as Byte otherwise 0
 		end 'read'
 		free(info)
@@ -1888,7 +1897,7 @@ end 'foundReport'
 
 	// hostEndDescendants lists the processes of the outer job, and names and ends each that is still in it and has not exited,
 	// then lists again until only this process is left; the report is the first list's.
-	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool) returns Count
+	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
 		let job = __Raw.loadWord(tracking, offset: trackHostOffset)
 		let own = osProcessId()
 		var found = foundNew()
@@ -1922,6 +1931,7 @@ end 'foundReport'
 					let left = __Raw.wrappingSub(deadline, right: monotonicNanos()) / nanosPerMilli
 					if monotonicNanos() > deadline or dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: left)) == waitTimeout 'late'
 						complete = false
+						noteUnended(unendedAddress, pid: pid)
 					end 'late'
 				end 'running'
 				closeHandle(process)
