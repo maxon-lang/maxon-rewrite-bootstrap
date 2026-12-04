@@ -7052,7 +7052,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   below the least record (`sendRecordFloor` in `self/ir/services.maxon`). Not yet: free lists per processor; every take and
   free of a record takes the table's one lock (`svcTableLockOffset`), and the retired records are not counted against the
   table's 64M.
-- A call through the handle of an export instance method of `T` is a **message** (`E3136` for any other method): the
+- A call through the handle of an export or public instance method of `T` is a **message** (`E3136` for any other method): the
   service runs it on its own green thread, one at a time, in the order the sends were made, so a handler that sleeps or
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,
   which closes the mailbox and lets the queued messages run, or another stop (see "Stops"), and the arguments it was given are dropped with it,
@@ -7149,7 +7149,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   runs the brute force of them (see "Tests").
 - **Overload policies** (`stdlib/services/Overload.maxon`, `self/check/policies.maxon`, `lowerPolicySend` in
   `self/ir/services.maxon`): a message kind says what becomes of its work while its service is behind by naming a policy
-  on the line above its `export function`, `@policy Refuse` over `export function handle(request Request) returns
+  on the line above its `export function` or `public function`, `@policy Refuse` over `export function handle(request Request) returns
   Response`, an attribute (see "The parallel loop" for the rule of all of them); a kind that
   names none, or `Keep`, compiles as it did, and its senders are slowed. A policy is a type that implements the library's
   `OverloadPolicy with Api.Message`, whose `static function admit(arrival Arrival, message Api.Message) returns Admission`
@@ -7178,7 +7178,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
 - **The message union** (`messageUnionDecl` in `self/syntax/parser.maxon`, `arrivingMessage` in `self/ir/services.maxon`):
   a service a message of which names a policy, or whose module writes its name before `.Message` (`Conn.Message.readable()`, as a
   posted message is named), has `T.Message`, a union the parser declares with a case for each of its message
-  kinds, its export instance methods in source order, whose payload is the message's parameters, so `Api.Message` of
+  kinds, its export and public instance methods in source order, whose payload is the message's parameters, so `Api.Message` of
   `handle(request Request)` and `data(sample Sample)` is `handle(request Request)` and `data(sample Sample)`. A policy reads
   a message by matching on it (`match message 'm'`, `handle(request) then ... request.client ...`). It is named
   `Api.Message` wherever a type is written, and `Api.Message.handle(request)` makes one, for a test of a policy's admit. The
@@ -7298,7 +7298,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   service's ending is its record's (`entryServiceEnding`).
   **A message's own handle** is `self.handle`, the `T.handle` of the service whose message runs, the record's word as it is
   (`rt.service.selfHandle`), so a message can pass it to another service that answers by a message of its own
-  (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type and in a static factory of
+  (`peer.ask(n, back: self.handle)`). It is only in an export or public instance method of the type and in a static factory of
   the type that throws nothing, which runs as the service's first behaviour, so `rt.service.selfHandle` finds the service
   there too (`E3953` elsewhere, a factory that throws among them, which runs where the spawn is: pass the handle as a
   parameter), a type that declares a field named `handle` keeps the name, and the state may keep it, as any handle, since a
@@ -7409,7 +7409,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   the promise row it answers, whose free fails it, and its oracles hold every reply to one answer; `fuzz --services` parks
   replies of a deferring kind and answers some, so the stops of its graphs drop the others. A deferring message of a
   `service` is checked at its declaration, whether or not a module spawns it, and `reply.later()` in any other function, a method of a
-  `type` among them, is `E3222`, since only an export instance method of a `service` is a message.
+  `type` among them, is `E3222`, since only an export or public instance method of a `service` is a message.
 - A handler that returns or throws **replies**: the send gives `Promise with R` (or `Promise with (R, E)`), which the
   sender awaits as an async call's promise (`try await h.total() otherwise 0`, or `let p = try h.total()` and `await p`);
   `_ = try h.total() ...` drops the reply on the service, and a reply sent as a statement is `E3190`. A reply's promise is
@@ -8120,7 +8120,7 @@ their rule).
   a closure, so the body is an ordinary block that may throw; `parallel` is a reserved word, and the conversion warns
   of a Maxon name `parallel`.
 - **A service is declared with `service`, which maxon does not have.** `service Name ... end 'Name'` has the body of a `type`,
-  and its export instance methods are its messages by declaration, where maxon makes any type a service only where a
+  and its export and public instance methods are its messages by declaration, where maxon makes any type a service only where a
   `spawn` of it appears (see "Services"). Its rules (`E3216`, `E4014`, `E3956`, `E3217`, `E3140`, `E3221`, the policies) are
   checked once, at its declaration, in its own module, where maxon checks them at a spawn, so a service that no module spawns
   is refused too. `service` is a reserved word, so the library's module that held the overload policies is `services` and
@@ -8146,7 +8146,7 @@ their rule).
   `--count-allocations`, whose leak check fails a program that ends with a box still live (see "Counting allocations"), and
   the process's and the thread's totals of allocations and frees (`__Builtins.processAllocTotal()` and the like). The spec
   tests that pin an `MmTrace` or an `AsyncTrace` are skipped with this reason.
-- **A message kind may name an overload policy**, `@policy T` on the line above its `export function`, which maxon has no form
+- **A message kind may name an overload policy**, `@policy T` on the line above its `export function` or `public function`, which maxon has no form
   for: what becomes of its work while the service is behind (see "Overload policies"). A send of a kind with a reply and
   a policy other than `Keep` fails with `SendBusyError` (`serviceStopped`, `busy`), where maxon's send of any kind fails
   with the message's `sendError`; every other send fails with `SendError` as before. A policy with state is a field of

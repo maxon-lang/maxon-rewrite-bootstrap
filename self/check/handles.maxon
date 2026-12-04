@@ -131,7 +131,7 @@ function requireHandleMessages(mutates c Checker, p ast.Project, mutates ms ast.
 				// The conformance refuses a requirement the state lacks, or whose signature an error refused, and says why.
 				continue 'requirements'
 			end 'conformance'
-			checkFail(c.modID, off: off, code: diag.errNotAMessage, msg: "`interface {ifaceName}` requires `{name}`, and `service {stateName}` implements it, but not as an `export` instance method — so it is not a message of `{stateName}`, and `{ifaceName}.handle` cannot send it to every service behind it. Declare `{name}` on `{stateName}` as an `export` instance method", errs: errs)
+			checkFail(c.modID, off: off, code: diag.errNotAMessage, msg: "`interface {ifaceName}` requires `{name}`, and `service {stateName}` implements it, but not as an `export` or `public` instance method — so it is not a message of `{stateName}`, and `{ifaceName}.handle` cannot send it to every service behind it. Declare `{name}` on `{stateName}` as an `export` or `public` instance method", errs: errs)
 			continue 'requirements'
 		end 'notMessage'
 		let why = messageDisagreement(p, ms: ms, method: method)

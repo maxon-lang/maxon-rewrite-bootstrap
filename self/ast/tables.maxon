@@ -29,7 +29,7 @@ export enum CallKind
 	callCopy
 	callBound
 	callValue
-	// callSend is a message to a service through its handle: fn is the handler, the export method of the service's type,
+	// callSend is a message to a service through its handle: fn is the handler, an export or public method of the service's type,
 	// and body the behaviour that runs it on the service's state.
 	callSend
 end 'CallKind'

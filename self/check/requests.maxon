@@ -50,7 +50,7 @@ function requestTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 end 'requestTypeOf'
 
 // requestUnionOf is the request union of the service, made the first time a module names it and found after: a case for each
-// export instance method, its message kinds in source order with the first at 0, whose payload is the message's parameters by
+// export or public instance method, its message kinds in source order with the first at 0, whose payload is the message's parameters by
 // their names and types. Its code is named in the module of its service, where its cases are, as a message's send error's is.
 // It is noType for a generic service and for one a parameter of whose messages names no type.
 function requestUnionOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, service ast.TypeID) returns ast.TypeID

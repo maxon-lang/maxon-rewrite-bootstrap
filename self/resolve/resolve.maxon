@@ -1336,11 +1336,22 @@ function resolveCallExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	let argsRef = ast.callExprArgsRef(r.tree, id: id)
 	let n = r.tree.listLen(argsRef)
 	if n == 1 then recordDebugStreamName(r, callee: callee, arg: ast.argValue(r.tree, id: r.tree.listAt(argsRef, index: 0) as ast.NodeID))
+	notePostDependency(r, p: p, callee: callee)
 	for i in 0 upto n 'each'
 		let aNode = r.tree.listAt(argsRef, index: i) as ast.NodeID
 		resolveExpr(r, p: p, ms: ms, id: ast.argValue(r.tree, id: aNode), errs: errs)
 	end 'each'
 end 'resolveCallExpr'
+
+// notePostDependency makes a module that calls a method named post depend on the library's services module where the compile
+// has it: a handle's post gives the module's PostedMessage, whose name the caller need not write, so without the dependency
+// the services module is neither reached nor waited on (the driver's postedWritten loads it for such a program).
+function notePostDependency(mutates r Resolver, p ast.Project, callee ast.NodeID)
+	if r.tree.kindOf(callee) != ast.NodeKind.memberExpr or ast.memberExprName(r.tree, id: callee) != ast.postMethodName then return
+	let found = ast.libraryModuleNamed(p, name: ast.libraryServiceModule)
+	if not found.isSome() then return
+	r.res.addDep(found.unwrap(), offset: r.tree.startOf(callee))
+end 'notePostDependency'
 
 // recordDebugStreamName records the name that a call of __DebugStream.nameId writes, which the order numbers with the other
 // modules' (ast.NameIds): a string literal with no interpolation, as the check requires of it.

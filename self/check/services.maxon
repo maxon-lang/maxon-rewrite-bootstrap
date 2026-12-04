@@ -1,5 +1,5 @@
 // Services: `spawn T.f(args)` starts a `service` T, whose state the static factory f makes, and gives
-// its handle, a `T.handle`; a call of an export instance method of T through the handle is a message, which the service
+// its handle, a `T.handle`; a call of an export or public instance method of T through the handle is a message, which the service
 // handles one at a time on its own green thread. What crosses into a service is decided in one place, unsendable: a
 // value moves in, or is frozen and shared, and nothing borrowed crosses, so no part of a value is reachable from two
 // threads and no count but the atomic ones of frozen values, services and handles is stepped by two. A send fails at once
@@ -89,8 +89,8 @@ function holdsType(ts ast.TypeIDList, t ast.TypeID) returns bool
 	return false
 end 'holdsType'
 
-// callSend types a call through a handle: `shutdown`, a method of every handle, or a message, an export instance method of
-// the service's type. A message's arguments move into the service, its send fails with SendError, and a handler that
+// callSend types a call through a handle: `shutdown`, a method of every handle, or a message, an export or public instance
+// method of the service's type. A message's arguments move into the service, its send fails with SendError, and a handler that
 // returns or throws replies: the send gives the reply's promise, unless a discard drops it.
 function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, handle ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let mark = errs.count()
@@ -123,7 +123,7 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	let method = methodOf(c, p: p, ms: ms, t: state, name: name, node: call, errs: errs)
 	if failedSince(errs, mark: mark) then return ast.noType
 	if not isMessage(p, ms: ms, method: method) 'notMessage'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{name}' is not a message of '{nameOfType(p, ms: ms, t: handle)}': a handle reaches the export instance methods of '{nameOfType(p, ms: ms, t: state)}' that declare no type parameters of their own, each a message; export it, or call it inside a message", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{name}' is not a message of '{nameOfType(p, ms: ms, t: handle)}': a handle reaches the export and public instance methods of '{nameOfType(p, ms: ms, t: state)}' that declare no type parameters of their own, each a message; export it, or call it inside a message", errs: errs)
 		return ast.noType
 	end 'notMessage'
 	// A message of a generic service runs at the instance the handle is of.

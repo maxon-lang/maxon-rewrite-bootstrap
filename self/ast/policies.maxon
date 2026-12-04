@@ -40,9 +40,9 @@ export function declaresMember(td TypeDecl, name String) returns bool
 end 'declaresMember'
 
 // isMessageKind is whether the method of a type's body is a message kind of the type, a case of its message union: an export
-// instance method with no type parameters of its own, which a send through the type's handle runs.
+// or public instance method with no type parameters of its own, which a send through the type's handle runs.
 export function isMessageKind(f FuncDecl) returns bool
-	return not f.isStatic and f.visibility == "export" and f.typeParams.count() == 0
+	return not f.isStatic and reachesAsMessage(f.visibility) and f.typeParams.count() == 0
 end 'isMessageKind'
 
 // isMessageUnion is whether the union named so is the message union of a type, which only the parser declares: no name written

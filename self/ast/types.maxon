@@ -454,7 +454,7 @@ export type TypeEntry
 	export var hasDecl as bool
 	export var decl as DeclRef
 	export var isNoncopyable as bool
-	// isService is whether the type was declared with `service`, whose export instance methods are messages by declaration.
+	// isService is whether the type was declared with `service`, whose export and public instance methods are messages by declaration.
 	export var isService as bool
 	// statesPreconditions is, for an interface, whether a requirement of it or of an interface it extends states 'requires'
 	// lines, which the methods that meet it inherit.

@@ -419,7 +419,7 @@ export function isServiceMessage(tt TypeSlot, reads TypeTable, f FuncEntry) retu
 	let owner = typeEntry(tt, reads: reads, t: f.ownerTy).effectiveOrigin()
 	if not typeEntry(tt, reads: reads, t: owner).isService then return false
 	if f.generics.count() > typeEntry(tt, reads: reads, t: owner).typeParams.count() then return false
-	return visibilityOf(f.visibility) != Visibility.unexported
+	return reachesAsMessage(f.visibility)
 end 'isServiceMessage'
 
 // CrossingRefusal is a refusal of what an instance of a generic service carries: its code and its message.

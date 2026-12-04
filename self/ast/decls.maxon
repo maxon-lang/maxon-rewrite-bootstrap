@@ -269,6 +269,12 @@ export function visibilityOf(modifier String) returns Visibility
 	panic("'{modifier}' is not a visibility modifier")
 end 'visibilityOf'
 
+// reachesAsMessage is whether an instance method of a service written with the visibility modifier is a message: export or
+// public, as maxon's isProgramWideTier decides it (Project.maxon).
+export function reachesAsMessage(modifier String) returns bool
+	return visibilityOf(modifier) != Visibility.unexported
+end 'reachesAsMessage'
+
 // visibilityWord is the visibility as a diagnostic names it, which is Maxon's.
 export function visibilityWord(v Visibility) returns String
 	return match v 'v'
