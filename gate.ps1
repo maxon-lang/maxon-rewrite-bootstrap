@@ -45,8 +45,8 @@ try {
 		if ((Get-GateFingerprint) -eq $fingerprint) { [IO.File]::WriteAllText((Join-Path $root $stamp), $fingerprint) }
 	}
 	# PowerShell reads a bare word with commas (--part=main,fuzz) as an array, which it would hand on as several arguments: each is
-	# given back as the one word it was written as.
-	$words = foreach ($arg in $args) { if ($arg -is [array]) { $arg -join ',' } else { $arg } }
+	# given back as the one word it was written as. The list is kept a list when it holds one word, which is otherwise handed on as its letters.
+	$words = @(foreach ($arg in $args) { if ($arg -is [array]) { $arg -join ',' } else { $arg } })
 	& $gate @words
 	exit $LASTEXITCODE
 } finally {
