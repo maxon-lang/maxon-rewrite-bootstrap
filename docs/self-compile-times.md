@@ -595,6 +595,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | edadbe94 | The short-String hash skips cite the recorded difference, which says what a program sees | 210110 | 2598 | 2633 | 2619 | 8902901 | 830.5 | 861.1 | desky x64-windows |  | 1774 |
 | 2026-12-03 | 9d25814e | check --codegen carries every library function through code generation, and the gate runs it for the four targets | 210132 | 2664 | 2620 | 2624 | 8903925 | 824.2 | 854.1 | desky x64-windows |  | 1805 |
 | 2026-12-03 | d0553f55 | The runtime waits for the end of an open process, whoever started it | 210209 | 3675 | 3563 | 3557 | 8906485 | 813.2 | 842.5 | eric-pc x64-windows |  | 2414 |
+| 2026-12-03 | b508e536 | The scheduler's quiet state is maxon's: running = threads - idle - idle locked, decided under the lock, and the deadlock exit 92 is on again | 210203 | 1791 | 1766 | 1787 | 8631300 | 823.8 | — | joyces-macbook-pro.local arm64-macos |  | 1138 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
