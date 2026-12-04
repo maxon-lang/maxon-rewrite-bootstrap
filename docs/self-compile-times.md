@@ -603,6 +603,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-04 | 747d0275 | A run that verifies the IR shares the library and uses the build cache and the library index, and the runtime and the library are verified once, as they are compiled | 210404 | 1775 | 1798 | 1783 | 8640004 | 832.9 | — | joyces-macbook-pro.local arm64-macos |  | 1144 |
 | 2026-12-04 | 79f858a9 | Interrupts need no word past the seed's context, the hub drains its pipe right, and a default-ignored signal keeps its handler | 210881 | 2646 | 2655 | 2693 | 8932661 | 824.0 | 859.2 | desky x64-windows |  | 1803 |
 | 2026-12-04 | cdbb241a | A coalescing kind's pending message is always boxed, never a frame area | 210914 | 2657 | 2647 | 2649 | 8933557 | 838.3 | 870.9 | desky x64-windows |  | 1796 |
+| 2026-12-04 | d89d2856 | Windows runtime: read every BOOL and NTSTATUS result through dword and ntSuccess | 210914 | 3692 | 3671 | 3612 | 8933557 | 823.0 | 854.4 | eric-pc x64-windows |  | 2473 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
