@@ -593,6 +593,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | ea1d89f6 | A file and a directory of the library's raw surface do not cross to a service (E3217) | 210110 | 3603 | 3609 | 3553 | 8902901 | 815.9 | 845.5 | eric-pc x64-windows |  | 2444 |
 | 2026-12-03 | e8101adc | README records the commands deferred past the cutover, names what is off the event queue, and drops the leftover Go wording | 210110 | 2660 | 2608 | 2599 | 8902901 | 827.8 | 858.3 | desky x64-windows |  | 1779 |
 | 2026-12-03 | edadbe94 | The short-String hash skips cite the recorded difference, which says what a program sees | 210110 | 2598 | 2633 | 2619 | 8902901 | 830.5 | 861.1 | desky x64-windows |  | 1774 |
+| 2026-12-03 | 9d25814e | check --codegen carries every library function through code generation, and the gate runs it for the four targets | 210132 | 2664 | 2620 | 2624 | 8903925 | 824.2 | 854.1 | desky x64-windows |  | 1805 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
