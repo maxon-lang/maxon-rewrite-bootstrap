@@ -1351,10 +1351,10 @@ let specRunPrefix = ".spec-run-"
 
 // specCacheDirectory is the build cache of the run's compiles: a directory in the run's own, so that it starts empty and goes
 // with it, and the stdlib's modules, which every test names and which are the most of each compile, are compiled once for each
-// variant of the library and options the tests have rather than once for each test. It is nothing when MINIMAXON_CACHE turns
-// the cache off.
+// variant of the library and options the tests have rather than once for each test. It is nothing when the cache is off
+// (cacheIsOff).
 function specCacheDirectory(runDirectory String) returns String
-	if (try Process.environmentVariable(cacheVariable) otherwise "") == cacheOff then return ""
+	if cacheIsOff() then return ""
 	let dir = project.joinPath(runDirectory, name: specCacheName)
 	if not makeDirectories(dir) then return ""
 	return dir

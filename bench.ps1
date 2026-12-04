@@ -12,7 +12,7 @@
 #   .\bench.ps1
 #   .\bench.ps1 -Compiler bin\c1.exe -Target x64-linux -Runs 11
 param(
-	[string]$Compiler = 'bin\minimaxon.exe',
+	[string]$Compiler = 'bin\maxon.exe',
 	[ValidateSet('x64-windows', 'x64-linux')][string]$Target = 'x64-windows',
 	[ValidateRange(1, 1000)][int]$Runs = 7
 )

@@ -345,7 +345,7 @@ function throwingEntries() returns ThrowingEntries
 	let listed = try Directory.list(dir) otherwise return throwing
 	for entry in listed 'files'
 		let name = entry.filename()
-		if name.startsWith(".") then continue 'files' // .maxon/, where `minimaxon test` stages its copy, which the suffix matches
+		if name.startsWith(".") then continue 'files' // .maxon/, where `maxon test` stages its copy, which the suffix matches
 		if name.endsWith(".maxon") then names.push(name)
 	end 'files'
 	names.sort()

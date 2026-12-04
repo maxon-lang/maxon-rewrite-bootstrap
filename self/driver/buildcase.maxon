@@ -8,7 +8,7 @@ let commandCasePrefixes = ["// build:", "// run:", "// test:", "// execute:", wh
 
 // wholeLinePrefix starts a command line of its own words alone, which need not start with a command: `help`, `version`, a program
 // to run with no command word, or options before the command.
-let wholeLinePrefix = "// minimaxon:"
+let wholeLinePrefix = "// maxon:"
 
 let expectStdoutHoldsPrefix = "// expect-stdout:"
 
@@ -17,7 +17,7 @@ let expectStderrPrefix = "// expect-stderr:"
 let expectFilePrefix = "// expect-file:"
 
 // The command of wholeLinePrefix, the word between its comment mark and its colon, is the compiler, whose words follow.
-let wholeLineCommand = "minimaxon"
+let wholeLineCommand = "maxon"
 
 // The command of a prefix is its word between the comment mark and the colon.
 let commandCaseMarkLength = 3 as Count

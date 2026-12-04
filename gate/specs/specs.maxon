@@ -10,7 +10,7 @@ let compilerFlag = "--compiler="
 let advanceSourceFlag = "--advance-source"
 
 // converterCompilerVariable names the compiler that the converter lays out what it writes with.
-let converterCompilerVariable = "MINIMAXON"
+let converterCompilerVariable = "MAXON_COMPILER"
 
 let specsDirectory = "specs"
 

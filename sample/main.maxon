@@ -1,9 +1,9 @@
 // sample profiles an executable that minimaxon built: it runs a command line, samples where its main thread is (with -threads,
 // each of its threads that ran since its last sample) with the library's Sampler at a fixed interval, walks the chain of rbp
-// frames in the stack the Sampler copied, and prints the functions by samples, using the symbol map that `minimaxon build
+// frames in the stack the Sampler copied, and prints the functions by samples, using the symbol map that `maxon build
 // --emit-map` writes beside the executable.
 
-let usage = "usage: sample [-threads] [-top N] [-focus TEXT,...] [-o FILE] <exe> [arg...]\n\nRuns <exe> with its arguments, samples where its main thread is (with -threads, each of its threads that ran since its\nlast sample, so that a parked or blocked thread adds nothing), and prints the functions by the samples they were running in\n(self) and by the samples they were on the stack in (total), with the callers of the top functions. The map is <exe>.map,\nwhich minimaxon build --emit-map writes. The profile goes to standard error, or to -o FILE; the program's own output is\nwritten where sample's goes when it ends. sample exits with the program's exit code."
+let usage = "usage: sample [-threads] [-top N] [-focus TEXT,...] [-o FILE] <exe> [arg...]\n\nRuns <exe> with its arguments, samples where its main thread is (with -threads, each of its threads that ran since its\nlast sample, so that a parked or blocked thread adds nothing), and prints the functions by the samples they were running in\n(self) and by the samples they were on the stack in (total), with the callers of the top functions. The map is <exe>.map,\nwhich maxon build --emit-map writes. The profile goes to standard error, or to -o FILE; the program's own output is\nwritten where sample's goes when it ends. sample exits with the program's exit code."
 
 let exitUsage = 2 as ExitCode
 
@@ -138,7 +138,7 @@ end 'main'
 	// readMap reads the map that --emit-map writes, a line `<rva> <size> <symbol>` for each function in address order.
 	function readMap(path String) returns Symbols throws Failure
 		let at = try FilePath.from(path) otherwise throw Failure.failed("{path} is not a path")
-		let text = try File.readText(at) otherwise throw Failure.failed("cannot read {path} (build the program with minimaxon build --emit-map)")
+		let text = try File.readText(at) otherwise throw Failure.failed("cannot read {path} (build the program with maxon build --emit-map)")
 		var symbols = Symbols.create(0)
 		for (n, line) in text.split("\n").enumerated() 'lines'
 			let trimmed = line.trim()

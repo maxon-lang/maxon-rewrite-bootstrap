@@ -40,13 +40,6 @@ export function versionCommand(words Array with String, target String) returns E
 	return 0
 end 'versionCommand'
 
-// upgradeCommand is `upgrade`, which maxon's install updates itself by. Until the compiler takes the `maxon` name there is no
-// published release of it to update to, so it refuses and says when it arrives, rather than reading as an unknown command.
-export function upgradeCommand() returns ExitCode
-	printError("error: {programName} {upgradeCommandName} is not available yet: it arrives when {programName} takes the 'maxon' name and is installed as maxon's releases are. Until then, build it again from its repository's sources to update it.\n")
-	return refusedExitCode
-end 'upgradeCommand'
-
 // helpCommand is `help [<command>]`: the whole reference, or one command's part of it. targets are the names of the targets,
 // which the option that names one lists.
 export function helpCommand(words Array with String, targets String) returns ExitCode

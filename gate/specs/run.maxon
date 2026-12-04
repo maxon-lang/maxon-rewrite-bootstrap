@@ -18,10 +18,10 @@ let hashTierVariable = "MAXON_HASH_TIER"
 let wslVariable = "WSLENV"
 
 // cacheVariable turns the compiler's build cache off, or names its directory.
-let cacheVariable = "MINIMAXON_CACHE"
+let cacheVariable = "MAXON_RUN_CACHE_ROOT"
 
 // stampEnvironment is the environment that a test inherits and a result can follow.
-let stampEnvironment = ["MAXON_MAX_PROCS", "MAXON_HASH_SEED", "MAXON_HASH_TIER", "MINIMAXON_CACHE"]
+let stampEnvironment = ["MAXON_MAX_PROCS", "MAXON_HASH_SEED", "MAXON_HASH_TIER", "MAXON_RUN_CACHE_ROOT"]
 
 let interpretFlag = "--interpret"
 
@@ -460,7 +460,7 @@ end 'runFailure'
 
 // record writes specs/passed.txt again from a run of every spec test as specs/ are, with no conversion (`gate specs --record`):
 // the run of the regeneration, under the same pins of the hash's seed and tier and with the interpreter, so that what it records
-// is what the gate's spec step requires. A run of `minimaxon spec-test specs --record-passed` by hand has none of the pins, and
+// is what the gate's spec step requires. A run of `maxon spec-test specs --record-passed` by hand has none of the pins, and
 // records what passes under the processor's own hash tier.
 function record() throws sys.Failure
 	let compiler = try compilers.Builder.make().current()

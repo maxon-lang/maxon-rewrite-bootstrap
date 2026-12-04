@@ -52,7 +52,7 @@ export function pathsDigest(paths StringArray, omit Omitted) returns String thro
 end 'pathsDigest'
 
 // walk adds every file below dir that omit keeps, but in a directory below it whose name starts with a dot, which holds no
-// module (the compiler's listDirectory), as `.maxon/`, where `minimaxon test` stages a copy of the sources it tests.
+// module (the compiler's listDirectory), as `.maxon/`, where `maxon test` stages a copy of the sources it tests.
 function walk(dir String, omit Omitted, mutates files StringArray) throws sys.Failure
 	let listed = try Directory.list(try sys.pathOf(dir)) otherwise throw sys.fail("stamp: cannot list {dir}")
 	for entry in listed 'entries'

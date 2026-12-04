@@ -44,7 +44,7 @@ minimaxon's in about a third of the runs, so for a comparison pin the whole run:
 `run.sh` needs a shell (Git Bash has one), and its binaries need `.exe`, so the lane is run by hand:
 
 ```
-bin/minimaxon build bench/idle/server.maxon --output=bin/idle-server.exe
+bin/maxon build bench/idle/server.maxon --output=bin/idle-server.exe
 go -C bench build -o ../bin/idle-peer.exe ./idle/peer
 bin/idle-peer.exe run -n 16000 -port 47001 -wake 10000 -idle 30s -label minimaxon -- bin/idle-server.exe
 bin/idle-peer.exe run -n 16000 -port 47002 -wake 10000 -idle 30s -label go -- bin/idle-peer.exe goserver
@@ -493,15 +493,15 @@ key and the signature are generated test values written into the file). Each lin
 milliseconds it took; the programs check nothing and have no `//>` lines, so they are not in `tests/bench`.
 
 `bench/crypto/maxon/` holds maxon's source of each, which no step of the gate compiles; the minimaxon files are its conversion
-(the converter, `convert/`, then `minimaxon fix`, which only changes a let to a var and adds the tries of checked arithmetic). Build and run
+(the converter, `convert/`, then `maxon fix`, which only changes a let to a var and adds the tries of checked arithmetic). Build and run
 each three times on an otherwise idle machine:
 
     maxon build bench/crypto/maxon/aes-gcm.maxon --output=<dir>/aes-gcm-maxon      # from outside maxon's checkout
-    bin/minimaxon build bench/crypto/aes-gcm.maxon --output=<dir>/aes-gcm-minimaxon
-    (the same for crypto.maxon; on Windows bin\minimaxon.exe and maxon.exe)
+    bin/maxon build bench/crypto/aes-gcm.maxon --output=<dir>/aes-gcm-minimaxon
+    (the same for crypto.maxon; on Windows bin\maxon.exe and maxon.exe)
 
-To convert again: `bin/minimaxon build convert --output=bin/convert`, `MINIMAXON=$PWD/bin/minimaxon bin/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
-then `bin/minimaxon fix bench/crypto/aes-gcm.maxon`.
+To convert again: `bin/maxon build convert --output=bin/convert`, `MAXON_COMPILER=$PWD/bin/maxon bin/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
+then `bin/maxon fix bench/crypto/aes-gcm.maxon`.
 
 On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:
 
@@ -623,7 +623,7 @@ the stitched GHASH of `aesCtrOctets`, which a `--debug-info` build's lines give 
 1 GiB with the coroutine: 348 asks and 590 signals in 1.09 s, about 3.2 asks a 10 ms slice where the design is one; with the
 service: 21 asks and 209 signals in 0.57 s, most of them asks again of a thread that has not yet taken its stop.
 
-Where the time goes (`sample` of a `--debug-info` build, symbolized with `minimaxon debug --symbolize`):
+Where the time goes (`sample` of a `--debug-info` build, symbolized with `maxon debug --symbolize`):
 - The transfer, with the same suite: the ChaCha20 key stream. It ran on a portable loop over 32-bit words, where Go's is
   NEON assembly, and now runs four blocks at a time on the vectors (`runtime/chacha.maxon`, `__Builtins.chacha20Xor`): the key
   stream alone 1,240 MB/s at 16 KiB, Poly1305 3,790 MB/s (64-bit limbs with `mulHigh`), so a seal is three quarters ChaCha20.

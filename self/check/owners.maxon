@@ -1,7 +1,7 @@
 // The owner analysis of the ownership pass. The owner of a service, `T.owner`, is a value that cannot be dropped there
 // (Checker.ownersLinear): a scope that holds one ends it, by `o.wait()`, `o.shutdown()` or `o.stopNow()`, or moves it on.
-// What the pass finds of an owner that is not ended is E3919, with the fix that writes the ends: `minimaxon fix`,
-// `minimaxon rewrite --owners` and the fix of the spec tests make those fixes.
+// What the pass finds of an owner that is not ended is E3919, with the fix that writes the ends: `maxon fix`,
+// `maxon rewrite --owners` and the fix of the spec tests make those fixes.
 //
 // A finding is linear where it is what E3919 decides of an owner: one left held at an exit or a block's end, a bare spawn
 // statement, a value that holds an owner dropped, an owner ended on one path only. The one finding that is not is a one-shot

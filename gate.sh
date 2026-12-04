@@ -33,7 +33,7 @@ fi
 gate=bin/gate$exe
 stamp=bin/gate.fingerprint
 
-# inputs lists what a build of gate/ reads, but a directory whose name starts with a dot, which holds no module (`minimaxon test`
+# inputs lists what a build of gate/ reads, but a directory whose name starts with a dot, which holds no module (`maxon test`
 # stages a copy of the sources it tests in `.maxon/`).
 inputs() {
 	find "$builder" gate runtime stdlib -name '.?*' -prune -o -type f "$@" -print

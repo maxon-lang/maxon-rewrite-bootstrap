@@ -368,7 +368,7 @@ function declaredTestPlan(projectFile String, targets ast.StringList, word Strin
 	end 'named'
 	if targets.count() == 0 then return TestPlan.walk
 	if targets.count() > 1 'several'
-		printError("error: {project.lastComponent(projectFile)} declares {targets.count()} targets, and `minimaxon test` compiles the sources of a project's one target:\n")
+		printError("error: {project.lastComponent(projectFile)} declares {targets.count()} targets, and `maxon test` compiles the sources of a project's one target:\n")
 		printEntryWords(targets)
 		return TestPlan.ended(refusedExitCode)
 	end 'several'
@@ -547,23 +547,32 @@ end 'runRunner'
 // forwardedWith runs the program at path with the arguments, under the compiler's environment and the overrides, in the directory,
 // with its standard streams the compiler's own, as maxon's spawnForwarding does, and gives its exit code.
 function forwardedWith(path String, arguments StringArray, overrides EnvMap, consumes directory WorkingDirectory) returns ExitCode
+	return forwardedFrom(path, arguments: arguments, overrides: overrides, directory: directory, input: InputSource.inherit, speaker: forwardSpeaker)
+end 'forwardedWith'
+
+// forwardSpeaker is the word that starts what the compiler says of a program of a build it runs.
+let forwardSpeaker = "build"
+
+// forwardedFrom is forwardedWith with the program's standard input taken from input, and what the compiler says of the program
+// started by speaker, maxon's spawnForwarding.
+export function forwardedFrom(path String, arguments StringArray, overrides EnvMap, consumes directory WorkingDirectory, consumes input InputSource, speaker String) returns ExitCode
 	let program = try FilePath.from(path) otherwise panic("manifest: the program {path} is no path")
 	var config = Configuration.create(MxExecutable.path(program))
 	config.arguments = arguments.clone()
 	config.environment = Environment.inheritUpdating(overrides.clone())
-	config.standardInput = InputSource.inherit
+	config.standardInput = input
 	config.standardOutput = OutputDestination.inherit
 	config.standardError = OutputDestination.inherit
 	config.workingDirectory = directory
 	let ran = try config.run() otherwise (e) 'unspawnable'
-		printError("build: could not run {path} ({e.displayReason()})\n")
+		printError("{speaker}: could not run {path} ({e.displayReason()})\n")
 		return refusedExitCode
 	end 'unspawnable'
 	return match ran.status 'status'
 		exited(code) gives code as ExitCode
-		signalled(signal) gives killedBy(path, signal: signal)
+		signalled(signal) gives killedBy(path, signal: signal, speaker: speaker)
 	end 'status'
-end 'forwardedWith'
+end 'forwardedFrom'
 
 // forwarded runs the program at path with the arguments as though it had been started by name, as maxon's `execute` runs one:
 // the compiler's environment, working directory and standard streams are its own, and its exit code is the compiler's.
@@ -629,8 +638,8 @@ function invocationArguments() returns StringArray
 	return arguments
 end 'invocationArguments'
 
-function killedBy(runner String, signal ExitInt) returns ExitCode
-	printError("build: {runner} was killed by signal {signal}\n")
+function killedBy(runner String, signal ExitInt, speaker String) returns ExitCode
+	printError("{speaker}: {runner} was killed by signal {signal}\n")
 	return refusedExitCode
 end 'killedBy'
 

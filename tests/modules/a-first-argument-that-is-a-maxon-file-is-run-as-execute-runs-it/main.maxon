@@ -1,4 +1,4 @@
-// minimaxon: main.maxon alpha -b
+// maxon: main.maxon alpha -b
 //> alpha -b
 // expect-exit: 3
 function main() returns ExitCode

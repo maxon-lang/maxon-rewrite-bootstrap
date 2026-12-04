@@ -2,7 +2,7 @@
 
 The runtime as Maxon source: one module, compiled with every program that `self/` builds. The design (how a compile
 finds this directory, the `__Raw` intrinsics, how an entry the compiler calls maps to a function here, the globals) is
-the root README's section "The runtime". `minimaxon check runtime` checks it, and `.\check.ps1` runs that.
+the root README's section "The runtime". `maxon check runtime` checks it, and `.\check.ps1` runs that.
 
 | File | Entries the compiler calls | Holds |
 |---|---|---|

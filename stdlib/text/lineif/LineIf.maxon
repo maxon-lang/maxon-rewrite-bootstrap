@@ -1,5 +1,5 @@
 // Block ifs that the single-line form says the same are written in that form (README, "The subset"), by the rule that
-// `minimaxon rewrite --single-line-if` follows (self/syntax/lineif.maxon), over text in fmt's layout, where an if is three
+// `maxon rewrite --single-line-if` follows (self/syntax/lineif.maxon), over text in fmt's layout, where an if is three
 // lines of a known shape. The programs that write Maxon as text, the converter (convert/) and the generators (gen/), put
 // what they write through it.
 

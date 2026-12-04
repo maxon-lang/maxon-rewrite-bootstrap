@@ -164,10 +164,15 @@ function nearestDirectory(start String, name String) returns Option with String
 	return Option.none
 end 'nearestDirectory'
 
+// samePath is whether paths a and b name one place, compared whole and without case.
+export function samePath(a String, b String) returns bool
+	return sameText(absolutePath(a), b: absolutePath(b))
+end 'samePath'
+
 // isHomeDirectory is whether path is the directory found, where one was.
 function isHomeDirectory(path String, found Option with String) returns bool
 	return match found 'found'
-		some(dir) gives sameText(absolutePath(path), b: absolutePath(dir))
+		some(dir) gives samePath(path, b: dir)
 		none gives false
 	end 'found'
 end 'isHomeDirectory'

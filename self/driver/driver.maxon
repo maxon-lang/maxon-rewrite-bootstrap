@@ -6,7 +6,7 @@ let irExtension = ".ir"
 
 let mapExtension = ".map"
 
-// scriptExtension ends a first argument that is a program to run, as maxon's: `minimaxon hello.maxon a b` is `minimaxon execute hello.maxon a b`,
+// scriptExtension ends a first argument that is a program to run, as maxon's: `maxon hello.maxon a b` is `maxon execute hello.maxon a b`,
 // which is what a kernel hands the interpreter of a file whose first line is `#!/usr/bin/env maxon`.
 let scriptExtension = ".maxon"
 
@@ -252,7 +252,7 @@ export function run(args Array with String) returns ExitCode
 	if command == commandline.monitorCommandName then return monitorCommand(rest)
 	if command == commandline.initCommandName then return projectfile.initCommand(positionals)
 	if command == commandline.helpCommandName then return commandline.helpCommand(positionals, targets: targetRoster())
-	if command == commandline.upgradeCommandName then return commandline.upgradeCommand()
+	if command == commandline.upgradeCommandName then return upgradeCommand(positionals, words: words, home: options.home)
 	if command == commandline.versionCommandName then return commandline.versionCommand(positionals, target: hostTarget().name())
 	if command == commandline.buildCommandName then return buildCommand(rest, output: output, options: options)
 	if command == commandline.runCommandName then return runCommand(rest, output: output, options: options)

@@ -68,15 +68,15 @@ jobs:
       - name: Build the compiler from the seed
         run: |
           mkdir -p bin
-          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/minimaxon
+          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/maxon
       - name: Cross-build the compiler for arm64 Linux
         env:
-          MINIMAXON_CACHE: "off"
-        run: ./bin/minimaxon build --hash-env self --target=arm64-linux --output=bin/minimaxon-arm64-linux
+          MAXON_RUN_CACHE_ROOT: "off"
+        run: ./bin/maxon build --hash-env self --target=arm64-linux --output=bin/maxon-arm64-linux
       - uses: actions/upload-artifact@v4
         with:
-          name: minimaxon-arm64-linux
-          path: bin/minimaxon-arm64-linux
+          name: maxon-arm64-linux
+          path: bin/maxon-arm64-linux
           if-no-files-found: error
           retention-days: 1
 
@@ -89,15 +89,15 @@ jobs:
       - name: Build the compiler from the seed
         run: |
           mkdir -p bin
-          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/minimaxon
+          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/maxon
       - name: Fuzz
         env:
           START: ${{ needs.prepare.outputs.start }}
           COUNT: ${{ needs.prepare.outputs.count }}
           FUZZ_OUT: ${{ runner.temp }}/fuzz
         run: |
-          ./bin/minimaxon build fuzzshards --output=bin/fuzzshards
-          ./bin/fuzzshards bin/minimaxon "$START" "$COUNT" --native
+          ./bin/maxon build fuzzshards --output=bin/fuzzshards
+          ./bin/fuzzshards bin/maxon "$START" "$COUNT" --native
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -114,22 +114,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: minimaxon-arm64-linux
+          name: maxon-arm64-linux
           path: bin
       # An artifact keeps no file mode. The compiler takes the name it has on every other host, so that the reproduction command
       # is the same; it finds runtime/ and stdlib/ by walking up from bin/.
       - name: Make the compiler executable
         run: |
-          mv bin/minimaxon-arm64-linux bin/minimaxon
-          chmod +x bin/minimaxon
+          mv bin/maxon-arm64-linux bin/maxon
+          chmod +x bin/maxon
       - name: Fuzz
         env:
           START: ${{ needs.prepare.outputs.start }}
           COUNT: ${{ needs.prepare.outputs.count }}
           FUZZ_OUT: ${{ runner.temp }}/fuzz
         run: |
-          ./bin/minimaxon build fuzzshards --output=bin/fuzzshards
-          ./bin/fuzzshards bin/minimaxon "$START" "$COUNT" --native
+          ./bin/maxon build fuzzshards --output=bin/fuzzshards
+          ./bin/fuzzshards bin/maxon "$START" "$COUNT" --native
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

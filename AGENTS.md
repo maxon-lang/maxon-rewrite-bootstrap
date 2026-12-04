@@ -58,7 +58,7 @@ not be on `PATH` in a fresh shell) builds only the Go side of the benchmarks' co
 .\build.ps1
 ```
 
-builds the day-to-day compiler, `bin\minimaxon.exe`: the seed builds C1 into `bin\`, and C1 builds `self/`, so it
+builds the day-to-day compiler, `bin\maxon.exe`: the seed builds C1 into `bin\`, and C1 builds `self/`, so it
 carries today's code generator. It is the one compiler of the gate and its regenerations, which build it first when it is
 not built from the sources as they are.
 
@@ -66,7 +66,7 @@ not built from the sources as they are.
 .\check.ps1
 ```
 
-is the gate (`.\gate.ps1 check`): it builds one compiler from the seed (`bin\minimaxon.exe`), runs the generators
+is the gate (`.\gate.ps1 check`): it builds one compiler from the seed (`bin\maxon.exe`), runs the generators
 (`gen/`, built by the seed) and fails if a generated file changed, and then has that compiler run `selftest`, `check runtime`, `check self`,
 `fmt --check`, the corpus, the corpus again for `--target=x64-linux` (compiled for Linux and run under WSL, so WSL and
 a distribution must be installed: the step fails without them and never skips), every spec test (failing when one that
@@ -95,7 +95,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
   Land the feature written without using it, run `.\seed.ps1`, and commit the new seed on its own (`seed/README.md`).
 - **Add a test only when** a bug would otherwise come back, or nothing in the corpus covers a feature. A test of a part
   of the compiler is a `test 'name'` declaration in a `.maxtest` file of its module's directory, run by
-  `minimaxon test self/<module>` (all of them by `selftest`); a test of a generator or of the gate is a `.maxtest` file of its module in `gen/` or `gate/`.
+  `maxon test self/<module>` (all of them by `selftest`); a test of a generator or of the gate is a `.maxtest` file of its module in `gen/` or `gate/`.
 - **Corpus tests** under `tests/` run whole programs (`tests/run/`), diagnostics (`tests/errors/`, with
   `// expect-error: CODE [at L:C]`), programs that must only compile clean (`tests/check/`), claims about the optimized IR
   of a program's functions (`tests/ir/`, with `// expect-ir: <function> has no|has some|has N <op>` and `calls|does not call

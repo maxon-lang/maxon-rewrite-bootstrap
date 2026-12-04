@@ -144,7 +144,7 @@ export let MxdbgNoInlineSite = 4294967295 as MxdbgIndex
 export let MxdbgNoSourceFile = 4294967295 as MxdbgIndex
 
 // Line-row flag bits: every row is a statement boundary, and a line entry is where control enters the row's source line from
-// another one. coverage marks a row a --coverage build counts, which no minimaxon build is.
+// another one. coverage marks a row a --coverage build counts, which no build of this compiler is.
 export let MxdbgLineFlagStatement = 1 as MxdbgIndex
 
 export let MxdbgLineFlagCoverage = 2 as MxdbgIndex

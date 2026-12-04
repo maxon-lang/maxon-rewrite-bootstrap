@@ -30,10 +30,10 @@ Every generator runs from the repository's root and names its files from there.
 `.\gate.ps1 generate` runs every generator, and the gate's step `generators` runs it and fails when a `*_gen.*` file
 changed. Both build `gen/` with the seed (`gate/programs`, shared with `convert/`, which keeps the build with a stamp of
 what it was built from and builds nothing while that stays as it is), so `gen/` uses only what the seed compiles, as `gate/` does.
-`bin/minimaxon` is built from the generated files that the generators write again, so it cannot build them: after a rebase that
+`bin/maxon` is built from the generated files that the generators write again, so it cannot build them: after a rebase that
 kept main's copy of a generated file in conflict (`gate land`), `self/` names what only the merged tables give, and no compiler
 of the sources builds until the generators ran. A stale generated file fails the step. The build cache makes the build of an unchanged
-`gen/` about 0.06 s. The tests (`*.maxtest`) run in the step `generators' tests` (`minimaxon test gen`), and the step
+`gen/` about 0.06 s. The tests (`*.maxtest`) run in the step `generators' tests` (`maxon test gen`), and the step
 `layout` holds `gen/` to `fmt`.
 
 ## A new generator

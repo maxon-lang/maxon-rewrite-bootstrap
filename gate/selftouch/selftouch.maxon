@@ -2,8 +2,14 @@
 // a developer: selfab compares two versions of the compiler by it, and gate selftime records it in each row of
 // docs/self-compile-times.md (cachedrebuild). The rebuild runs in a copy of the checkout, so the checkout is never touched.
 
-// cacheVariable names the compiler's environment variable that gives the directory of its build cache.
-export let cacheVariable = "MINIMAXON_CACHE"
+// cacheVariable names the compiler's environment variable that gives the root of maxon's caches, whose build cache is the
+// directory moduleCacheIn names, or turns the build cache off with the value off (self/driver/cache.maxon).
+export let cacheVariable = "MAXON_RUN_CACHE_ROOT"
+
+// moduleCacheIn is the directory of the build cache under the root of maxon's caches named root.
+export function moduleCacheIn(root String) returns String
+	return sys.joined(sys.joined(root, rel: "maxon"), rel: "modules")
+end 'moduleCacheIn'
 
 // scratchName is the prefix of the temporary directory that holds the copy.
 let scratchName = "selftouch-"

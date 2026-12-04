@@ -10,17 +10,15 @@
 // and extensions' bodies and the IR of its leaves, which a caller inlines, so an edit of any other body changes M's key and
 // no summary, and the modules that name M keep their keys. A module whose stages found an error never gets an entry.
 
-// cacheVariable is minimaxon's own switch of the cache, for the compiler's development: off turns the cache off, and a
-// directory is the cache's directory itself. Unset or empty, the cache is in the root maxon keeps its caches in.
-let cacheVariable = "MINIMAXON_CACHE"
-
-let cacheOff = "off"
-
 // The root of maxon's caches is the first of these that names a directory the compiler can make, as maxon-bin's
 // Run/CacheRoot.maxon chooses it: <cacheRootVariable>/maxon, <home>/.maxon/cache, <local application data>/maxon on Windows,
 // then <the directory of temporary files>/maxon. Every row is a directory a variable names, never a default such as /tmp,
-// since a cache under a directory anybody can write is shared with every user of the machine.
+// since a cache under a directory anybody can write is shared with every user of the machine. cacheRootVariable set to
+// cacheOff, a value that names no root, turns the build cache off, for the compiler's development (the gate times and checks
+// builds without it).
 let cacheRootVariable = "MAXON_RUN_CACHE_ROOT"
+
+let cacheOff = "off"
 
 let vendorFolder = "maxon"
 
@@ -28,12 +26,14 @@ let userFolder = ".maxon"
 
 let userCacheFolder = "cache"
 
-// moduleCacheFolder is the build cache's directory in that root: maxon's own caches there are directories named for its
-// commands and its library cache (build, run, library and the like), none of them this name.
-let moduleCacheFolder = "minimaxon"
+// moduleCacheFolder is the build cache's directory in that root: maxon-bin's caches there are directories named for its
+// commands and its library cache (build, run, project, library), none of them this name, and its entries begin with no
+// entryMagic, so neither compiler takes the other's files for its own.
+let moduleCacheFolder = "modules"
 
-// entryMagic and entryFormat begin every entry, so that a file of another kind or of an earlier layout is no entry.
-let entryMagic = "minimaxon build cache entry"
+// entryMagic and entryFormat begin every entry, so that a file of another kind, of another compiler or of an earlier layout is
+// no entry.
+let entryMagic = "maxon module cache entry"
 
 let entryFormat = 2 as Count
 
@@ -57,15 +57,10 @@ let trimStampName = "trim.txt"
 
 let clockName = "clock"
 
-// cacheDirectory is the directory of the build cache, made if it is not there, or nothing when cacheVariable turns the cache
-// off or no root of maxon's can be made. A host with no root compiles without the cache, as maxon's library cache does.
+// cacheDirectory is the directory of the build cache, made if it is not there, or nothing when the cache is off (cacheIsOff) or
+// no root of maxon's can be made. A host with no root compiles without the cache, as maxon's library cache does.
 function cacheDirectory() returns String
-	let named = try Process.environmentVariable(cacheVariable) otherwise ""
-	if named == cacheOff then return ""
-	if named != "" 'named'
-		if not makeDirectories(named) then return ""
-		return named.clone()
-	end 'named'
+	if cacheIsOff() then return ""
 	for row in cacheRootRows() 'rows'
 		let base = try Process.environmentVariable(row.variable) otherwise continue 'rows'
 		if base == "" then continue 'rows'
@@ -77,6 +72,11 @@ function cacheDirectory() returns String
 	end 'rows'
 	return ""
 end 'cacheDirectory'
+
+// cacheIsOff is whether cacheRootVariable turns the build cache off.
+function cacheIsOff() returns bool
+	return (try Process.environmentVariable(cacheRootVariable) otherwise "") == cacheOff
+end 'cacheIsOff'
 
 // CacheRootRow is a place maxon keeps its caches: a variable that names a directory, and the folder in it that is maxon's.
 type CacheRootRow
@@ -696,7 +696,7 @@ function namedSettled(c Compile, p ast.Project, m Count, settled Placed, plans A
 	return true
 end 'namedSettled'
 
-// withCache is options with the build cache that the environment names (cacheVariable, off for none), unless the compile
+// withCache is options with the build cache that the environment names (cacheRootVariable, off for none), unless the compile
 // writes the IR, which needs every module's, or writes debug info, whose lines a cached unit does not keep.
 function withCache(options Options) returns Options
 	var cached = options.clone()
@@ -974,8 +974,8 @@ let cacheClearVerb = "clear"
 function cacheCommand(rest StringArray) returns ExitCode
 	let dir = cacheDirectory()
 	if dir == "" 'none'
-		if (try Process.environmentVariable(cacheVariable) otherwise "") == cacheOff 'off'
-			printError("cache: there is no build cache: {cacheVariable} is {cacheOff}\n")
+		if cacheIsOff() 'off'
+			printError("cache: there is no build cache: {cacheRootVariable} is {cacheOff}\n")
 		end 'off' else 'unmade'
 			printError("cache: there is no build cache: none of {cacheRootVariables()} names a directory this compiler can make; set {cacheRootVariable} to a writable directory\n")
 		end 'unmade'
@@ -1023,7 +1023,7 @@ end 'failCacheCommand'
 // same, and nothing in it is ever relocated.
 let checkedExtension = ".checked"
 
-let checkedMagic = "minimaxon build cache checked state"
+let checkedMagic = "maxon module cache checked state"
 
 let checkedFormat = 3 as Count
 

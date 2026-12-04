@@ -6,7 +6,7 @@
 function usageText() returns String
 	var lines = StringArray.create(0)
 	lines.push("usage:")
-	lines.push("  benchrun build --target=<arch>-<os> --out=<dir> [--compiler=bin/minimaxon.exe] [--root=.]")
+	lines.push("  benchrun build --target=<arch>-<os> --out=<dir> [--compiler=bin/maxon.exe] [--root=.]")
 	lines.push("      Builds each program of tests/bench with the compiler and its Go counterpart (tests/bench/go) for the target into <dir>,")
 	lines.push("      with a manifest and run.sh (POSIX sh) and run.ps1 (Windows) that run them and write one results file.")
 	lines.push("  benchrun run --target=x64-windows|x64-linux [--rounds=7] [--results=bench-<target>.txt] [--compiler=...] [--root=.]")
@@ -27,7 +27,7 @@ let exitUsage = 2 as ExitCode
 let defaultRounds = 7 as Count
 
 // defaultCompilerName is the compiler that check.ps1 builds, without its extension.
-let defaultCompilerName = "bin/minimaxon"
+let defaultCompilerName = "bin/maxon"
 
 function main() returns ExitCode
 	var args = StringArray.create(0)

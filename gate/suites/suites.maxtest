@@ -42,7 +42,7 @@ test 'no lane of an x64 host runs arm64-linux'
 		let fault = try faultRunner(h, t: "arm64-linux", exe: "overflow") otherwise panic("{h.target} has no fault runner")
 		if fault.why == "" then panic("{h.target} (host-only {h.hostOnly}) runs the fault line of arm64-linux's program")
 		if h.windows() and not h.hostOnly then continue 'hosts'
-		let suite = Suite.make(h.clone(), compiler: "minimaxon")
+		let suite = Suite.make(h.clone(), compiler: "maxon")
 		for lane in reached(suite) 'lanes'
 			if lane.contains("arm64-linux") then panic("{h.target} (host-only {h.hostOnly}) has the lane {lane}")
 		end 'lanes'
@@ -61,7 +61,7 @@ end 'no lane of an x64 host runs arm64-linux'
 // behaviours reruns.
 test 'the arm64 Linux job reaches what only it runs'
 	let h = Host.of("arm64-linux", hostOnly: false, part: "")
-	let suite = Suite.make(h.clone(), compiler: "minimaxon")
+	let suite = Suite.make(h.clone(), compiler: "maxon")
 	let lanes = reached(suite)
 	for name in ["selftest", "debug info", "specs", specsUnsharedStep, "corpus", "behaviours"] 'names'
 		if not lanes.contains(laneOf(suite, name: name)) then panic("the step {name} is in a lane that the arm64 job leaves out")
@@ -74,7 +74,7 @@ end 'the arm64 Linux job reaches what only it runs'
 // the parts put them: the fuzz steps in `fuzz`, the compiles for the other targets in `cross`, everything else in `main`.
 test 'the parts of the gate are the whole of it'
 	for h in [Host.of("x64-linux", hostOnly: false, part: ""), Host.of("x64-linux", hostOnly: true, part: ""), Host.of("arm64-macos", hostOnly: false, part: ""), Host.of("x64-windows", hostOnly: true, part: ""), Host.of("arm64-linux", hostOnly: false, part: "")] 'hosts'
-		let suite = Suite.make(h.clone(), compiler: "minimaxon")
+		let suite = Suite.make(h.clone(), compiler: "maxon")
 		for lane in reached(suite) 'lanes'
 			var runBy = 0 as Count
 			for part in allParts() 'parts'
@@ -134,10 +134,10 @@ test 'a program the host skips is found by its line'
 	if corpusUnit("modules/case/a/b.maxon") != "modules/case" or corpusUnit("run/a.maxon") != "run/a.maxon" then panic("a unit is misread")
 end 'a program the host skips is found by its line'
 
-// No flag of the gate reaches a step as an argument of `minimaxon corpus`: each is taken by the gate.
+// No flag of the gate reaches a step as an argument of `maxon corpus`: each is taken by the gate.
 test 'no flag of the gate is an argument of a step'
 	for flag in [hostOnlyFlag, "{partFlag}main", "{recordSpecsFlag}x"] 'taken'
-		var args = words("minimaxon")
+		var args = words("maxon")
 		args.push(flag.clone())
 		let o = try Options.parse(args) otherwise panic("{flag} is refused")
 		if o.testArgs.count() != 0 then panic("{flag} is an argument of the steps")

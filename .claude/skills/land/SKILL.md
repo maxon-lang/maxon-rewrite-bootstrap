@@ -183,7 +183,7 @@ green: a Mac change to the Windows timed wait is the example.
   `python3 ~/Dev/agents/minimaxon/out/dev/spec-triage/withlock.py <script>`, heavy steps batched into one script. A
   benchmark runs only under the lock, so nothing else perturbs it.
 - **The environment.** `TMPDIR=/private/tmp/claude-502`, `MAXON_STDLIB=$HOME/Dev/maxon/stdlib`,
-  `MINIMAXON_CACHE=off`; tests get `< /dev/null`. Nothing ever runs with its working directory inside `~/Dev/maxon`,
+  `MAXON_RUN_CACHE_ROOT=off`; tests get `< /dev/null`. Nothing ever runs with its working directory inside `~/Dev/maxon`,
   which is read-only: name its files by absolute path from elsewhere.
 - **No Rosetta.** x64 targets are compiled (`build self --target=x64-windows`), never run.
 - **Which lanes are CI's.** macOS runs no Linux or Windows executable: the arm64-linux, x64-linux and x64-windows

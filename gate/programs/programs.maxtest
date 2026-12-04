@@ -10,17 +10,17 @@ function keyOf(root String, compiler String) returns String
 end 'keyOf'
 
 test 'the key of a program follows its source, the runtime, the library and the compiler'
-	let root = try sys.temporaryDirectory("minimaxon-programkey-") otherwise panic("no directory")
+	let root = try sys.temporaryDirectory("maxon-programkey-") otherwise panic("no directory")
 	written(sys.joined(sys.joined(root, rel: "convert"), rel: "main.maxon"), text: "a")
 	written(sys.joined(sys.joined(root, rel: "runtime"), rel: "rt.maxon"), text: "r")
 	written(sys.joined(sys.joined(root, rel: "stdlib"), rel: "lib.maxon"), text: "l")
-	let compiler = sys.joined(sys.joined(root, rel: "bin"), rel: "minimaxon.exe")
+	let compiler = sys.joined(sys.joined(root, rel: "bin"), rel: "maxon.exe")
 	written(compiler, text: "c")
 	let first = keyOf(root, compiler: compiler)
 	if keyOf(root, compiler: compiler) != first then panic("the key of unchanged inputs changed")
 	var seen = StringArray.create(0)
 	seen.push(first.clone())
-	for change in [["convert", "main.maxon", "b"], ["convert", "new.maxon", "n"], ["runtime", "rt.maxon", "s"], ["stdlib", "lib.maxon", "m"], ["bin", "minimaxon.exe", "d"]] 'changes'
+	for change in [["convert", "main.maxon", "b"], ["convert", "new.maxon", "n"], ["runtime", "rt.maxon", "s"], ["stdlib", "lib.maxon", "m"], ["bin", "maxon.exe", "d"]] 'changes'
 		written(sys.joined(sys.joined(root, rel: change.get(0)), rel: change.get(1)), text: change.get(2))
 		let k = keyOf(root, compiler: compiler)
 		if seen.contains(k) then panic("a change of {change.get(0)}/{change.get(1)} left a key it had before")

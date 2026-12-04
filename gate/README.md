@@ -9,8 +9,8 @@ The gate: every command of the repository's checks, builds, renewals, regenerati
 | `check/` | `gate check`, the gate, the one list of its steps on every host: the compiler from the seed, the generators and the check that nothing they write changed, the library's regeneration under `MAXON_STDLIB`, then the suites in this process, and the proof that the seed reproduces itself, with `--host-only`, `--part=` and the table of the steps' times; and `gate check --focused`, the focused gate, which chooses the steps of the gate by the paths a change touches (`ruleOf`), with the note of main's last decided CI run; `gate land` runs its steps itself (`plannedRun`, `Focused.tier`) |
 | `selfab/` | `gate selfab` compares the self-build of two versions of the compiler (README, "Tools") |
 | `library/` | `gate stdlib [--check]`, the regeneration of `stdlib/` from maxon's library and the curves' tables, which the gate's step `library regenerates` runs, with the compiler of the sources as they are and the converter it built |
-| `compilers/` | `bin/minimaxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
-| `programs/` | `convert/`, `gen/`, `envrun/` and `fuzzshards/` built by `bin/minimaxon` (`gen/` by the seed, since `bin/minimaxon` is built from what it writes; `envrun/` and `fuzzshards/` by the compiler of the run that asks, `gate program <source> <compiler>`) into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
+| `compilers/` | `bin/maxon` and its stamp (`gate build`, through C1; `gate compiler`, from the seed when it is not current, or always with `--from-seed`, the gate's step), the flags of HEAD's version and the arguments of a build of `self/` (`gate selfargs`) |
+| `programs/` | `convert/`, `gen/`, `envrun/` and `fuzzshards/` built by `bin/maxon` (`gen/` by the seed, since `bin/maxon` is built from what it writes; `envrun/` and `fuzzshards/` by the compiler of the run that asks, `gate program <source> <compiler>`) into `bin/` and kept with a stamp of what each was built from (`gate program`, `gate generate`) |
 | `stamp/` | the SHA-256 digest of files by their full names (`gate digest`), a stamp's short name, and whether a kept stamp holds |
 | `specs/` | `gate convertspecs`, maxon's spec tests converted into `specs/` and fixed, skipped while what it reads and wrote is as it was, fix's cache of each file's fixed text by its key, and the layout key of the converter's cache, which the prelude of a recording run of the suites runs before the spec tests; and the runs of the spec tests (`run.maxon`): `gate specs [--advance-source \| --summary] <maxon specs dir>` (the regeneration, `--summary` the focused gate's step), `gate specs --record`, and `gate specstep`, the gate's spec step, each run replayed from the kept results when their stamp holds, and on Windows the run under WSL of the rows scoped without `x64-linux` |
 | `seed/` | `gate seed [--staged \| --from=<rev>]`, the renewal of the three seeds (`seed.ps1`, `seed/README.md`), which refuses a new seed that cannot check `gate/`, and `gate chain`, the gate's step `compiler reproduces itself`; a tree of a revision is staged from the tar archive that `git archive` writes |
@@ -33,7 +33,7 @@ into `bin/gate` when the fingerprint of what that build reads (the files of `gat
 the one `bin/gate.fingerprint` keeps, which costs nothing measurable when nothing changed, and runs it in the root with the
 arguments, naming the directory it was started in in `MINIMAXON_LAUNCH_DIR` (a path given to `--tree=`, `--table=`,
 `--message-file=`, `--maxon-specs=` or `--maxon-stdlib=` is taken from there). `gate/` uses only what the seed compiles, since
-`gate/` owns the compiler of every other command: it builds and stamps `bin/minimaxon` (`compilers/`) and the programs of the
+`gate/` owns the compiler of every other command: it builds and stamps `bin/maxon` (`compilers/`) and the programs of the
 repository (`programs/`). On arm64 Linux, which has no seed, `./gate.sh suites <compiler>` builds it with the compiler of the
 suites, and every other command refuses. The other scripts (`check.ps1`, `check.sh`, `build.ps1`, `seed.ps1`, `specs.ps1`,
 `stdlib.ps1`, `selftime.ps1`, `suites.ps1`) only call them.
@@ -45,7 +45,7 @@ library's `FileLock` of `minimaxon-heavy.lock` in the directory of temporary fil
 this machine` when another holds it, and names itself in `MINIMAXON_HEAVY_OWNER` to the programs it starts, which then take none;
 under it, it first cleans `bin/` of what no tool owns (`bindir/`). A landing takes the lock for each of its steps (`gate/land`),
 and `passedrows` and `selftime union`, merges of text that a landing's rebase runs, take none. The gate's step `gate's tests` runs
-`minimaxon test gate`, and `layout` holds `gate/` to `fmt`.
+`maxon test gate`, and `layout` holds `gate/` to `fmt`.
 
 ## Notes
 

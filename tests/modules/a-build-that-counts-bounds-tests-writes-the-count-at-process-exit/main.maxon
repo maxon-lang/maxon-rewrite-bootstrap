@@ -1,4 +1,4 @@
-// minimaxon: --count-bounds-tests execute main.maxon
+// maxon: --count-bounds-tests execute main.maxon
 // expect-exit: 3
 // expect-stderr: bounds tests: 2
 // A program that ends with Process.exit never reaches the end of main, and a build given --count-bounds-tests writes the count

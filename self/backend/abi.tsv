@@ -45,7 +45,7 @@ const	stringOwnedBit	1	plain	runtime ir backend	-	the bit of a String's word tha
 const	stringViewBit	4	plain	runtime ir backend	-	the bit of a String's word that says it is a view of another String's bytes, which it owns none of: its copy copies them, where a literal's copy is the literal, since its bytes outlive every copy.
 const	stringAsciiBit	2	plain	runtime ir backend	-	the bit of a String's word that says every byte is below 0x80 and none is a carriage return, so each grapheme cluster and each code point is one byte; clear means nothing is known.
 const	stringLengthShift	3	plain	runtime ir backend	-	how far a String's length is shifted up in its word, past its flags: the length is the word shifted right by it.
-const	leakExitCode	99	plain	runtime backend	-	what an executable built to count its allocations exits with when main returned and a box, a behaviour or a green thread is still live; it differs from every code a program or a trap gives, and `minimaxon test` reads it as a leak.
+const	leakExitCode	99	plain	runtime backend	-	what an executable built to count its allocations exits with when main returned and a box, a behaviour or a green thread is still live; it differs from every code a program or a trap gives, and `maxon test` reads it as a leak.
 
 # A String of 1 to stringInlineBytes bytes holds them in its two words (runtime/inline.maxon), and so does a Character,
 # which is laid out as a String is: the first eight in the first word, the rest in the second between stringLengthShift

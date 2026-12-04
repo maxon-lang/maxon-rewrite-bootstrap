@@ -57,12 +57,12 @@ the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` need
 
 ## Running the tool
 
-The tool lays out what it converts with the compiler's `fmt`, so build `bin\minimaxon.exe` first (`.\build.ps1`), or name a
-compiler in the environment variable `MINIMAXON`, then the tool itself (the gate builds it the same way, once in each run that
+The tool lays out what it converts with the compiler's `fmt`, so build `bin\maxon.exe` first (`.\build.ps1`), or name a
+compiler in the environment variable `MAXON_COMPILER`, then the tool itself (the gate builds it the same way, once in each run that
 converts). Run from `c:\Users\Eric\Dev\minimaxon`:
 
 ```powershell
-bin\minimaxon.exe build convert --output=bin\convert.exe
+bin\maxon.exe build convert --output=bin\convert.exe
 bin\convert.exe --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Math.maxon   # one file, to a scratch dir
 bin\convert.exe --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
 ```
@@ -116,7 +116,7 @@ Each warning is one of two kinds. Decide per message, not per file.
    that test, until the feature lands in `self/`'s plan. Do not hand-edit the TODO away.
 2. **A rewrite the tool should do.** The construct exists in minimaxon in another form, or the tool misses it: a
    reserved word used as a name ("rename it"), a layout the formatter rejects, a shape `convert/convert.maxtest` does not
-   cover. Fix `convert/`, run `bin\minimaxon.exe test convert`, then regenerate. Add a `convert.maxtest` case only when the
+   cover. Fix `convert/`, run `bin\maxon.exe test convert`, then regenerate. Add a `convert.maxtest` case only when the
    construct is not covered or the bug would come back.
    Many files that get a warning for the same construct mean a tool fix, not many edits.
 
@@ -127,7 +127,7 @@ a spelling, re-run `--check` over `stdlib` and remove the rule or the warning fo
 feature that works is a bug in the tool.
 
 `--check` over a whole tree is the to-do list: its summary shows which missing feature blocks the most files. After
-converting a multi-module project, run `minimaxon qualify <dir>`: the tool works one file at a time and leaves another
+converting a multi-module project, run `maxon qualify <dir>`: the tool works one file at a time and leaves another
 module's names bare as Maxon writes them, where minimaxon requires them qualified.
 
 ## Spec tests
@@ -158,7 +158,7 @@ bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks th
   counts under each of its kinds), the files, the kind, most blocking first, then `N tests: C converted cleanly, S skipped`.
 - Triage as for any file: a feature minimaxon lacks is left (its tests stay skipped until it lands); a construct with
   an equivalent is rewritten by the tool, which regenerates `specs/`.
-- `minimaxon.exe spec-test specs` runs them (README "Tests"). Until Phase 3 no script runs them all: `.\check.ps1` runs
+- `maxon.exe spec-test specs` runs them (README "Tests"). Until Phase 3 no script runs them all: `.\check.ps1` runs
   only the tests not in `specs/passed.txt`, and `specs.ps1` adds the new passes to that list. The positions in a `maxoncstderr` block are
   authored against maxon's layout of the block, which the conversion changes (blank lines, indentation), so such a
   test carries `<!-- positions: moved -->` and the runner compares codes and messages only.

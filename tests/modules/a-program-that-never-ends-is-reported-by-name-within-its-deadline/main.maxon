@@ -1,4 +1,4 @@
-// minimaxon: corpus tests
+// maxon: corpus tests
 // expect-exit: 1
 // expect-stdout: never-ends.maxon
 // expect-stdout: timed out: the program ran past its deadline of 500 ms and its process tree was ended; the machine has

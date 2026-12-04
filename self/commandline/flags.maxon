@@ -68,6 +68,9 @@ export let fuzzKeepFlag = "--keep="
 
 export let fuzzDumpFlag = "--dump"
 
+// dryRunFlag has upgrade print the install root and the command that would update it, and run nothing.
+export let dryRunFlag = "--dry-run"
+
 export let fuzzNativeFlag = "--native"
 
 export let fuzzProofsFlag = "--proofs"

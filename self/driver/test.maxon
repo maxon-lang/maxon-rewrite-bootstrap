@@ -721,9 +721,9 @@ function usageError() returns ExitCode
 end 'usageError'
 
 // The usage lines of the commands of tests, which a refusal of their words ends with.
-let corpusUsageLine = "minimaxon corpus [<directory> | <file.maxon>] [options]"
+let corpusUsageLine = "maxon corpus [<directory> | <file.maxon>] [options]"
 
-let specTestUsageLine = "minimaxon spec-test [<directory> | <file.md>] [options]"
+let specTestUsageLine = "maxon spec-test [<directory> | <file.md>] [options]"
 
 // refusedExtraArgument refuses a word past the one place of tests that test, corpus and spec-test each run, with the command's usage.
 function refusedExtraArgument(extra String, usage String) returns ExitCode

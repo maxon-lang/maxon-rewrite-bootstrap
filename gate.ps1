@@ -10,7 +10,7 @@ $gate = '.\bin\gate.exe'
 $stamp = '.\bin\gate.fingerprint'
 
 # fingerprint is the digest of what a build of gate/ reads, but a directory whose name starts with a dot, which holds no module
-# (`minimaxon test` stages a copy of the sources it tests in `.maxon\`).
+# (`maxon test` stages a copy of the sources it tests in `.maxon\`).
 function Get-GateFingerprint {
 	$text = [Text.StringBuilder]::new()
 	$seedFile = [IO.FileInfo]::new((Join-Path $root $seed))

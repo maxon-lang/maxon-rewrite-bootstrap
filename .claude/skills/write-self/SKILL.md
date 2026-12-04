@@ -42,7 +42,7 @@ differs from Maxon" are the rules.
 Programs use maxon's built-in names (`Array`, `Map`, `push`, `append(other)`, `contains`, `clone()`, `ByteArray`,
 `File.readText(path)` with `FilePath`, `Subprocess.run`), built-ins that fail throw (`try a.pop() otherwise ...`), error
 enums and `throws` exist (README "Errors of the program"), there is no built-in `Option` (the library's core `Option`, named bare), and another
-module's names are always qualified (`ast.Tree`; `minimaxon qualify self` writes missing qualifiers). `minimaxon
+module's names are always qualified (`ast.Tree`; `maxon qualify self` writes missing qualifiers). `minimaxon
 rename` rewrites built-in names by what the checker resolved. New code follows the error style of the code around it
 (result unions in the front end).
 
@@ -63,7 +63,7 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 - An if of one simple statement (a call, an assignment, `_ =`, `return`, `break`, `continue`, `throw`) with no else is
   written on one line with no label, `if n == 0 then return`, whenever that line is at most 120 columns (a tab counts
   four) and nothing needs a comment there: the block form is for more statements, an else, a declaration or a block
-  inside, a comment, a `break`/`continue` that names the if's own label, or a longer line. `minimaxon rewrite
+  inside, a comment, a `break`/`continue` that names the if's own label, or a longer line. `maxon rewrite
   --single-line-if <path>` writes the form wherever it applies (README, "The subset").
 
 ## 4. Rules of the design
@@ -86,18 +86,18 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 
 ## 5. Testing
 
-- `.\build.ps1` builds `bin\minimaxon.exe` from the seed; `.\bin\minimaxon.exe check self`, `.\bin\minimaxon.exe selftest` and
-  `.\bin\minimaxon.exe fmt --check self runtime` are the quick checks, and `.\bin\minimaxon.exe fmt self` fixes the layout.
+- `.\build.ps1` builds `bin\maxon.exe` from the seed; `.\bin\maxon.exe check self`, `.\bin\maxon.exe selftest` and
+  `.\bin\maxon.exe fmt --check self runtime` are the quick checks, and `.\bin\maxon.exe fmt self` fixes the layout.
 - A test of a part is a `test 'name'` declaration in a `.maxtest` file of its module's directory, run by
-  `.\bin\minimaxon.exe test self/<module>` (all of them by `selftest`); add one only when a bug would come back or nothing
+  `.\bin\maxon.exe test self/<module>` (all of them by `selftest`); add one only when a bug would come back or nothing
   in the corpus covers the feature. A behaviour is a `tests/run/` program, a diagnostic a
   `tests/errors/` program.
 - Before a commit, `.\check.ps1` passes. Do not commit unless asked; then directly on `main`.
 
 ## Speed: what the first profile found
 
-`bin\minimaxon.exe check self` took 134 s until three things were fixed (now 1.3 s). Profile before guessing:
-`.\bin\minimaxon.exe build sample --output=bin\sample.exe` (once), `.\bin\minimaxon.exe build self --output=bin\prof.exe --emit-map`,
+`bin\maxon.exe check self` took 134 s until three things were fixed (now 1.3 s). Profile before guessing:
+`.\bin\maxon.exe build sample --output=bin\sample.exe` (once), `.\bin\maxon.exe build self --output=bin\prof.exe --emit-map`,
 then `.\bin\sample.exe bin\prof.exe check self` (`-threads` for every worker, `-focus TEXT` for the callers of a function).
 
 - Never write `try ... otherwise <fallback>` inside a hash or mixing function: the fallback becomes the hash of nearly

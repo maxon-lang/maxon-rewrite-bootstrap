@@ -1,6 +1,6 @@
 // The producer of maxon's debug stream (README, "The debug stream"): a build given --debugstream lowers enabled() and the four
 // members of __DebugStream that write to calls of the entries here, which write the log family's events into the ring of the
-// shared segment that a monitor (`minimaxon monitor`, maxon's `maxon monitor`) made and named in MAXON_DEBUGSTREAM. The wire
+// shared segment that a monitor (`maxon monitor`) made and named in MAXON_DEBUGSTREAM. The wire
 // format is maxon's, frozen (maxon's docs/internals/debug-stream.md, Compiler/Runtime/DebugStreamRuntime.maxon): a 128-byte
 // header, a 2 MiB ring and a 64 KiB reserve; an entry is a header word (its type, its committed bit, its size and its
 // milliseconds since the monitor's start) and its payload, never across the ring's end, where a padding entry fills the tail.

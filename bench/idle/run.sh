@@ -11,7 +11,7 @@
 # minimaxon that builds the server where SERVER is not given.
 set -e
 cd "$(dirname "$0")/../.."
-: "${N:=16000}" "${WAKE:=10000}" "${IDLE:=60s}" "${PORT:=47001}" "${COMPILER:=bin/minimaxon}"
+: "${N:=16000}" "${WAKE:=10000}" "${IDLE:=60s}" "${PORT:=47001}" "${COMPILER:=bin/maxon}"
 if [ -z "$SERVER" ]; then
 	"$COMPILER" build bench/idle/server.maxon --output=bin/idle-server
 	SERVER=bin/idle-server

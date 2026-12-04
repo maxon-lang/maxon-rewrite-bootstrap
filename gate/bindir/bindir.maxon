@@ -39,8 +39,8 @@ end 'keptProgram'
 // command (cleanBin). A tool that writes a new name in bin/ is added here, with the life of what it writes.
 export function owners() returns Owners
 	var all = Owners.create(0)
-	all.push(Owner.make("minimaxon minimaxon.exe minimaxon.stamp", writer: "gate/compilers: the compiler of every command, and the stamp of what it was built from", life: Life.keptByOwner))
-	all.push(Owner.make("minimaxon-arm64-linux", writer: "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", life: Life.keptByOwner))
+	all.push(Owner.make("maxon maxon.exe maxon.stamp", writer: "gate/compilers: the compiler of every command, and the stamp of what it was built from", life: Life.keptByOwner))
+	all.push(Owner.make("maxon-arm64-linux", writer: "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", life: Life.keptByOwner))
 	all.push(Owner.make(keptProgram("benchrun"), writer: "gate/programs: benchrun/, the comparison with Go, built to hold it to the language and the library when what it is built from changed, and the stamp of what that was", life: Life.keptByOwner))
 	all.push(Owner.make(keptProgram("fuzzshards"), writer: "gate/programs: fuzzshards/, built to hold it to the language and the library when what it is built from changed, and the stamp of what that was", life: Life.keptByOwner))
 	all.push(Owner.make(keptProgram(programs.envRunnerSource), writer: "gate/programs: envrun/, built for the runs of the spec tests and the behaviours when what it is built from changed, and the stamp of what that was", life: Life.keptByOwner))
@@ -250,13 +250,13 @@ export function cleanBin(dir String, keep StringArray)
 end 'cleanBin'
 
 // converterCompilerVariable names the compiler that the converter lays out what it converts with (convert/layout.maxon).
-let converterCompilerVariable = "MINIMAXON"
+let converterCompilerVariable = "MAXON_COMPILER"
 
 // cacheVariable names the environment variable that turns the compiler's build cache off, or names its directory.
-let cacheVariable = "MINIMAXON_CACHE"
+let cacheVariable = "MAXON_RUN_CACHE_ROOT"
 
 // keeps are the paths a command is told to use that may be in bin/ under a name no tool owns: the compiler that `gate suites`
-// runs the suites on (CI's arm64 job downloads it as bin/minimaxon-arm64-linux), the compiler that the converter formats with
+// runs the suites on (CI's arm64 job downloads it as bin/maxon-arm64-linux), the compiler that the converter formats with
 // and the build cache's directory, when the environment names them.
 export function keeps(command String, args StringArray) returns StringArray
 	var all = StringArray.create(0)

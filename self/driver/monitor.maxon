@@ -356,7 +356,7 @@ function withoutLogIdentity(line String) returns String
 	return out
 end 'withoutLogIdentity'
 
-// monitorCommand is `minimaxon monitor [--filter=log] <exe> [args...]`: it publishes a segment, runs the program with
+// monitorCommand is `maxon monitor [--filter=log] <exe> [args...]`: it publishes a segment, runs the program with
 // MAXON_DEBUGSTREAM naming it and its standard streams the monitor's own, prints each event of the log family as the ring gives
 // it, `[+SSSS.mmm] <line>` on standard output, and the summary on standard error once the program has ended, and exits with the
 // program's code. The filter names the family maxon's does; only log is decoded here, so mm and sched print nothing.

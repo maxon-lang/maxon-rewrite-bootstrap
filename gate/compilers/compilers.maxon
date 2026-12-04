@@ -1,4 +1,4 @@
-// Every command of the gate uses one compiler, bin/minimaxon: the gate builds it from the seed, build builds it through C1,
+// Every command of the gate uses one compiler, bin/maxon: the gate builds it from the seed, build builds it through C1,
 // and a regeneration builds it first when it is not of the sources as they are, so that nothing is ever made with a compiler
 // of other code. Its stamp, beside it, says how it was built and from what; a build that fails or whose sources changed while
 // it ran leaves none, and a compiler without one is not current.
@@ -6,11 +6,11 @@
 // binDirectory is the directory every tool of the repository writes its outputs to.
 export let binDirectory = "bin"
 
-let compilerName = "minimaxon"
+let compilerName = "maxon"
 
-let stampName = "minimaxon.stamp"
+let stampName = "maxon.stamp"
 
-// compilerStampPath is where the stamp of bin/minimaxon is.
+// compilerStampPath is where the stamp of bin/maxon is.
 function compilerStampPath() returns String
 	return sys.joined(binDirectory, rel: stampName)
 end 'compilerStampPath'
@@ -20,7 +20,7 @@ export function named(name String) returns String
 	return sys.joined(binDirectory, rel: "{name}{hosts.executableSuffix()}")
 end 'named'
 
-// compilerPath is bin/minimaxon.
+// compilerPath is bin/maxon.
 export function compilerPath() returns String
 	return named(compilerName)
 end 'compilerPath'
@@ -41,7 +41,7 @@ function compilerSources() returns StringArray throws sys.Failure
 	return sources
 end 'compilerSources'
 
-// BuildMethod is how bin/minimaxon is built, which its stamp records.
+// BuildMethod is how bin/maxon is built, which its stamp records.
 export enum BuildMethod
 	// bySeed is the seed building self/ once, the gate's compiler.
 	bySeed
@@ -70,13 +70,13 @@ export type Builder
 		return "built {method.word()}\nsources {sources}\ndefines {defines.joined(separator: " ")}"
 	end 'compilerStampOf'
 
-	// builtBy is whether bin/minimaxon is there and was built from the sources as they are by the method.
+	// builtBy is whether bin/maxon is there and was built from the sources as they are by the method.
 	function builtBy(method BuildMethod) returns bool throws sys.Failure
 		if not File.exists(try sys.pathOf(compilerPath())) then return false
 		return stamp.stampHolds(compilerStampPath(), stamp: try self.compilerStampOf(method))
 	end 'builtBy'
 
-	// buildCompiler builds bin/minimaxon by the method and stamps it.
+	// buildCompiler builds bin/maxon by the method and stamps it.
 	export function buildCompiler(method BuildMethod) throws sys.Failure
 		try sys.makeDirectories(binDirectory)
 		let before = try self.compilerStampOf(method)
@@ -101,7 +101,7 @@ export type Builder
 		sys.remove(c1)
 	end 'buildThroughC1'
 
-	// build makes the day-to-day compiler through C1, unless bin/minimaxon is already that build of the sources as they are.
+	// build makes the day-to-day compiler through C1, unless bin/maxon is already that build of the sources as they are.
 	export function build() throws sys.Failure
 		let built = try self.builtBy(BuildMethod.throughC1)
 		if built 'current'
@@ -113,7 +113,7 @@ export type Builder
 		print("build: {compilerPath()} built through C1 from the sources as they are in {sys.durationText(sys.roundedTo(sys.since(start), unit: sys.tenthOfASecond))}\n")
 	end 'build'
 
-	// current is bin/minimaxon made of the sources as they are, by either method, built from the seed first when it is missing
+	// current is bin/maxon made of the sources as they are, by either method, built from the seed first when it is missing
 	// or of other sources, as an absolute path.
 	export function current() returns String throws sys.Failure
 		let compiler = compilerPath()

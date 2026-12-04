@@ -41,7 +41,7 @@ let serviceGraphs = "200"
 // natively, which takes seconds where the wide run (fuzz --concurrent --native --count=2000) takes minutes.
 let concurrentSeeds = "40"
 
-let cacheVariable = "MINIMAXON_CACHE"
+let cacheVariable = "MAXON_RUN_CACHE_ROOT"
 
 let wslVariable = "WSLENV"
 
@@ -275,7 +275,7 @@ export typealias Steps = Array with Step
 
 export typealias Phases = Array with StringArray
 
-// Suite is one run of the suites: the host, the compiler, the arguments for `minimaxon corpus`, and how the run goes.
+// Suite is one run of the suites: the host, the compiler, the arguments for `maxon corpus`, and how the run goes.
 export type Suite
 	export var host as Host
 	export var compiler as String
@@ -455,7 +455,7 @@ export type Suite
 		try self.quiet(compiler, args: args)
 	end 'compile'
 
-	// withTestArgs are the arguments followed by the run's arguments for `minimaxon corpus`.
+	// withTestArgs are the arguments followed by the run's arguments for `maxon corpus`.
 	function withTestArgs(args StringArray) returns StringArray
 		var all = args.clone()
 		all.append(testArgs.clone())
@@ -540,7 +540,7 @@ export type Suite
 		let dir = try sys.scratchDirectory("minimaxon-self-arm64-")
 		let builder = compilers.Builder.make()
 		for t in ["arm64-linux", "arm64-macos"] 'targets'
-			let args = try builder.selfBuildArgs(compiler, path: sys.joined(dir, rel: "minimaxon"), extra: words("--target={t} --verify-ir")) otherwise (error) 'noArgs'
+			let args = try builder.selfBuildArgs(compiler, path: sys.joined(dir, rel: "maxon"), extra: words("--target={t} --verify-ir")) otherwise (error) 'noArgs'
 				sys.removeTree(dir)
 				throw error
 			end 'noArgs'
@@ -655,7 +655,7 @@ export type Suite
 			return
 		end 'skipped'
 		let dir = sys.joined(compilers.binDirectory, rel: "selftest-{t}")
-		let built = sys.joined(dir, rel: "minimaxon")
+		let built = sys.joined(dir, rel: "maxon")
 		try sys.makeDirectories(dir)
 		try self.otherSelftestIn(t, built: built) otherwise (error) 'failed'
 			sys.removeTree(dir)

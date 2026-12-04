@@ -9,7 +9,7 @@
 let checkFlag = "--check"
 
 // converterCompilerVariable names the compiler that the converter lays out what it writes with.
-let converterCompilerVariable = "MINIMAXON"
+let converterCompilerVariable = "MAXON_COMPILER"
 
 let usage = "usage: gate stdlib [--check] <maxon stdlib dir>"
 

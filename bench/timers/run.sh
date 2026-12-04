@@ -12,7 +12,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 : "${PROCS:=1 2 4 8}" "${COUNTS:=100000 1000000}" "${STORM_MS:=1500}" "${CHURN_SERVICES:=16}" "${CHURN_TIMERS:=4096}"
-: "${CHURN_MS:=1500}" "${IDLE_N:=1000000}" "${IDLE:=5s}" "${COMPILER:=bin/minimaxon}"
+: "${CHURN_MS:=1500}" "${IDLE_N:=1000000}" "${IDLE:=5s}" "${COMPILER:=bin/maxon}"
 if [ -z "$TIMERS" ]; then
 	"$COMPILER" build bench/timers/timers.maxon --output=bin/timers
 	TIMERS=bin/timers

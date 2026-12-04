@@ -1,4 +1,4 @@
-// minimaxon: --count-bounds-tests execute main.maxon
+// maxon: --count-bounds-tests execute main.maxon
 // expect-exit: 0
 // expect-stderr: bounds tests: 3
 // A build given --count-bounds-tests counts each bounds test the code runs, those of an access the range analysis did not

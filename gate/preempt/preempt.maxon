@@ -17,7 +17,7 @@ let defaultRuns = 30
 
 let usage = "usage: gate preempt [--runs=<n>]"
 
-// run is the command: it builds the fast-preemption compiler with bin/minimaxon and has it build self/ the number of times
+// run is the command: it builds the fast-preemption compiler with bin/maxon and has it build self/ the number of times
 // --runs says, uncached, atOnce at once, naming each build that fails by the last line of its output.
 export function run(args StringArray) returns ExitCode
 	var runs = defaultRuns as Count

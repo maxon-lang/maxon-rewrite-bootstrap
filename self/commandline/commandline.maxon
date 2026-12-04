@@ -2,7 +2,7 @@
 // command line before any command runs, and the list of the commands that a refusal prints.
 
 // programName is how the compiler names itself in its usage lines.
-export let programName = "minimaxon"
+export let programName = "maxon"
 
 // The exit codes of a command line that is refused before its command runs: test's, which says that nothing ran, as maxon's
 // test documents 0, 1 and 2 as three answers, and every other command's.
@@ -60,6 +60,10 @@ export let specTestCommandName = "spec-test"
 
 export let upgradeCommandName = "upgrade"
 
+// installRootVariable names the root the install script installs into, maxon's MAXON_INSTALL, which upgrade sets to the install
+// the compiler sits in.
+export let installRootVariable = "MAXON_INSTALL"
+
 export let testCommandName = "test"
 
 // CommandEntry is a command of the reference: its word, the arguments its usage line names, its summary, which the short list
@@ -115,7 +119,7 @@ function commandEntries() returns CommandEntries
 	entries.push(CommandEntry.make(selftestCommandName, arguments: "", summary: "Run the compiler's own tests: test self.", detail: "A file of tests named `*.manual.maxtest` is left out and named.", forTheCompiler: true))
 	entries.push(CommandEntry.make(specTestCommandName, arguments: "[<directory|file.md>]", summary: "Run maxon's spec tests (default: the nearest specs directory).", detail: "", forTheCompiler: true))
 	entries.push(CommandEntry.make(testCommandName, arguments: "[<target>] [<directory|file.maxtest>]", summary: "Run a PROJECT's own `test` declarations (default: the working dir), or one `.maxtest` file alone.", detail: "A project whose `.maxproj` file declares targets is the sources its target lists, chosen as `build` chooses one: its only target, or the one a word names, each `_` written `-`; with several and no word, the targets are listed. A lone word that names a target of the working directory's project is that target, and any other word is a path.{p}Every test found is compiled into ONE binary with a generated entry point and run. A `.maxtest` file named instead of a directory is compiled alone. NOT specs: that is `spec-test`.{p}Exit 0 every test passed; 1 a test failed, or NO TESTS WERE FOUND, which is never reported as success; 2 the run could not happen.", forTheCompiler: false))
-	entries.push(CommandEntry.make(upgradeCommandName, arguments: "", summary: "Update this compiler's install to the newest release.", detail: "Not yet: {programName} has no published release to update to, so it refuses and says so. It arrives when {programName} takes the `maxon` name.", forTheCompiler: false))
+	entries.push(CommandEntry.make(upgradeCommandName, arguments: "[{dryRunFlag}]", summary: "Update this compiler's install to the newest release.", detail: "It runs the published install script again, against the install this binary sits in, whatever {installRootVariable} says. A Homebrew keg, a container image and a source checkout are refused, each naming the command that does update it.", forTheCompiler: false))
 	entries.push(CommandEntry.make(versionCommandName, arguments: "", summary: "Print the version, the commit it was built from and the host target.", detail: "It runs nothing, and goes to stdout, where a pipe can reach it.", forTheCompiler: false))
 	return entries
 end 'commandEntries'
@@ -227,6 +231,7 @@ function optionEntries(targets String) returns OptionEntries
 	entries.push(OptionEntry.make(fuzzCountFlag, value: "<n>", description: "How many programs the run writes.", commands: fuzz))
 	entries.push(OptionEntry.make(fuzzSchedulesFlag, value: "<n>", description: "How many schedules each program of {fuzzConcurrentFlag} runs under.", commands: fuzz))
 	entries.push(OptionEntry.make(fuzzKeepFlag, value: "<dir>", description: "Keep the programs that fail in <dir>.", commands: fuzz))
+	entries.push(OptionEntry.make(dryRunFlag, value: "", description: "Print the install root and the command that would update it, and run nothing. It never bypasses a refusal.", commands: [upgradeCommandName]))
 	entries.push(OptionEntry.make(fuzzDumpFlag, value: "", description: "Print each program the run writes.", commands: fuzz))
 	entries.push(OptionEntry.make(fuzzNativeFlag, value: "", description: "Also run the executable of each program and compare it with the interpreter.", commands: fuzz))
 	entries.push(OptionEntry.make(fuzzProofsFlag, value: "", description: "Write programs that aim at the range analysis's proofs instead.", commands: fuzz))

@@ -11,7 +11,7 @@
 # nothing runs inside its tree.
 set -e
 cd "$(dirname "$0")/../.."
-: "${ROUNDS:=100000}" "${PIPELINE_ROUNDS:=200}" "${COMPILER:=bin/minimaxon}" "${MAXON:=$HOME/Dev/maxon/maxon-bin/.maxon/maxon}"
+: "${ROUNDS:=100000}" "${PIPELINE_ROUNDS:=200}" "${COMPILER:=bin/maxon}" "${MAXON:=$HOME/Dev/maxon/maxon-bin/.maxon/maxon}"
 root=$(pwd)
 "$COMPILER" build bench/http/codec.maxon --output=bin/http-codec
 "$COMPILER" build bench/http/pipeline.maxon --output=bin/http-pipeline

@@ -49,7 +49,7 @@ let checkCommand = "check"
 
 let landCommand = "land"
 
-// fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
+// fromSeedFlag has gate compiler build bin/maxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
 let excludeFlag = "--exclude="

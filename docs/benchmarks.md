@@ -9,8 +9,8 @@ generator, over the runs of one compiler.
 
 ## Running it
 
-From the repository's root, with `bin\minimaxon.exe` and `bin\benchrun.exe` built (`.\check.ps1` builds both; by hand,
-`.\build.ps1` and then `.\bin\minimaxon.exe build benchrun --output=bin\benchrun.exe`) and Go on the `PATH`, which builds the
+From the repository's root, with `bin\maxon.exe` and `bin\benchrun.exe` built (`.\check.ps1` builds both; by hand,
+`.\build.ps1` and then `.\bin\maxon.exe build benchrun --output=bin\benchrun.exe`) and Go on the `PATH`, which builds the
 Go counterparts (without it `benchrun` says so and stops):
 
 ```powershell

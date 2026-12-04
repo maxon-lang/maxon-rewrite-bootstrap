@@ -18,7 +18,7 @@ let stringAsciiBit = 2 as Count
 // stringLengthShift is how far a String's length is shifted up in its word, past its flags: the length is the word shifted right by it.
 let stringLengthShift = 3 as Count
 
-// leakExitCode is what an executable built to count its allocations exits with when main returned and a box, a behaviour or a green thread is still live; it differs from every code a program or a trap gives, and `minimaxon test` reads it as a leak.
+// leakExitCode is what an executable built to count its allocations exits with when main returned and a box, a behaviour or a green thread is still live; it differs from every code a program or a trap gives, and `maxon test` reads it as a leak.
 let leakExitCode = 99 as Count
 
 // stringInlineBytes is the most bytes a String holds in its two words; every String of 1 to that many bytes holds them there, and the empty String never does.

@@ -3,8 +3,8 @@
 // will format, formats them all in a few runs, and then converts again with the results at hand.
 
 // compilerVariable names the compiler whose fmt lays out converted source; without it, the compiler is the gate's,
-// bin/minimaxon in the repository, the directory that holds gate.sh, found upward from the working directory.
-let compilerVariable = "MINIMAXON"
+// bin/maxon in the repository, the directory that holds gate.sh, found upward from the working directory.
+let compilerVariable = "MAXON_COMPILER"
 
 let compilerDir = "bin"
 
@@ -149,7 +149,7 @@ type Layout
 			if parent.toString() == here.toString() then fail("no {rootMarker} above the working directory, so no compiler to format with: set {compilerVariable} to a compiler")
 			here = parent
 		end 'up'
-		let found = here.join(compilerDir).join("minimaxon{executableSuffix()}")
+		let found = here.join(compilerDir).join("maxon{executableSuffix()}")
 		compiler = found.toString()
 		if not File.exists(found) then fail("{compiler} formats converted source, and there is none: build it with ./gate.ps1 compiler (./gate.sh compiler), or set {compilerVariable} to a compiler")
 		return compiler.clone()

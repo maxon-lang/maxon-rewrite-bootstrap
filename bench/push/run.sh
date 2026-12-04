@@ -6,7 +6,7 @@
 #   ROUNDS=20000 COMPILER=bin/c1 bench/push/run.sh
 set -e
 cd "$(dirname "$0")/../.."
-: "${ROUNDS:=20000}" "${COMPILER:=bin/minimaxon}"
+: "${ROUNDS:=20000}" "${COMPILER:=bin/maxon}"
 "$COMPILER" build bench/push/push.maxon --output=bin/push-bench
 go -C bench build -o ../bin/push-gobench ./push/gobench
 echo "== minimaxon"

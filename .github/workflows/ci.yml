@@ -64,12 +64,12 @@ jobs:
         run: ./gate.sh compiler
       - name: Cross-build the compiler for arm64 Linux
         env:
-          MINIMAXON_CACHE: "off"
-        run: ./bin/minimaxon build --hash-env self --target=arm64-linux --output=bin/minimaxon-arm64-linux
+          MAXON_RUN_CACHE_ROOT: "off"
+        run: ./bin/maxon build --hash-env self --target=arm64-linux --output=bin/maxon-arm64-linux
       - uses: actions/upload-artifact@v4
         with:
-          name: minimaxon-arm64-linux
-          path: bin/minimaxon-arm64-linux
+          name: maxon-arm64-linux
+          path: bin/maxon-arm64-linux
           if-no-files-found: error
           retention-days: 7
 
@@ -81,18 +81,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: minimaxon-arm64-linux
+          name: maxon-arm64-linux
           path: bin
       # An artifact keeps no file mode.
       - name: Make the compiler executable
-        run: chmod +x bin/minimaxon-arm64-linux
+        run: chmod +x bin/maxon-arm64-linux
       # Whether the runner's processor has the SHA-512 instructions (HWCAP_SHA512), which decides whether the library's SHA-384 and
       # SHA-512 take the hardware path (runtime/sha512.maxon) or the software one here.
       - name: SHA-512 instructions
         run: grep -o -m1 -w sha512 /proc/cpuinfo || echo "no sha512"
       # The compiler's own suites, the debug info (with the fault line of an arm64-linux program), the spec tests, and the corpus and the behaviours reruns for arm64-linux run natively (gate/suites, armLinuxLanes); no gate lane uses an emulator. The compiler of the suites builds gate/, as this host has no seed.
       - name: Lanes
-        run: ./gate.sh suites bin/minimaxon-arm64-linux
+        run: ./gate.sh suites bin/maxon-arm64-linux
 
   # The arm64 macOS gate is two jobs that run at once (it took 28 to 29 minutes in one, against its timeout of 30): the part main
   # with the fuzz steps, and the part cross.

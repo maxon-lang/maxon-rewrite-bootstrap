@@ -141,7 +141,7 @@ function runIn(root String, compiler String, testCase String, procs String) thro
 		let mainUncached = try r.uncached("main{n}-uncached")
 		try r.same("main{n}", want: mainUncached, what: "after edit {n} of main the build differs from the uncached one")
 	end 'edits'
-	if not (try keptCheckedState(sys.joined(root, rel: "cache"))) then throw sys.fail("no checked state was kept")
+	if not (try keptCheckedState(selftouch.moduleCacheIn(sys.joined(root, rel: "cache")))) then throw sys.fail("no checked state was kept")
 	var verify = StringArray.create(0)
 	verify.push("--verify-cache")
 	_ = try r.built(r.env, name: "verified", flags: verify)

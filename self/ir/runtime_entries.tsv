@@ -17,7 +17,7 @@
 #   the function of the runtime's source (runtime/) that defines an entry, so that self links a call of the entry to it: its
 #   signature as the runtime declares it, `name(param Type, ...) Result`, with a parameter's convention before its name when
 #   it is not let. Code calls it as it calls any function of the program, so the entry is called the same way whichever
-#   compiler emits the call; `minimaxon check runtime` holds the runtime to these signatures. It takes and gives only words,
+#   compiler emits the call; `maxon check runtime` holds the runtime to these signatures. It takes and gives only words,
 #   of a prim of self/ast/builtins_types.tsv, and never a place (mutates); an entry has at most one, and a global none.
 #
 # The entries of the primitives own their elements: an entry that takes one moves it in, an entry that returns one moves it

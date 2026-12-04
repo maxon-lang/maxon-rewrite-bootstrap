@@ -35,7 +35,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
   `runtime/`, and the code spans and untagged or `maxon` blocks of the docs:
 
   ```powershell
-  .\build.ps1 ; .\bin\minimaxon.exe rewrite --keyword=old=new tests self runtime docs README.md
+  .\build.ps1 ; .\bin\maxon.exe rewrite --keyword=old=new tests self runtime docs README.md
   ```
 
   It changes only keyword tokens (not names, labels, comments, string text or Markdown prose) and names what it could
@@ -46,7 +46,7 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
   formatter rewrite every program in the new layout, and check:
 
   ```powershell
-  .\build.ps1 ; .\bin\minimaxon.exe fmt tests self runtime docs README.md ; .\bin\minimaxon.exe fmt --check tests self runtime docs README.md
+  .\build.ps1 ; .\bin\maxon.exe fmt tests self runtime docs README.md ; .\bin\maxon.exe fmt --check tests self runtime docs README.md
   ```
 
   `fmt` reads the old layout through the lenient lexer, so a rule the lexer enforces (`E2001`) may need its lenient case
@@ -88,15 +88,15 @@ choosing a spelling, rule or message, see how maxon does it, and follow maxon un
 
 ## 5. The converter
 
-The converter (`convert/`, a Maxon program of its own) turns maxon code into minimaxon code (`bin\minimaxon.exe build convert
+The converter (`convert/`, a Maxon program of its own) turns maxon code into minimaxon code (`bin\maxon.exe build convert
 -o bin\convert.exe`, then `bin\convert.exe [--write] [--check] [--out=DIR] [<path>...]`; it lays out its output with
-`minimaxon.exe fmt`, so build the compiler first). Its rules are in `convert/*.maxon`, tested by `convert/convert.maxtest`:
+`maxon.exe fmt`, so build the compiler first). Its rules are in `convert/*.maxon`, tested by `convert/convert.maxtest`:
 
 - Converting maxon code must produce the new form: add or change the rule for the construct (`transformStmtAndExpr`,
   `transformFunctionHeader`, `transformTypealias`, the header transforms, `isReservedWord`, `renderFallbackLayout`).
 - A change that makes minimaxon match maxon removes the rule that rewrote it, and its test case. Convert must leave
   what now matches maxon alone.
-- Update the affected case in `convert/convert.maxtest`, then `bin\minimaxon.exe test convert`.
+- Update the affected case in `convert/convert.maxtest`, then `bin\maxon.exe test convert`.
 
 ## 6. Tests
 

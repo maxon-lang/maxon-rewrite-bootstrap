@@ -1,9 +1,9 @@
-/minimaxon.exe
+/maxon.exe
 /bin/
 /.spec-run-*/
 /bench-*.txt
 .maxon/
-# A program built beside its test (`minimaxon build tests/<dir>/<name>.maxon`) is never committed: <name>.exe on Windows, and on
+# A program built beside its test (`maxon build tests/<dir>/<name>.maxon`) is never committed: <name>.exe on Windows, and on
 # Linux and macOS <name> with no extension, as is every file under tests/ without one (none is tracked; add one with `git add -f`).
 /tests/**/*
 !/tests/**/
