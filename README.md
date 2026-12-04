@@ -8794,7 +8794,7 @@ their rule).
   of bytes) are in `stdlib/system/process` (`ProcessUse.maxon`). The figures are each a `Reading` because a host may give the memory
   and not the times, and the most committed memory (Windows' `PeakPagefileUsage`) is given only on Windows: Linux and macOS keep no
   such figure of a child that has ended, so it is `unsupported` there. `MxCollectedOutput.usage` and `StreamingSubprocess.usage()` give what the reap of the child measured (`wait4`, whose
-  `ru_maxrss` is in KiB on Linux and in bytes on macOS; `GetProcessTimes` and `PeakWorkingSetSize` on Windows), converted to
+  `ru_maxrss` is in KiB on Linux and in bytes on macOS, and Linux's is the kernel's approximate resident high-water, which can be slightly below the pages a process touched (measured: a child that held 50.2 MiB read 49.9 MiB in 1 of 600 runs); `GetProcessTimes` and `PeakWorkingSetSize` on Windows), converted to
   bytes and nanoseconds: for a streaming child it is known once `wait`, `pollExit` or `pollTermination` has reaped it, and every
   figure is `unsupported` before that, after `release()`, and where the system gave none. The interpreter halts on the rows, so
   a program that asks is `// native-only`.
