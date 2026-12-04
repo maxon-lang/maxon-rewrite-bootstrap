@@ -359,8 +359,6 @@ error E2010: <fragment>:16:34: Expected 'a type' but got 'isolated'
 ```
 
 <!-- test: receiver-capability-on-a-static-function-refused -->
-<!-- skip: receiver capability 'immutable self' is not supported in minimaxon -->
-<!-- positions: moved -->
 A static function has no receiver to qualify.
 
 ```maxon
@@ -369,7 +367,6 @@ typealias Tally = int(0 to 9)
 type Scale
 	var reading as Tally
 
-	// TODO: receiver capability 'immutable self' is not supported in minimaxon
 	static function create(immutable self) returns Self
 		return Self{reading: 1}
 	end 'create'
@@ -385,13 +382,12 @@ error E2010: <fragment>:7:25: Expected 'a type' but got 'immutable'
 
 <!-- test: receiver-capability-on-a-free-function-refused -->
 <!-- skip: language difference: a syntax error has the parser's generic message and code where the parser stops, and a receiver capability on a function that is no instance method is refused here by a diagnostic of its own, E2001, where maxon's parser stops with E2010 (README, Where it differs from Maxon: A syntax error is the grammar's) -->
-<!-- positions: moved -->
 A free function has no receiver to qualify.
 
 ```maxon
 typealias Tally = int(0 to 9)
 
-function echo(mutates self) returns Tally
+function echo(mutable self) returns Tally
 	return 1
 end 'echo'
 

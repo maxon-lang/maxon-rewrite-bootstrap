@@ -68,7 +68,6 @@ point=2
 ### allCases iteration
 
 <!-- test: union-cases.allcases-iteration -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -79,7 +78,6 @@ union Shape
 end 'Shape'
 
 function main() returns ExitCode
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for kase in Shape.unionCases.allCases 'loop'
 		print("{kase.name}\n")
 	end 'loop'

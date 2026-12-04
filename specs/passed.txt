@@ -9894,6 +9894,7 @@ test-uncaught-throw.md: implied-try-explicit-try-of-a-range-checked-division
 test-uncaught-throw.md: implied-try-explicit-try-of-a-rebranded-call
 test-uncaught-throw.md: implied-try-for-source-iteration-error-is-absorbed
 test-uncaught-throw.md: implied-try-for-source-iteration-error-is-absorbed-parenthesized
+test-uncaught-throw.md: implied-try-for-source-rebranded-cursor-is-absorbed @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-foreign-error
 test-uncaught-throw.md: implied-try-iteration-error-in-a-for-range-bound
 test-uncaught-throw.md: implied-try-managed-temporary
@@ -10725,6 +10726,7 @@ unicode-scalar-values.md: error.surrogate-escape-in-an-interpolated-string
 union-cases.md: error.mismatched-union-end-label
 union-cases.md: multi-line-payload-declaration
 union-cases.md: multi-line-payload-declaration-of-a-keyword-named-case
+union-cases.md: union-cases.allcases-iteration @x64-windows,x64-linux
 union-cases.md: union-cases.basic-construct
 union-cases.md: union-cases.companion-mirrors-backing
 union-cases.md: union-cases.fromrawvalue-roundtrip
