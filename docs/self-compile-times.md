@@ -607,6 +607,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-04 | 4d4b86ef | The library watches interrupts: InterruptWatch, Go's os/signal over the interrupts rows, and InterruptAlarm, its service for awaitAny | 210914 | 1898 | 1848 | 1802 | 8654980 | 840.2 | — | joyces-macbook-pro.local arm64-macos |  | 1139 |
 | 2026-12-04 | 49ea4ba5 | README and doc comments of the process handle: what each sentence says is what the code does or a proof measured | 210914 | 1825 | 1799 | 1776 | 8654980 | 822.4 | — | joyces-macbook-pro.local arm64-macos |  | 1148 |
 | 2026-12-04 | 556a8402 | The details of a Linux process read its resident memory from the status, not the stat: the stat's rss read 0 for a live process | 210914 | 3603 | 3732 | 3620 | 8933557 | 823.0 | 853.1 | eric-pc x64-windows |  | 2494 |
+| 2026-12-04 | 26379225 | The temporary-directory test is native-only: the interpreter's answer is the host's | 210893 | 2806 | 2739 | 2684 | 8931317 | 836.3 | 868.1 | desky x64-windows |  | 1825 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
