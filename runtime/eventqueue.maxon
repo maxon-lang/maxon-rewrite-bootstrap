@@ -673,6 +673,10 @@ end 'tookBreak'
 
 	let jobMessageActiveProcessZero = 4 as Count
 
+	// JOB_OBJECT_MSG_NEW_PROCESS, whose OVERLAPPED word is the id of a process that the job took in: one a process of the job created
+	// (inside it, not by a breakaway) or the one that was assigned.
+	let jobMessageNewProcess = 6 as Count
+
 	let jobMessageExitProcess = 7 as Count
 
 	let jobMessageAbnormalExitProcess = 8 as Count
@@ -807,10 +811,14 @@ end 'tookBreak'
 		let kind = __Raw.loadAcquire(key, offset: entryKindOffset)
 		let overlapped = __Raw.loadWord(entry, offset: windowsEntryOverlappedOffset)
 		if kind == entryKindProcess 'process'
-			// A job's other notifications, and the exit of a process of the tree that is not the one the entry watches, say
-			// nothing of that process. The exit of the process itself is reported as its own, and a job that a kill ended
+			// The join of a process to the job is noted (processMemberNoted). A job's other notifications, and the exit of a process
+			// of the tree that is not the one the entry watches, say nothing of that process. The exit of the process itself is reported as its own, and a job that a kill ended
 			// reports only that no process is left in it, which is the process's exit too.
 			let message = dword(__Raw.loadWord32(entry, offset: windowsEntryTransferredOffset))
+			if message == jobMessageNewProcess 'joined'
+				processMemberNoted(key, pid: overlapped)
+				return list
+			end 'joined'
 			if (message == jobMessageExitProcess or message == jobMessageAbnormalExitProcess) and overlapped == __Raw.loadWord(key, offset: processIdWordOffset) 'exited'
 				__Raw.storeRelease(key, offset: processExitedWordOffset, value: set)
 				return eventQueuedInto(key, mode: eventRead, list: list)
@@ -948,6 +956,77 @@ end 'tookBreak'
 		postCompletion(__Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset), key: entry)
 	end 'eventSignal'
 
+	// The log of a job's entry: the processes that joined the job (JOB_OBJECT_MSG_NEW_PROCESS), each with its id, a creation time and
+	// whether that time is exact. The sweep that ends the job's tree reads it to link a process that left the job to a parent that
+	// has ended, which no list of the processes names. The block is the entry's for good (in the word of its write OVERLAPPED, which
+	// no process's entry uses) and the entry's next job empties it, so the memory is bounded by the most jobs open at once, and each
+	// job's log by joinedSlots: a job that takes in more notes the first joinedSlots only. A slot is taken by an increment of the
+	// count and is read once its id, which is written last, is not 0.
+	let processLogWordOffset = entryWriteOverlappedOffset
+
+	let joinedCountOffset = 0 as Count
+
+	let joinedFirstOffset = 8 as Count
+
+	let joinedPidOffset = 0 as Count
+
+	let joinedCreatedOffset = 8 as Count
+
+	let joinedBoundOffset = 16 as Count
+
+	let joinedBytes = 24 as Count
+
+	let joinedSlots = 512 as Count
+
+	let joinedLogBytes = (joinedFirstOffset + joinedSlots * joinedBytes) as Count
+
+	// joinedSlot is the address of a slot of a job's log.
+	function joinedSlot(log Count, index Count) returns Count
+		return __Raw.wrappingAdd(log, right: __Raw.wrappingAdd(joinedFirstOffset, right: entriesBytes(index, each: joinedBytes)))
+	end 'joinedSlot'
+
+	// processLogOpen gives an entry's log for a new job, made where the entry has none, and empty: the ids of the slots the last job
+	// used are cleared before the count is, so that a slot a late message takes is not read as a past job's.
+	function processLogOpen(entry Count)
+		var log = __Raw.loadWord(entry, offset: processLogWordOffset)
+		if log == 0 'made'
+			log = keep(joinedLogBytes)
+			__Raw.storeWord(entry, offset: processLogWordOffset, value: log)
+			return
+		end 'made'
+		let used = __Raw.loadAcquire(log, offset: joinedCountOffset)
+		for i in 0 upto (used if used < joinedSlots else joinedSlots) 'slots'
+			__Raw.storeWord(joinedSlot(log, index: i), offset: joinedPidOffset, value: 0)
+		end 'slots'
+		__Raw.storeRelease(log, offset: joinedCountOffset, value: 0)
+	end 'processLogOpen'
+
+	// processMemberNoted notes a process that the job of an entry took in, with the creation time that the process gives where the id
+	// names a process that is in the job (one that has ended is, for as long as a handle of it is open). Where it is not (it is gone
+	// already, or another process has the id) the time of the note is noted, marked as an upper bound: the process was created before
+	// it, which the sweep's rule for a child of it reads (joinedMayParent).
+	function processMemberNoted(entry Count, pid Count)
+		let log = __Raw.loadWord(entry, offset: processLogWordOffset)
+		if log == 0 then return
+		let index = __Raw.atomicAdd(log, offset: joinedCountOffset, value: 1)
+		if index >= joinedSlots then return
+		var created = 0 as Count
+		var read = false
+		let process = __Raw.callImport3("OpenProcess", arg1: processQueryLimited, arg2: 0, arg3: pid)
+		if process != 0 'opened'
+			let times = alloc(processTimesBytes)
+			read = processInJob(process, job: __Raw.loadWord(entry, offset: entryHandleOffset)) and readProcessTimes(process, times: times)
+			if read then created = __Raw.loadWord(times, offset: 0)
+			free(times)
+			closeHandle(process)
+		end 'opened'
+		if not read then _ = __Raw.callImport1("GetSystemTimePreciseAsFileTime", arg1: __Raw.addressOf(created))
+		let slot = joinedSlot(log, index: index)
+		__Raw.storeWord(slot, offset: joinedCreatedOffset, value: created)
+		__Raw.storeWord(slot, offset: joinedBoundOffset, value: unset if read else set)
+		__Raw.storeRelease(slot, offset: joinedPidOffset, value: pid)
+	end 'processMemberNoted'
+
 	// processWatch makes a job object that holds the process and every process it starts (but one that breaks away from it) and
 	// posts a completion keyed by the entry as each of them exits, whose handle the entry holds, or gives noEntry. The entry
 	// is reported ready once the process itself has exited (processHasExited), whatever the rest of the tree does.
@@ -959,6 +1038,7 @@ end 'tookBreak'
 		let entry = entryTake(scheduler, kind: entryKindProcess, handle: job)
 		__Raw.storeWord(entry, offset: processIdWordOffset, value: id)
 		__Raw.storeRelease(entry, offset: processExitedWordOffset, value: unset)
+		processLogOpen(entry)
 		if not jobHolds(job, process: process, entry: entry, port: __Raw.loadWord(scheduler, offset: schedEventQueueOffset)) 'unheld'
 			entryGive(scheduler, entry: entry)
 			closeHandle(job)

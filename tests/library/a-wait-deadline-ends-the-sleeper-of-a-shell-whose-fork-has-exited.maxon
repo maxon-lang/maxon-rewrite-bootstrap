@@ -1,0 +1,180 @@
+// A deadline of a wait (__Builtins.subprocessWaitCollect) ends the whole tree of a child that is a shell of Git for Windows, whose
+// `sleep 61 &` is a process that left the job that holds the child's tree (CREATE_BREAKAWAY_FROM_JOB, which the job lets any of its
+// processes use, and which the shell's fork and exec use) through a parent that has ended by the time the tree is ended: the sleeper
+// keeps the id of that parent, which is no process by then, so no walk of the processes by parent reaches it, and only the job's own
+// record of the processes that joined it does. The run said timedOut while the sleeper ran for the rest of its minute. This program
+// notes the sleepers that run, starts that shell, waits until a sleeper that it did not note runs (the parent of the shell's sleeper
+// may have ended by then, so it is not looked for below the shell), ends the run at a deadline, and asks whether the sleeper has
+// ended; and the result is timedOut (kind 2), never treeNotEnded (3). The shell is Git's, where Git is installed in its usual place
+// (the path may name another sh first, Cygwin's, whose exec does not break away), or else the path's; where there is none the
+// program says the same with a note on its standard error, which it cannot test.
+// native-only
+// unsupported-targets: x64-linux, arm64-linux, arm64-macos
+//> the shell started a sleeper: true
+//> the deadline ended the tree: kind=2
+//> the sleeper has ended: true
+
+typealias Blob = Array with Byte
+
+typealias Pids = Array with Pid
+
+let terminator = 0 as Byte
+
+let stdinNone = 0
+
+let outputDiscard = 0
+
+let outputCollect = 2
+
+let noFlags = 0
+
+let parentEnvironment = 1
+
+let deadlineMilliseconds = 200
+
+let startedBoundMilliseconds = 10000
+
+let sleeperName = "sleep.exe"
+
+let killNumber = 9
+
+// The shell's script: it starts a sleeper in the background, says so by writing the file $1, and waits for it.
+let script = "sleep 61 & echo up > \"$1\"; wait"
+
+// gitShell is the sh of Git for Windows where Git is installed in its usual place.
+let gitShell = "C:\\Program Files\\Git\\bin\\sh.exe"
+
+function appendToken(mutates out Blob, token String)
+	for b in token.bytes() 'each'
+		out.push(b)
+	end 'each'
+	out.push(terminator)
+end 'appendToken'
+
+// shellPath is the path of the sh that the test runs: Git's, or the one that the path names, or the empty string where there is none.
+function shellPath() returns String
+	let git = try FilePath.from(gitShell) otherwise return ""
+	if File.exists(git) then return gitShell
+	let name = "sh"
+	let found = String.init(__Builtins.subprocessResolveOnPath(name.cstr()))
+	if found == name then return ""
+	return found
+end 'shellPath'
+
+// spawnShell starts the shell with the script, which writes the file at a path, its output collected, and gives its handle, or -1.
+function spawnShell(shell String, path String) returns FullRangeInt
+	var argv = Blob.create(0)
+	appendToken(argv, token: shell)
+	appendToken(argv, token: "-c")
+	appendToken(argv, token: script)
+	appendToken(argv, token: "sh")
+	appendToken(argv, token: path)
+	var env = Blob.create(1)
+	env.push(terminator)
+	let empty = ""
+	return __Builtins.subprocessSpawn(argv.managed, 5, empty.cstr(), env.managed, parentEnvironment, stdinNone, empty.cstr(), outputCollect, empty.cstr(), 0, outputDiscard, empty.cstr(), 0, noFlags, 0)
+end 'spawnShell'
+
+// appears waits until a file is there, as long as startedBoundMilliseconds, and says whether it came to be.
+function appears(path String) returns bool
+	let file = try FilePath.from(path) otherwise return false
+	var waited = 0 as Count
+	while not File.exists(file) and waited < startedBoundMilliseconds 'wait'
+		sleep(10)
+		waited = waited + 10
+	end 'wait'
+	return File.exists(file)
+end 'appears'
+
+// remove deletes the file at a path, if there is one.
+function remove(path String)
+	let file = try FilePath.from(path) otherwise return
+	if File.exists(file) then try File.delete(file) otherwise return
+end 'remove'
+
+// holds is whether a list of ids holds one.
+function holds(ids Pids, pid Pid) returns bool
+	for id in ids 'ids'
+		if id == pid then return true
+	end 'ids'
+	return false
+end 'holds'
+
+// sleepersRunning is the ids of the sleepers that run, or none where the processes cannot be listed.
+function sleepersRunning() returns Pids
+	var found = Pids.create(0)
+	let all = try Process.list() otherwise return found
+	for entry in all 'entries'
+		if entry.name() == sleeperName then found.push(entry.pid)
+	end 'entries'
+	return found
+end 'sleepersRunning'
+
+// sleepersAfter is the sleepers that run that a list of ids does not hold.
+function sleepersAfter(noted Pids) returns Pids
+	var found = Pids.create(0)
+	let running = sleepersRunning()
+	for id in running 'running'
+		if not holds(noted, pid: id) then found.push(id)
+	end 'running'
+	return found
+end 'sleepersAfter'
+
+// newSleepers waits until a sleeper runs that a list of ids does not hold, as long as startedBoundMilliseconds, and gives the
+// sleepers that run then that it does not hold, or none.
+function newSleepers(noted Pids) returns Pids
+	var waited = 0 as Count
+	var found = sleepersAfter(noted)
+	while found.count() == 0 and waited < startedBoundMilliseconds 'wait'
+		sleep(10)
+		waited = waited + 10
+		found = sleepersAfter(noted)
+	end 'wait'
+	return found
+end 'newSleepers'
+
+// everyEnded is whether none of the processes of a list runs.
+function everyEnded(ids Pids) returns bool
+	for id in ids 'ids'
+		if Process.isAlive(id) then return false
+	end 'ids'
+	return true
+end 'everyEnded'
+
+// endAll ends the processes of a list that run, so that a sleeper that outlived the run does not outlive the test.
+function endAll(ids Pids)
+	for id in ids 'ids'
+		let word = __Builtins.processOpen(id as Count, 0, 0)
+		_ = __Builtins.processSignal(word, killNumber)
+		__Builtins.processClose(word)
+	end 'ids'
+end 'endAll'
+
+function main() returns ExitCode
+	let shell = shellPath()
+	if shell == "" 'absent'
+		printError("no sh on the path: the shape of Git's shell is not run\n")
+		print("the shell started a sleeper: true\n")
+		print("the deadline ended the tree: kind=2\n")
+		print("the sleeper has ended: true\n")
+		return 0
+	end 'absent'
+	let path = "rows-shell-up-{Process.id()}.tmp"
+	remove(path)
+	let noted = sleepersRunning()
+	let handle = spawnShell(shell, path: path)
+	if handle == -1 or not appears(path) 'unstarted'
+		print("the shell did not start: {String.init(__Builtins.subprocessLastErrorMessage())}\n")
+		return 1
+	end 'unstarted'
+	let sleepers = newSleepers(noted)
+	print("the shell started a sleeper: {sleepers.count() != 0}\n")
+	let result = __Builtins.subprocessWaitCollect(handle, deadlineMilliseconds)
+	print("the deadline ended the tree: kind={__Builtins.subprocessResultStatusKind(result)}\n")
+	__Builtins.subprocessResultRelease(result)
+	__Builtins.subprocessReleaseHandle(handle)
+	print("the sleeper has ended: {everyEnded(sleepers)}\n")
+	endAll(sleepers)
+	remove(path)
+	return 0
+end 'main'

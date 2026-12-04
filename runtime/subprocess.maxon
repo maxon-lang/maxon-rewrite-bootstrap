@@ -988,12 +988,13 @@ end 'osRunCommandLine'
 	// processes do): the sweep waits for each, at most descendantEndBoundMs, and says in the wait how many still ran (treeEnded).
 	function endTree(wait Count) returns Count
 		let job = wordAt(wordAt(wait, offset: waitProcessOffset), offset: entryHandleOffset)
+		let log = wordAt(wordAt(wait, offset: waitProcessOffset), offset: processLogWordOffset)
 		let times = alloc(processTimesBytes)
 		var created = 0 as Count
 		if readProcessTimes(wordAt(wait, offset: waitChildOffset), times: times) then created = __Raw.loadWord(times, offset: 0)
 		free(times)
 		var survived = 0 as Count
-		let refused = sweepEnd(job, rootPid: wordAt(wait, offset: waitPidOffset), rootCreated: created, survivedAddress: __Raw.addressOf(survived))
+		let refused = sweepEnd(job, log: log, rootPid: wordAt(wait, offset: waitPidOffset), rootCreated: created, survivedAddress: __Raw.addressOf(survived))
 		__Raw.storeWord(wait, offset: waitSweptOffset, value: survived)
 		return refused
 	end 'endTree'

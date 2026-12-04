@@ -1,0 +1,202 @@
+// A deadline of a wait (__Builtins.subprocessWaitCollect), and the end of a child's tree (subprocessEndTree), end a process that left the
+// job that Windows holds the child's tree in through a parent that had ended by the time the tree was ended: a process keeps the id
+// of its parent on Windows when the parent has ended, so no walk of the processes by parent reaches it from the child, and only the
+// job's own record of the processes that joined it does (the shape of the msys shell, whose fork leaves a stub that has ended when
+// its sleeper is looked for). The child of this program starts a stub, a process of the job that ends at once, which starts a
+// grandchild detached (CREATE_BREAKAWAY_FROM_JOB, which a job lets a process of it use), that writes a growing count to a file every few
+// milliseconds, so that a grandchild that still runs is seen as a file that changes; the three are this program run again. After the
+// deadline the result is timedOut (kind 2), never treeNotEnded (3), since the grandchild ended with the tree, and the count stands
+// still; the end of a tree answers 0, and the count stands still too. A job that forbids the breakaway (CI's, maybe) keeps the
+// grandchild from being started, which the program says.
+// native-only
+// unsupported-targets: x64-linux, arm64-linux, arm64-macos
+//> the grandchild had run: true
+//> the deadline ended the tree: kind=2
+//> after the deadline the grandchild stands still: true
+//> the end of the tree: 0
+//> after the end the grandchild stands still: true
+
+typealias Blob = Array with Byte
+
+let terminator = 0 as Byte
+
+let stdinNone = 0
+
+let outputDiscard = 0
+
+let outputCollect = 2
+
+let noFlags = 0
+
+let detachFlag = 4
+
+let parentEnvironment = 1
+
+let beatMilliseconds = 25
+
+let beatsMost = 800
+
+let settleMilliseconds = 400
+
+let deadlineMilliseconds = 300
+
+let readAttempts = 20
+
+let readRetryMilliseconds = 5
+
+let startedBoundMilliseconds = 10000
+
+function appendToken(mutates out Blob, token String)
+	for b in token.bytes() 'each'
+		out.push(b)
+	end 'each'
+	out.push(terminator)
+end 'appendToken'
+
+// selfBlob is this program and the arguments that make it a child of a mode, which keeps its counts at a path.
+function selfBlob(mode String, path String) returns Blob
+	var argv = Blob.create(0)
+	let executable = try Process.executablePath() otherwise return argv
+	appendToken(argv, token: executable.path)
+	appendToken(argv, token: "child")
+	appendToken(argv, token: mode)
+	appendToken(argv, token: path)
+	return argv
+end 'selfBlob'
+
+// spawnBlob starts the program that a blob of tokens names with the flags, its output collected unless it is discarded, and gives its
+// handle, or -1; a detached start gives the id of the process.
+function spawnBlob(argv Blob, tokens Count, stdoutKind Count, flags Count) returns FullRangeInt
+	var env = Blob.create(1)
+	env.push(terminator)
+	let empty = ""
+	return __Builtins.subprocessSpawn(argv.managed, tokens, empty.cstr(), env.managed, parentEnvironment, stdinNone, empty.cstr(), stdoutKind, empty.cstr(), 0, outputDiscard, empty.cstr(), 0, flags, 0)
+end 'spawnBlob'
+
+// countAt is what the grandchild last wrote to a path, or empty. The grandchild truncates the file before it writes, so a read
+// that finds it empty or held is made again a few times.
+function countAt(path String) returns String
+	let file = try FilePath.from(path) otherwise return ""
+	var attempts = 0 as Count
+	while attempts < readAttempts 'attempts'
+		let text = try File.readText(file) otherwise ""
+		if text.byteLength() != 0 then return text
+		sleep(readRetryMilliseconds)
+		attempts = attempts + 1
+	end 'attempts'
+	return ""
+end 'countAt'
+
+// appears waits until a file is there, as long as startedBoundMilliseconds, and says whether it came to be.
+function appears(path String) returns bool
+	let file = try FilePath.from(path) otherwise return false
+	var waited = 0 as Count
+	while not File.exists(file) and waited < startedBoundMilliseconds 'wait'
+		sleep(10)
+		waited = waited + 10
+	end 'wait'
+	return File.exists(file)
+end 'appears'
+
+// stagingOf is the path where the grandchild writes a count before it puts it at the path of the counts: a kill that comes between
+// the truncation and the write of the file leaves that one empty, never the file of the counts.
+function stagingOf(path String) returns String
+	return "{path}.part"
+end 'stagingOf'
+
+// beat is the grandchild: it writes a count that grows to a path, over and over, for twenty seconds at most. A count that cannot be
+// put in place now, since the file is being read, is the next one's to put.
+function beat(path String) returns ExitCode
+	let file = try FilePath.from(path) otherwise return 2
+	let staging = try FilePath.from(stagingOf(path)) otherwise return 2
+	var count = 0 as Count
+	while count < beatsMost 'beats'
+		count = count + 1
+		try File.writeText(staging, content: "{count}") otherwise return 3
+		try File.rename(staging, to: file) otherwise continue
+		sleep(beatMilliseconds)
+	end 'beats'
+	return 0
+end 'beat'
+
+// stub is the process that starts the grandchild detached, which leaves the job, and ends at once.
+function stub(path String) returns ExitCode
+	let grandchild = spawnBlob(selfBlob("beat", path: path), tokens: 4, stdoutKind: outputDiscard, flags: detachFlag)
+	if grandchild < 0 then return 3
+	return 0
+end 'stub'
+
+// away is the child: it starts the stub, which ends once it has started the grandchild, waits until the grandchild has written its
+// first count, says so and goes on.
+function away(path String) returns ExitCode
+	let started = spawnBlob(selfBlob("stub", path: path), tokens: 4, stdoutKind: outputDiscard, flags: noFlags)
+	if started < 0 then return 3
+	let ended = __Builtins.subprocessWaitCollect(started, 0)
+	__Builtins.subprocessResultRelease(ended)
+	__Builtins.subprocessReleaseHandle(started)
+	if not appears(path) then return 3
+	print("started")
+	sleep(60000)
+	return 0
+end 'away'
+
+function child(mode String, path String) returns ExitCode
+	if mode == "beat" then return beat(path)
+	if mode == "stub" then return stub(path)
+	if mode == "away" then return away(path)
+	return 9
+end 'child'
+
+// standsStill is whether the count at a path does not change over the time that a grandchild would need to change it several times.
+function standsStill(path String) returns bool
+	let before = countAt(path)
+	sleep(settleMilliseconds)
+	return before.byteLength() != 0 and countAt(path) == before
+end 'standsStill'
+
+// remove deletes the file at a path, if there is one.
+function remove(path String)
+	let file = try FilePath.from(path) otherwise return
+	if File.exists(file) then try File.delete(file) otherwise return
+end 'remove'
+
+// forget deletes the file of the counts and the one it is staged in.
+function forget(path String)
+	remove(path)
+	remove(stagingOf(path))
+end 'forget'
+
+// started starts the child whose grandchild left its job through a stub that has ended, and waits until the grandchild has written a
+// count, and gives the child's handle, or -1.
+function started(path String) returns FullRangeInt
+	forget(path)
+	let handle = spawnBlob(selfBlob("away", path: path), tokens: 4, stdoutKind: outputCollect, flags: noFlags)
+	if handle == -1 or not appears(path) 'unstarted'
+		print("the tree did not start (a job that forbids the breakaway?): {String.init(__Builtins.subprocessLastErrorMessage())}\n")
+		return -1
+	end 'unstarted'
+	return handle
+end 'started'
+
+function main() returns ExitCode
+	let args = CommandLine.args()
+	if args.count() > 1 then return child(try args.get(2) otherwise "", path: try args.get(3) otherwise "")
+	let path = "rows-stub-counts-{Process.id()}.tmp"
+	let first = started(path)
+	if first == -1 then return 1
+	print("the grandchild had run: {countAt(path).byteLength() != 0}\n")
+	let result = __Builtins.subprocessWaitCollect(first, deadlineMilliseconds)
+	print("the deadline ended the tree: kind={__Builtins.subprocessResultStatusKind(result)}\n")
+	__Builtins.subprocessResultRelease(result)
+	__Builtins.subprocessReleaseHandle(first)
+	print("after the deadline the grandchild stands still: {standsStill(path)}\n")
+	let second = started(path)
+	if second == -1 then return 1
+	print("the end of the tree: {__Builtins.subprocessEndTree(second)}\n")
+	print("after the end the grandchild stands still: {standsStill(path)}\n")
+	let ended = __Builtins.subprocessWaitCollect(second, 0)
+	__Builtins.subprocessResultRelease(ended)
+	__Builtins.subprocessReleaseHandle(second)
+	forget(path)
+	return 0
+end 'main'

@@ -3633,7 +3633,9 @@ end 'foundReport'
 	// being another's, and is the one listed only if its creation time is: then the job is ended, then each process, newest
 	// first, and each is waited for, at most descendantEndBoundMs from the start. The list is read again after the ends, as often as
 	// a round finds a process that the ends were racing (descendantAfterKillRounds at most), each new one found from the parent
-	// that it was created by, which is kept open.
+	// that it was created by, which is kept open. A tree in a job has the log of the processes that joined it too, and a process
+	// whose parent has ended, which no list names, is of the tree where the log has a parent of its id that it may be the child of
+	// (sweepJoinedParent): a stub that a fork left, whose child left the job.
 	//
 	// A listed process: its id, its parent's and its creation time, which GetProcessTimes gives alike.
 	let sweepListedPidOffset = 0 as Count
@@ -3677,8 +3679,11 @@ end 'foundReport'
 
 	let memberOther = 4 as Count
 
-	// noJob is the job of a tree that is in none.
+	// noJob is the job of a tree that is in none, and noLog the log of the processes that joined a job (eventqueue.maxon) of one
+	// that has none.
 	let noJob = 0 as Count
+
+	let noLog = 0 as Count
 
 	function sweepNew() returns Count
 		let members = alloc(__Raw.wrappingAdd(sweepEntriesOffset, right: entriesBytes(sweepFirstCapacity, each: memberBytes)))
@@ -3765,9 +3770,51 @@ end 'foundReport'
 		return table
 	end 'sweepListing'
 
-	// sweepExtend adds to the members every process of a listing that descends from a member (sweepHasParent), until a pass adds none.
-	// A process that is this one is never added, so what is below it is not reached through it.
-	function sweepExtend(members Count, table Count, count Count) returns Count
+	// sweepHolder gives the listed process that holds an id in a listing, or 0 where none does.
+	function sweepHolder(table Count, count Count, pid Count) returns Count
+		for i in 0 upto count 'processes'
+			let listed = __Raw.wrappingAdd(table, right: entriesBytes(i, each: sweepListedBytes))
+			if __Raw.loadWord(listed, offset: sweepListedPidOffset) == pid then return listed
+		end 'processes'
+		return 0
+	end 'sweepHolder'
+
+	// joinedMayParent is whether a process created at a time may be a child of the process that a slot of the log of a job notes,
+	// which is not a member of the sweep (it had ended, or was another process's by now). A process whose creation time the log has
+	// exactly is its parent's if it was created no earlier, and unless its id is held now by a process that is not it and was created
+	// no later than the child, which may be that process's own child: one created before the holder was is not. A process that the
+	// log has only a time before which it was created (it had ended already when the note was made) was created before it, since
+	// the ending of a parent leaves no child to be created; a holder of its id created later than that time cannot be its child's.
+	function joinedMayParent(slot Count, table Count, count Count, created Count) returns bool
+		let noted = __Raw.loadWord(slot, offset: joinedCreatedOffset)
+		if __Raw.loadWord(slot, offset: joinedBoundOffset) == set then return created <= noted
+		if created < noted then return false
+		let holder = sweepHolder(table, count: count, pid: __Raw.loadWord(slot, offset: joinedPidOffset))
+		if holder == 0 then return true
+		let holderCreated = __Raw.loadWord(holder, offset: sweepListedCreatedOffset)
+		// Reject the candidate when its parent id is now held by a live process created at or before the candidate: that process may be
+		// its real parent, so the recorded dead member is not proven to be. A current holder created after the candidate cannot be its
+		// parent, so the recorded member stands.
+		return holderCreated == noted or holderCreated > created
+	end 'joinedMayParent'
+
+	// sweepJoinedParent is whether the log of a job notes a process of the id of a parent that a process created at a time may be a
+	// child of (joinedMayParent): a process that left the job, whose parent had ended before the sweep began, is linked to the tree by
+	// the parent that the job took in.
+	function sweepJoinedParent(log Count, table Count, count Count, parent Count, created Count) returns bool
+		if log == noLog then return false
+		let noted = __Raw.loadAcquire(log, offset: joinedCountOffset)
+		for i in 0 upto (noted if noted < joinedSlots else joinedSlots) 'noted'
+			let slot = joinedSlot(log, index: i)
+			if __Raw.loadAcquire(slot, offset: joinedPidOffset) == parent and joinedMayParent(slot, table: table, count: count, created: created) then return true
+		end 'noted'
+		return false
+	end 'sweepJoinedParent'
+
+	// sweepExtend adds to the members every process of a listing that descends from a member (sweepHasParent), or from a process
+	// that the log of the job notes (sweepJoinedParent), until a pass adds none. A process that is this one is never added, so what
+	// is below it is not reached through it.
+	function sweepExtend(members Count, table Count, count Count, log Count) returns Count
 		let own = osProcessId()
 		var list = members
 		var grew = true
@@ -3777,7 +3824,8 @@ end 'foundReport'
 				let listed = __Raw.wrappingAdd(table, right: entriesBytes(i, each: sweepListedBytes))
 				let pid = __Raw.loadWord(listed, offset: sweepListedPidOffset)
 				let created = __Raw.loadWord(listed, offset: sweepListedCreatedOffset)
-				if pid != own and not sweepHas(list, pid: pid) and sweepHasParent(list, parent: __Raw.loadWord(listed, offset: sweepListedParentOffset), created: created) 'below'
+				let parent = __Raw.loadWord(listed, offset: sweepListedParentOffset)
+				if pid != own and not sweepHas(list, pid: pid) and (sweepHasParent(list, parent: parent, created: created) or sweepJoinedParent(log, table: table, count: count, parent: parent, created: created)) 'below'
 					list = sweepPush(list, pid: pid, created: created)
 					grew = true
 				end 'below'
@@ -3873,7 +3921,7 @@ end 'foundReport'
 	// job, and gives the Win32 error of a refused end of the job or of the open of the root, or 0, and at an address how many
 	// processes were still running after descendantEndBoundMs (a tree that the system could not list counts one: it is not known to
 	// have ended). The root is opened first: where it refuses the open, nothing is ended.
-	function sweepEnd(job Count, rootPid Count, rootCreated Count, survivedAddress Count) returns Count
+	function sweepEnd(job Count, log Count, rootPid Count, rootCreated Count, survivedAddress Count) returns Count
 		var members = sweepPush(sweepNew(), pid: rootPid, created: rootCreated)
 		let denied = sweepOpen(sweepAt(members, index: 0), job: job)
 		if denied != 0 'denied'
@@ -3893,7 +3941,7 @@ end 'foundReport'
 			if table == 0 'unlisted'
 				listable = false
 			end 'unlisted' else 'listed'
-				members = sweepExtend(members, table: table, count: count)
+				members = sweepExtend(members, table: table, count: count, log: log)
 				free(table)
 			end 'listed'
 			if rounds == 0 then members = sweepJob(members, job: job)
@@ -3947,7 +3995,7 @@ end 'foundReport'
 	function hostEndOpenTree(record Count) returns Count
 		if not hostRootStands(record) then return processEndTreeNotFound
 		var survived = 0 as Count
-		let refused = sweepEnd(noJob, rootPid: wordAt(record, offset: openPidOffset), rootCreated: wordAt(record, offset: openStartOffset), survivedAddress: __Raw.addressOf(survived))
+		let refused = sweepEnd(noJob, log: noLog, rootPid: wordAt(record, offset: openPidOffset), rootCreated: wordAt(record, offset: openStartOffset), survivedAddress: __Raw.addressOf(survived))
 		if refused != 0 'refused'
 			setLastError(systemFailure(failureStepProgram, code: refused))
 			return processEndTreeNotPermitted

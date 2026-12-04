@@ -9735,9 +9735,19 @@ their rule).
   job (`CREATE_BREAKAWAY_FROM_JOB`, which a job lets any of its processes use, as a detached start does) and a detached one
   included; each is opened before any end, so that no id is another's, and waited for, at most five seconds in all, and the list is read
   again after the ends for what a fork that raced them made. `treeNotEnded` is what a process of the tree still running after that bound
-  makes it, or a list that the system would not give. A process whose parent had already ended when the sweep listed the processes
-  (Windows keeps the id of a parent that has ended) is no part of the tree it can find, and so is a process that left the job whose
-  parent ended before the end: the sweep does not reach it. On Linux and macOS
+  makes it, or a list that the system would not give. Windows keeps the id of a parent that has ended, so a process that left the
+  job through a parent that had ended by then (msys's `sh -c 'sleep 60 & wait'`: the shell's fork leaves a stub that has ended when
+  the sleeper is looked for) has no parent in the list, and the job's own record finds it: the event queue notes each process that
+  joins the job (`JOB_OBJECT_MSG_NEW_PROCESS`) with its id and the creation time that the process gives, and the sweep ends a
+  process whose parent id is one noted and that was created no earlier than it, unless the id is held now by another process
+  created no later than it (that process's child is not taken for the noted one's). A process that was gone when the note was
+  made is noted with the time of the note, which its creation was not after, and the sweep then takes a process of that parent id
+  that was created no later than that time. The note is a block that the job's entry keeps and empties for its next job, of the
+  first 512 processes that join a job, so that a job that starts thousands does not grow without bound: it notes no more past 512,
+  and what leaves the job through a later one is not found. **What the sweep does not reach is a process whose parent that has ended
+  never was in the job** (a parent that itself left it, or one that this runtime did not note: a message that the system did not
+  queue to the port, or that this program had not taken from it before the end, is missed), and a job's tree is ended as far as the
+  sweep finds it: `treeNotEnded` says that a process that it found still ran, never that every process that was started has ended. On Linux and macOS
   the tree is the child's process group (the child leads one of its own) and what descends by parent from a member of the group, a
   descendant that leads a session of its own (`setsid`) excepted: a detached start leaves it, where Windows' end reaches a detached
   descendant too, since a Windows process is no session leader and nothing but its parent links it to the tree. A process that leads a
