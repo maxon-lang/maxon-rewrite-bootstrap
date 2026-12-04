@@ -43,9 +43,11 @@ function cpuIsKnown(cpu Reading with CpuTime) returns bool
 	end 'cpu'
 end 'cpuIsKnown'
 
+// residentIsKnown says whether the resident memory is a value, which on Linux may be 0 for a live process (the listing's figure is the
+// global part of the kernel's per-processor page counters, and read 0 for this process in 1 of 300 runs of the corpus's twin of this test).
 function residentIsKnown(resident Reading with ByteCount) returns bool
 	return match resident 'resident'
-		value(bytes) gives bytes > 0
+		value(bytes) gives bytes >= 0
 		unsupported or
 		denied or
 		ended gives false

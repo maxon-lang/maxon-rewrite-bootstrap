@@ -1,16 +1,21 @@
 // The library's Subprocess says what a child used, as the system measured it where the child was reaped: the most memory it held
 // resident, the processor time it spent (user and system) and the most memory it had committed, each a `Reading` that is absent,
-// with the reason, where the system gives none, and never 0. A child that touches 50 MiB and ends has a peak at least that and both
-// times, for a run that is collected (`MxCollectedOutput.usage`) and for a streaming child once it has been waited for
-// (`StreamingSubprocess.usage`); its committed peak is at least that on Windows, and unsupported on Linux and macOS, which keep no
-// such figure of a child that has ended. A streaming child whose handle was given back has none.
+// with the reason, where the system gives none, and never 0. A child that touches 100 MiB and ends has a peak of at least half that
+// (Linux's ru_maxrss is the kernel's approximate resident high-water, which can be slightly below the pages a process touched: a child
+// that held 50.2 MiB read 49.9 MiB in 1 of 600 runs) and both times, for a run that is collected (`MxCollectedOutput.usage`) and for a
+// streaming child once it has been waited for (`StreamingSubprocess.usage`); its committed peak is at least what it touched on Windows,
+// and unsupported on Linux and macOS, which keep no such figure of a child that has ended. A streaming child whose handle was given
+// back has none.
 // native-only
 //> a collected child: peak=true cpu=true commit=true
 //> a streaming child: peak=true cpu=true commit=true
 //> a released child: none=true
 
-// What the child touches: 50 MiB.
-let touchedBytes = 52428800
+// What the child touches: 100 MiB.
+let touchedBytes = 104857600
+
+// What the peak memory of the child is at least: half of what it touched, far more room than the 128 KiB that Linux's was seen short.
+let peakFloorBytes = 52428800
 
 // child touches every byte of a block of touchedBytes, which a system that gives a page when it is written has to find room for.
 function child() returns ExitCode
@@ -19,14 +24,19 @@ function child() returns ExitCode
 	return 0
 end 'child'
 
-// peakIsEnough says whether the peak is a value of at least what the child touched.
-function peakIsEnough(peak Reading with ByteCount) returns bool
-	return match peak 'peak'
-		value(bytes) gives bytes >= touchedBytes
+// isAtLeast says whether a figure is a value of at least a number of bytes.
+function isAtLeast(figure Reading with ByteCount, floor ByteCount) returns bool
+	return match figure 'figure'
+		value(bytes) gives bytes >= floor
 		unsupported or
 		denied or
 		ended gives false
-	end 'peak'
+	end 'figure'
+end 'isAtLeast'
+
+// peakIsEnough says whether the peak is a value of at least peakFloorBytes.
+function peakIsEnough(peak Reading with ByteCount) returns bool
+	return isAtLeast(peak, floor: peakFloorBytes)
 end 'peakIsEnough'
 
 // peakIsAbsent says whether the peak is absent for want of a figure.
@@ -41,7 +51,7 @@ end 'peakIsAbsent'
 
 // commitIsRight says whether the committed peak is at least what the child touched on Windows, and unsupported elsewhere.
 function commitIsRight(peak Reading with ByteCount) returns bool
-	if FilePath.separator() == "\\" then return peakIsEnough(peak)
+	if FilePath.separator() == "\\" then return isAtLeast(peak, floor: touchedBytes)
 	return peakIsAbsent(peak)
 end 'commitIsRight'
 

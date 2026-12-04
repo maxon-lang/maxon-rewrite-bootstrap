@@ -6,8 +6,9 @@
 // is `unsupported` there and the child runs on. The host's most protected process (the system process on Windows, launchd and
 // init elsewhere) refuses the signal to the user: a refused open or a refused signal, `notPermitted` where the signal is reached
 // (init on Linux and the system process on Windows; launchd refuses the open to a user on macOS, so that path is covered on
-// Linux and Windows), where the user is not the one it belongs to (a Linux user that is root is let signal init, which SIGCONT
-// does nothing to). `StreamingSubprocess.kill()` and `signal` do the same over the open process a child holds, and `notFound`
+// Linux and Windows), where the user is not the one it belongs to (a Linux user that is root, or that init belongs to, is let signal
+// it, which SIGCONT does nothing to, and is held to the delivery; any other Linux user is held to the refusal of the signal itself, so
+// the run of the Windows gate under WSL, which is no root, proves it). `StreamingSubprocess.kill()` and `signal` do the same over the open process a child holds, and `notFound`
 // once the child is released.
 // native-only
 //> the kill ends a child, with the status of its host: true
@@ -227,16 +228,70 @@ function terminationOfEnded(child StreamingSubprocess, found ProcessWait) return
 	end 'polled'
 end 'terminationOfEnded'
 
-// protectedRefuses is whether the most protected process of the host refuses the signal, or cannot be opened at all, which a user
-// that may not look at it may not signal either; a user that is let signal it (root, on Linux) gets the delivery of a signal that
-// does it no harm.
+// An owner that the host does not give as a user id.
+enum Unowned implements Error
+	unowned
+end 'Unowned'
+
+let rootUser = 0 as UserId
+
+// ownerNumber is the user id that owns the process of an id, or throws where the host names its owner by no number or refuses it.
+function ownerNumber(pid Pid) returns UserId throws Unowned
+	let handle = try Process.open(pid) otherwise throw Unowned.unowned
+	let details = try handle.details() otherwise (e) 'unread'
+		handle.close()
+		throw Unowned.unowned
+	end 'unread'
+	handle.close()
+	return match details.owner 'owner'
+		value(who) gives try numberOf(who)
+		unsupported or
+		denied or
+		ended throws Unowned.unowned
+	end 'owner'
+end 'ownerNumber'
+
+function numberOf(who ProcessOwner) returns UserId throws Unowned
+	return match who 'who'
+		uid(id) gives id
+		sid(text) throws Unowned.unowned
+	end 'who'
+end 'numberOf'
+
+// deliveryIsAllowed says whether the host lets this user signal the most protected process without refusing it. On Linux that is
+// root, and the user it belongs to, and a user that is neither must be refused by the signal itself; the other hosts' refusals that
+// the test can reach are held as they were, and it asks nothing more of them.
+function deliveryIsAllowed() returns bool
+	#if os(Linux)
+		let ours = try ownerNumber(Process.id()) otherwise return false
+		let theirs = try ownerNumber(protectedId) otherwise return false
+		return ours == rootUser or ours == theirs
+	#else
+		return true
+	#endif
+end 'deliveryIsAllowed'
+
+// openMayRefuse says whether the most protected process may be refused to this user at its open, which the test takes for a refusal
+// on the hosts that do so (macOS's launchd, which this test reaches no signal of); Linux opens any process, so there only the signal's
+// own refusal counts.
+function openMayRefuse() returns bool
+	#if os(Linux)
+		return false
+	#else
+		return true
+	#endif
+end 'openMayRefuse'
+
+// protectedRefuses is whether the most protected process of the host refuses the signal to this user, and where the user is let signal
+// it (root on Linux, or its owner) whether the signal that does it no harm is delivered.
 function protectedRefuses() returns bool
 	let handle = try Process.open(protectedId) otherwise (e) 'unopened'
-		return errorName(e) == "notPermitted"
+		return openMayRefuse() and errorName(e) == "notPermitted"
 	end 'unopened'
 	let answer = signalOutcome(handle, signal: protectedSignal)
 	handle.close()
-	return answer == "notPermitted" or answer == "delivered"
+	if deliveryIsAllowed() then return answer == "notPermitted" or answer == "delivered"
+	return answer == "notPermitted"
 end 'protectedRefuses'
 
 // theStreamingChild kills a streaming child through its own kill, which signals the open process it holds, and then gives it back.

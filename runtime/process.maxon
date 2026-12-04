@@ -2013,10 +2013,9 @@ end 'foundReport'
 		return close
 	end 'closeParenOf'
 
-	// statFigures converts the CPU times and the resident memory that the numbers of a stat hold, from clock ticks and pages to
-	// nanoseconds and bytes, into the words at the addresses, and gives the bits (processKnownTimes, processKnownResident) of the ones
-	// that were read and fit.
-	function statFigures(numbers Count, read Count, tickNanos Count, pageBytes Count, userAddress Count, systemAddress Count, residentAddress Count) returns Count
+	// statTimes converts the CPU times that the numbers of a stat hold, from clock ticks to nanoseconds, into the words at the
+	// addresses, and gives processKnownTimes where they were read and fit.
+	function statTimes(numbers Count, read Count, tickNanos Count, userAddress Count, systemAddress Count) returns Count
 		var known = 0 as Count
 		let userTicks = __Raw.loadWord(numbers, offset: statUserTimeOffset)
 		let systemTicks = __Raw.loadWord(numbers, offset: statSystemTimeOffset)
@@ -2025,13 +2024,22 @@ end 'foundReport'
 			__Raw.storeWord(systemAddress, offset: 0, value: systemTicks * tickNanos)
 			known = known or processKnownTimes
 		end 'timed'
+		return known
+	end 'statTimes'
+
+	// statResident converts the resident memory that the numbers of a stat hold, from pages to bytes, into the word at the address,
+	// and gives processKnownResident where it was read and fits. The kernel's figure here is the global part of its per-processor
+	// page counters (proc_pid_stat reads get_mm_rss), which leaves out the pages that each processor has counted and not yet handed
+	// on (fewer than the counters' batch, 32 or twice the processors, for each kind of page and processor), so that a live process
+	// may read 0 or a little under what it holds; the details of a process read the figure of its status instead, which sums them.
+	function statResident(numbers Count, read Count, pageBytes Count, residentAddress Count) returns Count
 		let pages = __Raw.loadWord(numbers, offset: statResidentOffset)
 		if (read and statBitResident) != 0 and pages >= 0 and pages <= listPagesMost and pageBytes >= 1 and pageBytes <= listPageBytesMost 'sized'
 			__Raw.storeWord(residentAddress, offset: 0, value: pages * pageBytes)
-			known = known or processKnownResident
+			return processKnownResident
 		end 'sized'
-		return known
-	end 'statFigures'
+		return 0
+	end 'statResident'
 
 	// addListed adds the process of an id to the listing from the stat that was read into a buffer, as the figures of its fields
 	// give: its parent, its start time in ticks, its CPU times and resident memory converted, and its threads. A stat that holds no
@@ -2054,7 +2062,8 @@ end 'foundReport'
 		var userNanos = 0 as Count
 		var systemNanos = 0 as Count
 		var resident = 0 as Count
-		known = known or statFigures(numbers, read: read, tickNanos: tickNanos, pageBytes: pageBytes, userAddress: __Raw.addressOf(userNanos), systemAddress: __Raw.addressOf(systemNanos), residentAddress: __Raw.addressOf(resident))
+		known = known or statTimes(numbers, read: read, tickNanos: tickNanos, userAddress: __Raw.addressOf(userNanos), systemAddress: __Raw.addressOf(systemNanos))
+		known = known or statResident(numbers, read: read, pageBytes: pageBytes, residentAddress: __Raw.addressOf(resident))
 		var threads = 0 as Count
 		if (read and statBitThreads) != 0 'threaded'
 			threads = __Raw.loadWord(numbers, offset: statThreadsOffset)
@@ -2128,12 +2137,16 @@ end 'foundReport'
 	let detailsPathRoomBytes = exePathMost
 
 	// The keys of the lines of /proc/<pid>/status that the details read: the real user id first of its four, and the peak size of the
-	// address space, its size and the peak of the resident set, which the kernel counts in kB.
+	// address space, its size, the resident set and the peak of the resident set, which the kernel counts in kB. The resident set is
+	// read here and not from the stat, because the status sums the kernel's per-processor page counters where the stat reads only
+	// their global part, and the peak that the status gives is then never below the resident set that it gives.
 	let statusUidKey = "Uid:"
 
 	let statusPeakKey = "VmPeak:"
 
 	let statusSizeKey = "VmSize:"
+
+	let statusResidentKey = "VmRSS:"
 
 	let statusPeakResidentKey = "VmHWM:"
 
@@ -2368,7 +2381,8 @@ end 'foundReport'
 	end 'noteStatusKib'
 
 	// detailsFromStatus notes what the status of the process says: its owner's id, and its memory figures where it has an address
-	// space (a kernel thread and a process that has ended have no Vm lines, and those figures are then absent).
+	// space (a kernel thread and a process that has ended have no Vm lines, and those figures, the resident memory too, are then
+	// absent).
 	function detailsFromStatus(work Count, pid Count, status Count)
 		let length = readProcFile(pid, file: "status", buffer: status, room: detailsStatusBytes)
 		if failed(length) 'unread'
@@ -2382,6 +2396,7 @@ end 'foundReport'
 		end 'owned'
 		noteStatusKib(work, status: status, length: length, key: statusPeakKey, offset: processDetailsPeakCommitOffset, figure: processDetailPeakCommit)
 		noteStatusKib(work, status: status, length: length, key: statusSizeKey, offset: processDetailsVirtualOffset, figure: processDetailVirtual)
+		noteStatusKib(work, status: status, length: length, key: statusResidentKey, offset: processDetailsResidentOffset, figure: processDetailResident)
 		noteStatusKib(work, status: status, length: length, key: statusPeakResidentKey, offset: processDetailsPeakResidentOffset, figure: processDetailPeakResident)
 	end 'detailsFromStatus'
 
@@ -2412,8 +2427,8 @@ end 'foundReport'
 		return stateAt < length and endedState(__Raw.loadByte(scratch, offset: stateAt))
 	end 'statStateEnded'
 
-	// detailsFromStat notes what the stat of the process says (length bytes of it are in the scratch): its CPU times and resident
-	// memory, and whether it has ended. A stat whose start time is not the one the open kept is another process's, the id's new
+	// detailsFromStat notes what the stat of the process says (length bytes of it are in the scratch): its CPU times, and whether it
+	// has ended. A stat whose start time is not the one the open kept is another process's, the id's new
 	// one, which says nothing of this one but that it has ended.
 	function detailsFromStat(work Count, record Count, scratch Count, length Count) returns bool
 		let close = closeParenOf(scratch, length: length)
@@ -2424,9 +2439,8 @@ end 'foundReport'
 			return false
 		end 'other'
 		if statStateEnded(scratch, length: length, close: close) then detailsEnd(work)
-		let known = statFigures(numbers, read: read, tickNanos: listTickNanos(), pageBytes: auxiliaryValue(linuxAtPagesz), userAddress: fieldAt(work, offset: processDetailsUserNanosOffset), systemAddress: fieldAt(work, offset: processDetailsSystemNanosOffset), residentAddress: fieldAt(work, offset: processDetailsResidentOffset))
+		let known = statTimes(numbers, read: read, tickNanos: listTickNanos(), userAddress: fieldAt(work, offset: processDetailsUserNanosOffset), systemAddress: fieldAt(work, offset: processDetailsSystemNanosOffset))
 		if (known and processKnownTimes) != 0 then detailsKnow(work, figure: processDetailTimes)
-		if (known and processKnownResident) != 0 and wordAt(work, offset: processDetailsEndedOffset) == 0 then detailsKnow(work, figure: processDetailResident)
 		return true
 	end 'detailsFromStat'
 
