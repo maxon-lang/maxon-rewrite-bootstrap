@@ -9,7 +9,7 @@ public enum RunEndsWhen
 end 'RunEndsWhen'
 
 public union WaitRefusal
-	treeNotEnded(osError OsErrorCode)
+	treeNotEnded(osError process.OsErrorCode)
 	ioFailed(reason String)
 
 	public function displayReason() returns String
@@ -95,7 +95,7 @@ end 'endAfterFailedWait'
 
 public union SurvivorEnd
 	noneHeld
-	ended(tree TreeEnd)
+	ended(tree process.TreeEnd)
 end 'SurvivorEnd'
 
 public function concludeChild(consumes pump ChildPump, mutates child StreamingSubprocess, mutates into Sink, ending ChildEnd, tailSilenceMs clock.DurationMs, tailCapMs clock.DurationMs) uses Sink returns SurvivorEnd where Sink implements ChildLineSink

@@ -260,6 +260,62 @@ let NotifyCancelDropped = 1 as FullRangeInt
 
 let NotifyCancelStarted = 0 as FullRangeInt
 
+// What `__Builtins.processSignal` answers (the row's own): the signal was delivered, the word names no open process or the process
+// has ended or been replaced, the host refuses this user the signal, the host failed (its error is the last failure's), the host has
+// no signal of that number.
+let SignalDelivered = 0 as FullRangeInt
+
+let SignalNotFound = -1 as FullRangeInt
+
+let SignalNotPermitted = -2 as FullRangeInt
+
+let SignalFailed = -3 as FullRangeInt
+
+let SignalUnsupported = -4 as FullRangeInt
+
+// What `__Builtins.processEndTree` answers (the row's own): no process of the tree is left running, the word names no open process or
+// the host cannot tie a tree to the root any more, the host refused the end of the root (nothing was ended), part of the tree still
+// ran after the row's bound (the error is the last failure's).
+let TreeAnswerEnded = 0 as FullRangeInt
+
+let TreeAnswerNotFound = -1 as FullRangeInt
+
+let TreeAnswerRefused = -2 as FullRangeInt
+
+let TreeAnswerSurvived = -3 as FullRangeInt
+
+// The operating-system error of the last failure that the runtime's subprocess and process rows keep: its low 32 bits.
+let osErrorCodeMask = 0xFFFFFFFF
+
+/// The Windows error code that a failure carries: `GetLastError` on Windows; on Linux and macOS the errno mapped onto its Windows
+/// equivalent, 31 when it has none.
+public typealias OsErrorCode = int(0 to u32.max)
+
+/// The error of the runtime's last failure, as the code of the host that a `MxSubprocessError` or a `TreeEnd` carries.
+export function lastOsErrorCode() returns OsErrorCode
+	return (__Builtins.subprocessLastErrorCode() and osErrorCodeMask) as OsErrorCode
+end 'lastOsErrorCode'
+
+/// What an end of a process tree found. `ended`: the process and everything it left running are gone. `survived`: the process is
+/// gone but part of its tree could not be ended, with the operating-system code of the refusal. `unconfirmed` (only
+/// `StreamingSubprocess.endTree` gives it, for its own meaning): the kill was refused and no wait saw the child end within five
+/// seconds, so it may still run, or the handle was released, with the reason.
+/// @category System
+public union TreeEnd
+	ended
+	survived(osError OsErrorCode)
+	unconfirmed(reason String)
+
+	/// One-line description for diagnostics.
+	public function displayReason() returns String
+		return match self 'e'
+			ended gives "the process tree ended"
+			survived(osError) gives "the process tree could not be fully ended: os error {osError}"
+			unconfirmed(reason) gives "no kill of the process tree was confirmed: {reason}"
+		end 'e'
+	end 'displayReason'
+end 'TreeEnd'
+
 /// The watch of a message that `ProcessHandle.notifyExit` armed: the runtime posts the message to its service once, when the process
 /// has ended (at once where it had), as a `Timer` posts its message when its time is up. It is ended by `cancel()`, never dropped
 /// (E3919): a service's state that holds one implements `Ends`, and its `finish` cancels it.
@@ -365,6 +421,36 @@ export type OpenProcess
 		return core.Reading.value(code)
 	end 'exitCode'
 
+	// numberOf is the number that the host names a signal by, which only a host that has none for it refuses.
+	function numberOf(signal Signal) returns SignalNumber throws ProcessError
+		match signal.number() 'named'
+			value(figure) then return figure
+			unsupported then throw ProcessError.unsupported
+			denied or
+			ended then panic("ProcessHandle.signal: Signal.number() answered an absent figure for a reason that only a process gives")
+		end 'named'
+	end 'numberOf'
+
+	export function signal(signal Signal) throws ProcessError
+		let number = try numberOf(signal)
+		let answer = __Builtins.processSignal(word, number as Count)
+		if answer == SignalDelivered then return
+		if answer == SignalNotFound then throw ProcessError.notFound
+		if answer == SignalNotPermitted then throw ProcessError.notPermitted
+		if answer == SignalFailed then throw ProcessError.failed
+		if answer == SignalUnsupported then throw ProcessError.unsupported
+		panic("ProcessHandle.signal: the runtime answered {answer}, which is none of {SignalDelivered}, {SignalNotFound}, {SignalNotPermitted}, {SignalFailed} and {SignalUnsupported}")
+	end 'signal'
+
+	export function killTree() returns TreeEnd throws ProcessError
+		let answer = __Builtins.processEndTree(word)
+		if answer == TreeAnswerEnded then return TreeEnd.ended
+		if answer == TreeAnswerNotFound then throw ProcessError.notFound
+		if answer == TreeAnswerRefused then throw ProcessError.notPermitted
+		if answer == TreeAnswerSurvived then return TreeEnd.survived(lastOsErrorCode())
+		panic("ProcessHandle.killTree: the runtime answered {answer}, which is none of {TreeAnswerEnded}, {TreeAnswerNotFound}, {TreeAnswerRefused} and {TreeAnswerSurvived}")
+	end 'killTree'
+
 	export function close()
 		__Builtins.processClose(word)
 	end 'close'
@@ -408,7 +494,9 @@ public type ProcessHandle is noncopyable
 	/// Parks the calling green thread until the process has ended or `deadline` has passed, whichever comes first, and says which:
 	/// `ended` with the exit code where the host gives one for any process (Windows; elsewhere the code of a process that is not
 	/// this program's child is `unsupported`, and a child's is the child's own wait's), or `stillRunning` where the deadline came
-	/// first. A process that has ended already answers `ended` at once. No thread is blocked and nothing polls: the host tells the
+	/// first. A process that has ended already answers `ended` at once. An `ended` answer from this handle's wait does not mean that
+	/// another handle's non-blocking poll (`StreamingSubprocess.pollTermination`) has seen the child ended yet (macOS tells a watcher of
+	/// the end before the child can be reaped): a child's status is read through the child's own `wait`. No thread is blocked and nothing polls: the host tells the
 	/// event queue, so other green threads, and an `async` coroutine of the same strand, run meanwhile, and a program that waits only
 	/// for a process is not quiet and meets no deadlock. A deadline ends nothing, unlike `StreamingSubprocess.wait`'s, which kills the
 	/// child; a deadline of 0 milliseconds is one of 1, since the runtime's 0 means none. Any number of green threads may wait for
@@ -430,6 +518,57 @@ public type ProcessHandle is noncopyable
 	public function notifyExit(consumes message services.PostedMessage) returns ExitWatch throws ProcessError
 		return try inner.notifyExit(message)
 	end 'notifyExit'
+
+	/// Ends the process: `signal(Signal.kill)`, which is `TerminateProcess` with the exit code 1 on Windows and SIGKILL (9) on Linux
+	/// and macOS. It is a request that the host takes at once and the process answers in its own time: `waitExit` confirms the end.
+	/// It signals any process the user may open, whoever started it, which maxon (that has no handle of a process that is not its
+	/// child) does not: a departure from maxon. Throws what `signal` throws.
+	public function kill() throws ProcessError
+		try inner.signal(Signal.kill)
+	end 'kill'
+
+	/// Sends a signal to the process, to that process alone and never to another that took its id after this handle opened it: on
+	/// Linux through the pidfd of the handle, on Windows after comparing the process's creation time with the open's, and on macOS,
+	/// which has no pidfd, after asking whether the process has ended by its unique id, so that a window of microseconds remains
+	/// between that ask and the `kill` in which another process would have to take the id (the counter of ids wrapping). The
+	/// signal is a request: the process may handle it, or ignore it, and `waitExit` confirms an end. Windows sends only `kill`.
+	/// Throws `notFound` for a process that has ended, whether or not it has been waited for, and for one whose id another process
+	/// took (an open process can still name one that has ended, so this is no broken invariant, as `waitExit`'s closed word is),
+	/// `notPermitted` where the host refuses this user the signal (a process of another user, or a protected one), `unsupported`
+	/// where the host has no number for the signal (`Signal.number()` is `unsupported`: every signal but `kill` on Windows) and
+	/// `failed` where the host failed. It is an addition beyond maxon.
+	public function signal(signal Signal) throws ProcessError
+		try inner.signal(signal)
+	end 'signal'
+
+	/// Ends the process and the tree below it, whoever started it: `ended` once none is left running. The tree is what the host
+	/// knows of it, which is not the same on every host.
+	///
+	/// On Linux and macOS success means that every process FOUND was ended, not that no descendant remains. The tree is the
+	/// root, stopped first so that it forks no more, and what descends from it by parent (each found round after round and
+	/// stopped as found), then ended newest first, the root last, with the process group that the root leads where it leads one. A
+	/// descendant that leads a session of its own (`setsid`, a detached start) is exempt, and what is below it. A process whose parent
+	/// has ended is init's or launchd's and no part of the tree. So the shape that escapes is root, then a middle process that has
+	/// exited, then a grandchild that was re-parented to init or launchd: it is ended only if it is in a process group that the root
+	/// leads, and otherwise it is left running and the answer is still `ended`. A tree whose root has ended cannot be found any
+	/// more (its children are no longer its own): `notFound`.
+	///
+	/// On Windows the tree is what the system's list of processes links by parent id and creation time (each member opened
+	/// before any is ended, so that no id is another's, and ended newest first, the list read again for what a fork raced), a
+	/// process that left the job of its start and a detached one included, which POSIX leaves. The handle pins the root's id, so
+	/// the orphans of a root that has ended are still found (the pinned handle, the creation times, and for a child of this program
+	/// the job and the records of the members it joined) and the answer is `ended`. What stays unlinked: an orphan whose parent had
+	/// ended before it was recorded (the parent never was in the job or was not noted, the job's join notice being possibly missed).
+	/// Windows ends every process with the exit code 1.
+	///
+	/// `survived` with the host's error where part of the tree still ran five seconds after. Throws `notPermitted` where the host
+	/// refused the end of the root (nothing was ended), as `kill` and `signal` do, and `notFound` for a handle whose process cannot
+	/// be tied to its tree any more: a root that has ended (Linux and macOS) or whose id another process has taken. It never
+	/// answers `unconfirmed`, which is `StreamingSubprocess.endTree`'s. It ends or signals any process the user may open, a
+	/// departure from maxon.
+	public function killTree() returns TreeEnd throws ProcessError
+		return try inner.killTree()
+	end 'killTree'
 
 	/// Ends the handle: the host's hold on the process is let go. The process itself is untouched.
 	public function close(destructs self)
