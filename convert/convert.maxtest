@@ -219,3 +219,27 @@ test 'a conversion from specs of other content than the pin is refused before th
 	if code != exitUsage then panic("the conversion ended {code}, not refused")
 	if not kept then panic("a refused conversion deleted a converted file")
 end 'a conversion from specs of other content than the pin is refused before the converted files are deleted'
+
+// The refusal of a loop names a split of a string, and refuses that alone: a cursor, even rebranded, and the cases of a union
+// are walked by minimaxon.
+test 'a for loop is refused only over a split of a string'
+	let loopWarning = "for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view"
+	let shape = "union Shape\n\tcircle(r Count)\n\tsquare(s Count)\nend 'Shape'\n\n"
+	let walks = "function main() returns ExitCode\n\tfor kase in Shape.unionCases.allCases 'cases'\n\t\tprint(\"\{kase.name\}\\n\")\n\tend 'cases'\n\tfor x in IntArray.create(0).cursor() as Walk 'each'\n\t\tprint(\"\{x\}\\n\")\n\tend 'each'\n\treturn 0\nend 'main'\n"
+	let walked = programConverted("{shape}{walks}")
+	if walked.warnings.count() != 0 then panic("a loop over the cases of a union or a cursor warned: {walked.warnings.get(0).message}")
+	let splits = "function main() returns ExitCode\n\tfor g in \"ab\".graphemes() 'g'\n\t\tprint(g)\n\tend 'g'\n\tfor n in \"a\\nb\".lines().count() upto 3 'n'\n\t\tprint(\"\{n\}\")\n\tend 'n'\n\treturn 0\nend 'main'\n"
+	let split = programConverted(splits)
+	if split.warnings.count() != 1 or split.warnings.get(0).message != loopWarning or split.warnings.get(0).line != 2 then panic("the loop over a string's graphemes is not the one refused, on line 2")
+end 'a for loop is refused only over a split of a string'
+
+// A receiver capability on a line that the test expects maxon's parser to refuse is what the test is about: the line keeps
+// maxon's spelling and the test is not skipped.
+test 'a receiver capability that an expected syntax error names keeps its spelling and skips nothing'
+	let program = "type Scale\n\tvar reading as Count\n\n\tstatic function create(immutable self) returns Self\n\t\treturn Self\{reading: 1\}\n\tend 'create'\nend 'Scale'\n\nfunction main() returns ExitCode\n\treturn 0\nend 'main'\n"
+	let refused = specConverted("## Tests\n\n<!-- test: refused -->\n```maxon\n{program}```\n```maxoncstderr\nerror E2010: <fragment>:5:25: Expected 'a type' but got 'immutable'\n```\n")
+	if refused.tests.count() != 1 or refused.tests.get(0).skips.count() != 0 then panic("the test that expects the refusal is skipped:\n{refused.text}")
+	expectHolds(refused.text, part: "\tstatic function create(immutable self) returns Self\n", what: "the refused receiver")
+	let runs = specConverted("## Tests\n\n<!-- test: runs -->\n```maxon\n{program}```\n```exitcode\n0\n```\n")
+	if runs.tests.count() != 1 or runs.tests.get(0).skips.count() != 1 then panic("a test that runs a receiver capability is not skipped")
+end 'a receiver capability that an expected syntax error names keeps its spelling and skips nothing'

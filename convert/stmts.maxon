@@ -2,18 +2,16 @@
 
 let serviceAcquireWarning = "language difference: maxon's acquire block, which takes the states of several services at once, is dropped: states that share an invariant are one service (README, Where it differs from Maxon: there is no acquire)"
 
-let unionCasesMember = "unionCases"
-
-// isUnsupportedIteration is whether a for loop cannot walk the result of a member in minimaxon, which iterates arrays, lists,
-// the entries of a map, a string's grapheme clusters, an enum's cases and names, cursors, and the views of a string's bytes,
-// code points and UTF-16 units: a string's characters and grapheme clusters as maxon's methods give them, maxon's cursors and
-// the cases of a union. A name is a member only after a dot, and a method only when called.
-function isUnsupportedIteration(word String) returns bool
-	return word == "graphemes" or word == "characters" or word == "lines" or word == "cursor" or word == "createIterator" or word == unionCasesMember
-end 'isUnsupportedIteration'
+// isStringSplitMember is whether a member is one of maxon's String methods that split it into graphemes, characters or
+// lines, which a for loop walks in maxon and which minimaxon's String does not have: its elements are its grapheme clusters,
+// and its views give its bytes, code points and UTF-16 units. A name is such a member only after a dot, and when called.
+function isStringSplitMember(word String) returns bool
+	return word == "graphemes" or word == "characters" or word == "lines"
+end 'isStringSplitMember'
 
 // iteratesSupported is whether the source of a `for x in source` loop may be something minimaxon walks: the converter cannot
-// see its type, so it refuses only the sources it can tell are something else.
+// see its type, so it refuses only a source whose last call is a split of a string, the one thing the refusal names. Every
+// other source, a cursor, a view's iterator or the cases of an enum or a union among them, is left to the checker.
 function iteratesSupported(toks Tokens) returns bool
 	var inAt = Found.nowhere()
 	for (i, t) in toks.enumerated() 'find'
@@ -28,11 +26,27 @@ function iteratesSupported(toks Tokens) returns bool
 	let source = tokensBetween(toks, start: try inAt.at + 1 otherwise panic("out of range"), stop: stop)
 	if source.count() == 0 then return false
 	for i in 1 upto source.count() 'members'
-		if textAt(source, at: i - 1) != "." or not isUnsupportedIteration(textAt(source, at: i)) then continue 'members'
-		if textAt(source, at: i) == unionCasesMember or textAt(source, at: i + 1) == "(" then return false
+		if textAt(source, at: i - 1) != "." or not isStringSplitMember(textAt(source, at: i)) or textAt(source, at: i + 1) != "(" then continue 'members'
+		if closesSource(source, open: i + 1) then return false
 	end 'members'
 	return true
 end 'iteratesSupported'
+
+// closesSource is whether the call whose `(` is at open ends the loop's source: its `)` is the last token, so the loop walks
+// what the call gives, and not something a later member makes of it.
+function closesSource(source Tokens, open Count) returns bool
+	var depth = 0 as Count
+	for i in open upto source.count() 'tokens'
+		let t = textAt(source, at: i)
+		if t == "(" or t == "[" 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if t == ")" or t == "]" 'close'
+			if depth > 0 then depth = depth - 1
+			if depth == 0 then return i + 1 == source.count()
+		end 'close'
+	end 'tokens'
+	return false
+end 'closesSource'
 
 function hasRangeKeyword(toks Tokens) returns bool
 	var depth = 0 as Count
