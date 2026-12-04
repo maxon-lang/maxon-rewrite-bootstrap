@@ -1,5 +1,6 @@
 // A public instance method of a service is a message as an export one is, so `@policy` may stand above it: under `Latest`
-// the last value sent is always handled.
+// the last value sent is always handled. Its payload is one word, whose pending message the runtime keeps in a box of its
+// own, never in the sender's frame.
 //> last=100
 export typealias Amount = int(0 to 1000)
 

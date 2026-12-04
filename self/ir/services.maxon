@@ -414,7 +414,7 @@ function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	var values = RegList.create(0)
 	values.push(zero)
 	values.append(captures.clone())
-	let box = builtinRecord(l, p: p, ms: ms, t: boxTy, values: values)
+	let box = boxedRecord(l, p: p, ms: ms, t: boxTy, values: values)
 	popPending(l, n: mark)
 	let status = konst(l, value: sendStoppedWord)
 	let stopped = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
