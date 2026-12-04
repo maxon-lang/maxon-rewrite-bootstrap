@@ -181,7 +181,7 @@
 			let into = __Raw.addressOf(added) if leaf == 0 else 0
 			let stored = __Raw.callHost4(windowsTrustCall(table, slot: windowsTrustAddContextSlot), arg1: store, arg2: context, arg3: windowsStoreAddAlways, arg4: into)
 			_ = __Raw.callHost1(windowsTrustCall(table, slot: windowsTrustFreeContextSlot), arg1: context)
-			if (stored and 0xFFFFFFFF) == 0 then return trustCannotAsk
+			if dword(stored) == 0 then return trustCannotAsk
 			if leaf == 0 then leaf = added
 			offset = __Raw.wrappingAdd(offset, right: size)
 		end 'certificates'
@@ -210,7 +210,7 @@
 		freeUncounted(para)
 		freeUncounted(usages)
 		freeUncounted(usage)
-		if (built and 0xFFFFFFFF) == 0 or context == 0 then return trustCannotAsk
+		if dword(built) == 0 or context == 0 then return trustCannotAsk
 		// The output starts with the best chain's code, which the library answers with where its checks refuse every chain
 		// that passed here, as Go's topErr; then every chain that passes, the best first.
 		let name = windowsTrustServerName(host)
@@ -261,7 +261,7 @@
 			free(result)
 			free(policy)
 			free(ssl)
-			if (asked and 0xFFFFFFFF) == 0 then return trustCannotAsk
+			if dword(asked) == 0 then return trustCannotAsk
 			if failure != 0 then return __Raw.wrappingAdd(windowsPolicyTag, right: failure)
 		end 'named'
 		return 0

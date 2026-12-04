@@ -584,7 +584,7 @@ end 'clearBitmap'
 	end 'commitPages'
 
 	function releasePagesToSystem(block Count, bytes Count)
-		if __Raw.callImport3("VirtualFree", arg1: block, arg2: bytes, arg3: memDecommit) == 0 'failed'
+		if dword(__Raw.callImport3("VirtualFree", arg1: block, arg2: bytes, arg3: memDecommit)) == 0 'failed'
 			panic("the page heap's pages cannot be given back to the system")
 		end 'failed'
 	end 'releasePagesToSystem'

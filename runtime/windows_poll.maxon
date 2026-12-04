@@ -446,7 +446,7 @@
 		free(name)
 		if status != statusSuccess then return 0
 		let port = __Raw.loadWord(scheduler, offset: schedEventQueueOffset)
-		if __Raw.callImport4("CreateIoCompletionPort", arg1: handle, arg2: port, arg3: eventPollKey, arg4: anyConcurrency) == 0 or __Raw.callImport2("SetFileCompletionNotificationModes", arg1: handle, arg2: skipSetEvent) == 0 'unassociated'
+		if __Raw.callImport4("CreateIoCompletionPort", arg1: handle, arg2: port, arg3: eventPollKey, arg4: anyConcurrency) == 0 or dword(__Raw.callImport2("SetFileCompletionNotificationModes", arg1: handle, arg2: skipSetEvent)) == 0 'unassociated'
 			closeHandle(handle)
 			return 0
 		end 'unassociated'

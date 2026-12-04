@@ -422,6 +422,15 @@ let infoNotReportedFlag = 4
 		return value and dwordMask
 	end 'dword'
 
+	// ntStatusSeverityBit is the top bit of an NTSTATUS, which is set for a warning and an error.
+	let ntStatusSeverityBit = 0x80000000
+
+	// ntSuccess is NT_SUCCESS: whether an NTSTATUS, of which a function gives the low 32 bits of a 64-bit register, says success
+	// or information, which is every status below the severity bit and not only STATUS_SUCCESS.
+	function ntSuccess(status Count) returns bool
+		return dword(status) < ntStatusSeverityBit
+	end 'ntSuccess'
+
 	function closeHandle(handle Count)
 		_ = __Raw.callImport1("CloseHandle", arg1: handle)
 	end 'closeHandle'
@@ -860,7 +869,7 @@ let nanosPerFileTimeStep = 100 as Count
 	// threadCycles is the count of CPU cycles a thread has run, from a handle with the access to query it.
 	function threadCycles(handle Count) returns Count
 		var cycles = noCycles
-		if __Raw.callImport2("QueryThreadCycleTime", arg1: handle, arg2: __Raw.addressOf(cycles)) == 0 'unread'
+		if dword(__Raw.callImport2("QueryThreadCycleTime", arg1: handle, arg2: __Raw.addressOf(cycles))) == 0 'unread'
 			return noCycles
 		end 'unread'
 		return cycles

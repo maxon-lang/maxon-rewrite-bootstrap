@@ -36,7 +36,7 @@ end 'pagesReserve'
 function pagesRelease(base Count, bytes Count)
 	if base == 0 then return
 	#if os(Windows)
-		if __Raw.callImport3("VirtualFree", arg1: base, arg2: 0, arg3: memRelease) == 0 then panic("the pages of a scratch region cannot be given back to the system")
+		if dword(__Raw.callImport3("VirtualFree", arg1: base, arg2: 0, arg3: memRelease)) == 0 then panic("the pages of a scratch region cannot be given back to the system")
 	#endif
 	#if os(macOS)
 		if failed(checkedInt(__Raw.callImport2("munmap", arg1: base, arg2: bytes))) then panic("the pages of a scratch region cannot be given back to the system")
@@ -597,7 +597,7 @@ end 'profileSleepMicros'
 		var recordAddress = __Raw.loadWord(record, offset: savedFixedRecordAt)
 		if recordAddress == 0 'slot'
 			let threadInfo = __Raw.wrappingAdd(record, right: savedThreadInfoAt)
-			if (__Raw.callHost5(ntdllFunction("NtQueryInformationThread"), arg1: thread, arg2: 0, arg3: threadInfo, arg4: threadBasicInformationBytes, arg5: 0) and 0xFFFFFFFF) != 0 then return
+			if not ntSuccess(__Raw.callHost5(ntdllFunction("NtQueryInformationThread"), arg1: thread, arg2: 0, arg3: threadInfo, arg4: threadBasicInformationBytes, arg5: 0)) then return
 			let teb = __Raw.loadWord(threadInfo, offset: threadTebAt)
 			let words = __Raw.wrappingAdd(record, right: savedWordsAt)
 			__Raw.storeWord(readAddress, offset: 0, value: 0)
@@ -638,10 +638,10 @@ function profileNextThread(a0 Count, a1 Count) returns Count
 	#if os(Windows)
 		let out = alloc(8)
 		__Raw.storeWord(out, offset: 0, value: 0)
-		let status = __Raw.callHost6(ntdllFunction("NtGetNextThread"), arg1: a0, arg2: a1, arg3: profileThreadAccess, arg4: 0, arg5: 0, arg6: out) and 0xFFFFFFFF
+		let status = __Raw.callHost6(ntdllFunction("NtGetNextThread"), arg1: a0, arg2: a1, arg3: profileThreadAccess, arg4: 0, arg5: 0, arg6: out)
 		let handle = __Raw.loadWord(out, offset: 0)
 		free(out)
-		if status != 0 then return 0
+		if not ntSuccess(status) then return 0
 		return handle
 	#else
 		panic("a Win32 thread walk was asked of a system that has none")
@@ -764,7 +764,7 @@ end 'profileModuleNext'
 
 function profileQueryProcess(a0 Count, a1 Count, a2 Count, a3 Count) returns Count
 	#if os(Windows)
-		return __Raw.callHost5(ntdllFunction("NtQueryInformationProcess"), arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: 0) and 0xFFFFFFFF
+		return dword(__Raw.callHost5(ntdllFunction("NtQueryInformationProcess"), arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: 0))
 	#else
 		panic("NtQueryInformationProcess was asked of a system that has none")
 	#endif

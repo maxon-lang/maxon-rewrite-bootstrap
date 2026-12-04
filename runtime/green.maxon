@@ -953,7 +953,7 @@ end 'resumeAt'
 
 	// releaseStack gives a stack's reserve, its record with it, back to the system.
 	function releaseStack(stack Count)
-		if __Raw.callImport3("VirtualFree", arg1: __Raw.loadWord(stack, offset: pooledStackLowOffset), arg2: releaseWholeReserve, arg3: memRelease) == 0 'failed'
+		if dword(__Raw.callImport3("VirtualFree", arg1: __Raw.loadWord(stack, offset: pooledStackLowOffset), arg2: releaseWholeReserve, arg3: memRelease)) == 0 'failed'
 			panic("a green thread's stack cannot be given back to the system")
 		end 'failed'
 	end 'releaseStack'

@@ -291,14 +291,14 @@ end 'takeExitClaim'
 			let buffer = __Raw.loadWord(scheduler, offset: schedRegistersOffset)
 			let registers = __Raw.wrappingAdd(buffer, right: __Raw.wrappingSub(windowsContextAlignment, right: buffer mod windowsContextAlignment))
 			__Raw.storeWord32(registers, offset: windowsContextFlagsOffset, value: windowsContextControl)
-			if __Raw.callImport2("GetThreadContext", arg1: handle, arg2: registers) != 0 'read'
+			if dword(__Raw.callImport2("GetThreadContext", arg1: handle, arg2: registers)) != 0 'read'
 				let rip = __Raw.loadWord(registers, offset: windowsContextRipOffset)
 				let rsp = __Raw.loadWord(registers, offset: windowsContextRspOffset)
 				finding = stopFinding(context, g: g, instruction: rip, stackPointer: rsp)
 				if finding == preemptCountStoppedOffset 'stop'
 					__Raw.storeWord(registers, offset: windowsContextRspOffset, value: resumeAt(g, instruction: rip, stackPointer: rsp))
 					__Raw.storeWord(registers, offset: windowsContextRipOffset, value: __Raw.asyncPreemptAddress())
-					if __Raw.callImport2("SetThreadContext", arg1: handle, arg2: registers) == 0 'set'
+					if dword(__Raw.callImport2("SetThreadContext", arg1: handle, arg2: registers)) == 0 'set'
 						panic("cannot set the registers of a thread the monitor stops")
 					end 'set'
 				end 'stop'
@@ -340,7 +340,7 @@ end 'takeExitClaim'
 		let timer = __Raw.loadWord(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: schedMonitorTimerOffset)
 		if timer != 0 'precise'
 			var due = __Raw.wrappingSub(0, right: try micros * hundredNanosPerMicro otherwise panic("a sleep past a word of 100 ns"))
-			if __Raw.callImport6("SetWaitableTimer", arg1: timer, arg2: __Raw.addressOf(due), arg3: 0, arg4: 0, arg5: 0, arg6: 0) != 0 'set'
+			if dword(__Raw.callImport6("SetWaitableTimer", arg1: timer, arg2: __Raw.addressOf(due), arg3: 0, arg4: 0, arg5: 0, arg6: 0)) != 0 'set'
 				_ = __Raw.callImport2("WaitForSingleObject", arg1: timer, arg2: waitForever)
 				return
 			end 'set'
@@ -360,7 +360,7 @@ end 'takeExitClaim'
 	function setThreadIdentity(context Count)
 		var handle = 0 as Count
 		let process = __Raw.callImport0("GetCurrentProcess")
-		if __Raw.callImport7("DuplicateHandle", arg1: process, arg2: __Raw.callImport0("GetCurrentThread"), arg3: process, arg4: __Raw.addressOf(handle), arg5: 0, arg6: 0, arg7: duplicateSameAccess) == 0 'refused'
+		if dword(__Raw.callImport7("DuplicateHandle", arg1: process, arg2: __Raw.callImport0("GetCurrentThread"), arg3: process, arg4: __Raw.addressOf(handle), arg5: 0, arg6: 0, arg7: duplicateSameAccess)) == 0 'refused'
 			panic("cannot make a handle of a thread")
 		end 'refused'
 		__Raw.storeWord(context, offset: contextThreadOffset, value: handle)

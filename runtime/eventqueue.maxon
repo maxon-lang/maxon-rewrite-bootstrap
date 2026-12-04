@@ -761,7 +761,7 @@ end 'tookBreak'
 		if cancelled != statusSuccess and cancelled != statusCancelled then return false
 		let timer = __Raw.loadWord(scheduler, offset: schedWaitTimerOffset)
 		var due = __Raw.wrappingSub(0, right: delay / waitTimerUnitNanos)
-		if __Raw.callImport6("SetWaitableTimer", arg1: timer, arg2: __Raw.addressOf(due), arg3: 0, arg4: 0, arg5: 0, arg6: 0) == 0 'unset'
+		if dword(__Raw.callImport6("SetWaitableTimer", arg1: timer, arg2: __Raw.addressOf(due), arg3: 0, arg4: 0, arg5: 0, arg6: 0)) == 0 'unset'
 			return false
 		end 'unset'
 		var signaled = 0 as Count
@@ -780,7 +780,7 @@ end 'tookBreak'
 		if delay != takeEventsForever and delay != takeEventsNoWait and eventTimerQueue(scheduler, delay: eventWaitCut(delay)) 'expired'
 			return noGreen
 		end 'expired'
-		if __Raw.callImport6("GetQueuedCompletionStatusEx", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: entries, arg3: eventSlots, arg4: __Raw.addressOf(got), arg5: wait, arg6: notAlertable) == 0 'none'
+		if dword(__Raw.callImport6("GetQueuedCompletionStatusEx", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: entries, arg3: eventSlots, arg4: __Raw.addressOf(got), arg5: wait, arg6: notAlertable)) == 0 'none'
 			if dword(__Raw.callImport0("GetLastError")) == waitTimeout then return noGreen
 			panic("the event queue's wait failed")
 		end 'none'
@@ -842,7 +842,7 @@ end 'tookBreak'
 	end 'sendBreak'
 
 	function postCompletion(scheduler Count, key Count)
-		if __Raw.callImport4("PostQueuedCompletionStatus", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: 0, arg3: key, arg4: 0) == 0 'failed'
+		if dword(__Raw.callImport4("PostQueuedCompletionStatus", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: 0, arg3: key, arg4: 0)) == 0 'failed'
 			panic("cannot post a completion to the event queue")
 		end 'failed'
 	end 'postCompletion'
@@ -852,7 +852,7 @@ end 'tookBreak'
 	// for as long as it is open.
 	function entryRegister(scheduler Count, entry Count) returns bool
 		let handle = __Raw.loadWord(entry, offset: entryHandleOffset)
-		if __Raw.callImport2("SetFileCompletionNotificationModes", arg1: handle, arg2: skipOnSuccess) == 0 'modes'
+		if dword(__Raw.callImport2("SetFileCompletionNotificationModes", arg1: handle, arg2: skipOnSuccess)) == 0 'modes'
 			return false
 		end 'modes'
 		return __Raw.callImport4("CreateIoCompletionPort", arg1: handle, arg2: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg3: entry, arg4: anyConcurrency) != 0

@@ -3285,12 +3285,12 @@ end 'foundReport'
 			return room
 		end 'unnamed'
 		var start = 0 as Count
-		for i in 0 upto (units and 0xFFFFFFFF) 'units'
+		for i in 0 upto dword(units) 'units'
 			if unitAt(room, index: i) == backslashUnit then start = __Raw.wrappingAdd(i, right: 1)
 		end 'units'
 		let wideName = __Raw.wrappingAdd(room, right: entriesBytes(start, each: wideUnitBytes))
 		let narrow = __Raw.wrappingAdd(room, right: imagePathUnits * wideUnitBytes)
-		__Raw.storeWord(lengthAddress, offset: 0, value: utf8FromUtf16(wideName, units: __Raw.wrappingSub(units and 0xFFFFFFFF, right: start), dst: narrow))
+		__Raw.storeWord(lengthAddress, offset: 0, value: utf8FromUtf16(wideName, units: __Raw.wrappingSub(dword(units), right: start), dst: narrow))
 		return narrow
 	end 'imageName'
 
