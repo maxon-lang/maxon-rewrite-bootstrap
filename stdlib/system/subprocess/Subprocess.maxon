@@ -998,6 +998,9 @@ public type StreamingSubprocess is noncopyable
 	public var released as bool
 	var stdoutTaken as bool
 	var stderrTaken as bool
+	// The child as an open process, opened as the child starts, while nothing has reaped it and so its id is no other process's. Like
+	// `handle`, it is a word of the runtime's that release() ends, and the one release() is the only place either is ended.
+	var opened as process.OpenProcess
 
 	/// Spawn `executable arguments...` with stdin/stdout/stderr as pipes the
 	/// caller drives. Working directory defaults to the parent's cwd; pass
@@ -1036,7 +1039,14 @@ public type StreamingSubprocess is noncopyable
 		if rawHandle == SpawnFailedAnswer then throw spawnFailure(operands.executablePath)
 		// rawHandle is the wide builtin return; -1 is excluded above, so the
 		// narrow StreamingHandle range is satisfied.
-		return StreamingSubprocess{handle: try rawHandle as StreamingHandle otherwise panic("out of range"), released: false, stdoutTaken: false, stderrTaken: false}
+		var child = StreamingSubprocess{handle: try rawHandle as StreamingHandle otherwise panic("out of range"), released: false, stdoutTaken: false, stderrTaken: false, opened: process.OpenProcess.absent()}
+		try child.openOwnProcess() otherwise (e) 'unopened'
+			// The one way a child is given back is release(), which ends the process word as it ends the child's.
+			_ = child.endTree()
+			child.release()
+			throw MxSubprocessError.spawnFailed("{operands.executablePath} started, but its process could not be opened")
+		end 'unopened'
+		return child
 	end 'spawnTraceable'
 
 	/// Write `line + "\n"` to the child's stdin, NUL bytes included. Throws on broken pipe.
@@ -1230,9 +1240,65 @@ public type StreamingSubprocess is noncopyable
 		if not released 'notYet'
 			__Builtins.subprocessReleaseHandle(try handle as FullRangeInt otherwise panic("out of range"))
 			released = true
+			opened.close()
 		end 'notYet'
 	end 'release'
+
+	/// What the host says of the child now, as `ProcessHandle.details` does of any process (an addition beyond maxon). Throws
+	/// `notFound` once the child is released.
+	public function details() returns process.ProcessDetails throws process.ProcessError
+		try requireOpenProcess()
+		return try opened.details()
+	end 'details'
+
+	/// Whether the child has ended, as `ProcessHandle.hasEnded` answers for any process: true once it has, whether or not it has
+	/// been waited for. It reaps nothing and kills nothing. Throws `notFound` once the child is released.
+	public function hasEnded() returns bool throws process.ProcessError
+		try requireOpenProcess()
+		return try opened.hasEnded()
+	end 'hasEnded'
+
+	// openOwnProcess opens the process of the child that has just been spawned, which nothing has reaped, so that its id is the
+	// child's own.
+	function openOwnProcess(mutates self) throws process.ProcessError
+		let id = try __Builtins.subprocessGetPid(try handle as FullRangeInt otherwise panic("out of range")) as Pid otherwise throw process.ProcessError.failed
+		let own = try Process.open(id)
+		self.opened = own.surrender()
+	end 'openOwnProcess'
+
+	function requireOpenProcess() throws process.ProcessError
+		if released then throw process.ProcessError.notFound
+	end 'requireOpenProcess'
+
+	/// Parks the calling green thread until the child has ended or `deadline` has passed, as `ProcessHandle.waitExit` does of any
+	/// process, with these differences: the exit code of an ended child is always the child's own, as `wait` reports it (a code that
+	/// a signal gave, 128 plus the signal, included), `unsupported` only where the child's status went to another process; and the
+	/// child is left for `wait` or `pollExit` to reap. A deadline kills nothing, unlike `wait`'s, and is at least 1 ms
+	/// (`MxWaitDeadline.within` takes no 0, which `ProcessHandle.waitExit`'s `WaitDeadline.within(0)` makes 1 ms). Throws `notFound`
+	/// once the child is released, and what `ProcessHandle.waitExit` throws.
+	public function waitExit(deadline MxWaitDeadline = MxWaitDeadline.none) returns process.ProcessWait throws process.ProcessError
+		try requireOpenProcess()
+		let waited = try opened.waitExit(waitDeadlineOf(deadline))
+		return match waited 'waited'
+			ended gives process.ProcessWait.ended(self.exitCode())
+			stillRunning gives process.ProcessWait.stillRunning
+		end 'waited'
+	end 'waitExit'
+
+	// exitCode is the code that `wait` gives for a child that has ended, or `unsupported` where its status went to another process.
+	function exitCode() returns core.Reading with process.ProcessExitCode
+		let code = try self.wait() otherwise return core.Reading.unsupported
+		return core.Reading.value(code as process.ProcessExitCode)
+	end 'exitCode'
 end 'StreamingSubprocess'
+
+// waitDeadlineOf is the deadline of a process's wait for the deadline of a child's.
+function waitDeadlineOf(deadline MxWaitDeadline) returns WaitDeadline
+	return match deadline 'bound'
+		none gives WaitDeadline.none
+		within(timeoutMs) gives WaitDeadline.within(timeoutMs as Count)
+	end 'bound'
+end 'waitDeadlineOf'
 
 /// What `StreamingSubprocess.endTree` found. `ended`: the child and everything it left running are
 /// gone. `survived`: the child is gone but part of its tree could not be ended, with the

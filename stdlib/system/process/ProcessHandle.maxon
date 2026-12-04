@@ -207,22 +207,61 @@ public type ProcessDetails
 	end 'of'
 end 'ProcessDetails'
 
-/// An open process, whose id cannot be taken by another process while this handle is open (Windows and Linux; on macOS the open is
-/// checked against the process's unique id). It is linear, as an open file is: it has no copy and no drop, and `close` ends it, so
-/// forgetting it is `E3919`. It is an addition beyond maxon, which has no handle of another process.
-/// @category System
-public type ProcessHandle is noncopyable
-	// The word of the runtime's handle table that names the open process, good until `close`.
-	let word as FullRangeInt
+/// An exit code of a process, as the host gives it: a Windows process's whole `DWORD` (an abnormal end is an NTSTATUS such as
+/// `0xC0000005`).
+public typealias ProcessExitCode = int(0 to u32.max)
 
-	// opened opens the process of an id, held to the start `start` where `check` is `OpenChecksStart`.
-	export static function opened(pid Pid, start Count, check Count) returns ProcessHandle throws ProcessError
-		let raw = __Builtins.processOpen(pid as Count, start, check)
-		if raw == OpenNotFound then throw ProcessError.notFound
-		if raw == OpenNotPermitted then throw ProcessError.notPermitted
-		if raw <= 0 then throw ProcessError.failed
-		return ProcessHandle{word: raw}
-	end 'opened'
+/// What `ProcessHandle.waitExit` found: the process has ended, with its exit code where the host gives one (a `Reading`: Windows
+/// gives it for any process, Linux and macOS for none that is not this program's child), or it still runs and the deadline passed.
+/// @category System
+public union ProcessWait
+	ended(code core.Reading with ProcessExitCode)
+	stillRunning
+end 'ProcessWait'
+
+// The word that names no open process: `processOpen` gives words above 0 (what it gives at 0 or below is a refusal), and a close of
+// a word that names none does nothing.
+let NoOpenWord = 0 as FullRangeInt
+
+// What `__Builtins.processWait` answers (the row's own): the process has ended, the milliseconds passed first, the word was closed
+// meanwhile, the coroutine was cancelled, the host has no way to be told of the end of a process that runs.
+let WaitEnded = 0 as FullRangeInt
+
+let WaitExpired = 1 as FullRangeInt
+
+let WaitClosed = 2 as FullRangeInt
+
+let WaitCancelled = 3 as FullRangeInt
+
+let WaitUnsupported = 4 as FullRangeInt
+
+// The row's milliseconds for no deadline, and the least that a deadline is (0 would be none).
+let NoDeadlineMs = 0 as Count
+
+let ShortestDeadlineMs = 1 as Count
+
+// waitMsOf is the milliseconds that the row takes for a deadline.
+function waitMsOf(deadline WaitDeadline) returns Count
+	return match deadline 'bound'
+		none gives NoDeadlineMs
+		within(timeoutMs) gives timeoutMs if timeoutMs > 0 else ShortestDeadlineMs
+	end 'bound'
+end 'waitMsOf'
+
+/// The word of the runtime's handle table that names an open process, good until `close`, and the reads and waits that the word
+/// takes. It is what a `ProcessHandle` is made of, with no part in who ends it: a `StreamingSubprocess` holds one for its child
+/// and closes it at `release()`, where a handle's linear value could not be held by a type that `release()` leaves droppable.
+export type OpenProcess
+	export let word as FullRangeInt
+
+	static function over(word FullRangeInt) returns OpenProcess
+		return OpenProcess{word: word}
+	end 'over'
+
+	/// The place of a holder that has not opened its process yet: a word that names none, which `close` leaves alone.
+	export static function absent() returns OpenProcess
+		return OpenProcess{word: NoOpenWord}
+	end 'absent'
 
 	// ask fills the buffer with the record of the process now, and gives the bytes the whole record needs.
 	function ask(mutates bytes ByteArray, room Count) returns Count throws ProcessError
@@ -246,24 +285,93 @@ public type ProcessHandle is noncopyable
 		return try DetailsRecord.read(bytes)
 	end 'record'
 
+	export function details() returns ProcessDetails throws ProcessError
+		let record = try self.record()
+		return ProcessDetails.of(record)
+	end 'details'
+
+	export function hasEnded() returns bool throws ProcessError
+		let record = try self.record()
+		return record.ended
+	end 'hasEnded'
+
+	export function waitExit(deadline WaitDeadline) returns ProcessWait throws ProcessError
+		let answer = __Builtins.processWait(word, waitMsOf(deadline))
+		if answer == WaitEnded then return ProcessWait.ended(self.exitCode())
+		if answer == WaitExpired then return ProcessWait.stillRunning
+		if answer == WaitCancelled then throw ProcessError.failed
+		if answer == WaitUnsupported then throw ProcessError.unsupported
+		if answer == WaitClosed 'closed'
+			panic("ProcessHandle.waitExit: the runtime answered that the word was closed during a wait, which a handle's close cannot do while the wait holds the handle")
+		end 'closed'
+		panic("ProcessHandle.waitExit: the runtime answered {answer}, which is none of {WaitEnded}, {WaitExpired}, {WaitClosed}, {WaitCancelled} and {WaitUnsupported}, for a word that the handle holds open")
+	end 'waitExit'
+
+	// exitCode is the exit code of the ended process where the host gives one for any process.
+	function exitCode() returns core.Reading with ProcessExitCode
+		let raw = __Builtins.processExitStatus(word)
+		let code = try raw as ProcessExitCode otherwise return core.Reading.unsupported
+		return core.Reading.value(code)
+	end 'exitCode'
+
+	export function close()
+		__Builtins.processClose(word)
+	end 'close'
+end 'OpenProcess'
+
+/// An open process, whose id cannot be taken by another process while this handle is open (Windows and Linux; on macOS the open is
+/// checked against the process's unique id). It is linear, as an open file is: it has no copy and no drop, and `close` ends it, so
+/// forgetting it is `E3919`. It is an addition beyond maxon, which has no handle of another process.
+/// @category System
+public type ProcessHandle is noncopyable
+	// The open process, good until `close`.
+	let inner as OpenProcess
+
+	// opened opens the process of an id, held to the start `start` where `check` is `OpenChecksStart`.
+	export static function opened(pid Pid, start Count, check Count) returns ProcessHandle throws ProcessError
+		let raw = __Builtins.processOpen(pid as Count, start, check)
+		if raw == OpenNotFound then throw ProcessError.notFound
+		if raw == OpenNotPermitted then throw ProcessError.notPermitted
+		if raw <= 0 then throw ProcessError.failed
+		return ProcessHandle{inner: OpenProcess.over(raw)}
+	end 'opened'
+
+	// surrender gives the open process to a holder that ends it with `OpenProcess.close`, and ends the handle.
+	export function surrender(destructs self) returns OpenProcess
+		return inner
+	end 'surrender'
+
 	/// What the host says of the process now: a fresh read each call, as a value that is never refreshed. Throws `failed` where the
 	/// host's answer is not what the runtime's row gives.
 	public function details() returns ProcessDetails throws ProcessError
-		let record = try self.record()
-		return ProcessDetails.of(record)
+		return try inner.details()
 	end 'details'
 
 	/// Whether the process has ended: true once it has, whether or not its parent has waited for it, and for an id that another
 	/// process has taken since the open (on Windows and Linux the open holds the id, so that cannot happen there). Throws `failed`
 	/// as `details` does.
 	public function hasEnded() returns bool throws ProcessError
-		let record = try self.record()
-		return record.ended
+		return try inner.hasEnded()
 	end 'hasEnded'
+
+	/// Parks the calling green thread until the process has ended or `deadline` has passed, whichever comes first, and says which:
+	/// `ended` with the exit code where the host gives one for any process (Windows; elsewhere the code of a process that is not
+	/// this program's child is `unsupported`, and a child's is the child's own wait's), or `stillRunning` where the deadline came
+	/// first. A process that has ended already answers `ended` at once. No thread is blocked and nothing polls: the host tells the
+	/// event queue, so other green threads, and an `async` coroutine of the same strand, run meanwhile, and a program that waits only
+	/// for a process is not quiet and meets no deadlock. A deadline ends nothing, unlike `StreamingSubprocess.wait`'s, which kills the
+	/// child; a deadline of 0 milliseconds is one of 1, since the runtime's 0 means none. Any number of green threads may wait for
+	/// one process, each on a handle of its own. Throws `unsupported` for a process that still runs on a host that has no way to be
+	/// told of its end (see `ProcessError`), and `failed` where the coroutine was cancelled: a cancelled wait is an ended
+	/// transfer, which the library's other waits (a socket's read, `StreamingSubprocess.wait`) report as their failure. It is an
+	/// addition beyond maxon.
+	public function waitExit(deadline WaitDeadline = WaitDeadline.none) returns ProcessWait throws ProcessError
+		return try inner.waitExit(deadline)
+	end 'waitExit'
 
 	/// Ends the handle: the host's hold on the process is let go. The process itself is untouched.
 	public function close(destructs self)
-		__Builtins.processClose(word)
+		inner.close()
 	end 'close'
 end 'ProcessHandle'
 

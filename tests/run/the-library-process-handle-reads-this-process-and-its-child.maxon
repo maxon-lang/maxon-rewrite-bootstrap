@@ -229,6 +229,7 @@ function isNotFound(pid Pid) returns bool
 		return match e 'error'
 			notFound gives true
 			notPermitted or
+			unsupported or
 			failed gives false
 		end 'error'
 	end 'refused'
@@ -251,6 +252,7 @@ function anEndedEntryIsGone() returns bool
 		return match e 'error'
 			notFound gives true
 			notPermitted or
+			unsupported or
 			failed gives false
 		end 'error'
 	end 'refused'
