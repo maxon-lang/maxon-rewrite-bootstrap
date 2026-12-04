@@ -8983,7 +8983,9 @@ their rule).
   nothing ends with `STATUS_CONTROL_C_EXIT` (`0xC000013A`), and one that watched `terminate` and had short work left gets
   `terminate` and exits 0. The third outcome was measured by hand on Windows alone: a program that watched `terminate` and had long
   work left was ended by the system at 5011 ms, the default time-out. **The second-Ctrl-C idiom**: on the first `interrupt` the program cancels its watch, the last of `interrupt`, and
-  begins its graceful stop, and a second Ctrl-C ends it at once through the default action.
+  begins its graceful stop, and a second Ctrl-C ends it at once through the default action, where the program started with SIGINT
+  at its default. On Linux and macOS a program that started with SIGINT ignored (as a non-interactive shell starts a background job)
+  gets the ignore back at the cancel, as in Go, and a second Ctrl-C is dropped.
 
   **To wait for a signal or other work, the way is the notify form through a service, and the library's is `InterruptAlarm`.**
   `async w.next()` is no promise of an `awaitAny` array: a spawn has no receiver (`E2015`), a coroutine that borrows the watch gives a
