@@ -9702,6 +9702,8 @@ their rule).
   success alone, is not in the grammar until after the cutover. Its spec tests are skipped with this reason.
 - **After the cutover: a swap as a match's subject.** `match swap x with y 'm'`, which matches the value a swap took out, is not
   read until after the cutover; the program swaps first and matches the value it took. Its spec test is skipped with this reason.
+- **After the cutover: `FilePath` as the library's type.** `FilePath` is a built-in record that keeps its `toString` (the row `FilePathToString` in `self/ast/builtins_functions.tsv`) beside the interpolation that writes it, and
+  the library extends it with maxon's methods (`stdlib/system/filepath/FilePath.maxon`). Making `FilePath` the library's own type, declared in `stdlib` with no built-in row and with `toString` removed, is done after the cutover.
 - **After the cutover: a send of a kind that holds a value that cannot be dropped through an `I.handle`.** Such a kind (a
   message whose parameter takes a value that cannot be dropped `consumes`, see "Services") is sent through its service's own
   handle until after the cutover: a service that has one does not become an `I.handle` (`E3177`), since a failed send gives
