@@ -108,7 +108,9 @@ export type Builder
 			print("build: {compilerPath()} is already built through C1 from the sources as they are\n")
 			return
 		end 'current'
+		let start = sys.now()
 		try self.buildCompiler(BuildMethod.throughC1)
+		print("build: {compilerPath()} built through C1 from the sources as they are in {sys.durationText(sys.roundedTo(sys.since(start), unit: sys.tenthOfASecond))}\n")
 	end 'build'
 
 	// current is bin/minimaxon made of the sources as they are, by either method, built from the seed first when it is missing

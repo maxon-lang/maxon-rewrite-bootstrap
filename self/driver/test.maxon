@@ -527,7 +527,6 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	var executables = 0 as Count
 	var path = ""
 	var hasPath = false
-	var positionals = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'arguments'
 		if hasPrefix(rest.get(i), prefix: commandline.executablesFlag) 'executables'
 			executables = match consumes parseCount(afterPrefix(rest.get(i), prefix: commandline.executablesFlag)) 'cap'
@@ -625,9 +624,9 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 				none then return refusedShard(afterPrefix(rest.get(i), prefix: commandline.shardFlag))
 			end 'part'
 		end 'shard' else 'positional'
-			if not hasPath then path = rest.get(i).clone()
+			if hasPath then return refusedExtraArgument(rest.get(i), usage: corpusUsageLine if mode == TestMode.corpus else specTestUsageLine)
+			path = rest.get(i).clone()
 			hasPath = true
-			positionals.push(rest.get(i).clone())
 		end 'positional'
 	end 'arguments'
 	if mode == TestMode.specs and not hasPath 'nearest'
@@ -720,6 +719,17 @@ function usageError() returns ExitCode
 	printError("test: no directory of tests: name one, or run the compiler from a checkout that has tests\n")
 	return usageExitCode
 end 'usageError'
+
+// The usage lines of the commands of tests, which a refusal of their words ends with.
+let corpusUsageLine = "minimaxon corpus [<directory> | <file.maxon>] [options]"
+
+let specTestUsageLine = "minimaxon spec-test [<directory> | <file.md>] [options]"
+
+// refusedExtraArgument refuses a word past the one place of tests that test, corpus and spec-test each run, with the command's usage.
+function refusedExtraArgument(extra String, usage String) returns ExitCode
+	printError("error: unexpected extra argument: {extra}\nUsage: {usage}\n")
+	return usageExitCode
+end 'refusedExtraArgument'
 
 // testPathMissing is whether a path of tests given to a command names no file or directory: the command refuses it before it runs
 // anything, as it refuses any other word it cannot take.

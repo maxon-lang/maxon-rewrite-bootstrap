@@ -27,9 +27,7 @@ end 'TestPlace'
 // under the directory, or under the source root of its project file's target, or of the one file of tests.
 function projectTests(words ast.StringList, options Options, flags TestFlags) returns ExitCode
 	if words.count() > testPositionalBudget 'tooMany'
-		let extra = words.get(testPositionalBudget)
-		printError("error: unexpected extra argument: {extra}\nUsage: {testUsageLine}\n")
-		return usageExitCode
+		return refusedExtraArgument(words.get(testPositionalBudget), usage: testUsageLine)
 	end 'tooMany'
 	return match consumes testPlaceOf(words) 'place'
 		directory(dir, target) gives directoryTests(dir, target: target, options: options, flags: flags)
