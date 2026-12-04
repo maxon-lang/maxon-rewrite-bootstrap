@@ -6993,7 +6993,10 @@ maxon's surface, on the records of the service table, behaviours and green threa
   nothing it holds is dropped; the system closes its files and sockets. Every write has reached standard output and error
   already, since they are unbuffered (a program's own buffer that a service holds is lost with it). The exit code is `main`'s,
   or the one `Process.setExitCode` set last before `main` returned. A panic of another thread before the exit still ends the
-  process with 1. An executable that counts its allocations (every test's) starts nothing after `main` returns but the posted
+  process with 1. On Linux and macOS a write to standard output or error whose reader has gone ends the process by SIGPIPE
+  (status 141 in a shell), whatever action of SIGPIPE it inherited, as a Go program and maxon's end; the runtime ignores SIGPIPE
+  from the start, so a write to any other pipe or socket whose reader has gone fails with an error, and a child gets the default
+  action back (`runtime/output.maxon`, `endOnBrokenStandardStream`). An executable that counts its allocations (every test's) starts nothing after `main` returns but the posted
   messages to services that have ended, which their start only drops, and lets a green thread that has started go on until it
   finishes or waits, then exits with 99 when `main` left a behaviour or green thread live, as a leak does;
   the interpreter reports it as a violation. maxon drains its services' queues after `main` instead. The end of that drain is

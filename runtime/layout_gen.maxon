@@ -1233,9 +1233,6 @@ let linuxIpprotoIpv6 = 41 as Count
 // linuxIpv6V6only is IPV6_V6ONLY: an IPv6 socket takes IPv6 alone, not IPv4 too as mapped addresses; Go clears it on a listener of the wildcard address, so that :: is both families' wildcard.
 let linuxIpv6V6only = 26 as Count
 
-// linuxMsgNosignal is MSG_NOSIGNAL: a send to a peer that has gone fails with EPIPE and raises no SIGPIPE.
-let linuxMsgNosignal = 16384 as Count
-
 // linuxIovecBytes is a struct iovec: the buffer's address, then its length.
 let linuxIovecBytes = 16 as Count
 
@@ -1296,14 +1293,17 @@ let linuxSigurg = 23 as Count
 // linuxSigUnblock is SIG_UNBLOCK: rt_sigprocmask lets the signals of the set through and leaves the others as they are.
 let linuxSigUnblock = 1 as Count
 
-// linuxSigBlock is SIG_BLOCK: rt_sigprocmask holds back the signals of the set and leaves the others as they are.
-let linuxSigBlock = 0 as Count
-
 // linuxSigSetMask is SIG_SETMASK: rt_sigprocmask makes the set the mask.
 let linuxSigSetMask = 2 as Count
 
 // linuxSigpipe is SIGPIPE, which a write to a pipe with no reader sends the writing thread.
 let linuxSigpipe = 13 as Count
+
+// linuxSigDefault is SIG_DFL: the action a signal has when nothing changed it, which for SIGPIPE ends the process.
+let linuxSigDefault = 0 as Count
+
+// linuxSigIgnore is SIG_IGN: the action that drops a signal.
+let linuxSigIgnore = 1 as Count
 
 // linuxErrnoLimit is one past the largest errno: a result above the word -linuxErrnoLimit is a failure.
 let linuxErrnoLimit = 4096 as Count
@@ -1767,9 +1767,6 @@ let macosOpenReadAccess = 0 as Count
 // macosPollIn is POLLIN: a struct pollfd's event of data to read.
 let macosPollIn = 1 as Count
 
-// macosFcntlSetNoSigpipe is F_SETNOSIGPIPE: a write to the fd whose reader has closed it fails with EPIPE and sends no SIGPIPE.
-let macosFcntlSetNoSigpipe = 73 as Count
-
 // macosFcntlFullFsync is F_FULLFSYNC: the file's data written to the device and the device's own cache flushed, which fsync does not promise on macOS.
 let macosFcntlFullFsync = 51 as Count
 
@@ -1911,9 +1908,6 @@ let macosSoReuseaddr = 4 as Count
 // macosSoError is SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome.
 let macosSoError = 4103 as Count
 
-// macosSoNosigpipe is SO_NOSIGPIPE: a write to a socket whose peer has gone fails with EPIPE and sends no SIGPIPE.
-let macosSoNosigpipe = 4130 as Count
-
 // macosIpprotoTcp is IPPROTO_TCP: the level of TCP's options.
 let macosIpprotoTcp = 6 as Count
 
@@ -2000,6 +1994,15 @@ let macosSigurg = 16 as Count
 
 // macosSigUnblock is SIG_UNBLOCK: pthread_sigmask lets the signals of the set, a 32-bit sigset_t, through and leaves the others as they are.
 let macosSigUnblock = 2 as Count
+
+// macosSigpipe is SIGPIPE, which a write to a pipe with no reader sends the writing thread.
+let macosSigpipe = 13 as Count
+
+// macosSigDefault is SIG_DFL: the action a signal has when nothing changed it, which for SIGPIPE ends the process.
+let macosSigDefault = 0 as Count
+
+// macosSigIgnore is SIG_IGN: the action that drops a signal.
+let macosSigIgnore = 1 as Count
 
 // macosSigactionHandlerOffset is where a struct sigaction holds the handler.
 let macosSigactionHandlerOffset = 0 as Count
@@ -2271,9 +2274,6 @@ let entryLinkOffset = 48 as Count
 	// linuxSysLseek is lseek(fd, offset, whence): an lseek of 0 from SEEK_CUR reads the file's position.
 	let linuxSysLseek = 62 as Count
 
-	// linuxSysRtSigtimedwait is rt_sigtimedwait(set, info, timeout, size of the signal mask): takes a pending signal of the set.
-	let linuxSysRtSigtimedwait = 137 as Count
-
 	// linuxSysGettid is gettid(): the calling thread's id, which a signal is sent to.
 	let linuxSysGettid = 178 as Count
 
@@ -2522,9 +2522,6 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysLseek is lseek(fd, offset, whence): an lseek of 0 from SEEK_CUR reads the file's position.
 	let linuxSysLseek = 8 as Count
-
-	// linuxSysRtSigtimedwait is rt_sigtimedwait(set, info, timeout, size of the signal mask): takes a pending signal of the set.
-	let linuxSysRtSigtimedwait = 128 as Count
 
 	// linuxSysGettid is gettid(): the calling thread's id, which a signal is sent to.
 	let linuxSysGettid = 186 as Count

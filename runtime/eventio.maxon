@@ -3,7 +3,8 @@
 // count it moved, 0 for a read at the end of the data, or what ended its wait (transferExpired, transferClosed,
 // transferCancelled), or transferFailed when the system refused the call; a transfer of an evicted entry starts
 // nothing and gives transferClosed. A write may move less than it was given, as the system's does, and its caller writes
-// the rest. A write to a pipe whose reader has closed it fails (transferFailed) and raises no signal.
+// the rest. A write to a pipe whose reader has closed it fails (transferFailed), since the runtime ignores SIGPIPE, unless the
+// pipe is standard output or error, whose broken pipe ends the program (endOnBrokenStandardStream).
 //
 // eventChildPipe makes a pipe between this process and a child it starts: this process's end is the one eventPipe makes, and
 // the child's, which becomes its standard input, output or error, waits as a file's does (and on Windows is the end the child
@@ -47,7 +48,10 @@ let pipeEndBytes = 16 as Count
 			if not failed(result) then return result
 			let errno = errnoOf(result)
 			if errno == eintr then continue 'attempt'
-			if errno != eagain then return transferFailed
+			if errno != eagain 'failed'
+				if mode == eventWrite then _ = endOnBrokenStandardStream(fd, errno: errno)
+				return transferFailed
+			end 'failed'
 			let status = eventWait(entry, mode: mode, deadline: deadline)
 			if status != eventReady then return transferOf(status)
 		end 'attempt'
@@ -65,29 +69,13 @@ let pipeEndBytes = 16 as Count
 
 	let eagain = linuxEagain
 
+	let epipe = linuxEpipe
+
 	// transferCall is one read or write of an fd, its count or -errno.
 	function transferCall(fd Count, mode Count, buffer Count, length Count) returns Count
-		if mode == eventWrite then return writeWithoutSigpipe(fd, buffer: buffer, length: length)
+		if mode == eventWrite then return sysWrite(fd, data: buffer, length: length)
 		return __Raw.syscall3(linuxSysRead, arg1: fd, arg2: buffer, arg3: length)
 	end 'transferCall'
-
-	// writeWithoutSigpipe is a write that fails with EPIPE where a write to a pipe with no reader would send the thread
-	// SIGPIPE, whose default action ends the process: the signal is held back around the write and, when one was raised, taken
-	// before the mask is put back. The runtime's code is never stopped by the monitor, so the thread is the same throughout.
-	function writeWithoutSigpipe(fd Count, buffer Count, length Count) returns Count
-		var pipeSignal = (1 as Count) shl (linuxSigpipe - 1)
-		var before = 0 as Count
-		_ = __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigBlock, arg2: __Raw.addressOf(pipeSignal), arg3: __Raw.addressOf(before), arg4: linuxSignalMaskBytes)
-		let result = __Raw.syscall3(linuxSysWrite, arg1: fd, arg2: buffer, arg3: length)
-		if failed(result) and errnoOf(result) == linuxEpipe 'raised'
-			let now = alloc(linuxTimespecBytes)
-			zeroRange(now, from: 0, count: linuxTimespecBytes as ZeroedBytes)
-			_ = __Raw.syscall4(linuxSysRtSigtimedwait, arg1: __Raw.addressOf(pipeSignal), arg2: 0, arg3: now, arg4: linuxSignalMaskBytes)
-			free(now)
-		end 'raised'
-		_ = __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigSetMask, arg2: __Raw.addressOf(before), arg3: 0, arg4: linuxSignalMaskBytes)
-		return result
-	end 'writeWithoutSigpipe'
 
 	// pipeCreated makes a pipe with the flags into ends, its read end and then its write end, and gives 0, or the failure that
 	// carries the errno of pipe2.
@@ -123,6 +111,8 @@ let pipeEndBytes = 16 as Count
 
 	let eagain = macosEagain
 
+	let epipe = macosEpipe
+
 	// transferCall is one read or write of an fd, its count or -errno.
 	function transferCall(fd Count, mode Count, buffer Count, length Count) returns Count
 		if mode == eventWrite then return sysWrite(fd, data: buffer, length: length)
@@ -130,7 +120,7 @@ let pipeEndBytes = 16 as Count
 	end 'transferCall'
 
 	// eventPipe makes a pipe whose ends do not wait (O_NONBLOCK) and close in a child that execs, into ends; a write to it
-	// once its reader closed it fails with EPIPE, and sends no SIGPIPE.
+	// once its reader closed it fails with EPIPE, since the runtime ignores SIGPIPE (ignoreBrokenPipes).
 	function eventPipe(ends Count) returns bool
 		var pair = 0 as Count
 		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) then return false
@@ -138,7 +128,6 @@ let pipeEndBytes = 16 as Count
 		let writer = pair shr 32
 		nonblockingCloseOnExec(reader)
 		nonblockingCloseOnExec(writer)
-		_ = __Raw.callImport3("fcntl", arg1: writer, arg2: macosFcntlSetNoSigpipe, arg3: 1)
 		__Raw.storeWord(ends, offset: 0, value: reader)
 		__Raw.storeWord(ends, offset: wordBytes, value: writer)
 		return true
@@ -160,7 +149,6 @@ let pipeEndBytes = 16 as Count
 			_ = __Raw.callImport3("fcntl", arg1: writer, arg2: macosFcntlSetFd, arg3: macosFdCloexec)
 		end 'output' else 'input'
 			nonblockingCloseOnExec(writer)
-			_ = __Raw.callImport3("fcntl", arg1: writer, arg2: macosFcntlSetNoSigpipe, arg3: 1)
 			_ = __Raw.callImport3("fcntl", arg1: reader, arg2: macosFcntlSetFd, arg3: macosFdCloexec)
 		end 'input'
 		__Raw.storeWord(ends, offset: 0, value: reader)

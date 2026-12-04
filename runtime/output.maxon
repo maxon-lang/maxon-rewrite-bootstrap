@@ -41,6 +41,22 @@ let lineEnd = "\n"
 	end 'writeHandle'
 #endif
 
+#if os(Linux) or os(macOS)
+	// brokenPipeExitCode is what a shell reports for a process that SIGPIPE ended, which dieOfBrokenPipe exits with should
+	// the signal not end it.
+	let brokenPipeExitCode = 141 as Count
+
+	// endOnBrokenStandardStream is the errno of a write of the program's to an fd, or 0, which ends the process by SIGPIPE when
+	// the fd is standard output or standard error and its reader has gone, as Go's os package does (epipecheck). The runtime
+	// ignores SIGPIPE from the start (ignoreBrokenPipes), so a write to any other fd fails with EPIPE, and a program writing into
+	// a pipeline still ends when what reads its output does, whatever action of SIGPIPE it inherited. A panic's write does not
+	// end so, as the Go runtime's own writes do not.
+	function endOnBrokenStandardStream(fd Count, errno Count) returns Count
+		if errno == epipe and (fd == stdoutFd or fd == stderrFd) then dieOfBrokenPipe()
+		return errno
+	end 'endOnBrokenStandardStream'
+#endif
+
 // write is the program's write to a handle, which a pipe or a console may block: a blocking call, whose thread's processor
 // the monitor may hand to another thread meanwhile. A panic writes with writeHandle alone, since it may come from code that
 // holds the scheduler's lock. Once a log sink has joined a standard stream to its lock (logsinks.maxon), a write to that stream
@@ -51,7 +67,11 @@ function write(handle Count, text String)
 		return
 	end 'logged'
 	enterBlocking()
-	writeHandle(handle, text: text)
+	#if os(Windows)
+		writeHandle(handle, text: text)
+	#else
+		_ = endOnBrokenStandardStream(handle, errno: writeAll(handle, data: __Raw.stringBytes(text), length: __Raw.stringLength(text)))
+	#endif
 	exitBlocking()
 end 'write'
 

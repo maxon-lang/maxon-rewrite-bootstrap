@@ -653,7 +653,6 @@ const	linuxSysFtruncate	77	plain	runtime	46	ftruncate(fd, length): the file cut 
 const	linuxSysLinkat	265	plain	runtime	37	linkat(old directory fd, old, new directory fd, new, flags): a second name for a file, which fails when new is there.
 const	linuxSysRenameat2	316	plain	runtime	276	renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new and with RENAME_NOREPLACE fails when new is there.
 const	linuxSysLseek	8	plain	runtime	62	lseek(fd, offset, whence): an lseek of 0 from SEEK_CUR reads the file's position.
-const	linuxSysRtSigtimedwait	128	plain	runtime	137	rt_sigtimedwait(set, info, timeout, size of the signal mask): takes a pending signal of the set.
 const	linuxSysGettid	186	plain	runtime	178	gettid(): the calling thread's id, which a signal is sent to.
 const	linuxSysTgkill	234	plain	runtime	131	tgkill(process id, thread id, signal): a signal to one thread of a process.
 const	linuxSysNanosleep	35	plain	runtime	101	nanosleep(timespec, remaining).
@@ -711,7 +710,6 @@ const	linuxTcpKeepintvl	5	plain	runtime	-	TCP_KEEPINTVL: how many seconds betwee
 const	linuxTcpKeepcnt	6	plain	runtime	-	TCP_KEEPCNT: how many probes go unanswered before the connection is ended.
 const	linuxIpprotoIpv6	41	plain	runtime	-	IPPROTO_IPV6: the level of IPv6's options.
 const	linuxIpv6V6only	0x1A	plain	runtime	-	IPV6_V6ONLY: an IPv6 socket takes IPv6 alone, not IPv4 too as mapped addresses; Go clears it on a listener of the wildcard address, so that :: is both families' wildcard.
-const	linuxMsgNosignal	0x4000	plain	runtime	-	MSG_NOSIGNAL: a send to a peer that has gone fails with EPIPE and raises no SIGPIPE.
 const	linuxIovecBytes	16	plain	runtime	-	a struct iovec: the buffer's address, then its length.
 const	linuxIovecLengthOffset	8	plain	runtime	-	where a struct iovec holds its length.
 const	linuxMsghdrBytes	56	plain	runtime	-	a struct msghdr: the peer's address and its length, the io vector and its count, the control data and its length, the flags.
@@ -735,9 +733,10 @@ const	linuxFaultActionFlags	0x0C000004	plain	backend	-	SA_SIGINFO | SA_ONSTACK |
 const	linuxPreemptActionFlags	0x1C000004	plain	runtime	-	SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART: the flags of the preemption signal's action, which also has a system call that the signal broke off made again where it can be.
 const	linuxSigurg	23	plain	runtime	-	SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 const	linuxSigUnblock	1	plain	runtime	-	SIG_UNBLOCK: rt_sigprocmask lets the signals of the set through and leaves the others as they are.
-const	linuxSigBlock	0	plain	runtime	-	SIG_BLOCK: rt_sigprocmask holds back the signals of the set and leaves the others as they are.
 const	linuxSigSetMask	2	plain	runtime	-	SIG_SETMASK: rt_sigprocmask makes the set the mask.
 const	linuxSigpipe	13	plain	runtime	-	SIGPIPE, which a write to a pipe with no reader sends the writing thread.
+const	linuxSigDefault	0	plain	runtime	-	SIG_DFL: the action a signal has when nothing changed it, which for SIGPIPE ends the process.
+const	linuxSigIgnore	1	plain	runtime	-	SIG_IGN: the action that drops a signal.
 # The ucontext_t that a handler is given holds the registers of the code the signal stopped.
 const	linuxUcontextSpOffset	160	plain	runtime backend	432	where a ucontext_t holds the stopped code's stack pointer.
 const	linuxUcontextPcOffset	168	plain	runtime backend	440	where a ucontext_t holds the address of the stopped code, its program counter.
@@ -939,7 +938,6 @@ const	macosOpenNonblock	4	plain	runtime	-	O_NONBLOCK: a write that would wait wr
 const	macosOpenAccessMask	3	plain	runtime	-	O_ACCMODE: the bits of an fd's status flags that say whether it reads, writes or both.
 const	macosOpenReadAccess	0	plain	runtime	-	O_RDONLY: the access of an fd opened only to read.
 const	macosPollIn	1	plain	runtime	-	POLLIN: a struct pollfd's event of data to read.
-const	macosFcntlSetNoSigpipe	73	plain	runtime	-	F_SETNOSIGPIPE: a write to the fd whose reader has closed it fails with EPIPE and sends no SIGPIPE.
 const	macosFcntlFullFsync	51	plain	runtime	-	F_FULLFSYNC: the file's data written to the device and the device's own cache flushed, which fsync does not promise on macOS.
 const	macosFcntlGetPath	50	plain	runtime	-	F_GETPATH: the path an fd names, written into a buffer of MAXPATHLEN bytes.
 const	macosRenameExclusive	4	plain	runtime	-	RENAME_EXCL: a renamex_np that fails with EEXIST where the destination is there.
@@ -999,7 +997,6 @@ const	macosSockStream	1	plain	runtime	-	SOCK_STREAM: a TCP socket of the family.
 const	macosSolSocket	0xFFFF	plain	runtime	-	SOL_SOCKET: the level of a socket's own options.
 const	macosSoReuseaddr	4	plain	runtime	-	SO_REUSEADDR: a listener may bind a port that a connection of an earlier one still holds in TIME_WAIT, as Go sets it on every listener.
 const	macosSoError	0x1007	plain	runtime	-	SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome.
-const	macosSoNosigpipe	0x1022	plain	runtime	-	SO_NOSIGPIPE: a write to a socket whose peer has gone fails with EPIPE and sends no SIGPIPE.
 const	macosIpprotoTcp	6	plain	runtime	-	IPPROTO_TCP: the level of TCP's options.
 const	macosTcpNodelay	1	plain	runtime	-	TCP_NODELAY: a send goes out at once, not held back to join the next (Nagle's algorithm off), as Go sets it.
 const	macosIovecBytes	16	plain	runtime	-	a struct iovec: the buffer's address, then its length, which writev reads.
@@ -1035,6 +1032,9 @@ const	macosSigbus	10	plain	backend	-	SIGBUS: an access a mapped page refuses, wh
 const	macosSigsegv	11	plain	backend	-	SIGSEGV.
 const	macosSigurg	16	plain	runtime	-	SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 const	macosSigUnblock	2	plain	runtime	-	SIG_UNBLOCK: pthread_sigmask lets the signals of the set, a 32-bit sigset_t, through and leaves the others as they are.
+const	macosSigpipe	13	plain	runtime	-	SIGPIPE, which a write to a pipe with no reader sends the writing thread.
+const	macosSigDefault	0	plain	runtime	-	SIG_DFL: the action a signal has when nothing changed it, which for SIGPIPE ends the process.
+const	macosSigIgnore	1	plain	runtime	-	SIG_IGN: the action that drops a signal.
 const	macosFpeIntegerOverflow	8	plain	backend	-	FPE_INTOVF: the si_code of a SIGFPE of an integer overflow.
 const	macosSigactionHandlerOffset	0	plain	runtime backend	-	where a struct sigaction holds the handler.
 const	macosSigactionMaskOffset	8	plain	runtime backend	-	where a struct sigaction holds the signals blocked while the handler runs, 32 bits.

@@ -1,8 +1,8 @@
 // The calls of a socket on macOS (socket.maxon), libSystem's, each giving what it returned or -errno, the errno read at once:
-// macOS's socket and accept take no flags, so a socket or an accepted one is made not to wait, to close in a child that execs
-// and to raise no SIGPIPE (SO_NOSIGPIPE) after it is made, as Go's sysSocket and accept do on darwin; a child that posix_spawn
-// starts gets only the fds its file actions name (POSIX_SPAWN_CLOEXEC_DEFAULT), so no child gets one in between. A read and a
-// send of a socket are read and write.
+// macOS's socket and accept take no flags, so a socket or an accepted one is made not to wait and to close in a child that execs
+// after it is made, as Go's sysSocket and accept do on darwin, and a write to a peer that has gone fails with EPIPE, since the
+// runtime ignores SIGPIPE; a child that posix_spawn starts gets only the fds its file actions name (POSIX_SPAWN_CLOEXEC_DEFAULT),
+// so no child gets one in between. A read and a send of a socket are read and write.
 
 #if os(macOS)
 	let afInet = macosAfInet
@@ -66,11 +66,9 @@
 		return fd
 	end 'socketOpen'
 
-	// socketFlags makes a socket's fd one that does not wait, that an exec closes and whose writes raise no SIGPIPE.
+	// socketFlags makes a socket's fd one that does not wait and that an exec closes.
 	function socketFlags(fd Count)
 		nonblockingCloseOnExec(fd)
-		var one = 1 as Count
-		_ = __Raw.callImport5("setsockopt", arg1: fd, arg2: macosSolSocket, arg3: macosSoNosigpipe, arg4: __Raw.addressOf(one), arg5: intBytes)
 	end 'socketFlags'
 
 	function socketBind(fd Count, name Count, length Count) returns Count
@@ -118,7 +116,7 @@
 		return checkedInt(__Raw.callImport2("shutdown", arg1: fd, arg2: macosShutWrite))
 	end 'shutdownWriteCall'
 
-	// socketCall is one read or write of a connected socket, its count or -errno; a write raises no SIGPIPE (SO_NOSIGPIPE).
+	// socketCall is one read or write of a connected socket, its count or -errno.
 	function socketCall(fd Count, mode Count, buffer Count, length Count) returns Count
 		if mode == eventWrite then return sysWrite(fd, data: buffer, length: length)
 		return sysRead(fd, buffer: buffer, length: length)
@@ -155,8 +153,7 @@
 
 	let vectorCallRoom = 0 as Count
 
-	// sendVectorCall is one send of the count buffers of an io vector (writev, which raises no SIGPIPE on a socket made with
-	// SO_NOSIGPIPE), its count or -errno.
+	// sendVectorCall is one send of the count buffers of an io vector (writev), its count or -errno.
 	function sendVectorCall(fd Count, vector Count, count Count) returns Count
 		return checked(__Raw.callImport3("writev", arg1: fd, arg2: vector, arg3: count))
 	end 'sendVectorCall'

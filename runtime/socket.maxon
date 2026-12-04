@@ -19,8 +19,8 @@
 // (listenerOptions: SO_REUSEADDR on Linux and macOS, nothing on Windows, which binds so by itself), and one of IPv6's wildcard,
 // ::, takes IPv4 too (IPV6_V6ONLY cleared before the bind), as Go's dual-stack wildcard listen does; a connected or accepted socket sends at once (TCP_NODELAY,
 // as Go sets it), probes a peer that has been idle as Go's does (keepalive: after 15 s, every 15 s, ended after 9 unanswered;
-// socketSetKeepAlive changes the first, or turns it off) and raises no SIGPIPE when its peer has gone (MSG_NOSIGNAL on Linux,
-// SO_NOSIGPIPE on macOS). An accept passes over a connection that ended before it was taken (ECONNABORTED), as Go's does, fails
+// socketSetKeepAlive changes the first, or turns it off) and fails with EPIPE when its peer has gone (the runtime ignores SIGPIPE,
+// ignoreBrokenPipes). An accept passes over a connection that ended before it was taken (ECONNABORTED), as Go's does, fails
 // for good where the listener cannot accept (ENOTSOCK, EBADF, EINVAL, EFAULT: acceptFailed) and otherwise refuses the one
 // connection (acceptRetriable), after which the listener takes the next, as maxon's does. A read or a send moves at most
 // socketMostBytes in one call, as Go's does, and a send on Windows at most sendMostBytes, since Windows takes a send that does

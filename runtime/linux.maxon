@@ -73,7 +73,7 @@
 	function writeAll(fd Count, data Count, length Count) returns Count
 		var done = 0 as Count
 		while done < length 'write'
-			let written = __Raw.syscall3(linuxSysWrite, arg1: fd, arg2: __Raw.wrappingAdd(data, right: done), arg3: length - done)
+			let written = sysWrite(fd, data: __Raw.wrappingAdd(data, right: done), length: length - done)
 			if failed(written) 'failed'
 				if errnoOf(written) == linuxEintr then continue 'write'
 				return errnoOf(written)
@@ -82,6 +82,38 @@
 		end 'write'
 		return 0
 	end 'writeAll'
+
+	// sysWrite is one write of an fd, its count or -errno.
+	function sysWrite(fd Count, data Count, length Count) returns Count
+		return __Raw.syscall3(linuxSysWrite, arg1: fd, arg2: data, arg3: length)
+	end 'sysWrite'
+
+	// ignoreBrokenPipes makes SIGPIPE's action SIG_IGN, whatever the process inherited, so that a write to a pipe or socket
+	// whose reader has gone fails with EPIPE (endOnBrokenStandardStream ends the process for standard output and error). A
+	// child gets the default action back before its execve (defaultActions).
+	function ignoreBrokenPipes()
+		if not setBrokenPipeAction(linuxSigIgnore) then panic("cannot set the action of SIGPIPE")
+	end 'ignoreBrokenPipes'
+
+	// dieOfBrokenPipe ends the process by SIGPIPE, as Go's dieFromSignal does: the default action, the signal let through to
+	// this thread and sent to it.
+	function dieOfBrokenPipe()
+		_ = setBrokenPipeAction(linuxSigDefault)
+		var pipeSignal = (1 as Count) shl (linuxSigpipe - 1)
+		_ = __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigUnblock, arg2: __Raw.addressOf(pipeSignal), arg3: 0, arg4: linuxSignalMaskBytes)
+		_ = __Raw.syscall3(linuxSysTgkill, arg1: __Raw.syscall0(linuxSysGetpid), arg2: __Raw.syscall0(linuxSysGettid), arg3: linuxSigpipe)
+		exitProcess(brokenPipeExitCode)
+	end 'dieOfBrokenPipe'
+
+	// setBrokenPipeAction makes SIG_DFL or SIG_IGN the action of SIGPIPE for every thread, and is whether the kernel took it.
+	function setBrokenPipeAction(handler Count) returns bool
+		let action = alloc(linuxSigactionBytes)
+		zeroRange(action, from: 0, count: linuxSigactionBytes as ZeroedBytes)
+		__Raw.storeWord(action, offset: linuxSigactionHandlerOffset, value: handler)
+		let result = __Raw.syscall4(linuxSysRtSigaction, arg1: linuxSigpipe, arg2: action, arg3: 0, arg4: linuxSignalMaskBytes)
+		free(action)
+		return not failed(result)
+	end 'setBrokenPipeAction'
 
 	// writeHandle writes a string to an fd, all of it.
 	function writeHandle(handle Count, text String)
@@ -648,7 +680,7 @@
 	// blocking bracket, and gives the errno that stopped it, or 0.
 	function writeFileHandle(fd Count, buffer Count, length Count) returns Count
 		enterBlocking()
-		let errno = writeAll(fd, data: buffer, length: length)
+		let errno = endOnBrokenStandardStream(fd, errno: writeAll(fd, data: buffer, length: length))
 		exitBlocking()
 		return errno
 	end 'writeFileHandle'

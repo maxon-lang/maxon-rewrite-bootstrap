@@ -376,6 +376,34 @@
 		return checked(__Raw.callImport3("write", arg1: fd, arg2: data, arg3: length))
 	end 'sysWrite'
 
+	// ignoreBrokenPipes makes SIGPIPE's action SIG_IGN, whatever the process inherited, so that a write to a pipe or socket
+	// whose reader has gone fails with EPIPE (endOnBrokenStandardStream ends the process for standard output and error). A
+	// child gets the default action back (POSIX_SPAWN_SETSIGDEF, defaultSignals).
+	function ignoreBrokenPipes()
+		if not setBrokenPipeAction(macosSigIgnore) then panic("cannot set the action of SIGPIPE")
+	end 'ignoreBrokenPipes'
+
+	// dieOfBrokenPipe ends the process by SIGPIPE, as Go's dieFromSignal does: the default action, the signal let through to
+	// this thread and sent to it.
+	function dieOfBrokenPipe()
+		_ = setBrokenPipeAction(macosSigDefault)
+		var pipeSignal = (1 as Count) shl (macosSigpipe - 1)
+		_ = __Raw.callImport3("pthread_sigmask", arg1: macosSigUnblock, arg2: __Raw.addressOf(pipeSignal), arg3: noOldMask)
+		_ = __Raw.callImport2("pthread_kill", arg1: __Raw.callImport0("pthread_self"), arg2: macosSigpipe)
+		exitProcess(brokenPipeExitCode)
+	end 'dieOfBrokenPipe'
+
+	// setBrokenPipeAction makes SIG_DFL or SIG_IGN the action of SIGPIPE for every thread, and is whether the system took it.
+	function setBrokenPipeAction(handler Count) returns bool
+		let action = alloc(macosSigactionBytes)
+		__Raw.storeWord(action, offset: macosSigactionHandlerOffset, value: handler)
+		__Raw.storeWord32(action, offset: macosSigactionMaskOffset, value: 0)
+		__Raw.storeWord32(action, offset: macosSigactionFlagsOffset, value: 0)
+		let result = intResult(__Raw.callImport3("sigaction", arg1: macosSigpipe, arg2: action, arg3: noOldAction))
+		free(action)
+		return result == 0
+	end 'setBrokenPipeAction'
+
 	function sysFstat(fd Count, stat Count) returns Count
 		return checkedInt(__Raw.callImport2("fstat", arg1: fd, arg2: stat))
 	end 'sysFstat'
@@ -567,7 +595,7 @@
 	// blocking bracket, and gives the errno that stopped it, or 0.
 	function writeFileHandle(fd Count, buffer Count, length Count) returns Count
 		enterBlocking()
-		let errno = writeAll(fd, data: buffer, length: length)
+		let errno = endOnBrokenStandardStream(fd, errno: writeAll(fd, data: buffer, length: length))
 		exitBlocking()
 		return errno
 	end 'writeFileHandle'

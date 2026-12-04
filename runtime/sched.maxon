@@ -1216,10 +1216,12 @@ function makeScheduler(mainContext Count) returns Count
 	setThreadIdentity(mainContext)
 	#if os(Linux)
 		reopenStandardFds()
+		ignoreBrokenPipes()
 		raiseFileLimit(scheduler)
 	#endif
 	#if os(macOS)
 		reopenStandardFds()
+		ignoreBrokenPipes()
 		raiseFileLimit(scheduler)
 	#endif
 	initEventQueue(scheduler)
