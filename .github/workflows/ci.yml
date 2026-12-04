@@ -6,7 +6,7 @@ name: ci
 
 on:
   push:
-    branches: [main, proven-access, "cloud/**", "eric-pc/**"]
+    branches: [main, proven-access, "cloud/**"]
     # The commit that a landing adds its self compile time with changes this one file, which no job reads (gate selftime).
     paths-ignore: [docs/self-compile-times.md]
   pull_request:
@@ -97,8 +97,6 @@ jobs:
   # The arm64 macOS gate is two jobs that run at once (it took 28 to 29 minutes in one, against its timeout of 30): the part main
   # with the fuzz steps, and the part cross.
   macos-arm64:
-    # MACOS_CI=fix-only (a repository variable) keeps the macOS runners for the branches of the open macOS fix.
-    if: vars.MACOS_CI != 'fix-only' || startsWith(github.ref_name, 'eric-pc/')
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -114,8 +112,6 @@ jobs:
         run: ./check.sh --part=main,fuzz
 
   macos-arm64-cross:
-    # MACOS_CI=fix-only (a repository variable) keeps the macOS runners for the branches of the open macOS fix.
-    if: vars.MACOS_CI != 'fix-only' || startsWith(github.ref_name, 'eric-pc/')
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
