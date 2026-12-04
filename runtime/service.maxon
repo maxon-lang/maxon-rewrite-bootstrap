@@ -786,6 +786,9 @@ let postedOnTimer = 16 as Count
 // of an open process's end").
 let postedOnProcess = 32 as Count
 
+// postedOnInterrupt: a watch of interrupts was armed with it, which its postedInterruptOffset names (interrupts.maxon).
+let postedOnInterrupt = 64 as Count
+
 let postedRun = 0 as Count
 
 let postedDropped = 1 as Count
@@ -884,7 +887,10 @@ function servicePostedStart(state Count, horizon Count) returns Count
 	end 'timer' else if (postedMark(record) and postedOnProcess) != 0 'process'
 		armedListRemove(handle, record: record)
 		notifyRecordStarts(record)
-	end 'process' else 'other'
+	end 'process' else if (postedMark(record) and postedOnInterrupt) != 0 'interrupt'
+		armedListRemove(handle, record: record)
+		interruptRecordStarts(record)
+	end 'interrupt' else 'other'
 		closed = postedSocketStarts(record)
 		armedListRemove(handle, record: record)
 	end 'other'
@@ -966,6 +972,12 @@ function postedProcessOffset() returns Count
 	return recordWordOffset(4)
 end 'postedProcessOffset'
 
+// postedInterruptOffset is where a record that a watch of interrupts was armed with holds the watch, which it holds one of the holds of
+// until its start (interruptRecordStarts).
+function postedInterruptOffset() returns Count
+	return recordWordOffset(4)
+end 'postedInterruptOffset'
+
 function postedSlotOffset() returns Count
 	return recordWordOffset(5)
 end 'postedSlotOffset'
@@ -1041,7 +1053,9 @@ function disarmArmed(svc Count)
 			// The notify's own green thread queues the record, cancelled, once it has been woken to see the stop; a record that is
 			// queued already is marked cancelled, and its start drops it.
 			notifyStop(__Raw.loadWord(record, offset: postedProcessOffset()))
-		end 'process' else if slot != 0 and __Raw.compareExchange(slot, offset: 0, expected: __Raw.wrappingAdd(record, right: postedEntryTag), desired: eventNobody) == __Raw.wrappingAdd(record, right: postedEntryTag) 'disarmed'
+		end 'process' else if (postedMark(record) and postedOnInterrupt) != 0 'interrupt'
+			interruptDisarm(record)
+		end 'interrupt' else if slot != 0 and __Raw.compareExchange(slot, offset: 0, expected: __Raw.wrappingAdd(record, right: postedEntryTag), desired: eventNobody) == __Raw.wrappingAdd(record, right: postedEntryTag) 'disarmed'
 			let context = __Raw.threadContext()
 			stepLive(context, change: stepDown)
 			eventWaiterDone(__Raw.loadWord(context, offset: contextSchedulerOffset))

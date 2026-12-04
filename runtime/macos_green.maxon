@@ -98,7 +98,8 @@
 	// it would never be stopped.
 	function setThreadIdentity(context Count)
 		__Raw.storeWord(context, offset: contextThreadOffset, value: __Raw.callImport0("pthread_self"))
-		var preemption = (1 as Count) shl (macosSigurg - 1)
+		// A watched interrupt is let through too, as its watch let it through to the thread that made it (interrupts.maxon).
+		var preemption = ((1 as Count) shl (macosSigurg - 1)) or (interruptsWatched(context) shr 1)
 		if intResult(__Raw.callImport3("pthread_sigmask", arg1: macosSigUnblock, arg2: __Raw.addressOf(preemption), arg3: noOldMask)) != 0 'refused'
 			panic("cannot let the preemption signal through to a thread")
 		end 'refused'

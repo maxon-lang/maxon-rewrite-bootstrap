@@ -273,8 +273,38 @@ let contextHashOffset = 176 as Count
 // contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
 let contextStackGuardOffset = 184 as Count
 
+// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
+let contextInterruptHandlerOffset = 192 as Count
+
+// contextInterruptsOffset is where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
+let contextInterruptsOffset = 200 as Count
+
 // contextBytes is the size of a thread's context.
-let contextBytes = 192 as Count
+let contextBytes = 208 as Count
+
+// interruptPendingOffset is where the hub holds the word of signal 0, the first of interruptSignalLimit, each the one of its number.
+let interruptPendingOffset = 0 as Count
+
+// interruptSignalLimit is how many signals' numbers the hub has a word and a bit of a watch's set for, 0 to 31: every signal of macOS, and the standard signals of Linux.
+let interruptSignalLimit = 32 as Count
+
+// interruptWakeOffset is where the hub holds what the handler wakes it by: the eventfd (Linux), the pipe's write end (macOS), the port (Windows).
+let interruptWakeOffset = 256 as Count
+
+// interruptEntryOffset is where the hub holds its event entry, the key of the packet the Windows handler posts.
+let interruptEntryOffset = 264 as Count
+
+// interruptWatchedOffset is where the hub holds the set of the numbers that a watch has, bit n for number n, which the Windows handler answers an event of the console by.
+let interruptWatchedOffset = 272 as Count
+
+// interruptConsoleSignal is the number a Windows watch takes Ctrl-C and Ctrl-Break by, Go's syscall.SIGINT.
+let interruptConsoleSignal = 2 as Count
+
+// interruptCloseSignal is the number a Windows watch takes the close of the console, a logoff and a shutdown by, Go's syscall.SIGTERM.
+let interruptCloseSignal = 15 as Count
+
+// windowsCtrlBreakEvent is CTRL_BREAK_EVENT: the event of the console that Ctrl-Break gives its handler, and that GenerateConsoleCtrlEvent sends a process group.
+let windowsCtrlBreakEvent = 1 as Count
 
 // hashSecretOffset is where the hash state holds the process's secret.
 let hashSecretOffset = 0 as Count
@@ -1407,7 +1437,7 @@ let linuxSigactionBytes = 32 as Count
 // linuxSignalMaskBytes is the size of the signal mask that rt_sigaction takes.
 let linuxSignalMaskBytes = 8 as Count
 
-// linuxPreemptActionFlags is SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART: the flags of the preemption signal's action, which also has a system call that the signal broke off made again where it can be.
+// linuxPreemptActionFlags is SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART: the flags of the preemption signal's action and of a watched interrupt's, which also has a system call that the signal broke off made again where it can be.
 let linuxPreemptActionFlags = 469762052 as Count
 
 // linuxSigurg is SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
@@ -1727,6 +1757,18 @@ let linuxSigint = 2 as Count
 
 // linuxSigstop is SIGSTOP, whose action cannot be changed.
 let linuxSigstop = 19 as Count
+
+// linuxSigchld is SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
+let linuxSigchld = 17 as Count
+
+// linuxSigsegv is SIGSEGV, which the fault handler takes: no watch may take it.
+let linuxSigsegv = 11 as Count
+
+// linuxSigbus is SIGBUS, which the fault handler takes: no watch may take it.
+let linuxSigbus = 7 as Count
+
+// linuxSigfpe is SIGFPE, which the fault handler takes: no watch may take it.
+let linuxSigfpe = 8 as Count
 
 // linuxLastSignal is the last signal's number, SIGRTMAX: the signals are 1 to it.
 let linuxLastSignal = 64 as Count
@@ -2130,6 +2172,9 @@ let macosAddrinfoSocktypeOffset = 8 as Count
 // macosAddrinfoAddrOffset is where a struct addrinfo holds ai_addr, the address of its sockaddr: after ai_canonname, which BSD puts first.
 let macosAddrinfoAddrOffset = 32 as Count
 
+// macosSigfpe is SIGFPE.
+let macosSigfpe = 8 as Count
+
 // macosSigkill is SIGKILL.
 let macosSigkill = 9 as Count
 
@@ -2142,8 +2187,17 @@ let macosSigint = 2 as Count
 // macosSigstop is SIGSTOP, whose action cannot be changed.
 let macosSigstop = 17 as Count
 
+// macosSigchld is SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
+let macosSigchld = 20 as Count
+
 // macosLastSignal is the last signal's number: the signals are 1 to it, a bit each of a 32-bit sigset_t.
 let macosLastSignal = 31 as Count
+
+// macosSigbus is SIGBUS: an access a mapped page refuses, which a stack's guard page gives.
+let macosSigbus = 10 as Count
+
+// macosSigsegv is SIGSEGV.
+let macosSigsegv = 11 as Count
 
 // macosSigurg is SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 let macosSigurg = 16 as Count
@@ -2172,7 +2226,7 @@ let macosSigactionFlagsOffset = 12 as Count
 // macosSigactionBytes is the size of a struct sigaction.
 let macosSigactionBytes = 16 as Count
 
-// macosPreemptActionFlags is SA_SIGINFO | SA_ONSTACK | SA_RESTART: the flags of the preemption signal's action, which also has a call that the signal broke off made again where it can be.
+// macosPreemptActionFlags is SA_SIGINFO | SA_ONSTACK | SA_RESTART: the flags of the preemption signal's action and of a watched interrupt's, which also has a call that the signal broke off made again where it can be.
 let macosPreemptActionFlags = 67 as Count
 
 // macosUcontextMcontextOffset is where a ucontext_t holds uc_mcontext, the address of the stopped code's registers, after uc_onstack, uc_sigmask, uc_stack, uc_link and uc_mcsize.

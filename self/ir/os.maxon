@@ -295,6 +295,38 @@ function lowerProcessEndTree(mutates l Lowerer, p ast.Project, ms ast.ModuleStat
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessEndTree, kind: IrKind.kindScalar, args: args)
 end 'lowerProcessEndTree'
 
+// lowerInterruptWatch watches the signals of a mask, armed with a posted record or 0, and gives the word of the watch.
+function lowerInterruptWatch(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsInterruptWatch, kind: IrKind.kindScalar, args: args)
+end 'lowerInterruptWatch'
+
+// lowerInterruptNext parks until a signal of a watch is pending and gives its number.
+function lowerInterruptNext(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsInterruptNext, kind: IrKind.kindScalar, args: args)
+end 'lowerInterruptNext'
+
+// lowerInterruptTake takes the pending signals of a watch and gives their set.
+function lowerInterruptTake(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsInterruptTake, kind: IrKind.kindScalar, args: args)
+end 'lowerInterruptTake'
+
+// lowerInterruptRearm arms a watch with a fresh posted record.
+function lowerInterruptRearm(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsInterruptRearm, args: args)
+	return konst(l, value: 0 as Word)
+end 'lowerInterruptRearm'
+
+// lowerInterruptCancel ends a watch.
+function lowerInterruptCancel(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsInterruptCancel, args: args)
+	return konst(l, value: 0 as Word)
+end 'lowerInterruptCancel'
+
+// lowerProcessConsoleBreak sends Ctrl-Break to the process group an open process leads, and says whether the system took it.
+function lowerProcessConsoleBreak(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessConsoleBreak, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessConsoleBreak'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

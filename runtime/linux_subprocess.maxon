@@ -38,8 +38,11 @@
 
 	let runDefaultActionOffset = (runCloneMaskOffset + wordBytes) as Count
 
+	// A struct sigaction that the child reads its own action of SIGHUP and SIGINT into (defaultActions).
+	let runFoundActionOffset = (runDefaultActionOffset + linuxSigactionBytes) as Count
+
 	// The fds that the child puts in place of its standard input, output and error, or noFd for a stream it keeps as it is.
-	let runInputFdOffset = (runDefaultActionOffset + linuxSigactionBytes) as Count
+	let runInputFdOffset = (runFoundActionOffset + linuxSigactionBytes) as Count
 
 	let runOutputFdOffset = (runInputFdOffset + wordBytes) as Count
 
@@ -169,7 +172,7 @@
 	// past the clone are the ones the run writes itself when it resumes (the compiler takes the call of execChild for one
 	// that returns, so a value the run holds across the clone keeps its place on the child's path too), and its own frames are
 	// below the run's stack pointer. Every signal is blocked from before the clone, so that no handler runs on the shared
-	// memory: the child gives the preemption signal, the one signal with a handler, its default action, in its own table of
+	// memory: the child gives the preemption signal and a watched interrupt, the signals with a handler, their default action, in its own table of
 	// actions, which clone without CLONE_SIGHAND copies, and gives itself the run's mask back just before the execve, which
 	// keeps the mask, as a forked child had it.
 	function execChild(run Count, path Count, vector Count, directory Count, envp Count, writers Count)
@@ -199,20 +202,31 @@
 		failChild(run, errno: errnoOf(result))
 	end 'execChild'
 
-	// defaultActions gives the child the default action of every signal but SIGHUP and SIGINT, in its own table of actions, which
-	// clone without CLONE_SIGHAND copies: the preemption signal, the one with a handler, and every signal that this process was
-	// started with ignored, SIGPIPE above all, whose ignored action an execve would otherwise hand down. So a program the runtime
-	// starts gets the actions a program started by Go's os/exec gets, where the runtime handles every signal but an ignored SIGHUP
-	// or SIGINT, whatever this process inherited.
+	// defaultActions gives the child the default action of every signal but an ignored SIGHUP or SIGINT, in its own table of actions,
+	// which clone without CLONE_SIGHAND copies: the preemption signal and every watched interrupt, the ones with a handler, whose
+	// handler would otherwise run in the child, on the run's memory, for a signal that comes as the child lets its signals through
+	// before the execve; and every signal that this process was started with ignored, SIGPIPE above all, whose ignored action an
+	// execve would otherwise hand down. So a program the runtime starts gets the actions a program started by Go's os/exec gets,
+	// where the child gives every signal the runtime handles its default and keeps only an ignored SIGHUP or SIGINT ignored
+	// (Go's clearSignalHandlers), whatever this process inherited.
 	function defaultActions(run Count)
 		var signal = 1 as Count
 		while signal <= linuxLastSignal 'signals'
-			if signal != linuxSighup and signal != linuxSigint and signal != linuxSigkill and signal != linuxSigstop 'changeable'
+			if signal != linuxSigkill and signal != linuxSigstop and not keptIgnored(run, signal: signal) 'changeable'
 				failChildUnless(run, result: __Raw.syscall4(linuxSysRtSigaction, arg1: signal, arg2: fieldAt(run, offset: runDefaultActionOffset), arg3: 0, arg4: linuxSignalMaskBytes))
 			end 'changeable'
 			signal = signal + 1
 		end 'signals'
 	end 'defaultActions'
+
+	// keptIgnored is whether the child keeps a signal's action as it is: SIGHUP or SIGINT, ignored, as this process was started
+	// with it or as a watch's last cancel gave it back.
+	function keptIgnored(run Count, signal Count) returns bool
+		if signal != linuxSighup and signal != linuxSigint then return false
+		let found = fieldAt(run, offset: runFoundActionOffset)
+		failChildUnless(run, result: __Raw.syscall4(linuxSysRtSigaction, arg1: signal, arg2: 0, arg3: found, arg4: linuxSignalMaskBytes))
+		return __Raw.loadWord(found, offset: linuxSigactionHandlerOffset) == linuxSigIgnore
+	end 'keptIgnored'
 
 	// placeFd makes an fd the one at a standard stream that an execve keeps, and gives 0 or -errno. dup3 refuses an fd that is the
 	// stream already (the run's own standard stream was closed, so that the fd it opened took the number), whose close-on-exec flag

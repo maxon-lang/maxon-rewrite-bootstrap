@@ -165,8 +165,53 @@ export let contextSignalCodeOffset = 136
 // contextStackGuardOffset is where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
 export let contextStackGuardOffset = 184
 
+// contextInterruptHandlerOffset is where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
+export let contextInterruptHandlerOffset = 192
+
+// contextInterruptsOffset is where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
+export let contextInterruptsOffset = 200
+
 // contextBytes is the size of a thread's context.
-export let contextBytes = 192
+export let contextBytes = 208
+
+// interruptPendingOffset is where the hub holds the word of signal 0, the first of interruptSignalLimit, each the one of its number.
+export let interruptPendingOffset = 0
+
+// interruptSignalLimit is how many signals' numbers the hub has a word and a bit of a watch's set for, 0 to 31: every signal of macOS, and the standard signals of Linux.
+export let interruptSignalLimit = 32
+
+// interruptWakeOffset is where the hub holds what the handler wakes it by: the eventfd (Linux), the pipe's write end (macOS), the port (Windows).
+export let interruptWakeOffset = 256
+
+// interruptEntryOffset is where the hub holds its event entry, the key of the packet the Windows handler posts.
+export let interruptEntryOffset = 264
+
+// interruptWatchedOffset is where the hub holds the set of the numbers that a watch has, bit n for number n, which the Windows handler answers an event of the console by.
+export let interruptWatchedOffset = 272
+
+// interruptConsoleSignal is the number a Windows watch takes Ctrl-C and Ctrl-Break by, Go's syscall.SIGINT.
+export let interruptConsoleSignal = 2
+
+// interruptCloseSignal is the number a Windows watch takes the close of the console, a logoff and a shutdown by, Go's syscall.SIGTERM.
+export let interruptCloseSignal = 15
+
+// windowsCtrlCEvent is CTRL_C_EVENT: the event of the console that Ctrl-C gives its handler.
+export let windowsCtrlCEvent = 0
+
+// windowsCtrlBreakEvent is CTRL_BREAK_EVENT: the event of the console that Ctrl-Break gives its handler, and that GenerateConsoleCtrlEvent sends a process group.
+export let windowsCtrlBreakEvent = 1
+
+// windowsCtrlCloseEvent is CTRL_CLOSE_EVENT: the console is being closed.
+export let windowsCtrlCloseEvent = 2
+
+// windowsCtrlLogoffEvent is CTRL_LOGOFF_EVENT: the user is logging off, which a service is told.
+export let windowsCtrlLogoffEvent = 5
+
+// windowsCtrlShutdownEvent is CTRL_SHUTDOWN_EVENT: the system is shutting down.
+export let windowsCtrlShutdownEvent = 6
+
+// windowsInfinite is INFINITE: the wait of Sleep with no end, which the handler of a close parks in, as Go's does, so that the program has until the system ends it.
+export let windowsInfinite = 4294967295
 
 // switchSpOffset is where a switch record holds the stack pointer, at the word the stack goes on at: the return address of the switch that left it, or of rt.greenStart on a stack that has not run.
 export let switchSpOffset = 0

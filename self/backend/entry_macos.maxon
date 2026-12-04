@@ -45,6 +45,7 @@ function emitArm64MacosRuntime(calls EntryCalls, options RuntimeOptions) returns
 	emitArm64FaultHandler(u, system: ast.TargetSystem.macos)
 	emitArm64GreenRoutines(u, system: ast.TargetSystem.macos)
 	emitArm64PreemptHandler(u, system: ast.TargetSystem.macos)
+	emitArm64InterruptHandler(u, system: ast.TargetSystem.macos)
 	return u
 end 'emitArm64MacosRuntime'
 

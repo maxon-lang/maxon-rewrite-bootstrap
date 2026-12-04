@@ -71,7 +71,8 @@
 	// long as its green thread runs.
 	function setThreadIdentity(context Count)
 		__Raw.storeWord(context, offset: contextThreadOffset, value: __Raw.syscall0(linuxSysGettid))
-		var preemption = (1 as Count) shl (linuxSigurg - 1)
+		// A watched interrupt is let through too, as its watch let it through to the thread that made it (interrupts.maxon).
+		var preemption = ((1 as Count) shl (linuxSigurg - 1)) or (interruptsWatched(context) shr 1)
 		if failed(__Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigUnblock, arg2: __Raw.addressOf(preemption), arg3: 0, arg4: linuxSignalMaskBytes)) 'refused'
 			panic("cannot let the preemption signal through to a thread")
 		end 'refused'

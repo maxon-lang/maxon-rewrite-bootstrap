@@ -758,6 +758,24 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrProcessEndTree 'intrProcessEndTree'
 		return lowerProcessEndTree(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessEndTree'
+	if op == ast.Intrinsic.intrInterruptWatch 'intrInterruptWatch'
+		return lowerInterruptWatch(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrInterruptWatch'
+	if op == ast.Intrinsic.intrInterruptNext 'intrInterruptNext'
+		return lowerInterruptNext(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrInterruptNext'
+	if op == ast.Intrinsic.intrInterruptTake 'intrInterruptTake'
+		return lowerInterruptTake(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrInterruptTake'
+	if op == ast.Intrinsic.intrInterruptRearm 'intrInterruptRearm'
+		return lowerInterruptRearm(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrInterruptRearm'
+	if op == ast.Intrinsic.intrInterruptCancel 'intrInterruptCancel'
+		return lowerInterruptCancel(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrInterruptCancel'
+	if op == ast.Intrinsic.intrProcessConsoleBreak 'intrProcessConsoleBreak'
+		return lowerProcessConsoleBreak(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessConsoleBreak'
 	if op == ast.Intrinsic.intrProcessHostname 'intrProcessHostname'
 		return lowerProcessHostname(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessHostname'
@@ -1949,6 +1967,12 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProcessNotifyCancel then return false
 	if op == ast.Intrinsic.intrProcessSignal then return false
 	if op == ast.Intrinsic.intrProcessEndTree then return false
+	if op == ast.Intrinsic.intrInterruptWatch then return false
+	if op == ast.Intrinsic.intrInterruptNext then return false
+	if op == ast.Intrinsic.intrInterruptTake then return false
+	if op == ast.Intrinsic.intrInterruptRearm then return false
+	if op == ast.Intrinsic.intrInterruptCancel then return false
+	if op == ast.Intrinsic.intrProcessConsoleBreak then return false
 	if op == ast.Intrinsic.intrProcessHostname then return false
 	if op == ast.Intrinsic.intrPagesReserve then return false
 	if op == ast.Intrinsic.intrPagesRelease then return false

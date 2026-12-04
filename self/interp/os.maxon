@@ -220,6 +220,30 @@ function entryOsProcessEndTree(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	throw unmodelled(vm, what: "ProcessHandle.killTree is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessEndTree'
 
+function entryOsInterruptWatch(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "a watch of interrupts is not run by the interpreter: mark the program native-only")
+end 'entryOsInterruptWatch'
+
+function entryOsInterruptNext(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "a watch of interrupts is not run by the interpreter: mark the program native-only")
+end 'entryOsInterruptNext'
+
+function entryOsInterruptTake(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "a watch of interrupts is not run by the interpreter: mark the program native-only")
+end 'entryOsInterruptTake'
+
+function entryOsInterruptRearm(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "a watch of interrupts is not run by the interpreter: mark the program native-only")
+end 'entryOsInterruptRearm'
+
+function entryOsInterruptCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "a watch of interrupts is not run by the interpreter: mark the program native-only")
+end 'entryOsInterruptCancel'
+
+function entryOsProcessConsoleBreak(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.signal is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessConsoleBreak'
+
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")
 end 'entryOsEndDescendants'

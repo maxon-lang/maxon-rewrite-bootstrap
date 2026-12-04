@@ -180,7 +180,28 @@ const	contextIdleNextOffset	20	words	runtime	-	where a thread's context holds th
 const	contextStartCodeOffset	21	words	runtime	-	where a thread's context holds the address of the code that the thread the runtime starts with it runs, called with the context: the monitor's loop, or 0 for a worker's.
 const	contextHashOffset	22	words	runtime	-	where the main thread's context holds the address of the process's hash state (hashStateBytes), 0 until the first hash that needs the seed makes it; every other thread's context holds it too once that thread has read it from the main thread's, so a hash reads it from its own thread's context.
 const	contextStackGuardOffset	23	words	runtime backend	-	where a thread's context holds the lowest address of the guard of the thread's own stack, the reserve it started on, which the fault handler holds a fault's stack pointer to; the entry writes the main thread's and a worker's start the worker's, and 0 is a stack the handler knows nothing of.
-const	contextBytes	24	words	runtime backend	-	the size of a thread's context.
+const	contextInterruptHandlerOffset	24	words	runtime backend	-	where the main thread's context holds the address of rt.interruptHandler, the handler of a watched interrupt (runtime/interrupts.maxon), which the entry writes so that the runtime can make it a signal's action or the console's control handler; a worker's context leaves it 0.
+const	contextInterruptsOffset	25	words	runtime backend	-	where the main thread's context holds the address of the interrupts' hub (the interrupt rows below), 0 until the first watch of an interrupt, which makes it for the life of the process, and 1 while that watch makes it: the handler reaches it through rt.mainContext, never a thread's own context, since the system may run it on a thread that is not the runtime's.
+const	contextBytes	26	words	runtime backend	-	the size of a thread's context.
+
+# The interrupts' hub (runtime/interrupts.maxon): what rt.interruptHandler reads and writes of it. A word for each signal's
+# number, 1 while the signal has come and the hub has not taken it, which the handler stores plainly and the hub takes with an
+# exchange; the wake that the handler gives the hub, by the system: on Linux the eventfd of the hub's user entry, written; on macOS
+# the write end of a pipe whose read end the hub's entry is, written a byte; on Windows the port, which a packet keyed by the hub's
+# entry is posted to. The watched set, by number, which the Windows handler answers by.
+const	interruptPendingOffset	0	words	runtime backend	-	where the hub holds the word of signal 0, the first of interruptSignalLimit, each the one of its number.
+const	interruptSignalLimit	32	plain	runtime backend	-	how many signals' numbers the hub has a word and a bit of a watch's set for, 0 to 31: every signal of macOS, and the standard signals of Linux.
+const	interruptWakeOffset	32	words	runtime backend	-	where the hub holds what the handler wakes it by: the eventfd (Linux), the pipe's write end (macOS), the port (Windows).
+const	interruptEntryOffset	33	words	runtime backend	-	where the hub holds its event entry, the key of the packet the Windows handler posts.
+const	interruptWatchedOffset	34	words	runtime backend	-	where the hub holds the set of the numbers that a watch has, bit n for number n, which the Windows handler answers an event of the console by.
+const	interruptConsoleSignal	2	plain	runtime backend	-	the number a Windows watch takes Ctrl-C and Ctrl-Break by, Go's syscall.SIGINT.
+const	interruptCloseSignal	15	plain	runtime backend	-	the number a Windows watch takes the close of the console, a logoff and a shutdown by, Go's syscall.SIGTERM.
+const	windowsCtrlCEvent	0	plain	backend	-	CTRL_C_EVENT: the event of the console that Ctrl-C gives its handler.
+const	windowsCtrlBreakEvent	1	plain	runtime backend	-	CTRL_BREAK_EVENT: the event of the console that Ctrl-Break gives its handler, and that GenerateConsoleCtrlEvent sends a process group.
+const	windowsCtrlCloseEvent	2	plain	backend	-	CTRL_CLOSE_EVENT: the console is being closed.
+const	windowsCtrlLogoffEvent	5	plain	backend	-	CTRL_LOGOFF_EVENT: the user is logging off, which a service is told.
+const	windowsCtrlShutdownEvent	6	plain	backend	-	CTRL_SHUTDOWN_EVENT: the system is shutting down.
+const	windowsInfinite	0xFFFFFFFF	plain	backend	-	INFINITE: the wait of Sleep with no end, which the handler of a close parks in, as Go's does, so that the program has until the system ends it.
 
 # The process's hash state (runtime/hash.maxon): the secret every seeded hash is keyed by, drawn from the system or
 # pinned by MAXON_HASH_SEED, the fold of no bytes under it that a Hasher starts from, whether the secret is pinned,
@@ -784,7 +805,7 @@ const	linuxSigactionMaskOffset	24	plain	runtime backend	-	where a struct sigacti
 const	linuxSigactionBytes	32	plain	runtime backend	-	the size of a struct sigaction.
 const	linuxSignalMaskBytes	8	plain	runtime backend	-	the size of the signal mask that rt_sigaction takes.
 const	linuxFaultActionFlags	0x0C000004	plain	backend	-	SA_SIGINFO | SA_ONSTACK | SA_RESTORER: the flags of the fault handler's action, which runs on the thread's signal stack and is handed the siginfo and the context.
-const	linuxPreemptActionFlags	0x1C000004	plain	runtime	-	SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART: the flags of the preemption signal's action, which also has a system call that the signal broke off made again where it can be.
+const	linuxPreemptActionFlags	0x1C000004	plain	runtime	-	SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART: the flags of the preemption signal's action and of a watched interrupt's, which also has a system call that the signal broke off made again where it can be.
 const	linuxSigurg	23	plain	runtime	-	SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 const	linuxSigUnblock	1	plain	runtime	-	SIG_UNBLOCK: rt_sigprocmask lets the signals of the set through and leaves the others as they are.
 const	linuxSigSetMask	2	plain	runtime	-	SIG_SETMASK: rt_sigprocmask makes the set the mask.
@@ -921,6 +942,10 @@ const	linuxSigkill	9	plain	runtime	-	SIGKILL.
 const	linuxSighup	1	plain	runtime	-	SIGHUP, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	linuxSigint	2	plain	runtime	-	SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	linuxSigstop	19	plain	runtime	-	SIGSTOP, whose action cannot be changed.
+const	linuxSigchld	17	plain	runtime	-	SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
+const	linuxSigsegv	11	plain	runtime	-	SIGSEGV, which the fault handler takes: no watch may take it.
+const	linuxSigbus	7	plain	runtime	-	SIGBUS, which the fault handler takes: no watch may take it.
+const	linuxSigfpe	8	plain	runtime	-	SIGFPE, which the fault handler takes: no watch may take it.
 const	linuxLastSignal	64	plain	runtime	-	the last signal's number, SIGRTMAX: the signals are 1 to it.
 
 # The calls the runtime makes on the arm64 kernel in place of those it lacks, and the flags only it uses.
@@ -1091,14 +1116,15 @@ const	macosAddrinfoAddrOffset	32	plain	runtime	-	where a struct addrinfo holds a
 
 # The signals, and the struct sigaction of libSystem's sigaction, which supplies the trampoline a handler returns
 # through itself: the handler, the mask and the flags, 16 bytes.
-const	macosSigfpe	8	plain	backend	-	SIGFPE.
+const	macosSigfpe	8	plain	runtime backend	-	SIGFPE.
 const	macosSigkill	9	plain	runtime	-	SIGKILL.
 const	macosSighup	1	plain	runtime	-	SIGHUP, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	macosSigint	2	plain	runtime	-	SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
 const	macosSigstop	17	plain	runtime	-	SIGSTOP, whose action cannot be changed.
+const	macosSigchld	20	plain	runtime	-	SIGCHLD, which the runtime's waits for children are told by: no watch may take it.
 const	macosLastSignal	31	plain	runtime	-	the last signal's number: the signals are 1 to it, a bit each of a 32-bit sigset_t.
-const	macosSigbus	10	plain	backend	-	SIGBUS: an access a mapped page refuses, which a stack's guard page gives.
-const	macosSigsegv	11	plain	backend	-	SIGSEGV.
+const	macosSigbus	10	plain	runtime backend	-	SIGBUS: an access a mapped page refuses, which a stack's guard page gives.
+const	macosSigsegv	11	plain	runtime backend	-	SIGSEGV.
 const	macosSigurg	16	plain	runtime	-	SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 const	macosSigUnblock	2	plain	runtime	-	SIG_UNBLOCK: pthread_sigmask lets the signals of the set, a 32-bit sigset_t, through and leaves the others as they are.
 const	macosSigpipe	13	plain	runtime	-	SIGPIPE, which a write to a pipe with no reader sends the writing thread.
@@ -1110,7 +1136,7 @@ const	macosSigactionMaskOffset	8	plain	runtime backend	-	where a struct sigactio
 const	macosSigactionFlagsOffset	12	plain	runtime backend	-	where a struct sigaction holds the flags, 32 bits.
 const	macosSigactionBytes	16	plain	runtime backend	-	the size of a struct sigaction.
 const	macosFaultActionFlags	0x41	plain	backend	-	SA_SIGINFO | SA_ONSTACK: the flags of the fault handler's action, which runs on the thread's signal stack and is handed the siginfo and the context.
-const	macosPreemptActionFlags	0x43	plain	runtime	-	SA_SIGINFO | SA_ONSTACK | SA_RESTART: the flags of the preemption signal's action, which also has a call that the signal broke off made again where it can be.
+const	macosPreemptActionFlags	0x43	plain	runtime	-	SA_SIGINFO | SA_ONSTACK | SA_RESTART: the flags of the preemption signal's action and of a watched interrupt's, which also has a call that the signal broke off made again where it can be.
 const	macosSiginfoCodeOffset	8	plain	backend	-	where a siginfo_t holds si_code, 32 bits.
 const	macosSiginfoAddressOffset	24	plain	backend	-	where a siginfo_t holds si_addr, the address a fault was at, after six 32-bit fields.
 const	macosStackSpOffset	0	plain	backend	-	where a stack_t holds ss_sp, the lowest address of the stack.

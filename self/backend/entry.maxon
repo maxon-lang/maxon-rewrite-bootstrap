@@ -102,6 +102,7 @@ function emitWindowsRuntime(calls EntryCalls, options RuntimeOptions) returns Co
 	u.defineCode(faultSymbol)
 	emitFaultHandler(u)
 	emitGreenRoutines(u, system: ast.TargetSystem.windows)
+	emitWindowsInterruptHandler(u)
 	return u
 end 'emitWindowsRuntime'
 
@@ -139,6 +140,7 @@ function emitEntry(mutates u CodeUnit, count bool)
 	emitFaultHandlerSetup(u)
 	let pastTheTeb = u.asm.newLabel()
 	emitTlsSetup(u, pastTheTeb: pastTheTeb)
+	emitX64InterruptAddress(u, context: rax, handler: rcx)
 	u.asm.callSymbol(runMainSymbol)
 	if count then callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
 	u.asm.mov(x64WindowsHostArg(0), src: resultWord())

@@ -52,6 +52,7 @@ function emitLinuxRuntime(calls EntryCalls, options RuntimeOptions) returns Code
 	emitSigreturn(u)
 	emitGreenRoutines(u, system: ast.TargetSystem.linux)
 	emitPreemptHandler(u)
+	emitLinuxInterruptHandler(u)
 	return u
 end 'emitLinuxRuntime'
 
@@ -76,6 +77,7 @@ function emitLinuxEntry(mutates u CodeUnit, count bool)
 	emitMainStack(u, unmapped: unmapped)
 	emitSignalStack(u)
 	emitFaultActions(u)
+	emitX64InterruptAddress(u, context: rax, handler: rcx)
 	u.asm.callSymbol(runMainSymbol)
 	if count then callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
 	u.asm.mov(rdi, src: resultWord())
