@@ -1593,6 +1593,18 @@ let linuxEinprogress = 115 as Count
 // linuxSigkill is SIGKILL.
 let linuxSigkill = 9 as Count
 
+// linuxSighup is SIGHUP, which a child keeps ignored when this process was started with it ignored, as Go's children do.
+let linuxSighup = 1 as Count
+
+// linuxSigint is SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
+let linuxSigint = 2 as Count
+
+// linuxSigstop is SIGSTOP, whose action cannot be changed.
+let linuxSigstop = 19 as Count
+
+// linuxLastSignal is the last signal's number, SIGRTMAX: the signals are 1 to it.
+let linuxLastSignal = 64 as Count
+
 // macosClockRealtime is CLOCK_REALTIME: the calendar, as the system keeps it.
 let macosClockRealtime = 0 as Count
 
@@ -1971,6 +1983,18 @@ let macosAddrinfoAddrOffset = 32 as Count
 // macosSigkill is SIGKILL.
 let macosSigkill = 9 as Count
 
+// macosSighup is SIGHUP, which a child keeps ignored when this process was started with it ignored, as Go's children do.
+let macosSighup = 1 as Count
+
+// macosSigint is SIGINT, which a child keeps ignored when this process was started with it ignored, as Go's children do.
+let macosSigint = 2 as Count
+
+// macosSigstop is SIGSTOP, whose action cannot be changed.
+let macosSigstop = 17 as Count
+
+// macosLastSignal is the last signal's number: the signals are 1 to it, a bit each of a 32-bit sigset_t.
+let macosLastSignal = 31 as Count
+
 // macosSigurg is SIGURG, the signal the monitor stops a thread with, as Go's runtime does: no program of the runtime's asks for it.
 let macosSigurg = 16 as Count
 
@@ -2060,6 +2084,9 @@ let macosSpawnCloexecDefault = 16384 as Count
 
 // macosSpawnSetPgroup is POSIX_SPAWN_SETPGROUP: the child joins the process group that posix_spawnattr_setpgroup names, 0 being a group of its own.
 let macosSpawnSetPgroup = 2 as Count
+
+// macosSpawnSetSigdef is POSIX_SPAWN_SETSIGDEF: the child gets the default action of each signal of the set that posix_spawnattr_setsigdefault names.
+let macosSpawnSetSigdef = 4 as Count
 
 // macosSpawnSetSid is POSIX_SPAWN_SETSID: the child leads a new session, and a process group of its own, with no controlling terminal.
 let macosSpawnSetSid = 1024 as Count

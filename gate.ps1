@@ -48,7 +48,10 @@ try {
 		# A source changed while gate/ was built leaves no stamp, so the next run builds it again.
 		if ((Get-GateFingerprint) -eq $fingerprint) { [IO.File]::WriteAllText((Join-Path $root $stamp), $fingerprint) }
 	}
-	& $gate @args
+	# PowerShell reads a bare word with commas (--part=main,fuzz) as an array, which it would hand on as several arguments: each is
+	# given back as the one word it was written as.
+	$words = foreach ($arg in $args) { if ($arg -is [array]) { $arg -join ',' } else { $arg } }
+	& $gate @words
 	exit $LASTEXITCODE
 } finally {
 	Pop-Location

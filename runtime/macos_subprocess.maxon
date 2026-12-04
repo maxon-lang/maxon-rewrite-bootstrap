@@ -357,11 +357,14 @@
 			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawn_file_actions_addchdir_np", arg1: actions, arg2: directory))
 		end 'directory'
 		if isDetached(request) 'detached'
-			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setflags", arg1: attributes, arg2: macosSpawnCloexecDefault or macosSpawnSetSid))
+			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setflags", arg1: attributes, arg2: macosSpawnCloexecDefault or macosSpawnSetSid or macosSpawnSetSigdef))
 		end 'detached' else 'attached'
-			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setflags", arg1: attributes, arg2: macosSpawnCloexecDefault or macosSpawnSetPgroup))
+			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setflags", arg1: attributes, arg2: macosSpawnCloexecDefault or macosSpawnSetPgroup or macosSpawnSetSigdef))
 			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setpgroup", arg1: attributes, arg2: 0))
 		end 'attached'
+		// posix_spawnattr_setsigdefault reads a sigset_t, 32 bits, from the word's lower half.
+		var defaults = defaultSignals()
+		failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setsigdefault", arg1: attributes, arg2: __Raw.addressOf(defaults)))
 		if failure != 0 then return __Raw.wrappingSub(0, right: failure)
 		// posix_spawn writes a pid_t, 32 bits, into the word's lower half.
 		var pid = 0 as Count
@@ -369,6 +372,20 @@
 		if error != 0 then return __Raw.wrappingSub(0, right: error)
 		return pid
 	end 'spawnWith'
+
+	// defaultSignals is the set of the signals whose default action the child gets (POSIX_SPAWN_SETSIGDEF): every signal but SIGHUP
+	// and SIGINT, so that one this process was started with ignored, SIGPIPE above all, is not handed down ignored, and a program
+	// the runtime starts gets the actions a program started by Go's os/exec gets, where the runtime handles every signal but an
+	// ignored SIGHUP or SIGINT.
+	function defaultSignals() returns Count
+		var set = 0 as Count
+		var signal = 1 as Count
+		while signal <= macosLastSignal 'signals'
+			if signal != macosSighup and signal != macosSigint and signal != macosSigkill and signal != macosSigstop then set = set or ((1 as Count) shl (signal - 1))
+			signal = signal + 1
+		end 'signals'
+		return set
+	end 'defaultSignals'
 
 	// spawnChild spawns the run's child (spawnWith) with file actions and attributes that it makes and gives back, and gives its pid, or
 	// -errno of the step that failed, a refused init included.

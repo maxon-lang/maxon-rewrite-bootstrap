@@ -9402,7 +9402,7 @@ their rule).
   job this program runs in does not allow the breakaway (`SubprocessError.detachRefused`, with Win32's 5 recorded): on Windows
   the child is created with `DETACHED_PROCESS` and `CREATE_BREAKAWAY_FROM_JOB` and no job watches it, on Linux it calls `setsid`
   and on macOS the spawn has `POSIX_SPAWN_SETSID`, and a POSIX child that has ended is waited for by the event queue as it takes the child's exit (the
-  child's pidfd on Linux, its `EVFILT_PROC` on macOS), where no green thread waits on it, which would keep the program from ending while it runs. A deadline ends the child and the tree it started and keeps the
+  child's pidfd on Linux, its `EVFILT_PROC` on macOS), where no green thread waits on it, which would keep the program from ending while it runs. A POSIX child starts with the default action of every signal but SIGHUP and SIGINT, whatever this process inherited (the Linux child resets them before its `execve`, the macOS spawn has `POSIX_SPAWN_SETSIGDEF`), as Go's `os/exec` children do, so a program started with SIGPIPE ignored does not hand that down (`tests/run/a-child-gets-the-default-sigpipe-action-under-a-parent-that-ignores-it.maxon`). A deadline ends the child and the tree it started and keeps the
   output it had written (the result's kind is `timedOut`, or `treeNotEnded` when part of the tree still ran five seconds after the
   kill), and `subprocessEndTree` does the same for a child that is not waited for (0, -3 for a tree still running after the bound, -1
   for a word that names no child that no wait has taken, so after a wait it is -1). The tree is a Windows job object that holds the

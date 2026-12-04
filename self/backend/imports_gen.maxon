@@ -79,6 +79,7 @@ export function macosImports() returns NameList
 	names.push("posix_spawnattr_init")
 	names.push("posix_spawnattr_setflags")
 	names.push("posix_spawnattr_setpgroup")
+	names.push("posix_spawnattr_setsigdefault")
 	names.push("posix_spawnattr_destroy")
 	names.push("socket")
 	names.push("socketpair")
