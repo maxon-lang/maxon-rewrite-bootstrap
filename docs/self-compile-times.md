@@ -582,6 +582,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 9fad3745 | gate.ps1 and gate.sh start gate/, which cleans bin/ and takes the launch directory's paths itself; cmd/gate only forwards to them | 210012 | 3002 | 2825 | 2761 | 8897909 | 826.1 | — | desky x64-windows | Cached +9.3% | 1970 |
 | 2026-12-03 | 3a67a93f | A child starts with the default action of every signal but SIGHUP and SIGINT, and gate.ps1 hands a word with commas on whole | 210013 | 2743 | 2740 | 2735 | 8897973 | 821.5 | — | desky x64-windows |  | 1888 |
 | 2026-12-03 | ae360212 | specs: sha2's update after finalize converts and passes | 209958 | 2972 | 2955 | 2917 | 8895861 | 820.3 | — | desky x64-windows | C2 +6.2%, ms per 1000 lines +6.3%, Cached +3.7% | 1958 |
+| 2026-12-03 | 563dda69 | The end of main's drain is decided once, under the scheduler's lock, and is final; macOS reads an unreaped child as ended | 209958 | 3606 | 3514 | 3532 | 8896693 | 805.8 | — | eric-pc x64-windows |  | 2463 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
