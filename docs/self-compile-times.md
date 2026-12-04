@@ -589,6 +589,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | a6bfe992 | driver: a path of tests that names nothing is a usage error, not a panic | 209973 | 2663 | 2656 | 2643 | 8897205 | 813.5 | — | desky x64-windows |  | 1927 |
 | 2026-12-03 | 617fbd52 | driver: corpus and spec-test refuse a second place of tests, as test does; gate build says what it built | 209978 | 2716 | 2654 | 2750 | 8897141 | 829.6 | — | desky x64-windows | Cached +4.4% | 2011 |
 | 2026-12-03 | 435ec281 | An open process as built-ins: __Builtins.processOpen, processDetails and processClose over rt.os, and the most committed memory of a child | 210092 | 3584 | 3579 | 3581 | 8901749 | 812.8 | — | eric-pc x64-windows |  | 2448 |
+| 2026-12-03 | 7ab287ea | fix marks the positions of a spec test moved where minimaxon's parser stops elsewhere than maxon's with the syntax error it expects | 210108 | 2704 | 2690 | 2653 | 8902645 | 823.1 | — | desky x64-windows |  | 1808 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
