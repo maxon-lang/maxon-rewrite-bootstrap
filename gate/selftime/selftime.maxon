@@ -198,20 +198,48 @@ export function measure(o Options, log Log) returns Record throws sys.Failure
 	return record
 end 'measure'
 
-// Build is a build of self/ as it was measured: its wall time and the most memory it held resident, 0 where the system does not
-// say.
+// Build is a build of self/ as it was measured: its wall time, the most memory it held resident, 0 where the system does not say,
+// and what the machine did beside it (busyVerdict), "" on a quiet machine.
 type Build
 	var elapsed as sys.Nanos
 	var peakResident as Count
+	var busy as String
 
-	static function make(elapsed sys.Nanos, peakResident Count) returns Build
-		return Build{elapsed: elapsed, peakResident: peakResident}
+	static function make(elapsed sys.Nanos, peakResident Count, busy String) returns Build
+		return Build{elapsed: elapsed, peakResident: peakResident, busy: busy.clone()}
 	end 'make'
 end 'Build'
 
+// Bracket is the listing of the machine's processes taken just before a timed build, which tells after the build whether the
+// machine was quiet through it.
+type Bracket
+	var before as Snapshot
+
+	static function open() returns Bracket throws sys.Failure
+		return Bracket{before: try snapshot()}
+	end 'open'
+
+	// verdict is busyVerdict of the processor time that other processes used since the bracket was opened, over the elapsed time.
+	function verdict(elapsed sys.Nanos) returns String throws sys.Failure
+		return busyVerdict(foreignUse(before, after: try snapshot(), own: Process.id() as Count), wall: elapsed, processors: Scheduler.machineCpuCount())
+	end 'verdict'
+end 'Bracket'
+
+// busyWords say that a timed build of the attempt was made on a busy machine, and what comes of it.
+function busyWords(what String, busy String, attempt Count) returns String
+	if attempt < busyAttempts then return "the machine was busy during {what} ({busy}): it is timed again"
+	return "the machine was busy during {what} ({busy}) in all {busyAttempts} attempts: the row is marked {busyCell}"
+end 'busyWords'
+
+// markBusy keeps the first busy verdict of the record's builds.
+function markBusy(mutates record Record, busy String)
+	if record.busy == "" then record.busy = busy.clone()
+end 'markBusy'
+
 // timeBuilds is the seed's build of self/ into C1, C1's into C2, and C2's runs builds of it, the fastest of which is the row's, and
 // C2's cached rebuild. A compiler that cannot build self/ leaves its own cell and the cells after it empty, as the first rows have
-// them, except the seed, whose failure is the repository's. The machine is looked at before and after each build.
+// them, except the seed, whose failure is the repository's. A build on a busy machine is timed again (build), and the record keeps the
+// first busy verdict that stayed.
 function timeBuilds(tree String, work String, log Log) returns Record throws sys.Failure
 	var record = Record.empty()
 	let exe = hosts.executableSuffix()
@@ -219,24 +247,26 @@ function timeBuilds(tree String, work String, log Log) returns Record throws sys
 	let c1 = sys.joined(work, rel: "c1{exe}")
 	let c2 = sys.joined(work, rel: "c2{exe}")
 	let c3 = sys.joined(work, rel: "c3{exe}")
-	try requireQuietMachine()
-	let bySeed = try build(tree, compiler: seed, output: c1) otherwise (error) 'seed'
+	let bySeed = try build(tree, compiler: seed, output: c1, log: log) otherwise (error) 'seed'
 		throw sys.fail("selftime: the seed does not build self/: {error.text()}")
 	end 'seed'
 	record.seed = bySeed.elapsed
+	markBusy(record, busy: bySeed.busy)
 	say(log, line: "the seed builds self/ in {bySeed.elapsed / sys.millisecond} ms")
-	let byC1 = try build(tree, compiler: c1, output: c2) otherwise (error) 'c1'
+	let byC1 = try build(tree, compiler: c1, output: c2, log: log) otherwise (error) 'c1'
 		say(log, line: "selftime: C1 does not build self/: {error.text()}")
 		return record
 	end 'c1'
 	record.c1 = byC1.elapsed
+	markBusy(record, busy: byC1.busy)
 	say(log, line: "C1 builds self/ in {byC1.elapsed / sys.millisecond} ms")
-	var best = Build.make(0, peakResident: 0)
+	var best = Build.make(0, peakResident: 0, busy: "")
 	for run in 1 upto try runs + 1 otherwise panic("selftime: too many runs") 'runs'
-		let byC2 = try build(tree, compiler: c2, output: c3) otherwise (error) 'c2'
+		let byC2 = try build(tree, compiler: c2, output: c3, log: log) otherwise (error) 'c2'
 			say(log, line: "selftime: C2 does not build self/: {error.text()}")
 			return record
 		end 'c2'
+		markBusy(record, busy: byC2.busy)
 		say(log, line: "C2 builds self/ in {byC2.elapsed / sys.millisecond} ms (run {run} of {runs})")
 		if run == 1 or byC2.elapsed < best.elapsed then best = byC2
 	end 'runs'
@@ -247,34 +277,40 @@ function timeBuilds(tree String, work String, log Log) returns Record throws sys
 	end 'size'
 	var rebuildLog = ""
 	let cached = try cachedRebuild(tree, compiler: c2, module: cachedModule, times: runs, log: rebuildLog, said: log) otherwise (error) 'cached'
-		try requireQuietMachine()
 		say(log, line: "selftime: C2 does not rebuild self/ with its cache: {error.text()}\n{rebuildLog}")
 		return record
 	end 'cached'
-	record.cached = cached
-	try requireQuietMachine()
+	record.cached = cached.elapsed
+	markBusy(record, busy: cached.busy)
 	return record
 end 'timeBuilds'
 
 // build runs the compiler on self/ of the tree, uncached, writes the executable to output, and gives its wall time and the peak of
-// its memory. The machine is looked at after it.
-function build(tree String, compiler String, output String) returns Build throws sys.Failure
+// its memory, timed again on a busy machine up to busyAttempts times in all.
+function build(tree String, compiler String, output String, log Log) returns Build throws sys.Failure
 	let args = try compilers.Builder.make().selfBuildArgs(compiler, path: output, extra: StringArray.create(0))
 	var env = EnvMap.create()
 	env.upsert(selftouch.cacheVariable.clone(), value: "off")
-	let start = sys.now()
-	let out = try sys.ran(tree, env: env, name: compiler, args: args)
-	let elapsed = sys.since(start)
-	if not out.succeeded then throw sys.fail("{compiler} build self: {out.ending}\n{out.output}")
-	if not File.exists(try sys.pathOf(output)) then throw sys.fail("{compiler} build self wrote no {output}")
-	try requireQuietMachine()
-	return Build.make(elapsed, peakResident: out.peakResident)
+	var last = Build.make(0, peakResident: 0, busy: "")
+	for attempt in 1 upto try busyAttempts + 1 otherwise panic("selftime: too many attempts") 'attempts'
+		let bracket = try Bracket.open()
+		let start = sys.now()
+		let out = try sys.ran(tree, env: env, name: compiler, args: args)
+		let elapsed = sys.since(start)
+		let busy = try bracket.verdict(elapsed)
+		if not out.succeeded then throw sys.fail("{compiler} build self: {out.ending}\n{out.output}")
+		if not File.exists(try sys.pathOf(output)) then throw sys.fail("{compiler} build self wrote no {output}")
+		last = Build.make(elapsed, peakResident: out.peakResident, busy: busy)
+		if busy == "" then return last
+		say(log, line: busyWords("the build of self/ by {compiler}", busy: busy, attempt: attempt))
+	end 'attempts'
+	return last
 end 'build'
 
 // cachedRebuild is the best time of the compiler rebuilding self/ of the tree with a warm build cache after the module's source is
 // touched, times times, in a copy of the tree (selftouch): it builds the copy once, which fills its cache, then touches the module
 // and rebuilds, and says each rebuild.
-function cachedRebuild(tree String, compiler String, module String, times Count, mutates log String, said Log) returns sys.Nanos throws sys.Failure
+function cachedRebuild(tree String, compiler String, module String, times Count, mutates log String, said Log) returns Build throws sys.Failure
 	var modules = StringArray.create(0)
 	modules.push(module.clone())
 	var copied = try selftouch.Copy.make(tree, compiler: compiler, modules: modules)
@@ -286,15 +322,26 @@ function cachedRebuild(tree String, compiler String, module String, times Count,
 	return best
 end 'cachedRebuild'
 
-function timedRebuilds(mutates copied selftouch.Copy, module String, times Count, mutates log String, said Log) returns sys.Nanos throws sys.Failure
+// timedRebuilds is the best of the rebuilds after a touch, each timed again on a busy machine as build's are, with the first busy
+// verdict that stayed.
+function timedRebuilds(mutates copied selftouch.Copy, module String, times Count, mutates log String, said Log) returns Build throws sys.Failure
 	_ = try copied.build(log)
 	var best = 0 as sys.Nanos
+	var busy = ""
 	for run in 1 upto try times + 1 otherwise panic("selftime: too many runs") 'runs'
-		let rebuilt = try copied.touch(0, log: log)
+		var rebuilt = 0 as sys.Nanos
+		for attempt in 1 upto try busyAttempts + 1 otherwise panic("selftime: too many attempts") 'attempts'
+			let bracket = try Bracket.open()
+			rebuilt = try copied.touch(0, log: log)
+			let verdict = try bracket.verdict(rebuilt)
+			if verdict == "" then break 'attempts'
+			say(said, line: busyWords("the rebuild after a touch of {module}", busy: verdict, attempt: attempt))
+			if attempt == busyAttempts and busy == "" then busy = verdict.clone()
+		end 'attempts'
 		say(said, line: "C2 rebuilds self/ with its cache after a touch of {module} in {rebuilt / sys.millisecond} ms (run {run} of {times})")
 		if run == 1 or rebuilt < best then best = rebuilt
 	end 'runs'
-	return best
+	return Build.make(best, peakResident: 0, busy: busy)
 end 'timedRebuilds'
 
 // countSelfLines is the lines of the tree's self/ that are not blank, which is what the rows have counted since the first.

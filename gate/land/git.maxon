@@ -50,19 +50,30 @@ export union Rebased
 	conflicted(files StringArray)
 end 'Rebased'
 
-// Repo is a checkout that git runs in ("" for the gate's own directory).
+// gitDeadlineMs is how long a git command of a landing may run: a fetch or a push that hangs on the network or on a hook would
+// otherwise hold the landing, and the landing lock with it, until the lock went stale.
+let gitDeadlineMs = 120000 as WaitDeadlineMs
+
+// Repo is a checkout that git runs in ("" for the gate's own directory), and how long each git command may run there.
 export type Repo
 	export var dir as String
+	var deadlineMs as WaitDeadlineMs
 
 	export static function at(dir String) returns Repo
-		return Repo{dir: dir.clone()}
+		return Repo.within(dir, deadlineMs: gitDeadlineMs)
 	end 'at'
 
-	// ran runs git with the environment and gives what it wrote and how it ended.
+	// within is a checkout whose git commands may run deadlineMs each, for a test of a git that hangs.
+	export static function within(dir String, deadlineMs WaitDeadlineMs) returns Repo
+		return Repo{dir: dir.clone(), deadlineMs: deadlineMs}
+	end 'within'
+
+	// ran runs git with the environment and gives what it wrote and how it ended; a git that runs past the deadline is ended and
+	// fails.
 	function ran(args StringArray, env EnvMap) returns sys.Ran throws sys.Failure
 		var all = env.clone()
 		all.upsert("GIT_TERMINAL_PROMPT", value: "0")
-		return try sys.ran(dir, env: all, name: "git", args: args)
+		return try sys.ranWithin(dir, env: all, name: "git", args: args, deadline: MxWaitDeadline.within(deadlineMs))
 	end 'ran'
 
 	// outRaw is what git wrote to its standard output, as it is; a failure says what it wrote to its standard error.

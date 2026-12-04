@@ -80,7 +80,18 @@ end 'ran'
 
 // ranWithInput runs the program as ran does, with the text as its standard input.
 export function ranWithInput(dir String, env EnvMap, name String, args StringArray, input String) returns Ran throws Failure
+	return try ranConfigured(dir, env: env, name: name, args: args, input: input, deadline: MxWaitDeadline.none)
+end 'ranWithInput'
+
+// ranWithin runs the program as ran does, and fails when it has not ended within the deadline, after its whole process tree is
+// ended: for a program that can hang on what it waits for (a remote, a hook), which would otherwise hold the gate for good.
+export function ranWithin(dir String, env EnvMap, name String, args StringArray, deadline MxWaitDeadline) returns Ran throws Failure
+	return try ranConfigured(dir, env: env, name: name, args: args, input: "", deadline: deadline)
+end 'ranWithin'
+
+function ranConfigured(dir String, env EnvMap, name String, args StringArray, input String, deadline MxWaitDeadline) returns Ran throws Failure
 	var config = Configuration.create(try executableOf(name))
+	config.deadline = deadline.clone()
 	if input != "" then config.standardInput = InputSource.bytes(input.clone())
 	config.arguments = args.clone()
 	var updated = env.clone()
@@ -97,7 +108,7 @@ export function ranWithInput(dir String, env EnvMap, name String, args StringArr
 		ended gives 0
 	end 'peak'
 	return Ran.make("{out.stdout}{out.stderr}", standardOutput: out.stdout.clone(), status: out.status, peakResident: peak)
-end 'ranWithInput'
+end 'ranConfigured'
 
 // execute runs the program as ran does, with what it wrote on the gate's standard error, and fails when it does.
 export function execute(dir String, env EnvMap, name String, args StringArray) throws Failure

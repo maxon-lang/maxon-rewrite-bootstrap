@@ -496,10 +496,11 @@ of C2's memory, the host, which is the machine's name and its target (`eric-pc x
 cached rebuild: C2 rebuilding `self/` with a warm build cache after a comment line is added to a source file of `check`, the best of three, in a copy of the tree with a cache of its own
 (`gate/selftouch`, which `gate selfab` times its touches with too), which the watch does not read. The machine's name is the
 lowercased hostname (`Process.hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the child's peak resident memory as the reap that took it measured it (`MxCollectedOutput.usage`: the peak working set on Windows, the maximum resident set on Linux and macOS); the library gives no peak commit, so that cell is `—`; the times are not comparable between machines, not even of one target. A timing is of a quiet
-machine: before and after each of its builds it lists the machine's processes (`gate/selftime/quiet.maxon`, `Process.list`), and when one whose executable's
-name begins with `minimaxon` is not its own child or theirs (a build run by hand or by a tool that does not take the machine's lock),
-it writes no row and fails naming it, which a landing's `Landed:` line says as `self compile time NOT recorded: another minimaxon build
-ran on this machine ...`. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
+machine: just before and just after each timed build it lists the machine's processes with the processor time of each (`gate/selftime/quiet.maxon`,
+`Process.list`), and when the processes that are not the timing, its children or theirs used more than half a core on average over the
+build's wall time (a build or a test run by hand or by a tool that does not take the machine's lock), the build is timed again, three
+times in all; when every attempt was on a busy machine its figure is kept, the row's Watch cell is `busy machine`, the output and the
+`Landed:` line say which processes used how much, and the row is neither compared nor counted in the medians of later rows. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
 (or `coordinator <target>`). The watch's medians and the one row of a commit are by the whole Host cell, machine and target. The row replaces an earlier row of the same commit and host, and goes where its date puts it
 in the table. The gate lowers its own priority class, as it does for every command, and the build inherits it.
 

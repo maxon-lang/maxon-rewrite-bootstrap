@@ -43,11 +43,12 @@ export type Watch
 	end 'make'
 
 	export function marked() returns bool
-		return cell != ""
+		return cell != "" and cell != busyCell
 	end 'marked'
 
 	// text is what the landing's line and the output of `gate selftime` say of the watch: its words when the row is marked (which
-	// carry the note), the note alone when only that is to be said, and nothing otherwise.
+	// carry the note), the note alone when only that is to be said (a busy machine's row says why it is not compared), and nothing
+	// otherwise.
 	export function text() returns String
 		if self.marked() then return words.clone()
 		return note.clone()
@@ -92,9 +93,12 @@ end 'Findings'
 // and only when watchMinLineRows of them are: after a change of the size of self/ the rows before it are of another size, and the
 // watch then says it skipped the per-line comparison, where C2's time is still held to its rule.
 //
+// A record measured on a busy machine is not compared: its cell is busyCell, and the rows that have it are in no history.
+//
 // The cached rebuild after a touch (the Cached column) is held to the same rule on its own: against the median of the last
 // watchRows rows of the machine that have it, once watchMinRows do. The words say which of the two rose.
 export function watchRecord(rows Rows, record Record) returns Watch
+	if record.busy != "" then return Watch.make(busyCell.clone(), words: "", note: "{busyCell}: {record.busy}; the row is compared with nothing, and no later row is compared with it")
 	var found = Findings.none()
 	var note = ""
 	var medianRows = watchC2(rows, record: record, found: found, note: note)
@@ -120,11 +124,11 @@ function hasValue(row Row, of History) returns bool
 end 'hasValue'
 
 // machineHistory is the last watchRows rows of the record's machine that have the value, leaving out the row of the record's own
-// commit; none when fewer than watchMinRows do.
+// commit and the rows of a busy machine; none when fewer than watchMinRows do.
 function machineHistory(rows Rows, record Record, of History) returns Rows
 	var history = Rows.create(0)
 	for row in rows 'rows'
-		if row.host == record.host and hasValue(row, of: of) and not sameCommit(row.commit, b: record.commit) then history.push(row.clone())
+		if row.host == record.host and not row.busy and hasValue(row, of: of) and not sameCommit(row.commit, b: record.commit) then history.push(row.clone())
 	end 'rows'
 	if history.count() < watchMinRows then return Rows.create(0)
 	var last = Rows.create(0)
