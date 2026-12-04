@@ -746,6 +746,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrProcessExitStatus 'intrProcessExitStatus'
 		return lowerProcessExitStatus(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessExitStatus'
+	if op == ast.Intrinsic.intrProcessNotify 'intrProcessNotify'
+		return lowerProcessNotify(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessNotify'
+	if op == ast.Intrinsic.intrProcessNotifyCancel 'intrProcessNotifyCancel'
+		return lowerProcessNotifyCancel(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessNotifyCancel'
 	if op == ast.Intrinsic.intrProcessHostname 'intrProcessHostname'
 		return lowerProcessHostname(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessHostname'
@@ -1930,6 +1936,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProcessClose then return false
 	if op == ast.Intrinsic.intrProcessWait then return false
 	if op == ast.Intrinsic.intrProcessExitStatus then return false
+	if op == ast.Intrinsic.intrProcessNotify then return false
+	if op == ast.Intrinsic.intrProcessNotifyCancel then return false
 	if op == ast.Intrinsic.intrProcessHostname then return false
 	if op == ast.Intrinsic.intrPagesReserve then return false
 	if op == ast.Intrinsic.intrPagesRelease then return false

@@ -782,6 +782,10 @@ let postedArmedOnce = 8 as Count
 
 let postedOnTimer = 16 as Count
 
+// postedOnProcess: a notify of an open process's end was armed with it, which its postedProcessOffset names (process.maxon, "A notify
+// of an open process's end").
+let postedOnProcess = 32 as Count
+
 let postedRun = 0 as Count
 
 let postedDropped = 1 as Count
@@ -877,7 +881,10 @@ function servicePostedStart(state Count, horizon Count) returns Count
 		// Off the list first: the end of the service reads the timer through a record only while it is listed.
 		armedListRemove(handle, record: record)
 		timerRecordStarts(record)
-	end 'timer' else 'other'
+	end 'timer' else if (postedMark(record) and postedOnProcess) != 0 'process'
+		armedListRemove(handle, record: record)
+		notifyRecordStarts(record)
+	end 'process' else 'other'
 		closed = postedSocketStarts(record)
 		armedListRemove(handle, record: record)
 	end 'other'
@@ -953,6 +960,12 @@ function postedTimerOffset() returns Count
 	return recordWordOffset(4)
 end 'postedTimerOffset'
 
+// postedProcessOffset is where a record that a notify of an open process's end was armed with holds the notify, which it holds one
+// of the holds of until its start (notifyRecordStarts).
+function postedProcessOffset() returns Count
+	return recordWordOffset(4)
+end 'postedProcessOffset'
+
 function postedSlotOffset() returns Count
 	return recordWordOffset(5)
 end 'postedSlotOffset'
@@ -1024,7 +1037,11 @@ function disarmArmed(svc Count)
 		let slot = __Raw.loadWord(record, offset: postedSlotOffset())
 		if (postedMark(record) and postedOnTimer) != 0 'timer'
 			timerDisarm(record)
-		end 'timer' else if slot != 0 and __Raw.compareExchange(slot, offset: 0, expected: __Raw.wrappingAdd(record, right: postedEntryTag), desired: eventNobody) == __Raw.wrappingAdd(record, right: postedEntryTag) 'disarmed'
+		end 'timer' else if (postedMark(record) and postedOnProcess) != 0 'process'
+			// The notify's own green thread queues the record, cancelled, once it has been woken to see the stop; a record that is
+			// queued already is marked cancelled, and its start drops it.
+			notifyStop(__Raw.loadWord(record, offset: postedProcessOffset()))
+		end 'process' else if slot != 0 and __Raw.compareExchange(slot, offset: 0, expected: __Raw.wrappingAdd(record, right: postedEntryTag), desired: eventNobody) == __Raw.wrappingAdd(record, right: postedEntryTag) 'disarmed'
 			let context = __Raw.threadContext()
 			stepLive(context, change: stepDown)
 			eventWaiterDone(__Raw.loadWord(context, offset: contextSchedulerOffset))

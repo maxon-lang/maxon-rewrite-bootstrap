@@ -275,6 +275,16 @@ function lowerProcessExitStatus(mutates l Lowerer, p ast.Project, ms ast.ModuleS
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessExitStatus, kind: IrKind.kindScalar, args: args)
 end 'lowerProcessExitStatus'
 
+// lowerProcessNotify arms an open process with a posted record, which is queued once it has ended, and gives the word of the watch.
+function lowerProcessNotify(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessNotify, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessNotify'
+
+// lowerProcessNotifyCancel ends the watch of a notify, and says whether its message was dropped.
+function lowerProcessNotifyCancel(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessNotifyCancel, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessNotifyCancel'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

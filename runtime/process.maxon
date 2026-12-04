@@ -645,6 +645,216 @@ function osProcessExitStatus(handle Count) returns Count
 	return hostExitStatus(record)
 end 'osProcessExitStatus'
 
+// A notify of an open process's end (osProcessNotify) posts a record to its service once, when the process has ended, as a timer's
+// fire or a socket's readiness does (service.maxon, "Posted messages"). Its watch is the object that the library's ExitWatch holds
+// the word of until its cancel, which is no table word: its holds are the library's, its helper's (a green thread of the runtime,
+// which parks on an exit's entry of its own through waitOnEntry, so that every wake is asked of the host as a wait's is: a posted
+// record has no way to be asked again, and a wake of an entry that was freed and taken again must never post) and the record's, which
+// it gives back as it starts.
+//
+// THE COST. One green thread of the runtime stays parked for each armed notify, which a timer's or a socket's arm does not have (they
+// arm the record in a word of an entry or a heap and keep no thread): the cost is a parked green thread and its stack for as long as
+// the process runs, bounded by the processes that a program watches. It is what the host's being asked before every park costs: a
+// posted record has no way to be asked again, and the poller that delivers an armed entry's word cannot ask the host, whereas an
+// entry is freed and taken again (a cancel frees it, the next notify takes it) while events of its last owner are kept in it or on
+// their way, which only a wait that asks the host after every wake can tell from the end of the process it is armed on.
+//
+// The state says what became of the arm, decided once under the watch's lock: posted, which the end made, and from then until the
+// record starts the message may still be taken back; started, which the record's start made (the message is handled, or dropped by the
+// stop that the service's state made); or dropped, which a cancel, a close of the word or the end of the service made, of an arm that
+// had not been handled. A watch whose state is armed has its helper not yet past its decision, so that the open record and the entry
+// that it names are live, which the stop relies on; a watch whose state is posted has its record alive, which no start has begun.
+let notifyRefsOffset = 0 as Count
+
+let notifyLockOffset = 8 as Count
+
+let notifyStateOffset = 16 as Count
+
+let notifyRecordOffset = 24 as Count
+
+let notifyOpenOffset = 32 as Count
+
+let notifyEntryOffset = 40 as Count
+
+let notifyGreenOffset = 48 as Count
+
+let notifyBytes = 56 as Count
+
+let notifyArmed = 0 as Count
+
+let notifyPosted = 1 as Count
+
+let notifyDropped = 2 as Count
+
+let notifyStarted = 3 as Count
+
+// What osProcessNotify answers where it arms nothing: the words of -1 (the word names no open process, or it was closed as the notify was
+// armed) and -2 (the host has no way to be told of the end of a process that runs). The record is dropped in both. What the cancel of
+// a watch answers: 0 where its message was posted and has started (it is handled, or dropped by its service's state), 1 where it was
+// dropped, which a message that was posted and not yet started is, as a timer's cancel drops a fire that is queued.
+let processNotifyNoProcess = 0xFFFFFFFFFFFFFFFF as Count
+
+let processNotifyUnsupported = 0xFFFFFFFFFFFFFFFE as Count
+
+let processNotifyPostedAnswer = 0 as Count
+
+let processNotifyDroppedAnswer = 1 as Count
+
+// notifyNew makes a watch of a state, a record and a number of holds.
+function notifyNew(state Count, record Count, holds Count) returns Count
+	let watch = alloc(notifyBytes)
+	zeroRange(watch, from: 0, count: notifyBytes as ZeroedBytes)
+	__Raw.storeWord(watch, offset: notifyRefsOffset, value: holds)
+	__Raw.storeWord(watch, offset: notifyStateOffset, value: state)
+	__Raw.storeWord(watch, offset: notifyRecordOffset, value: record)
+	return watch
+end 'notifyNew'
+
+// notifyRelease gives back one hold of a watch, and frees it with the last.
+function notifyRelease(watch Count)
+	if __Raw.atomicAdd(watch, offset: notifyRefsOffset, value: stepDown) == 1 then free(watch)
+end 'notifyRelease'
+
+// notifyPostedNow posts the record of a notify of a process that has ended already, as a record whose event came before its arm is, and
+// gives the watch that the library holds, which has nothing armed and no helper; the record holds the watch until it starts, as any
+// posted one does, so a cancel can take the message back until then.
+function notifyPostedNow(record Count) returns Count
+	let watch = notifyNew(notifyPosted, record: record, holds: 2)
+	__Raw.storeWord(record, offset: postedProcessOffset(), value: watch)
+	setPostedMark(record, bit: postedOnProcess)
+	postedQueue(record)
+	return watch
+end 'notifyPostedNow'
+
+// osProcessNotify arms the open process that a word names with a posted record, which is queued on its service once the process has
+// ended, and gives the word of the watch that the library cancels; a process that has ended already queues it at once. A word that
+// names no open process, and a host that cannot be told of the end of a process that runs (the order of osProcessWait's answers),
+// give a refusal, and drop the record. A service that has ended gives a watch with nothing armed, the record dropped. The wait is the
+// exit's entry of the host that a wait for the process has (hostWatch), one for each notify, so that any number may be armed on a
+// process and each ends with a wait's own end; closing the word, the end of the service and a cancel end the notify without a post.
+function osProcessNotify(handle Count, record Count) returns Count
+	let open = handleFindHolding(handle, kind: processKind, remove: false, hold: openUsersOffset)
+	if open == 0 'none'
+		servicePostedCancel(record)
+		return processNotifyNoProcess
+	end 'none'
+	var ended = __Raw.loadAcquire(open, offset: openEndedOffset) != unset or hostEnded(open)
+	var entry = noEntry
+	if not ended 'watching'
+		entry = hostWatch(open)
+		ended = entry == exitGone
+	end 'watching'
+	if ended 'now'
+		processMarkEnded(open, own: 0)
+		_ = __Raw.atomicAdd(open, offset: openUsersOffset, value: stepDown)
+		return notifyPostedNow(record)
+	end 'now'
+	if entry == noEntry 'unsupported'
+		_ = __Raw.atomicAdd(open, offset: openUsersOffset, value: stepDown)
+		servicePostedCancel(record)
+		return processNotifyUnsupported
+	end 'unsupported'
+	if not waiterAdd(open, entry: entry) 'closed'
+		eventExitFree(entry)
+		_ = __Raw.atomicAdd(open, offset: openUsersOffset, value: stepDown)
+		servicePostedCancel(record)
+		return processNotifyNoProcess
+	end 'closed'
+	// Held by the library, the helper and the record, which names the watch from its arm to its start.
+	let watch = notifyNew(notifyArmed, record: record, holds: 3)
+	__Raw.storeWord(watch, offset: notifyOpenOffset, value: open)
+	__Raw.storeWord(watch, offset: notifyEntryOffset, value: entry)
+	__Raw.storeWord(record, offset: postedProcessOffset(), value: watch)
+	setPostedMark(record, bit: postedOnProcess)
+	if not armedListAdd(__Raw.loadWord(record, offset: recordWordOffset(0)), record: record) 'ended'
+		// The service has ended: the record, marked cancelled, is queued unarmed and drops what it holds, and the watch has none of
+		// the holds of a helper and a record, which there are none of.
+		clearPostedMark(record, bit: postedOnProcess)
+		__Raw.storeWord(record, offset: postedProcessOffset(), value: 0)
+		waiterRemove(open, entry: entry)
+		eventExitFree(entry)
+		_ = __Raw.atomicAdd(open, offset: openUsersOffset, value: stepDown)
+		__Raw.storeWord(watch, offset: notifyStateOffset, value: notifyDropped)
+		__Raw.storeWord(watch, offset: notifyRefsOffset, value: 1)
+		postedQueue(record)
+		return watch
+	end 'ended'
+	let helper = startHelper(__Raw.codeAddress("notifyMain"), argument: watch)
+	__Raw.storeWord(watch, offset: notifyGreenOffset, value: helper)
+	return watch
+end 'osProcessNotify'
+
+// notifyMain is the helper of a notify, the watch that is its green thread's argument: it parks until the process has ended, or the
+// entry is evicted (the close of the word, a stop), decides once under the watch's lock whether the end is what it posts (a stop
+// that came first has dropped the arm), and queues the record, cancelled where it posts nothing, which is the one queueing of it.
+// It holds the open record's user until the entry is out of its list, after which nothing of the open record is read.
+function notifyMain(g Count) returns Count
+	let watch = greenArgument(g, index: 0)
+	let open = __Raw.loadWord(watch, offset: notifyOpenOffset)
+	let entry = __Raw.loadWord(watch, offset: notifyEntryOffset)
+	let answer = waitOnEntry(open, entry: entry, deadline: eventNoDeadline)
+	var posting = false
+	spinLock(watch, offset: notifyLockOffset)
+	if __Raw.loadWord(watch, offset: notifyStateOffset) == notifyArmed 'settle'
+		posting = answer == processWaitEnded
+		__Raw.storeWord(watch, offset: notifyStateOffset, value: notifyPosted if posting else notifyDropped)
+	end 'settle'
+	spinUnlock(watch, offset: notifyLockOffset)
+	waiterRemove(open, entry: entry)
+	eventExitFree(entry)
+	_ = __Raw.atomicAdd(open, offset: openUsersOffset, value: stepDown)
+	let record = __Raw.loadWord(watch, offset: notifyRecordOffset)
+	if not posting then setPostedMark(record, bit: postedCancelled)
+	postedQueue(record)
+	notifyRelease(watch)
+	return 0
+end 'notifyMain'
+
+// notifyStop drops a notify that has not been handled, as a timer's cancel does. One that is armed is dropped and its helper woken to
+// see it, which queues the record cancelled; one that is posted and whose record has not started is taken back, the record marked
+// cancelled where it is queued or about to be, so that its start drops it. One that has started (notifyRecordStarts), or was dropped
+// already, is left as it is. The helper has not settled an armed one, so the open record and the entry are live, and the entry is
+// evicted under the open record's lock as a close evicts it; the record of a posted one is live until it starts, which the watch's
+// lock orders against this: a start that comes after the stop reads the mark that it set.
+function notifyStop(watch Count)
+	spinLock(watch, offset: notifyLockOffset)
+	let state = __Raw.loadWord(watch, offset: notifyStateOffset)
+	if state == notifyArmed 'armed'
+		__Raw.storeWord(watch, offset: notifyStateOffset, value: notifyDropped)
+		let open = __Raw.loadWord(watch, offset: notifyOpenOffset)
+		spinLock(open, offset: openLockOffset)
+		eventEvict(__Raw.loadWord(watch, offset: notifyEntryOffset))
+		spinUnlock(open, offset: openLockOffset)
+	end 'armed' else if state == notifyPosted 'posted'
+		__Raw.storeWord(watch, offset: notifyStateOffset, value: notifyDropped)
+		setPostedMark(__Raw.loadWord(watch, offset: notifyRecordOffset), bit: postedCancelled)
+	end 'posted'
+	spinUnlock(watch, offset: notifyLockOffset)
+end 'notifyStop'
+
+// osProcessNotifyCancel is the cancel of the library's ExitWatch: a notify that has not been handled is dropped (never handled), as a
+// timer's cancel drops one, the helper's end is awaited, which gives its green thread's record back, and the library's hold of the
+// watch is given back. It says whether the message was dropped (1, whoever dropped it: this cancel, whether the process had ended or
+// not, the close of the word, the end of the service) or started (0), which is handled, or dropped by the state of its service.
+function osProcessNotifyCancel(watch Count) returns Count
+	notifyStop(watch)
+	let helper = __Raw.loadWord(watch, offset: notifyGreenOffset)
+	if helper != 0 then _ = greenAwait(helper)
+	let answer = processNotifyDroppedAnswer if __Raw.loadWord(watch, offset: notifyStateOffset) == notifyDropped else processNotifyPostedAnswer
+	notifyRelease(watch)
+	return answer
+end 'osProcessNotifyCancel'
+
+// notifyRecordStarts is what the start of a record that a notify was armed with does: the notify's message that was posted has
+// started, which no cancel takes back, and the record gives back its hold of the watch.
+function notifyRecordStarts(record Count)
+	let watch = __Raw.loadWord(record, offset: postedProcessOffset())
+	spinLock(watch, offset: notifyLockOffset)
+	if __Raw.loadWord(watch, offset: notifyStateOffset) == notifyPosted then __Raw.storeWord(watch, offset: notifyStateOffset, value: notifyStarted)
+	spinUnlock(watch, offset: notifyLockOffset)
+	notifyRelease(watch)
+end 'notifyRecordStarts'
+
 // detailsKnow notes in the details of a work block that a figure is known.
 function detailsKnow(work Count, figure Count)
 	__Raw.storeWord(work, offset: processDetailsKnownOffset, value: wordAt(work, offset: processDetailsKnownOffset) or figure)

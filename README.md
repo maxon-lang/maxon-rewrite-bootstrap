@@ -8921,6 +8921,38 @@ their rule).
   code of an ended process where the host gives it for any process, which is Windows' `GetExitCodeProcess` alone; Linux and macOS give
   a child's status to the wait that reaps it and no more, so a process that is not this one's child has none, and the answer there is
   `-1` (as it is for a process that runs and for a word that names no open process). The interpreter halts on the rows.
+- **`__Builtins.processNotify` and `processNotifyCancel` are minimaxon's, additions beyond maxon (the floor of the library's
+  `ProcessHandle.notifyExit` and its `ExitWatch`'s `cancel`, as `timerNew` and `timerCancel` are a `Timer`'s).** `processNotify(handle,
+  record)` arms the open process that the word names with the record of a posted message (`services.PostedMessage`), which the runtime
+  queues on its service once, when the process has ended (at once where it had), as a timer's fire or a socket's readiness is queued,
+  and gives the word of a watch that `processNotifyCancel(watch)` ends and frees; or `-1` where the word names no open process (or was
+  closed as the notify was armed) and `-2` where the host has no way to be told of the end of a process that runs (the answer `4` of
+  `processWait`, with its order: a process that has ended is posted at once on every host), with the record dropped (queued cancelled,
+  so its thunk drops what it holds) in both. Any number of notifies may be armed on a process, each with its own exit's entry of the
+  host, the one mechanism of `processWait` (`hostWatch`, `hostEnded`, the one truth of `processMarkEnded`): nothing is added to the
+  event queue or the scheduler. **A notify has a green thread of the runtime**, parked on that entry through the same
+  `waitOnEntry` that a wait uses (`notifyMain`, the helper that `startHelper` makes for a run's reads), where a timer or a socket has
+  none, and that is why: a posted record armed in an entry's state word has no way to be asked again, and an event of an entry that was
+  freed and taken again (a cancel frees it, the next notify takes it) may be its last owner's, kept in the state word or still on its way
+  from the host's queue to a take, which the event queue lets a wait find by asking the host and a record could not. The helper asks the
+  host before every park and after every wake, so a stale event never posts the end of a process that runs, on any host. The helper
+  counts among the live green threads and its parked wait among the event waiters, which an armed timer's count does as well: a
+  program that only waits for a notify is not quiet and meets no deadlock (abort 92 is for a main that nothing can ever let return, and
+  a process that runs can end), and, as with a timer, the process still exits when `main` returns, an armed notify cutting nothing
+  short (in an executable that counts its allocations the parked helper is a live green thread, which is reported as a leak, so a
+  program ends its notifies with the cancel). The cost is one parked green thread (and its stack) for each armed notify, bounded by
+  the processes a program watches, which a timer or a socket arm does not have. The watch is held by the
+  library, the helper and the record (which gives its hold back as it starts), and its state is settled once, under its lock: **posted**
+  where the helper saw the end first, **dropped** where a cancel, the close of the word or the end of the service came first, and a
+  dropped arm's record is queued cancelled by the helper, never handled. A cancel before the end never posts, whatever the process does
+  after it (it answers `1`). **The cancel is a timer's as the caller sees it**: it drops a message that has not been handled, one that
+  is posted and queued and not yet started included (the record is marked cancelled, and its start drops it, as `timerCancel` drops a
+  fire in flight), and answers `1`; only a message that has started (`notifyRecordStarts`, under the watch's lock, which orders it
+  against the cancel) answers `0`, handled or dropped by the state of its service, and it is never taken back. `processNotifyCancel`
+  awaits the helper, which gives its green thread's record back, so a record is queued before the cancel returns. **`processClose` of the word drops the notifies armed on it** (the helper's entry is among the waits that the close
+  ends, and the close waits for the helper's hold of the record, as it does for a wait's) and the process runs on; the watch stays
+  until the library's `cancel`, which answers `1`. The end of the service takes an arm back as it takes a timer's and a socket's
+  (`disarmArmed`), the record dropped. The interpreter halts on the rows.
 - **`__Builtins.subprocessResultUsage` and `subprocessChildUsage` give the most memory a child had committed** (figure 4, bit 2 of
   figure 0) where the system keeps it of a process that has ended: Windows' peak pagefile usage. Linux and macOS do not (a reaped
   Linux child has no address space to read `VmPeak` from, `wait4` gives no such figure, and macOS's footprint peak is read from a live

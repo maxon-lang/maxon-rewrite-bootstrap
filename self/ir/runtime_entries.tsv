@@ -328,6 +328,8 @@ entry	OsProcessDetails	rt.os.processDetails	Os	call	change	(handle, buffer ByteA
 entry	OsProcessClose	rt.os.processClose	Os	call	change	(handle): ends the open process's record and closes what the host gave for it, which does nothing for a word that names no open process, and ends the waits that are parked on it first (they answer 2) and waits for them to have returned
 entry	OsProcessWait	rt.os.processWait	Os	call	change	(handle, ms) -> Count: parks the calling green thread until the open process has ended (0), until ms milliseconds (0 for none) have passed (1), until the word is closed (2) or the coroutine is cancelled (3), or answers at once where the process has ended already, 4 where the host has no way to be told of the end without polling (a Linux with no pidfd_open, a Windows with no wait completion packets, a refusal of the event queue), and the word of -1 for a word that names no open process; any number of green threads may wait on one open process
 entry	OsProcessExitStatus	rt.os.processExitStatus	Os	call	change	(handle) -> Count: the exit status of the ended open process where the host gives it for any process (Windows' exit code), and the word of -1 where it does not (the process runs, the host gives only a child's, or the word names no open process)
+entry	OsProcessNotify	rt.os.processNotify	Os	call	change	(handle, record) -> Count: arms the open process that the word names with the record of a posted message, which is queued on its service once the process has ended (at once where it has ended already), and gives the word of the watch, which the cancel ends; or the word of -1 where the word names no open process (or was closed as it was armed) and -2 where the host has no way to be told of the end without polling, with the record dropped; any number may be armed on one process, each with an exit's entry of its own, and the close of the word, the end of the service and the cancel drop an armed one
+entry	OsProcessNotifyCancel	rt.os.processNotifyCancel	Os	call	change	(watch) -> Count: ends a watch that processNotify gave: an arm still armed is dropped, never posted, the helper that waited for the end is awaited, and the watch is given back; 1 where the message was dropped (by this cancel, which takes back a message that is queued and has not started as a timer's does, the close of the word or the end of the service), 0 where it had started, which is handled
 entry	OsHostname	rt.os.hostname	Os	call	change	() -> ByteArray: the machine's name as Go's os.Hostname gives it (Linux's uname nodename, or /proc/sys/kernel/hostname where that is empty or 64 bytes or more; macOS's kern.hostname; Windows' physical DNS host name), empty where the host cannot say
 entry	PagesReserve	rt.pages.reserve	Os	call	change	(bytes) -> base: pages of their own, committed, or 0 where the system refuses
 entry	PagesRelease	rt.pages.release	Os	call	change	(base, bytes): gives the pages back to the system
@@ -795,6 +797,8 @@ function	OsProcessDetails	osProcessDetails(handle Count, buffer Count, capacity 
 function	OsProcessClose	osProcessClose(handle Count)
 function	OsProcessWait	osProcessWait(handle Count, ms Count) Count
 function	OsProcessExitStatus	osProcessExitStatus(handle Count) Count
+function	OsProcessNotify	osProcessNotify(handle Count, record Count) Count
+function	OsProcessNotifyCancel	osProcessNotifyCancel(watch Count) Count
 function	OsHostname	osHostname() Count
 function	PagesReserve	pagesReserve(bytes Count) Count
 function	PagesRelease	pagesRelease(base Count, bytes Count)

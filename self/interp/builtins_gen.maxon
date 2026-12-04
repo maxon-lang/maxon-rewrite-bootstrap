@@ -943,6 +943,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsProcessExitStatus(vm, f: f, x: x)
 		return
 	end 'rtOsProcessExitStatus'
+	if symbol == ir.Rt.rtOsProcessNotify 'rtOsProcessNotify'
+		try entryOsProcessNotify(vm, f: f, x: x)
+		return
+	end 'rtOsProcessNotify'
+	if symbol == ir.Rt.rtOsProcessNotifyCancel 'rtOsProcessNotifyCancel'
+		try entryOsProcessNotifyCancel(vm, f: f, x: x)
+		return
+	end 'rtOsProcessNotifyCancel'
 	if symbol == ir.Rt.rtOsHostname 'rtOsHostname'
 		try entryOsHostname(vm, f: f, x: x)
 		return

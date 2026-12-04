@@ -204,6 +204,14 @@ function entryOsProcessExitStatus(mutates vm Vm, f ir.IrFunction, x ir.Instr) th
 	throw unmodelled(vm, what: "ProcessHandle.waitExit is not run by the interpreter: mark the program native-only")
 end 'entryOsProcessExitStatus'
 
+function entryOsProcessNotify(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.notifyExit is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessNotify'
+
+function entryOsProcessNotifyCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "ProcessHandle.notifyExit is not run by the interpreter: mark the program native-only")
+end 'entryOsProcessNotifyCancel'
+
 function entryOsEndDescendants(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Process.endDescendants is not run by the interpreter: mark the program native-only")
 end 'entryOsEndDescendants'
