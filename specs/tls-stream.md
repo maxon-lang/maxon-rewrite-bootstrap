@@ -2065,7 +2065,7 @@ tls12 expired: client[connect: certificateRejected(expired)] server[recv: peerAl
 ```
 
 <!-- test: tls-stream.peer-certificates-are-the-chains-presented -->
-<!-- skip: a defect in maxon's test: exchangeOver declares `let boundPort` twice in one scope, which minimaxon refuses (E3006) -->
+<!-- skip: language difference: a name is bound once in a scope, so the second `let boundPort` of exchangeOver is E3006, where maxon's second let shadows the first (README, Where it differs from Maxon: A name is bound once in a scope) -->
 Each side reports the chain the other presented, as DER in the order sent: the client the server's leaf, the server the client's leaf, and an unauthenticated client leaves the server's list empty.
 ```maxon
 function digit(symbol Byte) returns Byte
@@ -4641,7 +4641,7 @@ server: heard last words
 ```
 
 <!-- test: tls-stream.a-handshake-that-times-out-is-not-an-accept-that-times-out -->
-<!-- skip: a defect in maxon's test: phasesOver declares `let boundPort` twice in one scope, which minimaxon refuses (E3006) -->
+<!-- skip: language difference: a name is bound once in a scope, so the second `let boundPort` of phasesOver is E3006, where maxon's second let shadows the first (README, Where it differs from Maxon: A name is bound once in a scope) -->
 `TlsError.timedOut` is an accept deadline that passed with no connection; `handshakeTimedOut` is a connection that was accepted and did not finish its handshake in time, for the listener and for the client. A listener goes on accepting after a stalled handshake.
 ```maxon
 function digit(symbol Byte) returns Byte

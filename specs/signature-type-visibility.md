@@ -1053,7 +1053,7 @@ end 'main'
 ```
 
 <!-- test: error.a-reached-unmarked-demand-does-not-excuse-an-export -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: maxon's lint rules, which its spec runner compiles with, are its lint command's, and minimaxon has no lint until after the cutover (README, Where it differs from Maxon: After the cutover: `lint`) -->
 ⚠ **A REACHED DEMAND EXCUSES ONLY THE TIER IT ASKS FOR.** `hold` is unmarked and `pkg/sub/user.maxon`
 reaches it, so the demand on `Item` is reached — but what an unmarked function needs is an unmarked type.
 `Item` is `export`, nothing outside `pkg/` names it, and E3092 is the verdict the audit gives without the

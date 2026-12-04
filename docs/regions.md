@@ -152,7 +152,7 @@ Where this document was open, minimaxon does the following. Hylo's rules decide 
 - **Exclusivity at a call.** Every argument that names a place counts, whatever its convention or type: an
   `mutates`, `consumes` or `sets` argument may not overlap another argument or the receiver, and that includes a `let`
   scalar (`f(n, mutates n)` is refused). A computed argument (`a.f.clone()`, a call) names no place and never
-  overlaps. Paths are a root followed by field steps (`paths.go`); an element is a second step kind that overlaps
+  overlaps. Paths are a root followed by field steps (`self/check/paths.maxon`); an element is a second step kind that overlaps
   every other element of its collection (step 3).
 - **Mutation needs a mutable path.** Assignment and a `mutates` argument need a `var`, a `mutates` or `sets`
   parameter, or `mutates self` as the root, and a `var` field at every step. A `let` field blocks the whole path

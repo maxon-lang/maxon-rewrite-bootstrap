@@ -1,27 +1,27 @@
 # gen — the generators, in Maxon
 
-The generators of the repository's `*_gen.maxon` files, ported one by one from the Go of `internal/`, which is deleted. One program, a module per generator, shared helpers as modules:
+The generators of the repository's `*_gen.maxon` files. One program, a module per generator, shared helpers as modules:
 
 | Module | Holds |
 |---|---|
 | `main.maxon` | `gen` runs every generator; `gen <name> [arguments]` runs one |
-| `diag/` | the port of `internal/diaggen`: `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
-| `grammar/` | the port of `internal/grammargen`: `self/syntax/Maxon.g4` to `self/ast/nodes_gen.maxon`, `self/syntax/tokens_gen.maxon` (with the lexer's DFA), `self/syntax/parser_gen.maxon` and `convert/reserved_gen.maxon` |
-| `ir/` | the port of `internal/irgen`: the table of IR operations, `self/ir/ops.tsv`, to `self/ir/ir_gen.maxon` (the records, constructors, accessors, printer, visitors and the queries of passes) and `self/ir/evaluate_gen.maxon` (what each operation computes) |
-| `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
-| `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and are `machine/`'s: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
-| `x64/` | the port of `internal/x64gen`: the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction) and `self/backend/x64_golden_gen.maxtest` (what the golden test asks of the table: the encoder of a name, the forms with the kinds of their parameters, the twins, the 256-bit forms, the choices and the sequences); the VEX twins and their 256-bit counterparts are derived from the legacy rows, as the Go derived them |
-| `arm64/` | the port of `internal/arm64gen`: the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction) and `self/backend/arm64_golden_gen.maxtest` (the encoder of a name and the forms with the kinds of their parameters, for the golden test); the helpers and the ladder are text, as the Go's were |
-| `machine/` | the port of `internal/machinegen`: the instruction sets that `x64/` and `arm64/` read and check from their tables (`instructionSet`, as `isa/` describes one) and the register files of `self/backend/targets.tsv` to `self/backend/machine_gen.maxon` (what the machine IR asks of every form by FormID, and each architecture's register file and named forms) |
-| `rule/` | the port of `internal/rulegen`: the rewrite rules (`self/opt/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`self/backend/x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
-| `isa/` | an instruction set as `machine/` and `rule/` see it, the port of `internal/isa`: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
-| `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
-| `cache/` | the port of `internal/cachegen`: the declarations of the types of a module's checked state in `self/diag`, `table`, `ast`, `ir`, `opt` and `check` (read by a short scan of each line, as the Go read them with regular expressions) and `self/driver/cache.tsv` (the stored types, `root`, and the fields a stored value leaves out, `derived`) to `self/<module>/cache_gen.maxon`, the store and load functions of every type a stored value reaches; it keeps a reading of the source's integers (`int(lo to hi)`'s bounds as Go's `big.Int` reads them, `bits(n)` as `fmt.Sscanf`) |
-| `unicode/` | the port of `internal/textgen`: Unicode's data files in `runtime/ucd/` (`GraphemeBreakProperty.txt`, `emoji-data.txt`, `DerivedGeneralCategory.txt`, Unicode 16.0.0) and `runtime/unicode.tsv` (the grapheme cluster classes, `class`, and the General_Category values in maxon's numbering, `category`) to the grapheme table of `runtime/`, `self/interp/` and `self/syntax/` (`unicode_gen.maxon`) and the category tables of `runtime/` and `self/interp/` (`ucdtables_gen.maxon`) |
-| `builtin/` | the port of `internal/builtingen`: the tables of the built-ins, `self/ast/builtins_types.tsv` (the built-in types), `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv` (the functions and methods, read in that order) and `self/ir/runtime_entries.tsv` (the runtime's units, entries and the functions that define them), which it reads and checks as the Go did (`table.maxon`, `check.maxon`, `functions.maxon`, `entries.maxon`, `load.maxon`, which parses each row's signature, merges the rows of an intrinsic and holds each row's columns, spans and twin), to `self/ast/builtins_gen.maxon` (`declare.maxon`), `self/ast/builtins_record_gen.maxon`, `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon` (which reads whether each entry function of `self/interp` throws) and `convert/builtins_gen.maxon` (`outputs.maxon`), the long functions cut into parts of at most 160 lines (`body.maxon`); and the runtime's files the interpreter and the lexer share, copied to `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon` and `self/interp/hashfold_gen.maxon`; `types.maxon` reads a type or a parameter cell (`parseType`, `parseParam`, `parseSignature`) |
+| `diag/` | `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
+| `grammar/` | `self/syntax/Maxon.g4` to `self/ast/nodes_gen.maxon`, `self/syntax/tokens_gen.maxon` (with the lexer's DFA), `self/syntax/parser_gen.maxon` and `convert/reserved_gen.maxon` |
+| `ir/` | the table of IR operations, `self/ir/ops.tsv`, to `self/ir/ir_gen.maxon` (the records, constructors, accessors, printer, visitors and the queries of passes) and `self/ir/evaluate_gen.maxon` (what each operation computes) |
+| `library/` | `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
+| `target/` | `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
+| `x64/` | the x64 instruction table, `self/backend/x64.tsv`, to `self/backend/x64_gen.maxon` (the encoder of every form, the choices and sequences, the form enum and the encoder of a machine instruction) and `self/backend/x64_golden_gen.maxtest` (what the golden test asks of the table: the encoder of a name, the forms with the kinds of their parameters, the twins, the 256-bit forms, the choices and the sequences); the VEX twins and their 256-bit counterparts are derived from the legacy rows |
+| `arm64/` | the arm64 instruction table, `self/backend/arm64.tsv`, to `self/backend/arm64_gen.maxon` (the encoder of every form, the encodings of the immediates that are no plain field, the ladder that sets a register to any word, the form enum and the encoder of a machine instruction) and `self/backend/arm64_golden_gen.maxtest` (the encoder of a name and the forms with the kinds of their parameters, for the golden test); the helpers and the ladder are text |
+| `machine/` | the instruction sets that `x64/` and `arm64/` read and check from their tables (`instructionSet`, as `isa/` describes one) and the register files of `self/backend/targets.tsv` to `self/backend/machine_gen.maxon` (what the machine IR asks of every form by FormID, and each architecture's register file and named forms) |
+| `rule/` | the rewrite rules (`self/opt/generic.rules`, `pressure.rules`) to `self/opt/rewrite_gen.maxon` and each instruction set's selection rules (`self/backend/x64.rules`, `arm64.rules`) to `self/backend/lower_<isa>_gen.maxon`, checked against the IR table (`ir/`), the instruction sets (`x64/`, `arm64/`, with the shapes of their forms and choices) and the commutative cases, `self/ir/commutative.tsv`; the types, constants and functions of the backend's hand-written source say which conversions need no `try` |
+| `isa/` | an instruction set as `machine/` and `rule/` see it: what the machine IR asks of each form, the forms of the `named` rows by their roles, the shapes a selection rule may name (`Shape`, `ShapeParam`, `Role`) and the general registers |
+| `abi/` | `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
+| `cache/` | the declarations of the types of a module's checked state in `self/diag`, `table`, `ast`, `ir`, `opt` and `check` (read by a short scan of each line) and `self/driver/cache.tsv` (the stored types, `root`, and the fields a stored value leaves out, `derived`) to `self/<module>/cache_gen.maxon`, the store and load functions of every type a stored value reaches; it keeps a reading of the source's integers (`int(lo to hi)`'s bounds as Go's `big.Int` reads them, `bits(n)` as `fmt.Sscanf`) |
+| `unicode/` | Unicode's data files in `runtime/ucd/` (`GraphemeBreakProperty.txt`, `emoji-data.txt`, `DerivedGeneralCategory.txt`, Unicode 16.0.0) and `runtime/unicode.tsv` (the grapheme cluster classes, `class`, and the General_Category values in maxon's numbering, `category`) to the grapheme table of `runtime/`, `self/interp/` and `self/syntax/` (`unicode_gen.maxon`) and the category tables of `runtime/` and `self/interp/` (`ucdtables_gen.maxon`) |
+| `builtin/` | the tables of the built-ins, `self/ast/builtins_types.tsv` (the built-in types), `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv` (the functions and methods, read in that order) and `self/ir/runtime_entries.tsv` (the runtime's units, entries and the functions that define them), which it reads and checks (`table.maxon`, `check.maxon`, `functions.maxon`, `entries.maxon`, `load.maxon`, which parses each row's signature, merges the rows of an intrinsic and holds each row's columns, spans and twin), to `self/ast/builtins_gen.maxon` (`declare.maxon`), `self/ast/builtins_record_gen.maxon`, `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon` (which reads whether each entry function of `self/interp` throws) and `convert/builtins_gen.maxon` (`outputs.maxon`), the long functions cut into parts of at most 160 lines (`body.maxon`); and the runtime's files the interpreter and the lexer share, copied to `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon` and `self/interp/hashfold_gen.maxon`; `types.maxon` reads a type or a parameter cell (`parseType`, `parseParam`, `parseSignature`) |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), text without the white space at its ends (`trimmed`, Go's `strings.TrimSpace` over ASCII, which `rule/`, `cache/`, `unicode/` and `builtin/` share), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `ascii/` | the classification of ASCII over bytes (`isDigit`, `isUpper`, `isLower`) |
-| `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
+| `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
 
 Every generator runs from the repository's root and names its files from there.
 
@@ -36,19 +36,10 @@ of the sources builds until the generators ran. A stale generated file fails the
 `gen/` about 0.06 s. The tests (`*.maxtest`) run in the step `generators' tests` (`minimaxon test gen`), and the step
 `layout` holds `gen/` to `fmt`.
 
-## Porting the next generator
+## A new generator
 
-1. Write `gen/<name>/` beside `diag/`, from the Go line by line: the same checks in the same order, the same output text.
-   Add its name to `main.maxon`.
-2. Prove byte identity while both exist, in a first commit: `regenerateGenerated` runs the Go generator (`go generate`),
-   then `gen`, and fails when `gen` wrote other bytes to a file the Go wrote (the diag port's first commit had it as
-   `sameAsGo` in the Go gate, with the list of the files). Deleting the outputs and running `bin/gen` alone must leave
-   `git status` clean too, and a bad row must give the Go's message.
-3. In a second commit, move the Go test cases that test behaviour to `gen/<name>/<name>.maxtest` (a test that regenerates and
-   diffs is the gate's step already), delete `internal/<name>` with its `go:generate` line and the comparison, and change the
-   generated header's `internal/<name>` to `gen/<name>`, which changes each output by that one line.
-
-A generator that refuses its input `throws` a union of its problems, a case per problem with the line it is at, and the
+Write `gen/<name>/` beside `diag/` and add its name to `main.maxon`; its tests go in `gen/<name>/<name>.maxtest` (a test that
+regenerates and diffs is the gate's step already). A generator that refuses its input `throws` a union of its problems, a case per problem with the line it is at, and the
 case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `MessageError`, `SkipError`, wrapped in
 `DiagError`): the language's spelling of Go's `(T, error)`.
 
@@ -96,13 +87,12 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   expressions: code, or values computed from other rows, that a TSV would have to spell in a language of its own. A table's
   rows are edited by whoever changes that module, and a TSV is the form that scales to a 5,000-line table: a row a line, so
   that a diff and a merge are of rows; no compile of `gen/` to change a row; a problem is `path:line: what` from the
-  generator's check rather than a compile error in a module of constructor calls; and any program reads it, which is what
-  keeps a Go generator that is not ported yet reading the same table. A subject whose rows have several shapes is one file,
+  generator's check rather than a compile error in a module of constructor calls; and any program reads it. A subject whose rows have several shapes is one file,
   the first column naming each row's kind and the header describing every kind (`targets.tsv`: `os`, `facility`, `target`,
   `registers`, `list`, `system`, `convention`); a cell holds a word, a number or a list of words apart by spaces, `-` is an
-  empty cell, and a `list` row names a list that several rows repeat (`@args`), as the Go shared a variable. builtingen's and
-  irgen's tables are rows of that kind (types, signatures, intrinsics, IR records), so they become TSVs the same way; what is
-  code in them (irgen's `semantics.go`, the lowering bodies) is Maxon already or stays a function, not a table. `self/ir/ops.tsv`
+  empty cell, and a `list` row names a list that several rows repeat (`@args`). The built-ins' and the IR's tables are rows of
+  that kind (types, signatures, intrinsics, IR records), so they are TSVs the same way; what is code in them (what an operation
+  computes, the lowering bodies) is Maxon, not a table. `self/ir/ops.tsv`
   is the first of them: its rows are the effects, the enums and their cases, the flags of the two records, and each
   instruction or terminator followed by its operands (`effect`, `enum`, `case`, `flag`, `termflag`, `instr`, `term`, `operand`);
   what an operation or a case computes is a cell that names a form and its arguments (`call negateWord negateFits`, `wrap wrapAdd
@@ -161,10 +151,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step
-  `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
-  directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
-  outputs hold many ifs, and `grammar/`'s first commit proved them identical too. `internal/lineif` went with the last Go
-  generator that wrote Maxon, builtingen.
+  `single-line ifs`.
 - **The listing's readers.** `stdlib/files.txt` is read by `gate/listing`, by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
   stay apart until a module can be shared by the repository's programs, proposed as such.

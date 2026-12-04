@@ -392,7 +392,7 @@ error E3011: specs/raw-bit-patterns/error.bare-bits-is-not-a-type.maxon:3:12: Un
 ```
 
 <!-- test: error.a-cast-to-a-values-own-pattern-alias-is-unneeded -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### E3010 is unchanged — a pattern is an alias like any other
 ```maxon
 typealias Word = bits(64)

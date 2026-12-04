@@ -260,7 +260,7 @@ end 'main'
 ```
 
 <!-- test: block-keywords-as-parameter-names-beside-real-blocks -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 The same keywords in the PARAMETER position, which is the shape whose miscount is a spurious closer
 rather than a spurious opener, and LABELLED at the call site, which is the shape whose miscount is a

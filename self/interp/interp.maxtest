@@ -3,7 +3,7 @@ let seedsToTry = 30 as Count
 // holdsItAWhile is how many instructions main runs while it owns what a behaviour reads.
 let holdsItAWhile = 200 as Count
 
-// Fn builds the IR of one function the way the Go tests' builder does: in one block, with registers and slots made as they are
+// Fn builds the IR of one function: in one block, with registers and slots made as they are
 // asked for.
 type Fn
 	var b as ir.Builder

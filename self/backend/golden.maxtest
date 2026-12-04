@@ -307,7 +307,7 @@ test 'arm64 logical immediates are found at every element size'
 	end 'no'
 end 'arm64 logical immediates are found at every element size'
 
-// The values tried of each kind of an x64 parameter, as the Go test's spreads were: every register and condition,
+// The values tried of each kind of an x64 parameter: every register and condition,
 // displacements of none, a byte and a doubleword, and immediates at the limits of each kind.
 function x64Spread(kind String) returns GoldenValues
 	if kind == "r" or kind == "c" then return GoldenValues from [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]

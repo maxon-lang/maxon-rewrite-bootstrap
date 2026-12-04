@@ -1383,7 +1383,7 @@ end 'main'
 ### Unused local typealias
 
 <!-- test: unused-typealias -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 typealias Score = int(0 to 100)
 
@@ -1398,7 +1398,7 @@ error E3062: specs/ranged-typealias/unused-typealias.maxon:2:11: unused typealia
 ### Unused typealias with used typealias
 
 <!-- test: unused-typealias-with-used -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Score = int(0 to 100)

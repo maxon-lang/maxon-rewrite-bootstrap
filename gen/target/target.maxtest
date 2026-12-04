@@ -58,9 +58,9 @@ test 'a row the table cannot read is refused at its line'
 	expectProblem("{smallOs}{smallOs}{smallTarget}", want: "the os linux is declared twice", what: "a system twice")
 end 'a row the table cannot read is refused at its line'
 
-test 'a target whose table contradicts itself is refused in the Go generator words'
+test 'a target whose table contradicts itself is refused in the words of the generator'
 	expectProblem("{smallOs}{smallTarget}{smallInternal}{smallSystem}{smallHost}", want: "toy on Linux: a system has a system call convention exactly when its programs reach it by system calls", what: "no system call convention")
 	expectProblem(smallTable().replace("@kept\ta b v0\tthe toy's own", with: "@kept\ta v0\tthe toy's own"), want: "toy toyInternal: the callee-saved, caller-saved and reserved registers do not split the register file", what: "a register of no set")
 	expectProblem(smallTable().replace("\tfsWord\t", with: "\t-\t"), want: "toy on Linux: no ThreadContext", what: "no thread context")
 	expectProblem(smallTable().replace("internal\ta\tv0\tb", with: "internal\ta\tv0\tz"), want: "toy: z is no register", what: "an unknown register")
-end 'a target whose table contradicts itself is refused in the Go generator words'
+end 'a target whose table contradicts itself is refused in the words of the generator'

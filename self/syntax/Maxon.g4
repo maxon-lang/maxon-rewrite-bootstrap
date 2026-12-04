@@ -835,7 +835,7 @@ closureBody builds ReturnStmt
     : value=expr
     ;
 
-// Tokens. The token rules below and the keywords the rules above use compile into one DFA (tokens_gen.go).
+// Tokens. The token rules below and the keywords the rules above use compile into one DFA (tokens_gen.maxon).
 
 /** a name */
 Name : [A-Za-z_] [A-Za-z0-9_]* ;

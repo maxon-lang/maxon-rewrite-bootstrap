@@ -463,7 +463,7 @@ end 'main'
 ```
 
 <!-- test: error.unused-array-typealias -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 A `typealias X = Array with Y` declaration must be referenced **explicitly**
 by name (`X.create()`, `let v X = ...`, etc.) — being implicitly inferable
@@ -497,7 +497,7 @@ for a ranged one: the far spelling is refused at the name, it credits no declara
 declaration nothing in its own file spells is unused. Both ends agree.
 
 <!-- test: error.generic-instance-consumer-alias-as-a-static-call-receiver -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 The alias appears exactly once at the use site, as the base of a static call, in a file that did not
 declare it.
 ```maxon
@@ -521,7 +521,7 @@ error E3062: probe/<fragment>:7:11: unused typealias: 'ThingArray'
 ```
 
 <!-- test: error.generic-instance-consumer-alias-as-a-receiver-and-a-return-type -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 Same two files, same alias, same declaration — the use site additionally names `ThingArray` in a
 TYPE position, as a return type. Each spelling is refused.
 ```maxon
@@ -550,7 +550,7 @@ error E3062: probe/<fragment>:7:11: unused typealias: 'ThingArray'
 ```
 
 <!-- test: error.generic-instance-consumer-a-second-file-declares-the-alias -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ⛔ The CONTROL that bounds the two cases above, and the direction they may not be paid for. Both
 files declare `ThingArray` over the identical instance, and only `main.maxon` spells it. Deleting
 `probe.maxon`'s declaration changes nothing about this program — `main.maxon` resolves `ThingArray`

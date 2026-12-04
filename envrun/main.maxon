@@ -16,8 +16,7 @@
 // waits, so that the runner, whose deadline it is, ends envrun and reports the run as timed out as it would for a command with
 // no envrun.
 //
-// Where it differs from cmd/envrun, the Go program it replaces, each toward maxon's harness: a fed command's output is relayed
-// a line at a time, as the pump reads it, so a CR before a line's LF is dropped, a last line with no LF gets one, and its
+// As maxon's harness runs a command: a fed command's output is relayed a line at a time, as the pump reads it, so a CR before a line's LF is dropped, a last line with no LF gets one, and its
 // standard error comes through a pipe rather than being inherited; the deadline ends the command's whole process tree (the
 // library's Configuration deadline and StreamingSubprocess.endTree) and not the process alone; a command that cannot be run
 // or that a signal ended is named in the library's words (`executable not found: X`, `signal 9`); and a fed command given

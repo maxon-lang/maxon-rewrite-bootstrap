@@ -2674,7 +2674,7 @@ end 'main'
 ```
 
 <!-- test: error.an-unmarked-and-an-exported-alias-in-one-directory-are-a-duplicate -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 Two declarations of one name in one directory are a duplicate at the second declaration, whatever tiers
 they were written at.
 ```maxon

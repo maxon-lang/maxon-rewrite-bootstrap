@@ -457,11 +457,11 @@ always finishes; `--rounds=1` is that round alone, the landing as it was before 
 case, and for a whole recheck only when main moved twice by more than tier i. Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the
 lock and <t> under it; lock held <t>; <how it ended>`, and just before `Landed:` a line, `Landing time: <work> working, <machine wait> waiting for this machine's lock, <origin wait> waiting for the landing lock, from start to push <wall>`.
 **Every time a landing prints but the lock's hold time is working time**: one clock (`gate/land/clock.maxon`) counts the time between two readings less the waits that fell
-between them, a wait being the time spent in `heavylock.HoldObserved` for another process's hold of the machine's lock and the time from finding the landing lock held by another to taking it,
+between them, a wait being the time spent waiting for another process's hold of the machine's lock (`gate/sys/machinelock.maxon`) and the time from finding the landing lock held by another to taking it,
 and the Landing time line, the rechecks of the round lines, the step times (`timed`), `gate time: total` and the `gate <total>` of the `Landed:` line all read it, so a landing that sat behind another gate
 on this machine, or behind another landing's lock, reads the work it did and says apart how long it waited. The line's wall time runs from the start of the command (the branch's gate included) to the push,
 and `lock held` stays wall time, which is what the landings waiting for it wait. The machine's lock keeps a step's own time honest: every `gate`, `selftime` and `selfab` run and every heavy script takes it
-for the whole of a step, so no other gate runs beside one (a landing lets it go between its steps, where another gate may run). What it cannot keep out is a process that does not take it, a hand-run `go test` or build or another
+for the whole of a step, so no other gate runs beside one (a landing lets it go between its steps, where another gate may run). What it cannot keep out is a process that does not take it, a hand-run build or another
 tool, which slows a step (the gate runs at low priority and yields to it) and shows in no line. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
 (exit 1), and the rebase is aborted when it conflicts in a file that no tool merges (below), naming the files. On success it prints `Landed: <subject> at <sha>
 (gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round, and, for a landing that changed the compiler, the self compile time and its watch (below); taking the lock prints a `Landing:` line.
@@ -1019,11 +1019,11 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   `builtinParamTypes`, `fileEndings`, `localsHidingModules`, `dropUnprovidedMembers` and the split machinery, `--split`). `http/HttpClient.maxon` graduated last of the
   HTTP files, written by hand from maxon's (its `send` folded in from the `clientSend.maxon` that held it, and its https
   path, `secureTransportOver` and `clientHandshakeFault`, with it), and the rules that only it needed went with it
-  (`handWrittenMembers`, `statuses.go`'s narrowing of the status numbers, the merge and open-range rules of `tls.go`). The
+  (`handWrittenMembers`, the converter's narrowing of the status numbers, the merge and open-range rules of `convert/tls.maxon`). The
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
-  `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and `TestScratch` and `TestScratchError`, which `minimaxon test` gives its directories to, and has none of `__TestReport` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's writes its protocol itself; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (a segment has no `close()` and is released by its drop, see "The OS"), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `convert/tls.maxon` keeps the spec conversion's
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and `TestScratch` and `TestScratchError`, which `minimaxon test` gives its directories to, and has none of `__TestReport` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's writes its protocol itself; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (a segment has no `close()` and is released by its drop, see "The OS"), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`convert/builders.maxon`) stays
   for the spec conversion.
   `Debuggee.maxon` (`system/debuggee`) and `Sampler.maxon` (`system/sampler`) graduated last, so every file of the listing
   has: `Debuggee.maxon` is maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
@@ -1243,7 +1243,7 @@ tests`.
 | `gen/x64` | `self/backend/x64.tsv` | `self/backend/x64_gen.maxon`: the encoders, `X64Register`, `X64Form` and `x64FormID` (the form's FormID), the `choose` functions and `encodeMachineForm`; `self/backend/x64_golden_gen.maxtest`: what the golden test asks of the table |
 | `gen/arm64` | `self/backend/arm64.tsv` | `self/backend/arm64_gen.maxon`: the encoders (`encodeArm64<Form>`), `Arm64Register`, `Arm64Form` and `arm64FormID`, `arm64LogicalImmediate` and `arm64IsLogicalImmediate`, the `arm64<Form>Holds` predicates of the offsets, `encodeArm64MovImm` and `encodeArm64MachineForm`; `self/backend/arm64_golden_gen.maxtest`: what the golden test asks of the table |
 | `gen/target` | `self/backend/targets.tsv`, the target table, whose header says what each kind of row holds: each operating system (an `os` row: its name, its format of executable, its reach, its executable suffix, its path separator and the variables of its directories), which `ast.TargetSystem` has a case for whether or not a target runs it; the parts of the library a system lacks (`facility`, none now); each processor (`target`: whether instruction selection is written for it, its stack alignment and its reserved registers), its register file (`registers`, by class in the order of their numbers), named lists of its registers (`list`, which a convention names as `@name`), the systems it runs (`system`: the thread's read of its context there, and whether the backend compiles for it, so that a system held pending has its declarations written and `knownTargets` leaves it out), and its conventions (`convention`: the internal one, and each system's host convention and, for a system whose programs call the kernel themselves, its system call convention): argument registers in order, result, error flag, a system call's number, callee-saved and caller-saved, checked to split the register file; arm64 (maxon's register roles and internal convention, AAPCS64 hosts, Apple's passing every variadic argument on the stack) on Linux and on macOS. A target that is not compiled (none now) has its declarations written and no architecture of the target model names it until instruction selection is written for it (its instruction set is to be added to `gen/machine` beside the others) | `self/ast/targets_gen.maxon` (`TargetArch`, `TargetSystem`, `ImageFormat`, `SystemReach`, what each system is asked, `knownTargets`); `self/backend/regs_x64_gen.maxon` (`x64Reserved`, `x64InternalArg`, `x64InternalResult`, `x64InternalError`, `x64InternalCalleeSaved`, the `x64WindowsHost...` ones for Win64, the `x64LinuxHost...` ones for System V and the `x64LinuxSyscall...` ones for a Linux system call, `x64Host...(system)` and `x64Syscall...(system)` by the system compiled for, `x64ThreadContext`, `x64FirstVector`, `x64RegisterFileSize`, `x64StackAlignment`, and `...VariadicOnStack` of each convention); `self/backend/regs_arm64_gen.maxon`, the same of arm64 |
-| `gen/machine` (ported from `internal/machinegen`) | the instruction tables, `self/backend/x64.tsv` and `arm64.tsv` (their forms and their `named` rows, the forms the target-neutral passes write), and the register files of the target table | `self/backend/machine_gen.maxon` (`MCond`, the constraints of every form by FormID, each architecture's register file and the forms the target-neutral passes write: `jumpForm`, `exclusiveOrForm`, `classMoveForm`) |
+| `gen/machine` | the instruction tables, `self/backend/x64.tsv` and `arm64.tsv` (their forms and their `named` rows, the forms the target-neutral passes write), and the register files of the target table | `self/backend/machine_gen.maxon` (`MCond`, the constraints of every form by FormID, each architecture's register file and the forms the target-neutral passes write: `jumpForm`, `exclusiveOrForm`, `classMoveForm`) |
 | `gen/rule` | `self/opt/generic.rules`, `self/opt/pressure.rules` and the selection rules of each instruction set (`self/backend/x64.rules`, `arm64.rules`), checked against the IR table, the commutative cases of `self/ir/commutative.tsv` and a selection rule against its instruction set (`gen/x64`, `gen/arm64`) | `self/opt/rewrite_gen.maxon`, `self/backend/lower_x64_gen.maxon`, `self/backend/lower_arm64_gen.maxon` |
 | `gen/abi` | `self/backend/abi.tsv`, the ABI table, whose header says what each kind of row holds: the named numbers (a `const` row: its value, in words or plain, the files that get it, and for a Linux row the arm64 kernel's value or its lack of the call: the runtime's file has those under `#if arch(arm64)`, and the backend's by their names after `arm64`), the arm64 kernel's calls x64's lacks (`arm64`), the event entry's words on Windows and elsewhere (`entry`), and the libSystem functions a macOS executable may call, with the words each variadic one fixes (`import`; a test of `gen/abi` checks that every libSystem name the runtime and the entry stub call by a literal is listed. A PE needs no list: its import table holds the DLL functions its live code calls, which the link collects from the calls' names) | `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon`, `self/backend/imports_gen.maxon` (`rtDll`, `macosImports` and the variadic ones) |
 | `gen/unicode` | `runtime/ucd/*.txt` (Unicode 16.0.0) and `runtime/unicode.tsv`, the grapheme cluster classes and maxon's numbers of the General_Category values | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not) |
@@ -1444,8 +1444,7 @@ with something fails a form added to a table without a golden or literal line, s
   rip operands, an immediate at its limits) to `x64.literal` or `arm64.literal`, the values in the order of the form's
   operand rows, an imm8 written as the signed byte;
 - the `.golden` files are not written again: the x64 one was captured from the Go compiler's own assembler, deleted with that
-  compiler (commit 750979c2), and the arm64 one by `TestCaptureGolden` of the Go package `internal/arm64gen/arm64table`
-  (`ARM64_CAPTURE_GOLDEN=1 go test -run TestCaptureGolden`, through `go tool asm` with `GOARCH=arm64`), which commit 20d3cb9b
+  compiler (commit 750979c2), and the arm64 one from the Go toolchain's arm64 assembler, by a capture that commit 20d3cb9b
   is the last to hold, with the Go syntax of every form.
 
 The test also holds every VEX twin to its legacy form and every 256-bit form to its twin, field by field over the spreads, on
@@ -6805,7 +6804,8 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   or a wait for a child's exit (`cancelEventWait` claims its wake, as a deadline does; the call answers as a cancelled
   transfer, and on Windows its overlapped operation is cancelled and its completion waited for first). A call that blocks
   its thread instead, outside the event queue (a regular file's read or write on every system, a FIFO's on macOS, as Go's
-  `os.File` keeps them), is not interrupted: the cancel waits for it to return. A FIFO's read on macOS waits in `poll` with a
+  `os.File` keeps them, and a read of standard input or a write of standard output or error, a plain call in the blocking
+  bracket whatever the stream is, as Go's `os.Stdin` and `os.Stdout` make them on a stream they inherit blocking), is not interrupted: the cancel waits for it to return. A FIFO's read on macOS waits in `poll` with a
   timeout that grows from 1 ms to 50 ms (`readFileHandle`), not in a blocking `read`: macOS can lose the wakeup of its last
   writer's close, after which a sleeping read waits for good (Go's `os.File` has the same hazard), and gives no poll event for
   that close, so the end of the file is read when a timeout ends. An open of a FIFO that a signal breaks off
@@ -6849,7 +6849,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 - `get(i)`, `first()` and `last()` of an array of promises lend the element, as every element read does ("A read of an
   element lends it" in "Where it differs from Maxon"), and a promise leaves the array only by a door that removes it ("A
   promise leaves an array only by a door that removes it"), where maxon takes it out of its slot at run time.
-- Not yet: the deadlock exit 92 (off for now), and I/O on the event queue.
+- Not yet: the deadlock exit 92 (off for now).
 
 ### The parallel loop
 
@@ -8664,8 +8664,7 @@ their rule).
   takes a `try` where maxon's traps at run time. Not supported: a cast that changes an element's capability (`E3226`), a
   tuple of a type parameter read by field in a generic body, a one-element target list `(x) = e`,
   and the `E3064` lint on a tuple assignment of nothing but `_`.
-- **The debugger** is maxon's batch mode on x64 Windows only; its interactive REPL, which reads the commands from standard
-  input, waits for a built-in that reads it (minimaxon has none yet), and `until`, `pause`, `detach`, the green-thread
+- **The debugger** is maxon's batch mode and its prompt (see "Debug info") on x64 Windows only; `until`, `pause`, `detach`, the green-thread
   commands (`threads`, `gt`, `gt-backtrace`, `gt-park`, `gt-resume`), `trace` and conditional breakpoints answer an `error`
   until they are built. Its events name a function by its symbol (`export::named`), as the sidecar does, and a `stop` carries
   no `thread` (the runtime publishes no roster of green threads yet). The locals of an inlined body cannot be printed, as the
@@ -9206,7 +9205,9 @@ their rule).
 - It checks only the rules that the generated code depends on. The style rules are left out: an unused
   name (`E3012`) or typealias (`E3062`), a `var` that is never reassigned (`E3077`), a label naming the innermost block (`E2048`),
   an unneeded cast (`E3010`, so a cast to the type a value has is accepted), self-assignment (`E3067`, whose other half, a discard of a value that already exists, is checked, see "A discard takes a value something made"), a one-value range pattern
-  (`E2027`), all bindings discarded (`E3081`), and the lint rules (`E3064`, `E3065`, `E3087`, `E3092`, `E3097`, `E3219`).
+  (`E2027`), all bindings discarded (`E3081`), a `contains` before a `get` of the same key (`E3087`) and a comparison of an
+  enum's accessor (`E3097`). maxon's lint rules (`E3064`, `E3065`, `E3092`, `E3219`), which its `build` leaves to its `lint`,
+  are not checked either ("After the cutover: `lint`").
 - A diagnostic with a maxon code has maxon's code and position, except where the language differs; its text is
   minimaxon's own, and the spec runner compares a diagnostic by its code, line and column alone. The text keeps
   minimaxon's own words where it names a keyword or a form that maxon spells otherwise (`mutates` for `mutable`, so a
@@ -9252,6 +9253,28 @@ their rule).
 - **After the cutover: debug info for an inlined callee's locals and a box split into slots.** The debug sidecar does not
   describe the locals of a function copied into its caller, at the copy, nor a record whose box the optimizer made a slot
   per field, which reads as optimized out, until after the cutover (see "Debug info").
+- **After the cutover: `lsp-server`.** maxon's `lsp-server` speaks the Language Server Protocol over standard input and output,
+  publishing a document's diagnostics with their quick fixes; minimaxon has no language server until after the cutover.
+- **After the cutover: `dap-server`.** maxon's `dap-server` speaks the Debug Adapter Protocol over standard input and output, so
+  that an editor drives the debugger; minimaxon has none until after the cutover. Its `debug` has maxon's batch mode and its
+  prompt (see "The debugger").
+- **After the cutover: `mcp-server`.** maxon's `mcp-server` speaks the Model Context Protocol over standard input and output, or
+  over HTTP on the loopback, giving an agent the compiler's checks and runs as tools; minimaxon has none until after the cutover.
+- **After the cutover: scriptlib and `check-scriptlib`.** maxon's scripts share packages through `scriptlib/`, a directory of
+  the user's own beside the compiler's library, and `check-scriptlib` compiles every package of one with every function body
+  built; minimaxon has neither until after the cutover, and a top-level directory named `scriptlib` is refused (`E3182`, see
+  "Modules").
+- **After the cutover: `lint`.** maxon's `lint` checks a program with every rule and stops before code generation, the lint rules
+  that `build` leaves out among them (a discarded pure result `E3064`, an impure result dropped by a bare call `E3065`, an
+  `export` nothing outside its subtree uses `E3092`, an unmarked declaration nothing names `E3219`), and `--fix` writes each
+  finding's one repair; minimaxon has no `lint` until after the cutover and checks none of those four rules. The spec tests that
+  expect one of them are skipped with this reason; those that expect a style rule that maxon's `build` checks are skipped under
+  "It checks only the rules that the generated code depends on".
+- **After the cutover: `coverage`.** maxon's `coverage run` and `coverage report` run a program built with `--coverage` and
+  report its line and branch coverage; minimaxon has neither the command nor the build option until after the cutover.
+- **After the cutover: `profile`.** maxon's `profile run <exe>` samples a running program and reports where its CPU time went;
+  minimaxon has no `profile` command until after the cutover. The library's sampler it is built on is here
+  (`stdlib/system/sampler`), and the repository profiles the compiler with its own `sample/` (see "Use").
 - **A directive stands at the indent of the code around it, and every branch parses.** maxon writes `#if`, `#else` and
   `#endif` at the first column whatever the depth of the code they stand among, and reads nothing of a branch the target
   leaves out; here the layout of a directive is part of the language ("Conditional compilation, tests and annotations"), so

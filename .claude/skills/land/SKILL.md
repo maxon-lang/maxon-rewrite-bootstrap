@@ -91,7 +91,7 @@ worked** (the Landing time line, the rechecks of the round lines, the step times
 line): one clock stops while the landing waits for this machine's lock of the heavy commands and for origin's landing lock, so a
 landing that sat behind another gate does not read as a slow one, and the 15% gate-time watch compares work with work. Only `lock held`
 is wall time, since it is what other landings wait for. The machine's lock holds every `gate`, `selftime` and `selfab` run and heavy script
-for a whole step, so no other gate runs beside a step; only a process that does not take it (a hand-run `go test`, a build, another tool)
+for a whole step, so no other gate runs beside a step; only a process that does not take it (a hand-run build, a benchmark, another tool)
 can slow one, and nothing prints that: when a step is over its recent times with no cause in the landing, look at what else ran on the
 machine before explaining it. A failing step in any round never pushes: the lock is released (an interrupted landing leaves it to go stale) and the command exits 1
 naming the step. It prints a `Landing:` line when it takes the lock, and at the end one line to paste to the coordinating

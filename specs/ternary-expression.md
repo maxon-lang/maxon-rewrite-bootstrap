@@ -456,7 +456,7 @@ end 'main'
 ```
 
 <!-- test: ternary-expression.error.unused-loopvar-before-ternary -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 
 Regression: a postfix ternary appearing downstream of an inner-loop

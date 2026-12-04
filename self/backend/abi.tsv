@@ -587,7 +587,7 @@ const	threadBlockChangeOffset	289	words	runtime	-	where a thread's block holds t
 const	threadBlockMachineOffset	293	words	runtime	-	where a thread's block holds the thread's number among those the scheduler started, from 1 in the order they started, which Scheduler.currentMachine gives.
 const	threadBlockBytes	294	words	runtime	-	the size of a thread's block: room for eventSlots events of windowsEntryBytes each, the larger of the two systems', the pinned green thread, a change of a user event and the thread's number.
 
-# An event entry's layout differs by system (entry.go).
+# An event entry's layout differs by system (runtime/eventqueue.maxon).
 
 # A Windows OVERLAPPED_ENTRY, which GetQueuedCompletionStatusEx fills one of for each completion.
 const	windowsEntryKeyOffset	0	words	runtime	-	where an OVERLAPPED_ENTRY holds the completion key.

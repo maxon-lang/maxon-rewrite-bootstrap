@@ -1244,7 +1244,7 @@ end 'main'
 ```
 
 <!-- test: error.non-exported-typealias-cross-file -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 // --- file: types/types.maxon
 typealias InternalScore = int(0 to 100)
@@ -1407,7 +1407,7 @@ cannot drift unnoticed; the body-only order is pinned by
 `error.non-exported-typealias-cross-file` above.
 
 <!-- test: error.hidden-alias-const-and-body-cast -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ```maxon
 // --- file: types/types.maxon
 typealias Dead = int(0 to 100)

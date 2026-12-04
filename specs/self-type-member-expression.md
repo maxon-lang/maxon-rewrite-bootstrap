@@ -467,7 +467,7 @@ error E2015: <fragment>:12:3: Unsupported: Self statement
 ```
 
 <!-- test: error.static-call-as-a-statement -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: maxon's lint rules, which its spec runner compiles with, are its lint command's, and minimaxon has no lint until after the cutover (README, Where it differs from Maxon: After the cutover: `lint`) -->
 ### …and the type-named spelling is a statement whose RESULT nobody took
 The same call written `Gate.make(1)` IS claimed by the statement door, so what refuses it is the discard
 rule: `make` computes and returns without an effect, so its dropped result is E3064 — the anchor on the
@@ -807,7 +807,7 @@ error E2010: <fragment>:3:6: Expected identifier but got 'Self'
 ```
 
 <!-- test: parameter-named-Self-does-not-capture-a-static-call -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### A PARAMETER named `Self` does not capture `Self.` — and `Self{…}` agrees with it
 ⚠ **A parameter named `Self` — which the keyword-as-a-declared-name rule admits — is not consulted.**
 Were `Self` to reach `parseDottedPrimary`'s value-based arms as a raw token, the scope test would find the
@@ -846,7 +846,7 @@ error E3012: <fragment>:11:16: unused variable: 'Self'
 ```
 
 <!-- test: parameter-named-Self-does-not-capture-an-enum-case -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### A parameter named `Self` does not capture `Self.<case>` either
 The enum-side face of the same rule, through a different arm: an enum case reference is not a call, so
 a misread would fall to the FIELD-ACCESS arm and report *"a field access on 'Self', which is declared
@@ -883,7 +883,7 @@ error E3012: <fragment>:8:16: unused variable: 'Self'
 ```
 
 <!-- test: closure-parameter-named-Self-does-not-capture-Self -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### A CLOSURE parameter named `Self` does not capture `Self.`
 A third door onto the same scope test — the closure's own parameter scope rather than the method's — so a
 guard placed on the method path alone would leave this one misreading.
@@ -917,7 +917,7 @@ error E3012: <fragment>:12:20: unused variable: 'Self'
 ```
 
 <!-- test: managed-payload-through-Self-under-a-Self-named-parameter -->
-<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
+<!-- skip: language difference: style rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 ### A MANAGED payload through `Self` while a parameter shadows the name
 The refcount half: a misread base would build the box through a different arm, so the drop site has to
 be confirmed under the shadow too.
