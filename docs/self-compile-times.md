@@ -580,6 +580,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | d13d1e6f | The runtime's own records go through the heap's uncounted doors wherever they are, so no thread's late free lands in another's window of the process totals | 210012 | 2798 | 2710 | 2746 | 8898421 | 827.1 | — | desky x64-windows | C2 +4.2%, ms per 1000 lines +4.1% | 1846 |
 | 2026-12-03 | 71298904 | Revert "The end of main's drain is decided once, under the scheduler's lock, and is final" | 210012 | 3622 | 3581 | 3559 | 8897909 | 821.9 | — | eric-pc x64-windows |  | 2469 |
 | 2026-12-03 | 9fad3745 | gate.ps1 and gate.sh start gate/, which cleans bin/ and takes the launch directory's paths itself; cmd/gate only forwards to them | 210012 | 3002 | 2825 | 2761 | 8897909 | 826.1 | — | desky x64-windows | Cached +9.3% | 1970 |
+| 2026-12-03 | 3a67a93f | A child starts with the default action of every signal but SIGHUP and SIGINT, and gate.ps1 hands a word with commas on whole | 210013 | 2743 | 2740 | 2735 | 8897973 | 821.5 | — | desky x64-windows |  | 1888 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
