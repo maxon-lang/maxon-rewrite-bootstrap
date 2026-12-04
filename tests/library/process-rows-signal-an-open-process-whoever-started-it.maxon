@@ -6,13 +6,12 @@
 // its default (SIGUSR1 where there is one, the kill on Windows), which ends it with the exit code that says so (128 plus the number
 // on Linux and macOS, 1 on Windows), the other the kill; a signal to a process that has ended, to a closed word and to a word that
 // names none answers -1; Windows refuses a signal that is not the kill with -4, and the process it was asked of runs on; and the
-// host's most protected process (the system process on Windows, launchd and init elsewhere) refuses the signal to the user (-2),
-// where the user is not the one it belongs to (a Linux user that is root, or that init belongs to, is let signal it, which SIGCONT
-// does nothing to, and is held to the delivery; any other Linux user is held to the -2 of the signal itself, so the run of the Windows
-// gate under WSL, which is no root, proves it). The
-// refusal of the signal itself (EPERM, or ACCESS_DENIED, answered -2) is what init gives on Linux, where any process can be opened,
-// and the system process on Windows; on macOS launchd refuses the open to a user that is not root (-2 from processOpen), so the
-// test passes there without reaching the signal's refusal: that path is covered on Linux and Windows only.
+// host's most protected process (the system process on Windows, launchd and init elsewhere) opens, and refuses the signal to the
+// user (-2), where the user is not the one it belongs to (a Linux or macOS user that is root, or that init or launchd belongs to, is
+// let signal it, which SIGCONT does nothing to, and is held to the delivery; any other user is held to the -2 of the signal itself,
+// so the run of the Windows gate under WSL, which is no root, proves it). The refusal of the signal itself (EPERM, or
+// ACCESS_DENIED, answered -2) is what init and launchd give, where any process whose identity reads can be opened, and the system
+// process on Windows.
 // native-only
 //> a signal that the host has none for is refused, and the process runs on: true
 //> a signal is delivered: true
@@ -161,32 +160,34 @@ function numberOf(who ProcessOwner) returns UserId throws Unowned
 	end 'who'
 end 'numberOf'
 
-// deliveryIsAllowed says whether the host lets this user signal the most protected process without refusing it. On Linux that is
-// root, and the user it belongs to, and a user that is neither must be refused by the signal itself; the other hosts' refusals that
-// the test can reach are held as they were, and it asks nothing more of them.
+// deliveryIsAllowed says whether the host lets this user signal the most protected process without refusing it. On Linux and macOS
+// that is root, and the user it belongs to (a user that the details do not name, as launchd's owner is denied to a user that is not
+// root, is neither), and a user that is neither must be refused by the signal itself; Windows's refusal that the test can reach is held
+// as it was, and it asks nothing more of it.
 function deliveryIsAllowed() returns bool
-	#if os(Linux)
+	#if os(Windows)
+		return true
+	#else
 		let ours = try ownerNumber(Process.id()) otherwise return false
 		let theirs = try ownerNumber(protectedId as Pid) otherwise return false
 		return ours == rootUser or ours == theirs
-	#else
-		return true
 	#endif
 end 'deliveryIsAllowed'
 
-// openMayRefuse says whether the most protected process may be refused to this user at its open, which the test takes for a refusal
-// on the hosts that do so (macOS's launchd, which this test reaches no signal of); Linux opens any process, so there only the signal's
-// own refusal counts.
+// openMayRefuse says whether the most protected process may be refused to this user at its open, which the test takes for a refusal:
+// Windows's system process, as before; Linux and macOS open any process whose identity reads, so there only the signal's own refusal
+// counts.
 function openMayRefuse() returns bool
-	#if os(Linux)
-		return false
-	#else
+	#if os(Windows)
 		return true
+	#else
+		return false
 	#endif
 end 'openMayRefuse'
 
 // protectedRefuses is whether the most protected process of the host refuses the signal to this user, and where the user is let signal
-// it (root on Linux, or its owner) whether the signal that does it no harm is delivered.
+// it (root on Linux and macOS, or its owner) whether the signal that does it no harm is delivered. On Linux and macOS the process
+// opens (a refused open is a failure there), so the refusal is the signal's own.
 function protectedRefuses() returns bool
 	let word = __Builtins.processOpen(protectedId, 0, 0)
 	if word < 0 then return openMayRefuse()

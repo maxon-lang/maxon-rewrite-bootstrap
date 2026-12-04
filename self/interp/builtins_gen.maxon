@@ -955,6 +955,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsDebugProcessRetarget(vm, f: f, x: x)
 		return
 	end 'rtOsDebugProcessRetarget'
+	if symbol == ir.Rt.rtOsDebugDescendantAdopt 'rtOsDebugDescendantAdopt'
+		try entryOsDebugDescendantAdopt(vm, f: f, x: x)
+		return
+	end 'rtOsDebugDescendantAdopt'
 	if symbol == ir.Rt.rtOsInterruptWatch 'rtOsInterruptWatch'
 		try entryOsInterruptWatch(vm, f: f, x: x)
 		return

@@ -119,7 +119,8 @@ let gateReportBytes = 65536 as Count
 
 // The descendants an end found: a block of a header, the count and the capacity, and an entry of each, its id, the length of its
 // name and the name, sanitized, at most foundNameBytes of it, and the record of the open process that it is, which holds the identity
-// that every act on it is tied to (0 for an entry that only names an id: the descendants of this process). The first entry is the
+// that every act on it is tied to (every entry of the end of an open process's tree and of the descendants of this process on Linux and
+// macOS; Windows' end of the descendants acts by the handle it opens for each, and holds none). The first entry is the
 // process the descendants descend from (this one, or the root of an open process's tree), which no report names.
 let foundCountOffset = 0 as Count
 
@@ -568,13 +569,14 @@ function kickWaiters(record Count, own Count)
 	spinUnlock(record, offset: openLockOffset)
 end 'kickWaiters'
 
-// processRecordsOfSame marks the other open records of the record's process (the same id and start time) as ended, or says whether
-// one of them has been marked, under the table's lock, which holds every record that is live: the records of other kinds, and the
-// slots that are free, are no process's.
+// processRecordsOfSame marks the other open records of the record's process (the same id, start time and identity: a start that the
+// host did not give is no start to tell two processes of an id by) as ended, or says whether one of them has been marked, under the
+// table's lock, which holds every record that is live: the records of other kinds, and the slots that are free, are no process's.
 function processRecordsOfSame(record Count, mark bool) returns bool
 	let table = handleTable()
 	let pid = wordAt(record, offset: openPidOffset)
 	let start = wordAt(record, offset: openStartOffset)
+	let identity = wordAt(record, offset: openIdentityOffset)
 	var found = false
 	spinLock(table, offset: tableLockOffset)
 	let used = __Raw.loadWord(table, offset: tableUsedOffset)
@@ -582,7 +584,7 @@ function processRecordsOfSame(record Count, mark bool) returns bool
 		let at = slotAddress(table, slot: slot)
 		if __Raw.loadWord(at, offset: slotGenerationOffset) mod 2 == 1 'live'
 			let other = __Raw.loadWord(at, offset: slotRecordOffset)
-			if other != record and __Raw.loadWord(other, offset: childKindOffset) == processKind and wordAt(other, offset: openPidOffset) == pid and wordAt(other, offset: openStartOffset) == start 'same'
+			if other != record and __Raw.loadWord(other, offset: childKindOffset) == processKind and wordAt(other, offset: openPidOffset) == pid and wordAt(other, offset: openStartOffset) == start and wordAt(other, offset: openIdentityOffset) == identity 'same'
 				if mark and __Raw.atomicExchange(other, offset: openEndedOffset, value: set) == unset then kickWaiters(other, own: 0)
 				if __Raw.loadAcquire(other, offset: openEndedOffset) != unset then found = true
 			end 'same'
@@ -723,6 +725,22 @@ function osDebugProcessRetarget(handle Count, pid Count) returns Count
 	_ = __Raw.atomicAdd(record, offset: openUsersOffset, value: stepDown)
 	return 0
 end 'osDebugProcessRetarget'
+
+// What osDebugDescendantAdopt answers: that the end of the descendants takes the process, or that it does not.
+let debugAdopted = 1 as Count
+
+let debugNotAdopted = 0 as Count
+
+// osDebugDescendantAdopt is the door of the test of a process whose id was taken between the listing of the descendants and the act on
+// one: it runs the end's adoption of a listed process on the id given, as a listing that named it a child of this process would
+// have it (a process that took the id is not one), and gives debugAdopted where the end takes it, debugNotAdopted where it does not,
+// or the word of -1 where the program does not track its descendants. It is kept out of production paths as the debug rows are: no
+// library function calls it.
+function osDebugDescendantAdopt(pid Count) returns Count
+	let tracking = descendantTracking(schedulerOfThread())
+	if tracking == trackOff then return processOpenNotFound
+	return hostDebugAdopt(tracking, pid: pid)
+end 'osDebugDescendantAdopt'
 
 // A notify of an open process's end (osProcessNotify) posts a record to its service once, when the process has ended, as a timer's
 // fire or a socket's readiness does (service.maxon, "Posted messages"). Its watch is the object that the library's ExitWatch holds
@@ -1229,9 +1247,16 @@ end 'foundReport'
 	end 'listedPut'
 
 	// hostEndDescendants finds every live descendant, stopping each as it finds it, until a round finds no new one, then kills
-	// them newest first, waits until each has ended and writes their report.
+	// them newest first, waits until each has ended and writes their report. Every act goes by the identity of the process it is on, as
+	// the end of an open process's tree does (hostEndOpenTree): this process's own record is the root, a listed process is a
+	// descendant only once it is opened (adoptRound), and it is stopped, killed and waited for by that record. The windows that remain
+	// are the host's: a signal by id where Linux has no pidfd and on macOS (microseconds after the identity was read).
 	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
+		var opened = 0 as Count
+		let own = memberOpen(osProcessId(), answerAddress: __Raw.addressOf(opened))
+		if own == noMember then return endFailed
 		var found = foundNew(osProcessId())
+		foundRecordSet(found, index: 0, record: own)
 		var complete = true
 		var listing = true
 		while listing 'rounds'
@@ -1261,32 +1286,27 @@ end 'foundReport'
 		end 'ends'
 		reapAdoptedOrphans()
 		let needed = foundReport(found, report: report, capacity: capacity)
+		foundRelease(found)
+		memberRelease(own)
 		free(found)
 		return needed if complete else endFailed
 	end 'hostEndDescendants'
 
 	// killFound sends the kill to the processes of the list from an index on, newest first, which are all stopped: none starts another.
-	// An entry that holds a record is killed by the identity of the record (signalOpen), so that an id another process has taken since
-	// the entry was made is never signalled; an entry that holds none names an id alone.
+	// Each is killed by the identity of its record (signalOpen), so that an id another process has taken since the entry was made is
+	// never signalled.
 	function killFound(found Count, from Count)
 		var i = foundCount(found)
 		while i > from 'kill'
 			i = i - 1
-			let record = foundRecord(found, index: i)
-			if record == noMember 'byId'
-				_ = signalProcess(foundPid(found, index: i), signal: killSignal)
-			end 'byId' else 'byIdentity'
-				_ = signalOpen(record, number: killSignal)
-			end 'byIdentity'
+			_ = signalOpen(foundRecord(found, index: i), number: killSignal)
 		end 'kill'
 	end 'killFound'
 
-	// foundRunning is whether the process of an entry has not ended: by its record's identity where it has one, which an id that
-	// another process has taken is not.
+	// foundRunning is whether the process of an entry has not ended, by its record's identity, which an id that another process has
+	// taken is not.
 	function foundRunning(found Count, index Count) returns bool
-		let record = foundRecord(found, index: index)
-		if record == noMember then return processRunning(foundPid(found, index: index))
-		return not hostEnded(record)
+		return not hostEnded(foundRecord(found, index: index))
 	end 'foundRunning'
 
 	// foundAwaited waits until each process of the list from an index on has ended, at most until the deadline (the event queue's
@@ -1327,12 +1347,15 @@ end 'foundReport'
 
 	// memberOpen opens the process of an id as a member of an end: a record of the kind of an open process's, outside the handle table,
 	// which the host's open fills with the identity of the process (a pidfd and its start time on Linux, the unique id on macOS), so that
-	// every act on the member afterwards is on that process. It gives noMember where the process is gone or the host refused the open.
-	function memberOpen(pid Count) returns Count
+	// every act on the member afterwards is on that process. It gives noMember where the process is gone or the host refused the open,
+	// and stores what the host's open answered (processOpenNotFound for a process that is gone) at an address.
+	function memberOpen(pid Count, answerAddress Count) returns Count
 		let record = alloc(openBytes)
 		zeroRange(record, from: 0, count: openBytes as ZeroedBytes)
 		__Raw.storeWord(record, offset: openPidOffset, value: pid)
-		if hostOpen(record, start: 0, check: false) != 0 'refused'
+		let answer = hostMemberOpen(record)
+		__Raw.storeWord(answerAddress, offset: 0, value: answer)
+		if answer != 0 'refused'
 			free(record)
 			return noMember
 		end 'refused'
@@ -1353,12 +1376,61 @@ end 'foundReport'
 	end 'foundRelease'
 
 	// memberOf is whether the open process of a record is a child of the open process of another that is alive: the host says by the
-	// identities of both that the first has the second for its parent (hostChildOf), the first started no earlier than the second did (a
-	// child is made after its parent, which Windows' sweep requires alike), and the second has not ended since, so that its id was its
-	// own when the first was read to have it for its parent: an id that another process has taken is never one of the tree's.
+	// identities of both that the first has the second for its parent and started no earlier than it did (hostChildOf: a child is made
+	// after its parent, which Windows' sweep requires alike; macOS's recorded parent unique id says it), and the second has not ended
+	// since, so that its id was its own when the first was read to have it for its parent: an id that another process has taken is
+	// never one of the tree's.
 	function memberOf(child Count, parent Count) returns bool
-		return hostChildOf(child, parent: parent) and wordAt(child, offset: openStartOffset) >= wordAt(parent, offset: openStartOffset) and not hostEnded(parent)
+		return hostChildOf(child, parent: parent) and not hostEnded(parent)
 	end 'memberOf'
+
+	// memberAdopted adds the open process of a record to the list, stopped by its identity and its stop confirmed, where it is linked to
+	// the list (the host's proof of it: a child of a member that is alive, or what the end of this process's descendants knows of an
+	// orphan), and gives the list. A process that is not linked, or that has ended since it was opened, is given back and not added: the
+	// one rule by which a process is stopped, killed and waited for as a member, in the end of a tree and in that of the descendants.
+	function memberAdopted(list Count, member Count, linked bool, name Count, nameLength Count, greenThread bool) returns Count
+		if not linked or signalOpen(member, number: stopSignal) == processSignalNotFound 'unlinked'
+			memberRelease(member)
+			return list
+		end 'unlinked'
+		let pid = wordAt(member, offset: openPidOffset)
+		confirmStopped(pid, greenThread: greenThread)
+		let grown = foundPush(list, pid: pid, name: name, nameLength: nameLength)
+		foundRecordSet(grown, index: __Raw.wrappingSub(foundCount(grown), right: 1), record: member)
+		return grown
+	end 'memberAdopted'
+
+	// adoptChild opens the process of a listed id as a member and adds it to the list, as memberAdopted does, where it is the child of
+	// the member of a record (memberOf). A process whose identity the host will not let this user read, and that is not one that is
+	// gone, is one the end cannot reach by an identity, and the listing is then said to be incomplete. A setuid child is no such
+	// process: its identity reads on both hosts (hostMemberOpen), and it is ended as any other.
+	function adoptChild(list Count, pid Count, parent Count, name Count, nameLength Count, greenThread bool, unlistedAddress Count) returns Count
+		var opened = 0 as Count
+		let member = memberOpen(pid, answerAddress: __Raw.addressOf(opened))
+		if member == noMember 'unopened'
+			if opened != processOpenNotFound then __Raw.storeWord(unlistedAddress, offset: 0, value: set)
+			return list
+		end 'unopened'
+		return memberAdopted(list, member: member, linked: memberOf(member, parent: parent), name: name, nameLength: nameLength, greenThread: greenThread)
+	end 'adoptChild'
+
+	// hostDebugAdopt is whether the end of the descendants takes the process of an id that a listing named as a child of this process:
+	// it is opened and linked to this process's own record as adoptRound does it, and stopped where it is, which the end that follows
+	// ends. A process that is not this process's child, which is what an id taken since the listing is, is not stopped.
+	function hostDebugAdopt(tracking Count, pid Count) returns Count
+		var opened = 0 as Count
+		let own = memberOpen(osProcessId(), answerAddress: __Raw.addressOf(opened))
+		if own == noMember then return debugNotAdopted
+		var found = foundNew(osProcessId())
+		foundRecordSet(found, index: 0, record: own)
+		var unlisted = 0 as Count
+		found = adoptChild(found, pid: pid, parent: own, name: 0, nameLength: 0, greenThread: true, unlistedAddress: __Raw.addressOf(unlisted))
+		let adopted = foundCount(found) > 1
+		foundRelease(found)
+		memberRelease(own)
+		free(found)
+		return debugAdopted if adopted else debugNotAdopted
+	end 'hostDebugAdopt'
 
 	// stopRound lists the processes and adds to the list each live one that descends by its parent from a process of the list and
 	// leads no session of its own (one that does has left, as a detached child has, and nothing below it is of the tree), stopped
@@ -1385,16 +1457,12 @@ end 'foundReport'
 				if pid == own or __Raw.loadWord(listed, offset: listedEndedOffset) != 0 or __Raw.loadWord(listed, offset: listedLeaderOffset) != 0 or foundHas(list, pid: pid) then continue 'processes'
 				let parent = foundRecordOfPid(list, pid: __Raw.loadWord(listed, offset: listedParentOffset))
 				if parent == noMember then continue 'processes'
-				let member = memberOpen(pid)
+				var opened = 0 as Count
+				let member = memberOpen(pid, answerAddress: __Raw.addressOf(opened))
 				if member == noMember then continue 'processes'
-				if memberOf(member, parent: parent) and signalOpen(member, number: stopSignal) != processSignalNotFound 'below'
-					confirmStopped(pid, greenThread: true)
-					list = foundPush(list, pid: pid, name: 0, nameLength: 0)
-					foundRecordSet(list, index: __Raw.wrappingSub(foundCount(list), right: 1), record: member)
-					grew = true
-				end 'below' else 'other'
-					memberRelease(member)
-				end 'other'
+				let before = foundCount(list)
+				list = memberAdopted(list, member: member, linked: memberOf(member, parent: parent), name: 0, nameLength: 0, greenThread: true)
+				if foundCount(list) != before then grew = true
 			end 'processes'
 		end 'walk'
 		free(table)
@@ -1662,7 +1730,8 @@ end 'foundReport'
 	// which the kernel made its child, and which nothing else waits for. A zombie stays in its process group until it is waited
 	// for, so a tree end that waits for a group to empty would wait for it forever. A child the process started is its run's or
 	// its event queue's to wait for. It reaps nothing while another holds the list or a start is on its way, and the next look
-	// does.
+	// does. The wait goes by the id, which no other process can have: the process is an ended child of this one that only this
+	// function waits for, so its id is its own until the wait, and a wait that finds it already reaped takes nothing.
 	function reapAdoptedOrphans()
 		let tracking = descendantTracking(schedulerOfThread())
 		if tracking == trackOff then return
@@ -1728,8 +1797,10 @@ end 'foundReport'
 	let decimalDigitsMax = 10 as Count
 
 	// adoptRound lists every process of /proc and adds to the list each live one whose parent it holds, stopped, and gives the
-	// list, or 0 where /proc could not be listed. The orphans of the descendants are this process's children, which the
-	// subreaper's arm made them.
+	// list; a listing that /proc could not give, or a live process of the list's that the host refused to open, is said at the
+	// address. A listed process is a descendant only once it is opened and is the child of the member the list holds for its
+	// parent (adoptChild), which this process's own record is for its children. The orphans of the descendants are this process's
+	// children, which the subreaper's arm made them, so that they are adopted by the same rule, with identity, as any child is.
 	function adoptRound(tracking Count, found Count, greenThread bool, unlistedAddress Count) returns Count
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
@@ -1762,9 +1833,9 @@ end 'foundReport'
 						var nameStart = 0 as Count
 						var nameLength = 0 as Count
 						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), groupAddress: __Raw.addressOf(group), sessionAddress: __Raw.addressOf(session), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
-						if state != unreadState and not endedState(state) and foundHas(list, pid: parent) 'descendant'
-							_ = signalProcess(pid, signal: stopSignal)
-							list = foundPush(list, pid: pid, name: __Raw.wrappingAdd(statBuffer, right: nameStart), nameLength: nameLength)
+						let parentRecord = foundRecordOfPid(list, pid: parent)
+						if state != unreadState and not endedState(state) and parentRecord != noMember 'descendant'
+							list = adoptChild(list, pid: pid, parent: parentRecord, name: __Raw.wrappingAdd(statBuffer, right: nameStart), nameLength: nameLength, greenThread: greenThread, unlistedAddress: unlistedAddress)
 						end 'descendant'
 					end 'candidate'
 					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
@@ -2319,9 +2390,17 @@ end 'foundReport'
 		return signalAnswerOf(signalProcess(pid, signal: number))
 	end 'hostSignal'
 
+	// hostMemberOpen opens the process of a record's id as a member of an end: hostOpen, whose pidfd and start time are the identity. A
+	// process that is setuid is opened as any other: pidfd_open and /proc/<pid>/stat are not refused to the user whatever the process
+	// is (only its environment, descriptors and the like are), so no descendant is out of reach here by an identity.
+	function hostMemberOpen(record Count) returns Count
+		return hostOpen(record, start: 0, check: false)
+	end 'hostMemberOpen'
+
 	// hostChildOf is whether the open process of a record is a child of the open process of another, by what /proc/<pid>/stat says now:
 	// its parent is the other's id and its start time is the one its open kept (the pidfd pins the process; where there is none, the start
-	// time alone is the identity). memberOf asks after it whether the parent has ended, which no later read can reach back to.
+	// time alone is the identity), no earlier than the parent's own. memberOf asks after it whether the parent has ended, which no later
+	// read can reach back to.
 	function hostChildOf(child Count, parent Count) returns bool
 		let scratch = alloc(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes))
 		let length = readProcFile(wordAt(child, offset: openPidOffset), file: "stat", buffer: scratch, room: detailsStatBytes)
@@ -2331,7 +2410,7 @@ end 'foundReport'
 			let numbers = fieldAt(scratch, offset: detailsStatBytes)
 			let read = statNumbers(scratch, length: length, close: close, numbers: numbers) if close != 0 else 0
 			let wanted = statBitParent or statBitStart
-			linked = (read and wanted) == wanted and __Raw.loadWord(numbers, offset: statParentOffset) == wordAt(parent, offset: openPidOffset) and __Raw.loadWord(numbers, offset: statStartOffset) == wordAt(child, offset: openStartOffset)
+			linked = (read and wanted) == wanted and __Raw.loadWord(numbers, offset: statParentOffset) == wordAt(parent, offset: openPidOffset) and __Raw.loadWord(numbers, offset: statStartOffset) == wordAt(child, offset: openStartOffset) and wordAt(child, offset: openStartOffset) >= wordAt(parent, offset: openStartOffset)
 		end 'read'
 		free(scratch)
 		return linked
@@ -2826,30 +2905,46 @@ end 'foundReport'
 		return processOpenFailed
 	end 'unreadOpenFailure'
 
-	// hostOpen reads the start time of the record's process and its unique id, and keeps both: the process is the one asked for where
-	// a check says which start it must have.
-	function hostOpen(record Count, start Count, check bool) returns Count
+	// The start of an open whose proc_bsdinfo the system refused: no start is 0, which no process has (they count from 1970).
+	let macosStartUnknown = 0 as Count
+
+	// hostMemberOpen opens the process of a record's id by its identity, which is its unique id (proc_pidinfo's flavor 17), read before
+	// and after the rest so that an id taken between the two is refused. Flavor 17 is not held to the caller's user in the kernel (xnu's
+	// proc_pidinfo sets NO_CHECK_SAME_USER for it, as for flavors 13 and the path's), and macOS 26.5.2 gave it, as the short info and the
+	// path, for launchd, another user's process and a setuid child, to a user that is not root. So every process whose identity reads
+	// opens, whoever's it is and whether it is setuid (/usr/bin/top, sudo, su): what the refused reads would have given is then absent
+	// (the details say denied), the signal is the host's to refuse (kill's EPERM, answered at the signal as on Linux), and a process that
+	// the system keeps its identity from, which unreadOpenFailure names, is refused here. proc_bsdinfo (flavor 3), which is held to the
+	// user and gave EPERM for all of them, gives the start time where it reads (macosStartUnknown where it does not).
+	function hostMemberOpen(record Count) returns Count
 		let pid = wordAt(record, offset: openPidOffset)
-		let info = alloc(macosProcBsdInfoBytes)
 		var before = 0 as Count
 		var after = 0 as Count
 		var parent = 0 as Count
-		var began = 0 as Count
-		var failure = 0 as Count
+		var began = macosStartUnknown
 		clearErrno()
-		if not (uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(before), parentAddress: __Raw.addressOf(parent)) and bsdInfoOf(pid, info: info) and uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(after), parentAddress: __Raw.addressOf(parent))) 'unread'
-			failure = unreadOpenFailure(pid, refusal: errno())
-		end 'unread' else if before != after 'reused'
-			failure = processOpenNotFound
-		end 'reused' else if not bsdStart(info, startAddress: __Raw.addressOf(began)) 'unstarted'
-			failure = processOpenFailed
-		end 'unstarted' else if check and began != start 'other'
-			failure = processOpenNotFound
-		end 'other'
+		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(before), parentAddress: __Raw.addressOf(parent)) then return unreadOpenFailure(pid, refusal: errno())
+		let info = alloc(macosProcBsdInfoBytes)
+		if bsdInfoOf(pid, info: info) then _ = bsdStart(info, startAddress: __Raw.addressOf(began))
 		free(info)
-		if failure != 0 then return failure
+		clearErrno()
+		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(after), parentAddress: __Raw.addressOf(parent)) then return unreadOpenFailure(pid, refusal: errno())
+		if before != after then return processOpenNotFound
 		__Raw.storeWord(record, offset: openStartOffset, value: began)
 		__Raw.storeWord(record, offset: openIdentityOffset, value: after)
+		return 0
+	end 'hostMemberOpen'
+
+	// hostOpen is hostMemberOpen, and where a check says which start the process must have, the process whose start is that one: a
+	// start that proc_bsdinfo does not give (a setuid process's, or another user's) is no start to compare with the listing's, which
+	// carries no unique id (kern.proc.all's records have none, and one proc_pidinfo for each listed process is a cost the listing does
+	// not pay), so it is refused as not permitted.
+	function hostOpen(record Count, start Count, check bool) returns Count
+		let failure = hostMemberOpen(record)
+		if failure != 0 or not check then return failure
+		let began = wordAt(record, offset: openStartOffset)
+		if began == macosStartUnknown then return processOpenNotPermitted
+		if began != start then return processOpenNotFound
 		return 0
 	end 'hostOpen'
 
@@ -2857,14 +2952,20 @@ end 'foundReport'
 	end 'hostCloseOpen'
 
 	// hostEnded is whether the process has ended: the unique id that the open kept names no process of this id now, or the process
-	// of that id is a zombie, which has ended and is not yet waited for.
+	// of that id is a zombie, which has ended and is not yet waited for (by proc_bsdinfo, and by the short info where the system refuses
+	// that to this user, as it does for a setuid process).
 	function hostEnded(record Count) returns bool
 		let pid = wordAt(record, offset: openPidOffset)
 		var unique = 0 as Count
 		var parent = 0 as Count
 		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(record, offset: openIdentityOffset) then return true
 		let info = alloc(macosProcBsdInfoBytes)
-		let zombie = bsdInfoOf(pid, info: info) and __Raw.loadWord32(info, offset: macosBsdInfoStatusOffset) == (stateZombie as Count)
+		var zombie = false
+		if bsdInfoOf(pid, info: info) 'read'
+			zombie = __Raw.loadWord32(info, offset: macosBsdInfoStatusOffset) == (stateZombie as Count)
+		end 'read' else 'refused'
+			zombie = processEnded(pid)
+		end 'refused'
 		free(info)
 		return zombie
 	end 'hostEnded'
@@ -2951,13 +3052,29 @@ end 'foundReport'
 		end 'refused'
 	end 'detailsPathOf'
 
+	// detailsRefusedBsdInfo notes what a proc_bsdinfo that gave nothing means for a process that the open found: the process is gone or
+	// a zombie, which has ended (the short info, which is not held to the user, says so), or the system keeps the owner from this user,
+	// as it does for a setuid process and another user's.
+	function detailsRefusedBsdInfo(work Count, pid Count)
+		let state = stateOf(pid)
+		if state == 0 or state == stateZombie 'ended'
+			detailsEnd(work)
+			return
+		end 'ended'
+		detailsDeny(work, figure: processDetailOwnerId)
+	end 'detailsRefusedBsdInfo'
+
 	// hostDetails writes what macOS says of the open process into a work block, once the process's unique id is the one the open
 	// kept: another process of the id is the ended one.
 	function hostDetails(record Count, work Count)
 		let pid = wordAt(record, offset: openPidOffset)
 		__Raw.storeWord(work, offset: processDetailsStartTickNanosOffset, value: nanosPerMicro)
-		__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
-		detailsKnow(work, figure: processDetailStart)
+		if wordAt(record, offset: openStartOffset) == macosStartUnknown 'unstarted'
+			detailsDeny(work, figure: processDetailStart)
+		end 'unstarted' else 'started'
+			__Raw.storeWord(work, offset: processDetailsStartOffset, value: wordAt(record, offset: openStartOffset))
+			detailsKnow(work, figure: processDetailStart)
+		end 'started'
 		var unique = 0 as Count
 		var parent = 0 as Count
 		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(record, offset: openIdentityOffset) 'other'
@@ -2969,7 +3086,9 @@ end 'foundReport'
 			__Raw.storeWord(work, offset: processDetailsOwnerIdOffset, value: __Raw.loadWord32(scratch, offset: macosBsdInfoUidOffset))
 			detailsKnow(work, figure: processDetailOwnerId)
 			if __Raw.loadWord32(scratch, offset: macosBsdInfoStatusOffset) == (stateZombie as Count) then detailsEnd(work)
-		end 'owned'
+		end 'owned' else 'refused'
+			detailsRefusedBsdInfo(work, pid: pid)
+		end 'refused'
 		if wordAt(work, offset: processDetailsEndedOffset) == 0 'running'
 			detailsFromTask(work, pid: pid, taskInfo: fieldAt(scratch, offset: macosProcBsdInfoBytes))
 			detailsPathOf(work, pid: pid)
@@ -2988,11 +3107,13 @@ end 'foundReport'
 		return 0
 	end 'hostStartedEntry'
 
-	// orphanOfStarted is whether a process launchd adopted was started by a child the process started, by its parent's unique id.
-	function orphanOfStarted(tracking Count, pid Count) returns bool
+	// orphanOfStarted is whether the open process of a record, which launchd adopted, was started by a child the process started, by
+	// its parent's unique id (the one the kernel recorded when it started, which its parent's end does not change). The unique id that
+	// is read must be the record's: one that is not names a process that took the id, which is no one's descendant by this.
+	function orphanOfStarted(tracking Count, member Count) returns bool
 		var unique = 0 as Count
 		var parent = 0 as Count
-		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or parent == 0 'unread'
+		if not uniqueIdOf(wordAt(member, offset: openPidOffset), uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(member, offset: openIdentityOffset) or parent == 0 'unread'
 			return false
 		end 'unread'
 		lockHostList(tracking)
@@ -3104,9 +3225,22 @@ end 'foundReport'
 		free(info)
 	end 'confirmStopped'
 
+	// adoptOrphan adds to the list, as memberAdopted does, a process whose parent is launchd where it is one that the process's
+	// descendants made: its parent was a child this process started (orphanOfStarted), or its environment holds the tracking's entry
+	// (carriesNeedle), which is read of the process the record names and counts only if that process has not ended since (a
+	// process that had would have its id for another). A process the host refuses to open is another user's, which launchd holds
+	// for every user, and is no descendant.
+	function adoptOrphan(list Count, tracking Count, pid Count, args Count, name Count, nameLength Count, greenThread bool) returns Count
+		var opened = 0 as Count
+		let member = memberOpen(pid, answerAddress: __Raw.addressOf(opened))
+		if member == noMember then return list
+		let linked = orphanOfStarted(tracking, member: member) or (carriesNeedle(tracking, pid: pid, buffer: args) and not hostEnded(member))
+		return memberAdopted(list, member: member, linked: linked, name: name, nameLength: nameLength, greenThread: greenThread)
+	end 'adoptOrphan'
+
 	// adoptRound lists every process and adds to the list each live one whose parent the list holds, or whose parent is launchd
 	// and was a child the process started (orphanOfStarted) or whose environment holds the tracking's entry (carriesNeedle),
-	// stopped, its stop confirmed, and gives the list.
+	// stopped, its stop confirmed, and gives the list. Each is opened first and linked by its identity (adoptChild, adoptOrphan).
 	function adoptRound(tracking Count, found Count, greenThread bool, unlistedAddress Count) returns Count
 		var count = 0 as Count
 		let block = allProcesses(__Raw.addressOf(count))
@@ -3123,12 +3257,13 @@ end 'foundReport'
 				continue 'processes'
 			end 'notOne'
 			let parent = __Raw.loadWord32(info, offset: kinfoParentOffset)
-			if foundHas(list, pid: parent) or (parent == launchdPid and (orphanOfStarted(tracking, pid: pid) or carriesNeedle(tracking, pid: pid, buffer: args))) 'descendant'
-				_ = signalProcess(pid, signal: stopSignal)
-				confirmStopped(pid, greenThread: greenThread)
-				let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
-				list = foundPush(list, pid: pid, name: name, nameLength: cLengthWithin(name, most: kinfoCommBytes))
-			end 'descendant'
+			let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
+			let parentRecord = foundRecordOfPid(list, pid: parent)
+			if parentRecord != noMember 'child'
+				list = adoptChild(list, pid: pid, parent: parentRecord, name: name, nameLength: cLengthWithin(name, most: kinfoCommBytes), greenThread: greenThread, unlistedAddress: unlistedAddress)
+			end 'child' else if parent == launchdPid 'orphan'
+				list = adoptOrphan(list, tracking: tracking, pid: pid, args: args, name: name, nameLength: cLengthWithin(name, most: kinfoCommBytes), greenThread: greenThread)
+			end 'orphan'
 		end 'processes'
 		free(args)
 		free(block)
@@ -3308,6 +3443,23 @@ end 'foundReport'
 		return narrow
 	end 'imageName'
 
+	// jobMemberRunning is whether the process that a handle names is in the job and has not exited. The handle was opened before
+	// the question and is the one acted on after it, so an id that another process took between the listing and the open is a
+	// process that is not in the job, whatever the id was.
+	function jobMemberRunning(process Count, job Count) returns bool
+		return processInJob(process, job: job) and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitTimeout
+	end 'jobMemberRunning'
+
+	// hostDebugAdopt is whether the end of the descendants takes the process of a listed id: it is in the job and runs. Windows has
+	// no listing that names a parent, so what a stale listing can name is a process the job does not hold.
+	function hostDebugAdopt(tracking Count, pid Count) returns Count
+		let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
+		if process == 0 then return debugNotAdopted
+		let adopted = jobMemberRunning(process, job: __Raw.loadWord(tracking, offset: trackHostOffset))
+		closeHandle(process)
+		return debugAdopted if adopted else debugNotAdopted
+	end 'hostDebugAdopt'
+
 	// hostEndDescendants lists the processes of the outer job, and names and ends each that is still in it and has not exited,
 	// then lists again until only this process is left; the report is the first list's.
 	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool, unendedAddress Count) returns Count
@@ -3331,7 +3483,7 @@ end 'foundReport'
 				if pid == own then continue 'members'
 				let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
 				if process == 0 then continue 'members'
-				if processInJob(process, job: job) and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitTimeout 'running'
+				if jobMemberRunning(process, job: job) 'running'
 					live = __Raw.wrappingAdd(live, right: 1)
 					if first 'named'
 						var nameLength = 0 as Count

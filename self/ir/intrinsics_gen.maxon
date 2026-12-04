@@ -797,6 +797,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrDebugProcessRetarget 'intrDebugProcessRetarget'
 		return lowerDebugProcessRetarget(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrDebugProcessRetarget'
+	if op == ast.Intrinsic.intrDebugDescendantAdopt 'intrDebugDescendantAdopt'
+		return lowerDebugDescendantAdopt(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugDescendantAdopt'
 	if op == ast.Intrinsic.intrPortReadMemory 'intrPortReadMemory'
 		return lowerPortReadMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPortReadMemory'
@@ -1982,6 +1985,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProfileWriteWord then return false
 	if op == ast.Intrinsic.intrDebugProcessSignal then return false
 	if op == ast.Intrinsic.intrDebugProcessRetarget then return false
+	if op == ast.Intrinsic.intrDebugDescendantAdopt then return false
 	if op == ast.Intrinsic.intrPortReadMemory then return false
 	if op == ast.Intrinsic.intrPortWriteMemory then return false
 	if op == ast.Intrinsic.intrPortReadContext then return false

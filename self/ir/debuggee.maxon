@@ -15,6 +15,10 @@ function lowerDebugProcessRetarget(mutates l Lowerer, p ast.Project, ms ast.Modu
 	return wordEntry(l, p: p, c: c, symbol: Rt.rtOsDebugProcessRetarget, args: args, result: true)
 end 'lowerDebugProcessRetarget'
 
+function lowerDebugDescendantAdopt(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtOsDebugDescendantAdopt, args: args, result: true)
+end 'lowerDebugDescendantAdopt'
+
 function lowerHandleClose(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return wordEntry(l, p: p, c: c, symbol: Rt.rtHandleClose, args: args, result: false)
 end 'lowerHandleClose'

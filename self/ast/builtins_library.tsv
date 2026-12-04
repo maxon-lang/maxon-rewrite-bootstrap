@@ -170,7 +170,10 @@ function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	
 # and gives 1 where the system took it, else 0. debugProcessRetarget is the door of one test and no library call: it re-aims the
 # record of an open process (the word of processOpen) at another id and keeps the identity its open pinned, which is what a record is
 # once its process has ended and another process has taken the id, so that the end of that tree can be tried without the counter of
-# ids wrapping; it gives 0, or -1 for a word that names no open process. The debug* rows of the debug port are the Win32 debug API's calls over
+# ids wrapping; it gives 0, or -1 for a word that names no open process. debugDescendantAdopt is the door of one test too: it runs the
+# adoption of a listed process that the end of this process's descendants makes, for an id that a listing named as a child of this
+# process, and gives 1 where the end takes the process and 0 where it does not (an id that another process took), or -1 where the
+# program does not track its descendants. The debug* rows of the debug port are the Win32 debug API's calls over
 # words, the addresses of the caller's scratch region among them, each giving what its call returns, and the trace rows
 # ptrace's, wait4's, process_vm_readv's and tgkill's on Linux; each panics on the systems that have no such call, where
 # maxon's library calls none.
@@ -182,6 +185,7 @@ function	Builtins	profileReadWord	static	_ MachineWord, _ MachineWord	FullRangeI
 function	Builtins	profileWriteWord	static	_ MachineWord, _ MachineWord, _ MachineWord	-	-	ProfileWriteWord	-	it has no public replacement
 function	Builtins	debugProcessSignal	static	_ MachineWord, _ MachineWord	FullRangeInt	-	DebugProcessSignal	-	signalProcess(process, signal: s)
 function	Builtins	debugProcessRetarget	static	_ MachineWord, _ MachineWord	FullRangeInt	-	DebugProcessRetarget	-	no library call: the test of the end of a tree whose root's id was taken
+function	Builtins	debugDescendantAdopt	static	_ MachineWord	FullRangeInt	-	DebugDescendantAdopt	-	no library call: the test of the end of the descendants for an id that a listing named and another process took
 function	Builtins	debugReadMemory	static	_ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord	FullRangeInt	-	PortReadMemory	-	DebugPort
 function	Builtins	debugWriteMemory	static	_ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord, _ MachineWord	FullRangeInt	-	PortWriteMemory	-	DebugPort
 function	Builtins	debugReadContext	static	_ MachineWord, _ MachineWord	FullRangeInt	-	PortReadContext	-	DebugPort

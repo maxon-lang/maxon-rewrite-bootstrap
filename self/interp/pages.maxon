@@ -167,6 +167,10 @@ function entryOsDebugProcessRetarget(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	throw haltSamplerRow(vm, row: "__Builtins.debugProcessRetarget")
 end 'entryOsDebugProcessRetarget'
 
+function entryOsDebugDescendantAdopt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSamplerRow(vm, row: "__Builtins.debugDescendantAdopt")
+end 'entryOsDebugDescendantAdopt'
+
 function entryPortReadMemory(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltSamplerRow(vm, row: "__Builtins.debugReadMemory")
 end 'entryPortReadMemory'
