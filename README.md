@@ -9729,6 +9729,38 @@ their rule).
 - **After the cutover: `profile`.** maxon's `profile run <exe>` samples a running program and reports where its CPU time went;
   minimaxon has no `profile` command until after the cutover. The library's sampler it is built on is here
   (`stdlib/system/sampler`), and the repository profiles the compiler with its own `sample/` (see "Use").
+- **After the cutover: maxon's diagnostic and measurement options of `build`.** maxon's `build` takes these, and minimaxon's
+  has none of them until after the cutover. `--async-trace`, a line on standard error for each spawn, sleep, I/O wait, resume
+  and await of a green thread: nothing here writes one; `monitor` takes maxon's `--filter=sched` and prints nothing for it,
+  decoding the `log` family alone. `--poison-freed`, each freed box filled with `0x3F`: nothing here fills one;
+  `--count-allocations` (development only) is a different check, a count of the boxes still live when the program ends.
+  `--census-by-tag` and `--allocations-by-tag`, the compile's live heap and its allocations by tag at each phase: nothing here
+  measures the compile's memory. `--metrics=<path>`, each phase's time and memory as TSV: `--timings` prints the time of each
+  stage and of the slowest modules on standard error, and `--trace=<file>` writes the timeline of the compile's tasks in
+  Chrome's trace format, neither of them memory. `--log=`, the levels of the compiler's own log categories (`compiler`,
+  `codegen` and the rest): the compiler keeps no log of its own. `--emit-ir-function=<names>`: `--emit-ir` writes the IR of
+  every function, and of no function alone. `--coverage`: see "After the cutover: `coverage`". `MAXON_SOURCE_ORDER=reversed`,
+  the program's and the library's files and each file's top-level declarations read in reverse, so that a run shows that no
+  result depends on their order: `--reverse-modules` (development only) runs the modules of each stage in another order that
+  keeps each after the modules it names, and must make the same executable; nothing reverses the files or the declarations.
+- **After the cutover: the up-to-date build and its locks.** maxon's `build` keeps a build record beside its output and skips a
+  compile whose output is current, printing `Up to date -> <path>` (`Compiled -> <path>` when it compiled), and `--rebuild`
+  compiles anyway; a tree lock keeps a second command out of one checkout and a build lock a second build out of one output; and
+  the output is written in a `.staging-<hex>/` directory and renamed into place, a running compiler's image being moved aside to
+  `maxon.previous`, and a failure to replace the output is `E6002`, which leaves the previous output in place. minimaxon has
+  none of these until after the cutover. Its `build` always compiles: a module whose key has not changed is linked from the build
+  cache and runs none of its stages after its constants (see "Build cache"), and the executable is linked and written again, so
+  a second build of an unchanged tree writes the same file again and prints nothing, as the first does. The output is written in
+  place, under no lock. The cache is safe for builds at once, since each entry is written to a file of its writer's own and then
+  renamed; two builds of one output both write that file.
+- **After the cutover: maxon's corpora of its driver's commands, and `ir-specs/`.** maxon's `tests/` holds 2,796 tracked files,
+  most of them the 22 corpora that `scripts/run-test-corpora.sh` runs with `maxon test`, one for each directory of `tests/` that
+  holds a `.maxtest` file: `cli` (627 files), `fmt` (381), `lsp` (360), `debug` (347), `specHarness` (285), `buildManifest`
+  (131), `test-fixtures` (129), `warmRebuild` (69), `mcp` (68), `ladders` (64), `emittedRuntime` (49), `testCommand` (43),
+  `dap` (42), `execute` (41), `parallelCompile` (34), `profile` (32), `examples` (28), `define` (14), `docs` (11), `coverage`
+  (8), `targets` (5) and `consoleWrite` (3); its `ir-specs/` holds 46 files of claims about the IR. minimaxon's gate runs none
+  of them. It carries the cases of `tests/buildManifest` and of the `run` and `test` commands that apply, as `tests/modules` cases
+  (see "Modules"). After the cutover each corpus is converted, replaced by minimaxon's own tests, or dropped.
 - **maxon-bin's own developer commands have no counterpart.** The commands maxon-bin has for working on the compiler are not
   carried; the ground each covers is covered here by the gate or by another command, or needs no cover. `check-stdlib`:
   `check stdlib --codegen --verify-ir --target=<target>`, the gate's `stdlib compiles for <target>` for each of the four targets,
