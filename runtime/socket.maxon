@@ -208,7 +208,7 @@ end 'socketBoundPort'
 function socketAccept(socket Count, errorAddress Count) returns Count
 	__Raw.storeWord(socket, offset: socketTimedOutOffset, value: unset)
 	let fd = __Raw.loadWord(socket, offset: socketFdOffset)
-	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
+	var armed = socketArmedWord(socket, mode: eventRead)
 	while true 'attempt'
 		let accepted = acceptCall(fd)
 		if not failed(accepted) 'taken'
@@ -224,8 +224,8 @@ function socketAccept(socket Count, errorAddress Count) returns Count
 		let errno = errnoOf(accepted)
 		if errno == eintr or errno == econnaborted then continue 'attempt'
 		if errno == eagain 'unready'
-			socketDisarm(socket, mode: eventRead, closing: false)
-			let status = eventWait(entry, mode: eventRead, deadline: __Raw.loadWord(socket, offset: socketReadDeadlineOffset))
+			let status = socketAwait(socket, mode: eventRead, armed: armed, deadline: __Raw.loadWord(socket, offset: socketReadDeadlineOffset))
+			armed = 0
 			if status == eventReady then continue 'attempt'
 			if status == eventExpired then __Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
 			failWith(errorAddress, errorCase: listenerAcceptFailed)
@@ -386,7 +386,7 @@ let fileCall = 2 as Count
 // socketTransferBy is socketTransfer of one of the calls.
 function socketTransferBy(socket Count, mode Count, call Count, buffer Count, length Count, file Count, deadlineOffset Count) returns Count
 	let fd = __Raw.loadWord(socket, offset: socketFdOffset)
-	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
+	var armed = socketArmedWord(socket, mode: mode)
 	while true 'attempt'
 		var result = 0 as Count
 		if call == vectorCall 'vector'
@@ -411,8 +411,8 @@ function socketTransferBy(socket Count, mode Count, call Count, buffer Count, le
 		let errno = errnoOf(result)
 		if errno == eintr then continue 'attempt'
 		if errno != eagain then return transferFailed
-		socketDisarm(socket, mode: mode, closing: false)
-		let status = eventWait(entry, mode: mode, deadline: __Raw.loadWord(socket, offset: deadlineOffset))
+		let status = socketAwait(socket, mode: mode, armed: armed, deadline: __Raw.loadWord(socket, offset: deadlineOffset))
+		armed = 0
 		if status != eventReady 'ended'
 			if status == eventExpired then __Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
 			return transferOf(status)
@@ -496,8 +496,8 @@ end 'socketShutdownWrite'
 // socketClose gives a socket's entry back, closes its fd and frees its record, and sets the error word to sendFailed when the
 // system's close reports an error, the socket closed all the same. No wait on it is in progress: its one owner is the caller.
 function socketClose(socket Count, errorAddress Count)
-	socketDisarm(socket, mode: eventRead, closing: true)
-	socketDisarm(socket, mode: eventWrite, closing: true)
+	_ = socketDisarm(socket, mode: eventRead, closing: true)
+	_ = socketDisarm(socket, mode: eventWrite, closing: true)
 	eventRelease(__Raw.loadWord(socket, offset: socketEntryOffset))
 	let osError = closeSocketHandle(__Raw.loadWord(socket, offset: socketFdOffset))
 	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then freeUncounted(socket)
@@ -673,7 +673,7 @@ end 'socketArmedOffset'
 function socketNotify(socket Count, mode Count, record Count)
 	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
 	let modeOffset = eventRead if mode == 0 else eventWrite
-	socketDisarm(socket, mode: modeOffset, closing: false)
+	_ = socketDisarm(socket, mode: modeOffset, closing: false)
 	let at = __Raw.wrappingAdd(socket, right: socketArmedOffset(modeOffset))
 	__Raw.storeWord(record, offset: postedSocketOffset(), value: socket)
 	__Raw.storeWord(record, offset: postedSlotOffset(), value: __Raw.wrappingAdd(entry, right: modeOffset))
@@ -691,18 +691,20 @@ end 'socketNotify'
 
 // socketDisarm ends the arm of a mode of a socket, as its close and a call that waits in the mode do: a record still armed is
 // the caller's, and is queued cancelled, so it drops what it holds; one its event queued already runs, but where the socket
-// is closing it finds the socket closed as it starts and drops what it holds too.
-function socketDisarm(socket Count, mode Count, closing bool)
+// is closing it finds the socket closed as it starts and drops what it holds too. It says whether it took an armed record back:
+// false where none was armed, which is also where an arm's event came first and its record has started since
+// (postedSocketStarts clears the word), and where the event came first and the record is queued.
+function socketDisarm(socket Count, mode Count, closing bool) returns bool
 	let at = __Raw.wrappingAdd(socket, right: socketArmedOffset(mode))
 	let record = __Raw.loadAcquire(at, offset: 0)
-	if record == 0 or (record and socketArmedClosed) != 0 then return
+	if record == 0 or (record and socketArmedClosed) != 0 then return false
 	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
 	if eventDisarm(entry, mode: mode, record: record) 'disarmed'
 		__Raw.storeRelease(at, offset: 0, value: 0)
 		__Raw.storeWord(record, offset: postedSocketOffset(), value: 0)
 		setPostedMark(record, bit: postedCancelled)
 		postedQueue(record)
-		return
+		return true
 	end 'disarmed'
 	if closing 'closing'
 		_ = __Raw.atomicAdd(socket, offset: socketPendingOffset, value: 1)
@@ -710,7 +712,34 @@ function socketDisarm(socket Count, mode Count, closing bool)
 			_ = __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown)
 		end 'started'
 	end 'closing'
+	return false
 end 'socketDisarm'
+
+// socketArmedWord is the record a mode of a socket holds armed, or 0, read once by a call that may wait in the mode before it is
+// first made, for its first wait (socketAwait): a plain read of the socket's own record, all that a call that does not wait pays.
+function socketArmedWord(socket Count, mode Count) returns Count
+	return __Raw.loadWord(socket, offset: socketArmedOffset(mode))
+end 'socketArmedWord'
+
+// socketAwait is the wait of a call of a socket's that would block in a mode (a read, a send, an accept), made after the call:
+// it takes back the arm that the mode held when the call was first made (armed, socketArmedWord's read before it, or 0) and
+// waits for the mode's event until a deadline, giving the wait's status. An edge of an entry's mode has two possible takers, an
+// arm and a wait, where Go's netpoll has one (pollDesc's rg and wg), so its invariant is this one's: no call parks on a mode
+// whose last edge since its call began was given to the arm. An edge that came after the call and before the take-back was the
+// arm's, which queued its record, and it is never repeated: the registration is edge-triggered, and the bytes or the
+// connection that made it wait to be taken, so a wait would park for ever. The take-back then finds the arm spent: its record
+// queued, or already started, which cleared the socket's word (socketDisarm takes nothing back either way). The wait is not
+// made, eventReady is given at once, and the caller makes its call again, which the edge says may succeed (a stale edge costs
+// one more call, as Go's ready slot does). The caller passes 0 from then on: the arm is spent or
+// taken back, so every later edge comes to the wait's state word, which keeps one that comes before the park (eventQueued).
+// Nothing arms the mode between the call and the park: an arm is the socket's owner's (TcpClient.notifyReadable,
+// notifyWritable and TcpListener.notifyAcceptable take mutates self), and so is the call that waits (readSome, send, accept
+// take mutates self), so no other coroutine and no service told by the arm holds the socket while the call runs. A mode that
+// held no arm had no edge taken from it.
+function socketAwait(socket Count, mode Count, armed Count, deadline Count) returns Count
+	if armed != 0 and not socketDisarm(socket, mode: mode, closing: false) then return eventReady
+	return eventWait(__Raw.loadWord(socket, offset: socketEntryOffset), mode: mode, deadline: deadline)
+end 'socketAwait'
 
 // socketTryRead reads up to most bytes of a socket into a byte array after its length, never waiting: the count, 0 once the
 // peer has ended its sending, or socketWouldBlock where nothing has come.
