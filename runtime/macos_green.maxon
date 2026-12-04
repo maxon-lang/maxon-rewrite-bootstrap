@@ -200,12 +200,20 @@
 		return changeHandle(scheduler, entry: entry, flags: macosEvAddClear)
 	end 'entryRegister'
 
-	// entryUnregister takes a handle's filters off the kqueue, which its close does too.
+	// entryUnregister takes the filters an entry registered off the kqueue, which its close does too, and only those: kevent applies a
+	// changelist in order and stops at its first error, so a delete of a filter that the entry never registered (the write filter of
+	// an open process's exit's kqueue, which has no other than the read one) would end the changelist for the filters after it, and
+	// no order of the two deletes may be what makes the right ones take effect.
 	function entryUnregister(scheduler Count, entry Count)
-		if __Raw.loadWord(entry, offset: entryKindOffset) == entryKindProcess 'process'
+		let kind = __Raw.loadWord(entry, offset: entryKindOffset)
+		if kind == entryKindProcess 'process'
 			_ = changeProcess(scheduler, entry: entry, flags: macosEvDelete)
 			return
 		end 'process'
+		if kind == entryKindExit 'exit'
+			_ = changeReadable(scheduler, entry: entry, flags: macosEvDelete)
+			return
+		end 'exit'
 		_ = changeHandle(scheduler, entry: entry, flags: macosEvDelete)
 	end 'entryUnregister'
 
@@ -239,15 +247,78 @@
 	// changeProcess makes a change of flags to the exit filter of the pid of an entry, in the running thread's block, and gives
 	// kevent's result, -errno where it failed.
 	function changeProcess(scheduler Count, entry Count, flags Count) returns Count
-		let change = __Raw.wrappingAdd(threadBlockSwitch(__Raw.threadContext()), right: threadBlockEventsOffset)
-		fillKevent(change, ident: __Raw.loadWord(entry, offset: entryHandleOffset), filter: macosEvfiltProc, flags: flags, key: entry)
-		__Raw.storeWord32(change, offset: macosKeventFflagsOffset, value: macosNoteExit)
-		return checkedInt(__Raw.callImport6("kevent", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: change, arg3: oneChange, arg4: noEvents, arg5: 0, arg6: noTimeout))
+		return changeExit(__Raw.loadWord(scheduler, offset: schedEventQueueOffset), pid: __Raw.loadWord(entry, offset: entryHandleOffset), flags: flags, key: entry)
 	end 'changeProcess'
+
+	// changeExit makes a change of flags to the exit filter of a pid in a kqueue, which reports it with a key, in the running thread's
+	// block, and gives kevent's result, -errno where it failed.
+	function changeExit(queue Count, pid Count, flags Count, key Count) returns Count
+		let change = __Raw.wrappingAdd(threadBlockSwitch(__Raw.threadContext()), right: threadBlockEventsOffset)
+		fillKevent(change, ident: pid, filter: macosEvfiltProc, flags: flags, key: key)
+		__Raw.storeWord32(change, offset: macosKeventFflagsOffset, value: macosNoteExit)
+		return checkedInt(__Raw.callImport6("kevent", arg1: queue, arg2: change, arg3: oneChange, arg4: noEvents, arg5: 0, arg6: noTimeout))
+	end 'changeExit'
 
 	// processWatchClose has nothing to close: the filter left the kqueue with the entry, and a pid is no handle.
 	function processWatchClose(pid Count)
 	end 'processWatchClose'
+
+	// exitWatchNew gives one wait for an open process's exit an entry of its own: a kqueue of its own that holds the exit filter of the
+	// pid, which the event queue's kqueue reports readable (its EVFILT_READ, which a kqueue's descriptor answers for, with the events it
+	// holds) once the filter has its event. The process's exit is the filter's, and the filter stays in the kqueue unread. The filter binds to
+	// the process that has the pid when it is added, so that the caller asks the system whether that is the process it opened once the
+	// entry is made. The system refuses the filter with ESRCH once the process has started to exit (or has gone), which is the process's
+	// exit that no filter reports: there is no entry then, and the answer is exitGone, which the caller takes for the end. The entry's
+	// handle is the kqueue, which exitWatchFree closes.
+	function exitWatchNew(scheduler Count, process Count) returns Count
+		let queue = checkedInt(__Raw.callImport0("kqueue"))
+		if failed(queue) then return noEntry
+		let added = changeExit(queue, pid: process, flags: macosEvAddClear, key: process)
+		let gone = failed(added) and errnoOf(added) == macosEsrch
+		if failed(added) 'refused'
+			closeFd(queue)
+			return exitGone if gone else noEntry
+		end 'refused'
+		let entry = entryTake(scheduler, kind: entryKindExit, handle: queue)
+		if not changeReadable(scheduler, entry: entry, flags: macosEvAddClear) 'unwatched'
+			entryGive(scheduler, entry: entry)
+			closeFd(queue)
+			return noEntry
+		end 'unwatched'
+		return entry
+	end 'exitWatchNew'
+
+	// exitWatchSeen is whether the entry's kqueue holds the exit filter's event, which it takes out: NOTE_EXIT is posted once the
+	// last thread of the process has ended, so no code of the process runs from then on, but before the process is a zombie that
+	// proc_pidinfo answers for, and the filter reports it once. The edge that the event queue's kqueue reports for it comes once
+	// too, so a wait that was woken and finds the host not ready to say the process has ended would otherwise park for ever. The
+	// kqueue is the entry's own and bound to the process that was opened (the caller asked the host after the filter was added), so
+	// its event is that process's.
+	function exitWatchSeen(entry Count) returns bool
+		let context = __Raw.threadContext()
+		let events = __Raw.wrappingAdd(threadBlockSwitch(context), right: threadBlockEventsOffset)
+		while true 'poll'
+			let got = checkedInt(__Raw.callImport6("kevent", arg1: __Raw.loadWord(entry, offset: entryHandleOffset), arg2: noChanges, arg3: 0, arg4: events, arg5: 1, arg6: eventWaitArgument(context, delay: takeEventsNoWait)))
+			if interrupted(got) then continue 'poll'
+			if failed(got) then panic("the kqueue of an open process's exit cannot be read")
+			return got > 0
+		end 'poll'
+		return false
+	end 'exitWatchSeen'
+
+	// exitWatchFree takes the entry's kqueue off the event queue, closes it, which ends its filter, and gives the entry back.
+	function exitWatchFree(entry Count)
+		let queue = __Raw.loadWord(entry, offset: entryHandleOffset)
+		eventForget(entry)
+		closeFd(queue)
+	end 'exitWatchFree'
+
+	// changeReadable makes a change of flags to the read filter alone of a handle's fd: a kqueue's descriptor has no other.
+	function changeReadable(scheduler Count, entry Count, flags Count) returns bool
+		let change = __Raw.wrappingAdd(threadBlockSwitch(__Raw.threadContext()), right: threadBlockEventsOffset)
+		fillKevent(change, ident: __Raw.loadWord(entry, offset: entryHandleOffset), filter: macosEvfiltRead, flags: flags, key: entry)
+		return not failed(checkedInt(__Raw.callImport6("kevent", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: change, arg3: oneChange, arg4: noEvents, arg5: 0, arg6: noTimeout)))
+	end 'changeReadable'
 
 	// changeHandle makes a change of flags to both filters of a handle's fd.
 	function changeHandle(scheduler Count, entry Count, flags Count) returns bool

@@ -729,7 +729,7 @@ let schedPipeSerialOffset = 320 as Count
 // schedHandlesOffset is where the scheduler's record holds the address of the table that names the children and the results of subprocess spawns (a word that a handle packs a slot and the slot's generation into), 0 until the first spawn.
 let schedHandlesOffset = 328 as Count
 
-// schedProcessEntryFreeOffset is where the scheduler's record holds the first free event entry that was a process's, linked through entryLinkOffset, under the lock: such an entry is taken again only as a process's, since a system may still hold a notification keyed by it that no other kind of entry could tell from its own.
+// schedProcessEntryFreeOffset is where the scheduler's record holds the first free event entry that was a process's, linked through entryLinkOffset, under the lock: such an entry is taken again only as a process's (or, on Windows, as an open process's exit's, whose wait packet the system may have signalled), since a system may still hold a notification keyed by it that no other kind of entry could tell from its own.
 let schedProcessEntryFreeOffset = 336 as Count
 
 // schedMachinesOffset is where the scheduler's record holds how many threads it has started, the last one's number, under the scheduler's lock.
@@ -1287,6 +1287,18 @@ let linuxEpollRdhup = 8192 as Count
 // linuxEpollEt is EPOLLET: an event reported once as the fd becomes ready, not while it stays so.
 let linuxEpollEt = 2147483648 as Count
 
+// linuxPollIn is POLLIN: the event of a struct pollfd for data to read, which a pidfd has once its process has ended.
+let linuxPollIn = 1 as Count
+
+// linuxPollFdEventsOffset is where a struct pollfd holds the events asked for, 16 bits, after the fd.
+let linuxPollFdEventsOffset = 4 as Count
+
+// linuxPollFdReventsOffset is where a struct pollfd holds the events that came, 16 bits.
+let linuxPollFdReventsOffset = 6 as Count
+
+// linuxPollFdBytes is the size of a struct pollfd.
+let linuxPollFdBytes = 8 as Count
+
 // linuxAfInet is AF_INET, the family of a struct sockaddr_in, 16 bits at its start.
 let linuxAfInet = 2 as Count
 
@@ -1505,6 +1517,9 @@ let linuxFcntlSetDescriptorFlags = 2 as Count
 
 // linuxFcntlGetFlags is F_GETFL.
 let linuxFcntlGetFlags = 3 as Count
+
+// linuxFcntlDupCloseOnExec is F_DUPFD_CLOEXEC: a second fd of the same open file description, the lowest at or above the argument, that an execve closes.
+let linuxFcntlDupCloseOnExec = 1030 as Count
 
 // linuxRenameNoReplace is RENAME_NOREPLACE: a renameat2 that fails with EEXIST where new is there.
 let linuxRenameNoReplace = 1 as Count
@@ -2244,7 +2259,7 @@ let entryClosingOffset = 32 as Count
 // entryWaitingOffset is where an event entry holds how many green threads are in a wait on it, stepped atomically: a close waits until none is.
 let entryWaitingOffset = 40 as Count
 
-// entryLinkOffset is where a free event entry holds the next of the scheduler's free list.
+// entryLinkOffset is where a free event entry holds the next of the scheduler's free list, and an entry of a wait for an open process's end the next of the entries that the open process lists (process.maxon's waiterAdd).
 let entryLinkOffset = 48 as Count
 
 #if os(Windows)
@@ -2474,6 +2489,9 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysUname is uname(buffer): fills a struct new_utsname, whose nodename is the machine's name.
 	let linuxSysUname = 160 as Count
+
+	// linuxSysPpoll is ppoll(fds, count, timeout, signal mask, size of the mask): which of the fds are ready now, where the timeout is a timespec of 0.
+	let linuxSysPpoll = 73 as Count
 
 	// linuxEpollEventDataOffset is where a struct epoll_event, which x86-64 packs, holds its 64-bit data word, after the 32-bit events.
 	let linuxEpollEventDataOffset = 8 as Count
@@ -2726,6 +2744,9 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysUname is uname(buffer): fills a struct new_utsname, whose nodename is the machine's name.
 	let linuxSysUname = 63 as Count
+
+	// linuxSysPpoll is ppoll(fds, count, timeout, signal mask, size of the mask): which of the fds are ready now, where the timeout is a timespec of 0.
+	let linuxSysPpoll = 271 as Count
 
 	// linuxEpollEventDataOffset is where a struct epoll_event, which x86-64 packs, holds its 64-bit data word, after the 32-bit events.
 	let linuxEpollEventDataOffset = 4 as Count

@@ -264,6 +264,17 @@ function lowerProcessClose(mutates l Lowerer, p ast.Project, ms ast.ModuleState,
 	return konst(l, value: 0 as Word)
 end 'lowerProcessClose'
 
+// lowerProcessWait parks until an open process has ended, a deadline has passed, its word is closed or the coroutine is cancelled, and
+// gives which.
+function lowerProcessWait(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessWait, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessWait'
+
+// lowerProcessExitStatus gives the exit status of an open process that has ended, where the host gives it.
+function lowerProcessExitStatus(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessExitStatus, kind: IrKind.kindScalar, args: args)
+end 'lowerProcessExitStatus'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

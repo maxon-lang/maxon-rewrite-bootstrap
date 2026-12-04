@@ -4051,7 +4051,14 @@ so the code at `run` must have released and freed what the behaviour holds by th
   page of the page heap at a time, so each is aligned to its size and shares no line with a record of another kind), or a process's
   (`eventProcessNew`), ready once a child the caller started has exited: its pidfd (`pidfd_open`, Linux 5.3) registered as a
   handle on Linux, a kqueue `EVFILT_PROC` with `NOTE_EXIT` on macOS, and on Windows a job object that holds the child alone
-  and posts its "no process left" notification to the completion port, keyed by the entry. A wait
+  and posts its "no process left" notification to the completion port, keyed by the entry, or an open process's exit
+  (`eventExitNew`), one entry for each wait for the end of a process that a program opened, whoever started it: a duplicate of
+  the process's pidfd registered as a handle on Linux, a kqueue of its own that holds `EVFILT_PROC` with `NOTE_EXIT` (one filter
+  for a pid is all a kqueue holds, so one in the event queue's own kqueue would serve one wait only) and that the event queue's kqueue
+  reports readable, on macOS (the entry registers the read filter alone, and its unregister deletes that one filter and no other,
+  where a handle's deletes both: `kevent` stops a changelist at its first error; the kqueue reports the exit once, so the entry's
+  wait also reads its kqueue for the event, and a pid whose filter the kqueue refuses has no entry), and on Windows a wait completion packet (`NtCreateWaitCompletionPacket`, the calls the
+  wait timer uses) that ties the process's handle to the completion port, keyed by the entry. A wait
   (`eventWait`) ends at an event, at its deadline (a timer of the same heap, which a wait whose event came first takes
   off it, so a wait allocates nothing), at an eviction (`eventEvict`, which `eventForget` does before it waits out the
   waits in progress and takes the handle off the event queue) or at its coroutine's cancel; on Windows a wait that ends
@@ -8838,6 +8845,49 @@ their rule).
   for a process); macOS has no such figure without `proc_pid_rusage`, which needs a libSystem import, so it is unsupported there, as the
   most resident memory is. A figure absent for a process of another user is `denied` where the system says it refused it. The
   interpreter halts on the rows, so a program that opens a process is `// native-only`.
+- **`__Builtins.processWait` and `processExitStatus` are minimaxon's, additions beyond maxon, which cannot wait for a process that is
+  not its own child (the floor of the library's `ProcessHandle.waitExit`).** `processWait(handle, ms)` parks the calling green thread on
+  the event queue until the open process has ended, with no thread blocked and no poll or timer (`eventExitNew`; "The event queue"),
+  and answers `0` (it has ended, which a process that had already ended answers at once, without parking, and which stays true), `1`
+  (`ms` milliseconds, 0 for none, passed first: a deadline gives up the wait and ends nothing), `2` (the word was closed meanwhile),
+  `3` (the coroutine was cancelled), `4` (the process still runs and the host has no way to be told of its end: a Linux whose kernel
+  has no `pidfd_open`, a Windows without wait completion packets, or a refusal of the event queue; it polls nothing instead) or `-1`
+  for a word that names no open process. The answers come in that order: a word that names none is `-1`; a process that has ended is
+  `0` on every host, also where the wait could not be parked, since the question of whether it has ended is the details' own and
+  stays supported there (Windows: the process handle's signal; Linux without a pidfd: the `/proc/<pid>/stat` of the details, whose
+  file is gone, or names another start time, or is in the state of an ended process); only a process that still runs on such a host
+  is `4`. No test runs that path (nothing in the runtime switches it on, and the host that would take it cannot be had here): on
+  Linux it is a kernel before 5.3, which has no `pidfd_open` (`ENOSYS`), or a seccomp filter or a container that refuses it
+  (`EPERM`, `EACCES`, `EINVAL`; the open keeps no pidfd then); on Windows it is a system whose ntdll does not export
+  `NtCreateWaitCompletionPacket`, `NtAssociateWaitCompletionPacket` and `NtCancelWaitCompletionPacket`, which the runtime looks up by
+  name. Those are in the ntdll of Windows 8 (6.2) and later, by Geoff Chappell's tables of its exports, so no Windows that is still
+  supported lacks them; the one host known to is Wine in its builds that do not implement them (the runtime's `initWaitTimer` already
+  meets that case, and a Proton issue reports the missing export), where a wait for a running process answers `4` and an ended one `0`.
+  Any number of green threads may wait on one open process, or on several words that open one process, each with its
+  own deadline: a wait has an event entry of its own. `processClose` ends the waits that are parked on its word, each of which
+  answers `2`, and returns once they have. A wake of the event queue says only that the process may have ended, since an entry that
+  was freed and taken again may hold an event of its last owner, so the wait asks the host before each park, as it does first of all:
+  Windows by the process handle's signal (`WaitForSingleObject` of 0), Linux by a `ppoll` of 0 on the pidfd (`POLLIN` once the
+  process has ended, a zombie included), macOS by the unique id of the open and the zombie state of `PROC_PIDTBSDINFO`; macOS also
+  needs the pid's filter to bind to the process that was opened, which the question after the filter is added decides. On macOS
+  "ended" is the process's having begun its exit, not its being a zombie: xnu posts `NOTE_EXIT` (`proc_knote`) from `proc_exit`
+  (`bsd/kern/kern_exit.c`), which the last thread of the process to terminate runs (`thread_terminate_self` in `osfmk/kern/thread.c`,
+  once `task->active_thread_count` is 0), after every thread has been terminated and before `p_stat` is set to `SZOMB`, the state that
+  `proc_pidinfo` answers for, so no code of the process runs once the event is there, and an `atexit` handler has run in user space
+  before the exit began. That order is read in the source of xnu's main branch (apple-oss-distributions/xnu), not in the source of a
+  given macOS release, and it is seen on a Mac: a `proc_bsdinfo` read right after the event gave a running state in a few of
+  thousands of runs. The kqueue reports the event once, which is the
+  edge the event queue's kqueue reports once; a wake that finds the zombie not there yet would park for ever, so a wait also asks
+  its own kqueue for the exit event (`eventExitSeen`), and a process whose exit filter the kqueue refuses (`ESRCH`: gone or exiting)
+  is ended at once (`exitGone`). The first wait to see an end marks the record (and the other open records of the same process,
+  those opened after too) and wakes the waits that are parked on it, and every reader of a marked record, the details and so
+  `hasEnded` as the waits, answers ended while the system still shows the process mid-exit: none says it runs after another has
+  said it ended. A mark lives with its records: an open of the process after every marked record was closed asks the system alone,
+  and finds the zombie within the moments that the exit takes. The wait is an
+  event wait, so a program that waits only for a process is not quiet and meets no deadlock. `processExitStatus(handle)` is the exit
+  code of an ended process where the host gives it for any process, which is Windows' `GetExitCodeProcess` alone; Linux and macOS give
+  a child's status to the wait that reaps it and no more, so a process that is not this one's child has none, and the answer there is
+  `-1` (as it is for a process that runs and for a word that names no open process). The interpreter halts on the rows.
 - **`__Builtins.subprocessResultUsage` and `subprocessChildUsage` give the most memory a child had committed** (figure 4, bit 2 of
   figure 0) where the system keeps it of a process that has ended: Windows' peak pagefile usage. Linux and macOS do not (a reaped
   Linux child has no address space to read `VmPeak` from, `wait4` gives no such figure, and macOS's footprint peak is read from a live

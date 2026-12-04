@@ -103,6 +103,16 @@ function	Builtins	processList	static	mutates _ ManagedMemory with Byte, _ Natura
 function	Builtins	processOpen	static	_ Natural, _ Natural, _ Natural	FullRangeInt	-	ProcessOpen	-	ProcessHandle.open()
 function	Builtins	processDetails	static	_ FullRangeInt, mutates _ ManagedMemory with Byte, _ Natural	FullRangeInt	-	ProcessDetails	-	ProcessHandle.details()
 function	Builtins	processClose	static	_ FullRangeInt	-	-	ProcessClose	-	ProcessHandle.close()
+# processWait and processExitStatus are the floor of the library's ProcessHandle.waitExit. processWait parks the running green
+# thread until the open process has ended (the host tells the event queue, so no thread is blocked and nothing polls), and gives 0
+# once it has, at once where it had, 1 where the milliseconds (0 for none) passed first, 2 where the word was closed meanwhile, 3
+# where the coroutine was cancelled, 4 where the host has no way to be told of the end (a Linux with no pidfd_open, a Windows with no
+# wait completion packets, a refusal of the event queue), or a negative number for a word that names no open process. Any number of
+# green threads may wait on one open process. processExitStatus gives the exit status of an open process that has ended where the
+# host gives it for any process (Windows' exit code), or a negative number where it does not: a POSIX process that is not a child
+# of this one has none, and the status of a child is the child machinery's (a reaped child's), never an open process's.
+function	Builtins	processWait	static	_ FullRangeInt, _ Natural	FullRangeInt	-	ProcessWait	-	ProcessHandle.waitExit()
+function	Builtins	processExitStatus	static	_ FullRangeInt	FullRangeInt	-	ProcessExitStatus	-	ProcessHandle.waitExit()
 # hostname is the floor of the library's Process.hostname, which is no maxon function: a fresh buffer of the bytes of the
 # machine's name as Go's os.Hostname gives it, empty where the host cannot say.
 function	Builtins	hostname	static	-	ManagedMemory with Byte	-	ProcessHostname	-	Process.hostname()

@@ -935,6 +935,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsProcessClose(vm, f: f, x: x)
 		return
 	end 'rtOsProcessClose'
+	if symbol == ir.Rt.rtOsProcessWait 'rtOsProcessWait'
+		try entryOsProcessWait(vm, f: f, x: x)
+		return
+	end 'rtOsProcessWait'
+	if symbol == ir.Rt.rtOsProcessExitStatus 'rtOsProcessExitStatus'
+		try entryOsProcessExitStatus(vm, f: f, x: x)
+		return
+	end 'rtOsProcessExitStatus'
 	if symbol == ir.Rt.rtOsHostname 'rtOsHostname'
 		try entryOsHostname(vm, f: f, x: x)
 		return

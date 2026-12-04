@@ -396,7 +396,9 @@ end 'osProcessList'
 // what else makes the process the same one for as long as the record lives (macOS's unique id; the pidfd of Linux's, -1 where the
 // kernel has none), and what the host opened (a Windows process handle, a Linux pidfd, 0 on macOS). Open keeps the identity, and
 // every read of the details compares what the host says now with it, so a process whose id another process has taken is the
-// ended one, never the new one.
+// ended one, never the new one. The record holds also what the waits for the process's end share (osProcessWait): how many calls hold
+// it (the users, which a close waits to be none), whether it was closed, the first of the event entries that the waits have and its
+// lock, and whether the process has been seen to have ended, which it never stops having.
 let openPidOffset = 8 as Count
 
 let openStartOffset = 16 as Count
@@ -405,7 +407,17 @@ let openIdentityOffset = 24 as Count
 
 let openHostOffset = 32 as Count
 
-let openBytes = 40 as Count
+let openUsersOffset = 40 as Count
+
+let openClosingOffset = 48 as Count
+
+let openWaitersOffset = 56 as Count
+
+let openLockOffset = 64 as Count
+
+let openEndedOffset = 72 as Count
+
+let openBytes = 80 as Count
 
 // What an open answers where it opens nothing: the words of -1 (no process has the id, or none of that id started at the time asked
 // for), -2 (the user may not open it) and -3 (the open failed); and what the details of a word that names no open process answer.
@@ -436,17 +448,202 @@ function osProcessOpen(pid Count, start Count, check Count) returns Count
 		free(record)
 		return failure
 	end 'refused'
-	return handleInsert(record)
+	// A process that another open record of it was told has ended is ended for this record too, whatever the system still shows of
+	// it: asked once the record is in the table, so that a mark that is made meanwhile either finds it there or is seen here.
+	let word = handleInsert(record)
+	if processRecordsOfSame(record, mark: false) then __Raw.storeRelease(record, offset: openEndedOffset, value: set)
+	return word
 end 'osProcessOpen'
 
-// osProcessClose takes an open process's record out of the table, so that no word of it names anything, closes what the host opened
+// osProcessClose takes an open process's record out of the table, so that no word of it names anything, ends the waits that are
+// parked on it (they answer that it was closed) and waits for the calls that hold it to have returned, closes what the host opened
 // and frees the record.
 function osProcessClose(handle Count)
 	let record = handleFind(handle, kind: processKind, remove: true)
 	if record == 0 then return
+	endWaits(record)
 	hostCloseOpen(record)
 	free(record)
 end 'osProcessClose'
+
+// What a wait for an open process's end answers (osProcessWait): that the process has ended, that the deadline passed first, that the
+// word was closed meanwhile, that the coroutine was cancelled, that the host has no way to be told of the end, and, for a word that
+// names no open process, the word of -1. The host's having no way to be told is answered only for a process that still runs.
+let processWaitEnded = 0 as Count
+
+let processWaitExpired = 1 as Count
+
+let processWaitClosed = 2 as Count
+
+let processWaitCancelled = 3 as Count
+
+let processWaitUnsupported = 4 as Count
+
+let processWaitNoProcess = 0xFFFFFFFFFFFFFFFF as Count
+
+// What the exit status of an open process answers where the host gives none.
+let processExitUnknown = 0xFFFFFFFFFFFFFFFF as Count
+
+// endWaits says that a record has been closed, ends the waits that its entries are of, and waits until no call holds the record: a
+// wait that has not made its entry yet finds the record closed when it lists it (waiterAdd).
+function endWaits(record Count)
+	__Raw.storeRelease(record, offset: openClosingOffset, value: set)
+	spinLock(record, offset: openLockOffset)
+	var entry = __Raw.loadWord(record, offset: openWaitersOffset)
+	while entry != 0 'waits'
+		eventEvict(entry)
+		entry = __Raw.loadWord(entry, offset: entryLinkOffset)
+	end 'waits'
+	spinUnlock(record, offset: openLockOffset)
+	while __Raw.atomicAdd(record, offset: openUsersOffset, value: 0) != 0 'users'
+		greenYield()
+	end 'users'
+end 'endWaits'
+
+// waiterAdd lists the event entry of a wait among the record's, which a close ends, and says whether it did: not once the record is
+// closed. The list is the entries themselves, linked through the word that a free entry holds its successor in.
+function waiterAdd(record Count, entry Count) returns bool
+	spinLock(record, offset: openLockOffset)
+	let open = __Raw.loadWord(record, offset: openClosingOffset) == unset
+	if open 'listed'
+		__Raw.storeWord(entry, offset: entryLinkOffset, value: __Raw.loadWord(record, offset: openWaitersOffset))
+		__Raw.storeWord(record, offset: openWaitersOffset, value: entry)
+	end 'listed'
+	spinUnlock(record, offset: openLockOffset)
+	return open
+end 'waiterAdd'
+
+// waiterRemove takes the event entry of a wait out of the record's list, which waiterAdd put it in: once it is out no close touches it.
+function waiterRemove(record Count, entry Count)
+	spinLock(record, offset: openLockOffset)
+	if __Raw.loadWord(record, offset: openWaitersOffset) == entry 'first'
+		__Raw.storeWord(record, offset: openWaitersOffset, value: __Raw.loadWord(entry, offset: entryLinkOffset))
+	end 'first' else 'inside'
+		var before = __Raw.loadWord(record, offset: openWaitersOffset)
+		while __Raw.loadWord(before, offset: entryLinkOffset) != entry 'find'
+			before = __Raw.loadWord(before, offset: entryLinkOffset)
+		end 'find'
+		__Raw.storeWord(before, offset: entryLinkOffset, value: __Raw.loadWord(entry, offset: entryLinkOffset))
+	end 'inside'
+	spinUnlock(record, offset: openLockOffset)
+end 'waiterRemove'
+
+// processSeenEnded notes that the process of a record has ended, which it never stops having, and gives the answer of a wait for it.
+function processSeenEnded(record Count, own Count) returns Count
+	processMarkEnded(record, own: own)
+	return processWaitEnded
+end 'processSeenEnded'
+
+// processMarkEnded is the one truth that a process has ended, which every reader of the record answers from (a wait, the details,
+// and so the library's hasEnded) once any wait has been told: the system may say that the process still runs for a while after its
+// end was seen (macOS posts the exit before the process is a zombie), and no reader may say so after another has said that it ended.
+// The first to mark it says it to the others: the other records that name the same process (the same id and start time), and the
+// waits that are parked on this record, which wake and find the mark, each with an event of its own being no condition of theirs.
+// own is the entry of the wait that marks it, which is not woken (0 for none).
+function processMarkEnded(record Count, own Count)
+	if __Raw.atomicExchange(record, offset: openEndedOffset, value: set) != unset then return
+	_ = processRecordsOfSame(record, mark: true)
+	kickWaiters(record, own: own)
+end 'processMarkEnded'
+
+// kickWaiters wakes the waits that are parked on a record, each to ask again, but for the wait whose entry is own.
+function kickWaiters(record Count, own Count)
+	spinLock(record, offset: openLockOffset)
+	var entry = __Raw.loadWord(record, offset: openWaitersOffset)
+	while entry != 0 'waits'
+		if entry != own then eventKick(entry)
+		entry = __Raw.loadWord(entry, offset: entryLinkOffset)
+	end 'waits'
+	spinUnlock(record, offset: openLockOffset)
+end 'kickWaiters'
+
+// processRecordsOfSame marks the other open records of the record's process (the same id and start time) as ended, or says whether
+// one of them has been marked, under the table's lock, which holds every record that is live: the records of other kinds, and the
+// slots that are free, are no process's.
+function processRecordsOfSame(record Count, mark bool) returns bool
+	let table = handleTable()
+	let pid = wordAt(record, offset: openPidOffset)
+	let start = wordAt(record, offset: openStartOffset)
+	var found = false
+	spinLock(table, offset: tableLockOffset)
+	let used = __Raw.loadWord(table, offset: tableUsedOffset)
+	for slot in 0 upto used 'slots'
+		let at = slotAddress(table, slot: slot)
+		if __Raw.loadWord(at, offset: slotGenerationOffset) mod 2 == 1 'live'
+			let other = __Raw.loadWord(at, offset: slotRecordOffset)
+			if other != record and __Raw.loadWord(other, offset: childKindOffset) == processKind and wordAt(other, offset: openPidOffset) == pid and wordAt(other, offset: openStartOffset) == start 'same'
+				if mark and __Raw.atomicExchange(other, offset: openEndedOffset, value: set) == unset then kickWaiters(other, own: 0)
+				if __Raw.loadAcquire(other, offset: openEndedOffset) != unset then found = true
+			end 'same'
+		end 'live'
+	end 'slots'
+	spinUnlock(table, offset: tableLockOffset)
+	return found
+end 'processRecordsOfSame'
+
+// waitAnswerOf is the answer of a wait that did not end by the process's end, from the status of its event wait.
+function waitAnswerOf(status Count) returns Count
+	if status == eventExpired then return processWaitExpired
+	if status == eventClosed then return processWaitClosed
+	if status == eventCancelled then return processWaitCancelled
+	panic("runtime: a wait for the end of a process ended with a status that the event queue does not give a wait that was not readied")
+end 'waitAnswerOf'
+
+// waitOnEntry parks the running green thread on the event entry of a wait for the end of a record's process until the process has
+// ended, the deadline has passed, the entry is evicted (the close of the record) or the coroutine is cancelled. A wake says only that
+// the process may have ended: the entry may hold an event of its last owner, and a process that has ended is asked about, here and
+// before every park, so that an end that came before the entry was made is not waited for. The record's mark is asked first, which
+// another wait may have made and woken this one for, and the exit event of a host that reports it before it can be asked about
+// (eventExitSeen) comes before the host: an event that a wake used up is not reported again, so a wait that parked again for it would
+// not be woken.
+function waitOnEntry(record Count, entry Count, deadline Count) returns Count
+	while true 'wait'
+		if __Raw.loadAcquire(record, offset: openEndedOffset) != unset or eventExitSeen(entry) or hostEnded(record) then return processSeenEnded(record, own: entry)
+		let status = eventWait(entry, mode: eventRead, deadline: deadline)
+		if status != eventReady then return waitAnswerOf(status)
+	end 'wait'
+	panic("runtime: a wait for the end of a process left the loop that only its answers leave")
+end 'waitOnEntry'
+
+// waitForEnd waits for the end of the record's process, which it has been told already when it has been seen to end (and the host is
+// not asked), and gives the answer of the wait. The order of the answers is fixed: a process that has ended answers that it has, on
+// every host, whether or not the host can park a wait (hostEnded is the check that the details make too); only a process that still
+// runs, on a host that cannot park on it, answers that it is unsupported. The entry of the wait is the host's own for this one
+// (hostWatch), so that any number of waits may be parked on one process; a host that refuses to watch a process that has begun to
+// end (exitGone) says it has ended.
+function waitForEnd(record Count, deadline Count) returns Count
+	if __Raw.loadAcquire(record, offset: openEndedOffset) != unset or hostEnded(record) then return processSeenEnded(record, own: 0)
+	let entry = hostWatch(record)
+	if entry == exitGone then return processSeenEnded(record, own: 0)
+	if entry == noEntry then return processWaitUnsupported
+	var answer = processWaitClosed
+	if waiterAdd(record, entry: entry) 'listed'
+		answer = waitOnEntry(record, entry: entry, deadline: deadline)
+		waiterRemove(record, entry: entry)
+	end 'listed'
+	eventExitFree(entry)
+	return answer
+end 'waitForEnd'
+
+// osProcessWait parks the calling green thread until the open process that a word names has ended, until ms milliseconds (0 for none)
+// have passed, until the word is closed or until the coroutine is cancelled, and gives which (processWaitEnded and its kin); a process
+// that has ended already answers at once, even where the host cannot park a wait. It gives processWaitNoProcess for a word that names
+// no open process.
+function osProcessWait(handle Count, ms Count) returns Count
+	let record = handleFindHolding(handle, kind: processKind, remove: false, hold: openUsersOffset)
+	if record == 0 then return processWaitNoProcess
+	let answer = waitForEnd(record, deadline: runDeadline(ms))
+	_ = __Raw.atomicAdd(record, offset: openUsersOffset, value: stepDown)
+	return answer
+end 'osProcessWait'
+
+// osProcessExitStatus gives the exit status of the open process that a word names where it has ended and the host gives it for any
+// process, and processExitUnknown otherwise.
+function osProcessExitStatus(handle Count) returns Count
+	let record = handleFind(handle, kind: processKind, remove: false)
+	if record == 0 then return processExitUnknown
+	return hostExitStatus(record)
+end 'osProcessExitStatus'
 
 // detailsKnow notes in the details of a work block that a figure is known.
 function detailsKnow(work Count, figure Count)
@@ -494,6 +691,7 @@ function osProcessDetails(handle Count, buffer Count, capacity Count) returns Co
 	let work = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(processDetailsFixedBytes, right: detailsPathRoomBytes), right: detailsOwnerRoomBytes))
 	zeroRange(work, from: 0, count: processDetailsFixedBytes as ZeroedBytes)
 	hostDetails(record, work: work)
+	if __Raw.loadAcquire(record, offset: openEndedOffset) != unset then detailsEnd(work)
 	let pathLength = wordAt(work, offset: processDetailsPathLengthOffset)
 	let ownerLength = wordAt(work, offset: processDetailsOwnerLengthOffset)
 	let pathPadded = wordPadded(pathLength)
@@ -1503,6 +1701,63 @@ end 'foundReport'
 		if host != noPidfd then closeFd(host)
 	end 'hostCloseOpen'
 
+	// The room of the pidfd's poll: a struct pollfd, then the timespec of 0 that makes the poll a look.
+	let pollProbeBytes = (linuxPollFdBytes + linuxTimespecBytes) as Count
+
+	// statEnded is whether the process has ended by its /proc/<pid>/stat, the one check of the details, for a record that has no pidfd:
+	// the file is gone, it names another process (the start time is not the one the open kept) or its state is that of an ended one. A
+	// stat that the system refuses to this user says nothing, and the process is taken to run.
+	function statEnded(record Count) returns bool
+		let scratch = alloc(__Raw.wrappingAdd(detailsStatBytes, right: statNumbersBytes))
+		let length = readProcFile(wordAt(record, offset: openPidOffset), file: "stat", buffer: scratch, room: detailsStatBytes)
+		var ended = false
+		if failed(length) 'unread'
+			ended = errnoOf(length) != linuxEacces and errnoOf(length) != linuxEperm
+		end 'unread' else 'read'
+			let close = closeParenOf(scratch, length: length)
+			let numbers = fieldAt(scratch, offset: detailsStatBytes)
+			let read = statNumbers(scratch, length: length, close: close, numbers: numbers) if close != 0 else 0
+			if statIsOther(record, numbers: numbers, read: read) 'other'
+				ended = true
+			end 'other' else 'same'
+				ended = statStateEnded(scratch, length: length, close: close)
+			end 'same'
+		end 'read'
+		free(scratch)
+		return ended
+	end 'statEnded'
+
+	// hostEnded is whether the process has ended, whoever started it, which the pidfd says by being readable: a poll of 0 asks it, and
+	// a poll that a signal broke off says nothing, since the event of the wait that follows comes all the same. A record that has no
+	// pidfd (an old kernel) asks the stat, as the details do.
+	function hostEnded(record Count) returns bool
+		let host = wordAt(record, offset: openHostOffset)
+		if host == noPidfd then return statEnded(record)
+		let block = alloc(pollProbeBytes)
+		zeroRange(block, from: 0, count: pollProbeBytes as ZeroedBytes)
+		__Raw.storeWord32(block, offset: 0, value: host)
+		__Raw.storeWord16(block, offset: linuxPollFdEventsOffset, value: linuxPollIn)
+		let ready = __Raw.syscall5(linuxSysPpoll, arg1: block, arg2: 1, arg3: fieldAt(block, offset: linuxPollFdBytes), arg4: 0, arg5: linuxSignalMaskBytes)
+		let ended = not failed(ready) and ready > 0 and __Raw.loadWord16(block, offset: linuxPollFdReventsOffset) != 0
+		free(block)
+		return ended
+	end 'hostEnded'
+
+	// hostWatch gives the event entry of one wait for the end of the process, which is a duplicate of its pidfd that epoll registers
+	// (eventExitNew), or noEntry where the record has no pidfd: there is no way to be told of a process's end without one, other than
+	// by asking again and again, which no wait here does. (A wait asks hostEnded first, which the stat answers for such a record, so
+	// only a process that is running gets there.)
+	function hostWatch(record Count) returns Count
+		let host = wordAt(record, offset: openHostOffset)
+		if host == noPidfd then return noEntry
+		return eventExitNew(host)
+	end 'hostWatch'
+
+	// hostExitStatus is none: the kernel gives the status of a child of this process alone, to the wait that reaps it.
+	function hostExitStatus(record Count) returns Count
+		return processExitUnknown
+	end 'hostExitStatus'
+
 	// statusValue is whether a line of a status's bytes starts with the key, and then stores the number after the key (and its
 	// blanks), which is the first of the line's numbers, at an address.
 	function statusValue(status Count, length Count, key String, valueAddress Count) returns bool
@@ -1573,6 +1828,19 @@ end 'foundReport'
 		end 'refused'
 	end 'detailsPathOf'
 
+	// statIsOther is whether a stat that was read (statNumbers' bits) is not the open process's: it has no start time, or one that is not
+	// the one the open kept, so that it is the id's new process.
+	function statIsOther(record Count, numbers Count, read Count) returns bool
+		return (read and statBitStart) == 0 or __Raw.loadWord(numbers, offset: statStartOffset) != wordAt(record, offset: openStartOffset)
+	end 'statIsOther'
+
+	// statStateEnded is whether the state letter after the command's closing parenthesis of a stat of length bytes is that of a
+	// process that has ended.
+	function statStateEnded(scratch Count, length Count, close Count) returns bool
+		let stateAt = __Raw.wrappingAdd(close, right: 2)
+		return stateAt < length and endedState(__Raw.loadByte(scratch, offset: stateAt))
+	end 'statStateEnded'
+
 	// detailsFromStat notes what the stat of the process says (length bytes of it are in the scratch): its CPU times and resident
 	// memory, and whether it has ended. A stat whose start time is not the one the open kept is another process's, the id's new
 	// one, which says nothing of this one but that it has ended.
@@ -1580,12 +1848,11 @@ end 'foundReport'
 		let close = closeParenOf(scratch, length: length)
 		let numbers = fieldAt(scratch, offset: detailsStatBytes)
 		let read = statNumbers(scratch, length: length, close: close, numbers: numbers) if close != 0 else 0
-		if (read and statBitStart) == 0 or __Raw.loadWord(numbers, offset: statStartOffset) != wordAt(record, offset: openStartOffset) 'other'
+		if statIsOther(record, numbers: numbers, read: read) 'other'
 			detailsEnd(work)
 			return false
 		end 'other'
-		let stateAt = __Raw.wrappingAdd(close, right: 2)
-		if stateAt < length and endedState(__Raw.loadByte(scratch, offset: stateAt)) then detailsEnd(work)
+		if statStateEnded(scratch, length: length, close: close) then detailsEnd(work)
 		let known = statFigures(numbers, read: read, tickNanos: listTickNanos(), pageBytes: auxiliaryValue(linuxAtPagesz), userAddress: fieldAt(work, offset: processDetailsUserNanosOffset), systemAddress: fieldAt(work, offset: processDetailsSystemNanosOffset), residentAddress: fieldAt(work, offset: processDetailsResidentOffset))
 		if (known and processKnownTimes) != 0 then detailsKnow(work, figure: processDetailTimes)
 		if (known and processKnownResident) != 0 and wordAt(work, offset: processDetailsEndedOffset) == 0 then detailsKnow(work, figure: processDetailResident)
@@ -2003,6 +2270,33 @@ end 'foundReport'
 
 	function hostCloseOpen(record Count)
 	end 'hostCloseOpen'
+
+	// hostEnded is whether the process has ended: the unique id that the open kept names no process of this id now, or the process
+	// of that id is a zombie, which has ended and is not yet waited for.
+	function hostEnded(record Count) returns bool
+		let pid = wordAt(record, offset: openPidOffset)
+		var unique = 0 as Count
+		var parent = 0 as Count
+		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or unique != wordAt(record, offset: openIdentityOffset) then return true
+		let info = alloc(macosProcBsdInfoBytes)
+		let zombie = bsdInfoOf(pid, info: info) and __Raw.loadWord32(info, offset: macosBsdInfoStatusOffset) == (stateZombie as Count)
+		free(info)
+		return zombie
+	end 'hostEnded'
+
+	// hostWatch gives the event entry of one wait for the end of the process, which is a kqueue of its own with the exit filter of the
+	// pid (eventExitNew), or exitGone where the kqueue refuses the filter because the process has begun to exit. The filter binds to
+	// the process that has the pid when it is added, so the wait asks hostEnded after this, which finds the pid taken by another
+	// process by the unique id. A process that has ended, on macOS, is one that has begun its exit: the kqueue's exit event is the
+	// end (eventExitSeen), which comes before the process is a zombie that hostEnded finds.
+	function hostWatch(record Count) returns Count
+		return eventExitNew(wordAt(record, offset: openPidOffset))
+	end 'hostWatch'
+
+	// hostExitStatus is none: the system gives the status of a child of this process alone, to the wait that reaps it.
+	function hostExitStatus(record Count) returns Count
+		return processExitUnknown
+	end 'hostExitStatus'
 
 	// detailsFromTask notes the memory and CPU figures that PROC_PIDTASKINFO gives, or that the system refused them: the call is
 	// refused for a process of another user, which is then no more than denied, where the process still runs. The peak of the
@@ -2652,6 +2946,28 @@ end 'foundReport'
 	function hostCloseOpen(record Count)
 		closeHandle(wordAt(record, offset: openHostOffset))
 	end 'hostCloseOpen'
+
+	// hostEnded is whether the process has ended, which its handle says by being signalled: it holds the process object, so it
+	// says so for any process, whoever started it.
+	function hostEnded(record Count) returns bool
+		return dword(__Raw.callImport2("WaitForSingleObject", arg1: wordAt(record, offset: openHostOffset), arg2: noWait)) == waitObjectSignalled
+	end 'hostEnded'
+
+	// hostWatch gives the event entry of one wait for the end of the process, which is a wait completion packet tied to its handle
+	// (eventExitNew), or noEntry where the system has no such packets.
+	function hostWatch(record Count) returns Count
+		return eventExitNew(wordAt(record, offset: openHostOffset))
+	end 'hostWatch'
+
+	// hostExitStatus is the exit code of a process that has ended, which Windows gives for any process whose handle asks to query it:
+	// a process that is still running has the code STILL_ACTIVE, which the handle's signal tells from a process that ended with
+	// that number.
+	function hostExitStatus(record Count) returns Count
+		if not hostEnded(record) then return processExitUnknown
+		var code = 0 as Count
+		if dword(__Raw.callImport2("GetExitCodeProcess", arg1: wordAt(record, offset: openHostOffset), arg2: __Raw.addressOf(code))) == 0 then return processExitUnknown
+		return dword(code)
+	end 'hostExitStatus'
 
 	// putSidNumber writes the decimal text of a number after a dash at an address and gives where the text ends.
 	function putSidNumber(at Count, number Count) returns Count

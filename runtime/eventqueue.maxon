@@ -26,6 +26,14 @@
 //   (pidfd_open, the kernel's from 5.3), which an entry of a handle holds and epoll reports readable once the process has
 //   ended; on macOS a kqueue's EVFILT_PROC with NOTE_EXIT; on Windows a job object that holds the process and the tree it starts, whose
 //   notification of the process's own exit is a completion posted to the port, keyed by the entry.
+// - An open process's exit (eventExitNew), the exit of any process that a program has opened, which readies a wait in the mode
+//   eventRead once the process has ended, with no thread of the runtime's to wait on it either. Each wait has an entry of its own, so
+//   that any number of waits may be parked on one process, each with its own deadline and its own end: on Linux a duplicate of the
+//   process's pidfd, which epoll registers as an fd of its own; on macOS a kqueue of its own that holds the EVFILT_PROC filter with
+//   NOTE_EXIT (a kqueue holds one such filter for a pid, so a filter in the event queue's own kqueue would give the exit to one of
+//   the waits only, or take it from a child's), which the event queue's kqueue reports readable; on Windows a wait completion
+//   packet that ties the process's handle to the port, keyed by the entry. Its event only says that the process may have ended: the
+//   waiter asks the host once it is woken, since an entry that was freed and taken again may hold an event of its last owner.
 //
 // An event that comes while no green thread waits is kept in the state word (eventQueued), and the next wait takes it
 // at once. A wait (eventWait) ends with a status: eventReady, or, its wake claimed in the state word before an event's,
@@ -52,6 +60,10 @@ let eventBreakKey = 1 as Count
 
 // noEntry is eventRegister's result for a handle that the event queue refuses.
 let noEntry = 0 as Count
+
+// exitGone is eventExitNew's result where the host says, as the entry is made, that the process has ended or has begun to end, which
+// no event is reported for: there is no entry. No entry's address is 1.
+let exitGone = 1 as Count
 
 // The modes of a wait, each the offset of its state word.
 let eventRead = entryReadStateOffset
@@ -95,6 +107,14 @@ let entryKindProcess = 3 as Count
 // A socket's entry on Windows, whose readiness is a poll of AFD (windows_poll.maxon) in place of the operation of a handle's.
 #if os(Windows)
 	let entryKindSocket = 4 as Count
+#endif
+
+// An open process's exit's entry on Windows and macOS. On Windows its readiness is the completion of a wait packet, and the entry has
+// the free list of a process's (freeListOf): a packet that the system has signalled and not yet delivered may arrive after the entry
+// is free. On macOS it is a kqueue's descriptor that holds the read filter alone (macos_green.maxon), which its unregister must know to
+// take off that filter and no other.
+#if os(Windows) or os(macOS)
+	let entryKindExit = 5 as Count
 #endif
 
 let nanosPerMilli = 1000000 as Count
@@ -181,6 +201,37 @@ function eventProcessFree(entry Count)
 	eventForget(entry)
 	processWatchClose(handle)
 end 'eventProcessFree'
+
+// eventExitNew gives the entry for one wait for the exit of an open process, whose eventWait in the mode eventRead ends with
+// eventReady when the process may have ended (the caller asks the host, as a wake of any entry says nothing of its process, and asks
+// eventExitSeen for what a host may know before it says so), noEntry where the host cannot tell the event queue of a process's exit,
+// or exitGone where the host refuses to watch a process that has begun to end (macOS). The process is named as the host holds it for
+// this: its handle on Windows, its pidfd on Linux (which the entry duplicates), its pid on macOS, which the caller has asked the host
+// about after the entry was made, so that a pid that was taken by another process meanwhile is seen. eventExitFree gives the entry
+// back, once no wait on it is in progress.
+function eventExitNew(process Count) returns Count
+	return exitWatchNew(schedulerOf(__Raw.threadContext()), process: process)
+end 'eventExitNew'
+
+// eventExitSeen is whether the entry of an exit has taken the event of the exit itself, which a host may report before the process
+// can be asked about: macOS's kqueue says the process has begun its exit (it can run no more code) before the process is a zombie
+// that the system answers for. A host that reports the end only when the process is asked about (Linux's pidfd, Windows' handle)
+// has nothing to say here. Seeing it ends the entry's exit for good, so it is asked until it says so.
+function eventExitSeen(entry Count) returns bool
+	return exitWatchSeen(entry)
+end 'eventExitSeen'
+
+// eventKick gives the wait that is parked on an entry's mode eventRead an event from a thread that is not the host's, so that it
+// wakes and asks again, or keeps the event for its next wait, as the take of a host's event does (eventQueuedInto).
+function eventKick(entry Count)
+	let waiter = __Raw.atomicExchange(entry, offset: eventRead, value: eventQueued)
+	if waiter <= eventClaimedByCancel or isArmedWord(waiter) then return
+	ready(__Raw.threadContext(), g: waiter)
+end 'eventKick'
+
+function eventExitFree(entry Count)
+	exitWatchFree(entry)
+end 'eventExitFree'
 
 // eventProcessOrphan gives up the wait for a process that the caller started and that may still run, and has the event queue reap
 // it when it ends, which no green thread waits for (a thread of the runtime that waited would be live, and keep the program from
@@ -433,6 +484,9 @@ end 'eventDisarm'
 // entry is free, and it would be taken for an event of another kind of entry if one of those were made of it.
 function freeListOf(kind Count) returns Count
 	if kind == entryKindProcess then return schedProcessEntryFreeOffset
+	#if os(Windows)
+		if kind == entryKindExit then return schedProcessEntryFreeOffset
+	#endif
 	return schedEntryFreeOffset
 end 'freeListOf'
 
@@ -739,7 +793,7 @@ end 'tookBreak'
 			if message == jobMessageActiveProcessZero then return eventQueuedInto(key, mode: eventRead, list: list)
 			return list
 		end 'process'
-		if kind == entryKindUser then return eventQueuedInto(key, mode: eventRead, list: list)
+		if kind == entryKindUser or kind == entryKindExit then return eventQueuedInto(key, mode: eventRead, list: list)
 		if kind == entryKindHandle and overlapped == __Raw.wrappingAdd(key, right: entryWriteOverlappedOffset) 'write'
 			return eventQueuedInto(key, mode: eventWrite, list: list)
 		end 'write'
@@ -923,4 +977,45 @@ end 'tookBreak'
 	function processWatchClose(job Count)
 		closeHandle(job)
 	end 'processWatchClose'
+
+	// exitWatchNew makes a wait completion packet that ties a process's handle (opened with SYNCHRONIZE) to the port, keyed by an entry
+	// of its own, which the handle's becoming signalled completes; the entry holds the packet. A packet is tied to one object once, so
+	// a process that every wait of it has one for needs no job object, which a process joins one of only, and a foreign process cannot
+	// be put into one of ours. The three calls are ntdll's, found by name as initWaitTimer finds them, and where the system has none
+	// of them there is no entry. A handle that is signalled already is not tied, and the system says so: the entry has its event kept.
+	function exitWatchNew(scheduler Count, process Count) returns Count
+		let native = libraryLoaded("ntdll.dll")
+		let create = libraryFunction(native, name: "NtCreateWaitCompletionPacket")
+		let associate = libraryFunction(native, name: "NtAssociateWaitCompletionPacket")
+		if create == 0 or associate == 0 or libraryFunction(native, name: "NtCancelWaitCompletionPacket") == 0 then return noEntry
+		var packet = 0 as Count
+		_ = __Raw.callHost3(create, arg1: __Raw.addressOf(packet), arg2: genericAll, arg3: 0)
+		if packet == 0 then return noEntry
+		let entry = entryTake(scheduler, kind: entryKindExit, handle: packet)
+		var signaled = 0 as Count
+		let tied = dword(__Raw.callHost8(associate, arg1: packet, arg2: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg3: process, arg4: entry, arg5: 0, arg6: 0, arg7: 0, arg8: __Raw.addressOf(signaled)))
+		if tied != statusSuccess 'untied'
+			entryGive(scheduler, entry: entry)
+			closeHandle(packet)
+			return noEntry
+		end 'untied'
+		if (signaled and signaledByte) != 0 then __Raw.storeRelease(entry, offset: eventRead, value: eventQueued)
+		return entry
+	end 'exitWatchNew'
+
+	// exitWatchFree cancels the packet of an entry, which takes a completion that the system has queued and no thread has taken out of
+	// the port, closes it and gives the entry back. A completion that a thread took already finds an entry that is free or another
+	// wait's, whose waiter asks the host.
+	function exitWatchFree(entry Count)
+		let packet = __Raw.loadWord(entry, offset: entryHandleOffset)
+		let cancel = libraryFunction(libraryLoaded("ntdll.dll"), name: "NtCancelWaitCompletionPacket")
+		_ = __Raw.callHost2(cancel, arg1: packet, arg2: 1)
+		closeHandle(packet)
+		entryGive(schedulerOf(__Raw.threadContext()), entry: entry)
+	end 'exitWatchFree'
+
+	// exitWatchSeen has nothing to say: the packet completes only once the process's handle is signalled, which the caller asks.
+	function exitWatchSeen(entry Count) returns bool
+		return false
+	end 'exitWatchSeen'
 #endif

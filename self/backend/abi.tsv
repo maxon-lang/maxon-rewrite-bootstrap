@@ -388,7 +388,7 @@ const	schedMonitorTimerOffset	38	words	runtime	-	where the scheduler's record ho
 const	schedEntryFreeOffset	39	words	runtime	-	where the scheduler's record holds the first free event entry, linked through entryLinkOffset, under the lock: an entry is never given back to the system, so an event the event queue took for one before it was freed finds an entry still, as Go keeps its pollDescs.
 const	schedPipeSerialOffset	40	words	runtime	-	where the scheduler's record holds the serial of the next pipe that eventPipe names, on Windows, stepped atomically.
 const	schedHandlesOffset	41	words	runtime	-	where the scheduler's record holds the address of the table that names the children and the results of subprocess spawns (a word that a handle packs a slot and the slot's generation into), 0 until the first spawn.
-const	schedProcessEntryFreeOffset	42	words	runtime	-	where the scheduler's record holds the first free event entry that was a process's, linked through entryLinkOffset, under the lock: such an entry is taken again only as a process's, since a system may still hold a notification keyed by it that no other kind of entry could tell from its own.
+const	schedProcessEntryFreeOffset	42	words	runtime	-	where the scheduler's record holds the first free event entry that was a process's, linked through entryLinkOffset, under the lock: such an entry is taken again only as a process's (or, on Windows, as an open process's exit's, whose wait packet the system may have signalled), since a system may still hold a notification keyed by it that no other kind of entry could tell from its own.
 const	schedMachinesOffset	43	words	runtime	-	where the scheduler's record holds how many threads it has started, the last one's number, under the scheduler's lock.
 const	schedPreemptOffOffset	44	words	runtime	-	where the scheduler's record holds 1 when MAXON_PREEMPT is off, so the monitor takes no processor from the thread holding it, resolved before main runs.
 const	schedWriterCountOffset	45	words	runtime	-	where the scheduler's record holds how many fds the writers' list holds on Linux: those of the files open for writing through an open file, which the child of a clone closes before its execve; changed under the lock by a thread that holds the fork lock shared, and read by a clone, which holds it alone.
@@ -724,6 +724,7 @@ const	linuxSysSetsockopt	54	plain	runtime	208	setsockopt(fd, level, option, valu
 const	linuxSysGetsockopt	55	plain	runtime	209	getsockopt(fd, level, option, value, value length).
 const	linuxSysPrlimit64	302	plain	runtime	261	prlimit64(pid, resource, new limit, old limit): reads or sets a limit of a process, 0 for the caller, as Go's syscall package does.
 const	linuxSysUname	63	plain	runtime	160	uname(buffer): fills a struct new_utsname, whose nodename is the machine's name.
+const	linuxSysPpoll	271	plain	runtime	73	ppoll(fds, count, timeout, signal mask, size of the mask): which of the fds are ready now, where the timeout is a timespec of 0.
 
 # epoll and eventfd.
 const	linuxEpollCloexec	0x80000	plain	runtime	-	EPOLL_CLOEXEC: the event queue is closed in a child that execs.
@@ -738,6 +739,10 @@ const	linuxEpollRdhup	0x2000	plain	runtime	-	EPOLLRDHUP: an fd whose other end h
 const	linuxEpollEt	0x80000000	plain	runtime	-	EPOLLET: an event reported once as the fd becomes ready, not while it stays so.
 const	linuxEpollEventDataOffset	4	plain	runtime	8	where a struct epoll_event, which x86-64 packs, holds its 64-bit data word, after the 32-bit events.
 const	linuxEpollEventBytes	12	plain	runtime	16	the size of a packed struct epoll_event.
+const	linuxPollIn	1	plain	runtime	-	POLLIN: the event of a struct pollfd for data to read, which a pidfd has once its process has ended.
+const	linuxPollFdEventsOffset	4	plain	runtime	-	where a struct pollfd holds the events asked for, 16 bits, after the fd.
+const	linuxPollFdReventsOffset	6	plain	runtime	-	where a struct pollfd holds the events that came, 16 bits.
+const	linuxPollFdBytes	8	plain	runtime	-	the size of a struct pollfd.
 
 # Sockets (<sys/socket.h>, <netinet/in.h>, <netinet/tcp.h>), the same on x64 and arm64.
 const	linuxAfInet	2	plain	runtime	-	AF_INET, the family of a struct sockaddr_in, 16 bits at its start.
@@ -833,6 +838,7 @@ const	linuxOpenNonblock	0x800	plain	runtime	-	O_NONBLOCK: a write that would wai
 const	linuxFcntlGetDescriptorFlags	1	plain	runtime	-	F_GETFD: fails with EBADF for an fd that is not open.
 const	linuxFcntlSetDescriptorFlags	2	plain	runtime	-	F_SETFD: with 0, an fd that an execve keeps.
 const	linuxFcntlGetFlags	3	plain	runtime	-	F_GETFL.
+const	linuxFcntlDupCloseOnExec	1030	plain	runtime	-	F_DUPFD_CLOEXEC: a second fd of the same open file description, the lowest at or above the argument, that an execve closes.
 const	linuxRenameNoReplace	1	plain	runtime	-	RENAME_NOREPLACE: a renameat2 that fails with EEXIST where new is there.
 const	linuxOpenPath	0x280000	plain	runtime	-	O_PATH | O_CLOEXEC: an fd that names a file without opening it for reading or writing, as a path is resolved through.
 const	linuxFcntlSetFlags	4	plain	runtime	-	F_SETFL.
@@ -1159,7 +1165,7 @@ entry	entryWriteStateOffset	2	2	where an event entry holds the state of a wait t
 entry	entryKindOffset	3	3	where an event entry holds what it is: free, a user event, or a handle.
 entry	entryClosingOffset	4	4	where an event entry holds 1 once it is evicted, so its waits end and a wait after ends at once.
 entry	entryWaitingOffset	5	5	where an event entry holds how many green threads are in a wait on it, stepped atomically: a close waits until none is.
-entry	entryLinkOffset	6	6	where a free event entry holds the next of the scheduler's free list.
+entry	entryLinkOffset	6	6	where a free event entry holds the next of the scheduler's free list, and an entry of a wait for an open process's end the next of the entries that the open process lists (process.maxon's waiterAdd).
 entry	entryReadOverlappedOffset	7	-	where an event entry holds the OVERLAPPED of a read of its handle, four words, whose completion readies the wait to read; only Windows' entry has it.
 entry	entryWriteOverlappedOffset	11	-	where an event entry holds the OVERLAPPED of a write of its handle, four words, whose completion readies the wait to write; only Windows' entry has it.
 entry	entryOrphanOffset	15	7	where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle.

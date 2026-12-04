@@ -325,7 +325,9 @@ entry	OsExecutablePathBytes	rt.os.executablePathBytes	Os	call	change	() -> ByteA
 entry	OsProcessList	rt.os.processList	Os	call	change	(buffer ByteArray, capacity) -> Count: fills the buffer with a record of every process the host lists, the figures of each that the same source gives, as many bytes as fit of the capacity and of the buffer's length, and gives the bytes the whole listing needs, or the word of -1 where the host could not list the processes
 entry	OsProcessOpen	rt.os.processOpen	Os	call	change	(pid, start, check) -> a word that names the opened process (Windows' process handle, Linux's pidfd where there is one, macOS's unique id), or the word of -1 where no process has the id (or, where check is not 0, none of that id started at the raw start time), -2 where the user may not open it and -3 where the open failed
 entry	OsProcessDetails	rt.os.processDetails	Os	call	change	(handle, buffer ByteArray, capacity) -> Count: fills the buffer with one record of what the host says of the open process now, as many bytes as fit of the capacity and of the buffer's length, and gives the bytes the whole record needs, or the word of -1 for a word that names no open process
-entry	OsProcessClose	rt.os.processClose	Os	call	change	(handle): ends the open process's record and closes what the host gave for it, which does nothing for a word that names no open process
+entry	OsProcessClose	rt.os.processClose	Os	call	change	(handle): ends the open process's record and closes what the host gave for it, which does nothing for a word that names no open process, and ends the waits that are parked on it first (they answer 2) and waits for them to have returned
+entry	OsProcessWait	rt.os.processWait	Os	call	change	(handle, ms) -> Count: parks the calling green thread until the open process has ended (0), until ms milliseconds (0 for none) have passed (1), until the word is closed (2) or the coroutine is cancelled (3), or answers at once where the process has ended already, 4 where the host has no way to be told of the end without polling (a Linux with no pidfd_open, a Windows with no wait completion packets, a refusal of the event queue), and the word of -1 for a word that names no open process; any number of green threads may wait on one open process
+entry	OsProcessExitStatus	rt.os.processExitStatus	Os	call	change	(handle) -> Count: the exit status of the ended open process where the host gives it for any process (Windows' exit code), and the word of -1 where it does not (the process runs, the host gives only a child's, or the word names no open process)
 entry	OsHostname	rt.os.hostname	Os	call	change	() -> ByteArray: the machine's name as Go's os.Hostname gives it (Linux's uname nodename, or /proc/sys/kernel/hostname where that is empty or 64 bytes or more; macOS's kern.hostname; Windows' physical DNS host name), empty where the host cannot say
 entry	PagesReserve	rt.pages.reserve	Os	call	change	(bytes) -> base: pages of their own, committed, or 0 where the system refuses
 entry	PagesRelease	rt.pages.release	Os	call	change	(base, bytes): gives the pages back to the system
@@ -791,6 +793,8 @@ function	OsProcessList	osProcessList(buffer Count, capacity Count) Count
 function	OsProcessOpen	osProcessOpen(pid Count, start Count, check Count) Count
 function	OsProcessDetails	osProcessDetails(handle Count, buffer Count, capacity Count) Count
 function	OsProcessClose	osProcessClose(handle Count)
+function	OsProcessWait	osProcessWait(handle Count, ms Count) Count
+function	OsProcessExitStatus	osProcessExitStatus(handle Count) Count
 function	OsHostname	osHostname() Count
 function	PagesReserve	pagesReserve(bytes Count) Count
 function	PagesRelease	pagesRelease(base Count, bytes Count)
