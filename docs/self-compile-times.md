@@ -586,6 +586,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 4bb6a450 | runtime: a broken pipe at standard output or error ends the program by SIGPIPE, whatever it inherited | 209958 | 2957 | 2973 | 2886 | 8896693 | 824.6 | — | desky x64-windows | C2 +4.5%, ms per 1000 lines +4.6% | 1941 |
 | 2026-12-03 | 7a20a1f7 | The macOS process listing reads a refused process's state into the listing's scratch | 209958 | 1757 | 1765 | 1753 | 8621188 | 818.6 | — | joyces-macbook-pro.local arm64-macos |  | 1129 |
 | 2026-12-03 | 85344aef | A system call's scratch goes through the uncounted doors wherever it is freed after exitBlocking | 209958 | 2791 | 2834 | 2695 | 8896693 | 822.1 | — | desky x64-windows |  | 1831 |
+| 2026-12-03 | a6bfe992 | driver: a path of tests that names nothing is a usage error, not a panic | 209973 | 2663 | 2656 | 2643 | 8897205 | 813.5 | — | desky x64-windows |  | 1927 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
