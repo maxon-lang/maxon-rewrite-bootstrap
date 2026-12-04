@@ -61,8 +61,8 @@ and `passedrows` and `selftime union`, merges of text that a landing's rebase ru
   written, interleaved; the lines the gate reads from it (the counts, `LOST`, `NEW`, `DROPPED`) are on standard output.
 - `gate selftime` sets the processor time that the machine's other processes used between a listing just before and one just after each
   timed build against the build's time, and times a build on a busy machine again, where the Go looked every half second while they ran
-  for a minimaxon build by name and recorded nothing when it found one. Its Commit MB cell is a dash: the library gives a child's peak resident memory and not its
-  peak commit.
+  for a minimaxon build by name and recorded nothing when it found one. Its Commit MB cell is the build's `ProcessUse.peakCommit`, a dash on Linux and macOS,
+  where the system keeps no such figure of a child that has ended.
 - `gate land` refreshes the landing lock between the steps of its checks once it is 5 minutes old, where the Go refreshed it every 5 minutes from a
   goroutine; an interrupted landing leaves the lock to go stale (15 minutes), where the Go let it go on Ctrl-C; and the landing does not clean `bin/` before each step (every other command cleans it when it starts).
 - `gate preempt` runs its builds in rounds of three, each a coroutine of the command, where the Go kept three running at once.

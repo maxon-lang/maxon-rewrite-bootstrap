@@ -19,14 +19,16 @@ public type CpuTime
 	end 'total'
 end 'CpuTime'
 
-/// What a process used while it ran: its processor time and the most memory it held resident at once. Each figure is a `Reading`,
-/// since a host may give one and not the other, and a figure the host does not give is absent, never 0.
+/// What a process used while it ran: its processor time, the most memory it held resident at once and the most memory it had
+/// committed at once. Each figure is a `Reading`, since a host may give one and not the other, and a figure the host does not give
+/// is absent, never 0.
 /// @category System
 public type ProcessUse
 	public let cpu as core.Reading with CpuTime
 	public let peakResident as core.Reading with ByteCount
+	public let peakCommit as core.Reading with ByteCount
 
-	public static function create(consumes cpu core.Reading with CpuTime, consumes peakResident core.Reading with ByteCount) returns ProcessUse
-		return ProcessUse{cpu: cpu, peakResident: peakResident}
+	public static function create(consumes cpu core.Reading with CpuTime, consumes peakResident core.Reading with ByteCount, consumes peakCommit core.Reading with ByteCount) returns ProcessUse
+		return ProcessUse{cpu: cpu, peakResident: peakResident, peakCommit: peakCommit}
 	end 'create'
 end 'ProcessUse'

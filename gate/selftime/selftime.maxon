@@ -198,17 +198,29 @@ export function measure(o Options, log Log) returns Record throws sys.Failure
 	return record
 end 'measure'
 
-// Build is a build of self/ as it was measured: its wall time, the most memory it held resident, 0 where the system does not say,
-// and what the machine did beside it (busyVerdict), "" on a quiet machine.
+// Build is a build of self/ as it was measured: its wall time, the most memory it held resident and the most it had committed, each 0
+// where the system does not say, and what the machine did beside it (busyVerdict), "" on a quiet machine.
 type Build
 	var elapsed as sys.Nanos
 	var peakResident as Count
+	var peakCommit as Count
 	var busy as String
 
-	static function make(elapsed sys.Nanos, peakResident Count, busy String) returns Build
-		return Build{elapsed: elapsed, peakResident: peakResident, busy: busy.clone()}
+	static function make(elapsed sys.Nanos, busy String) returns Build
+		return Build{elapsed: elapsed, peakResident: 0, peakCommit: 0, busy: busy.clone()}
 	end 'make'
+
+	// measured is a build whose memory is what the system measured of its compiler.
+	static function measured(elapsed sys.Nanos, usage ProcessUse, busy String) returns Build
+		return Build{elapsed: elapsed, peakResident: sys.bytesOf(usage.peakResident), peakCommit: sys.bytesOf(usage.peakCommit), busy: busy.clone()}
+	end 'measured'
 end 'Build'
+
+// noteMemory puts the memory of the build whose time is the record's C2 time in the record.
+function noteMemory(mutates record Record, build Build)
+	record.peakResident = build.peakResident
+	record.peakCommit = build.peakCommit
+end 'noteMemory'
 
 // Bracket is the listing of the machine's processes taken just before a timed build, which tells after the build whether the
 // machine was quiet through it.
@@ -260,7 +272,7 @@ function timeBuilds(tree String, work String, log Log) returns Record throws sys
 	record.c1 = byC1.elapsed
 	markBusy(record, busy: byC1.busy)
 	say(log, line: "C1 builds self/ in {byC1.elapsed / sys.millisecond} ms")
-	var best = Build.make(0, peakResident: 0, busy: "")
+	var best = Build.make(0, busy: "")
 	for run in 1 upto try runs + 1 otherwise panic("selftime: too many runs") 'runs'
 		let byC2 = try build(tree, compiler: c2, output: c3, log: log) otherwise (error) 'c2'
 			say(log, line: "selftime: C2 does not build self/: {error.text()}")
@@ -271,7 +283,7 @@ function timeBuilds(tree String, work String, log Log) returns Record throws sys
 		if run == 1 or byC2.elapsed < best.elapsed then best = byC2
 	end 'runs'
 	record.c2 = best.elapsed
-	record.peakResident = best.peakResident
+	noteMemory(record, build: best)
 	record.textBytes = try codeSize(c2) otherwise (error) 'size'
 		throw sys.fail("selftime: {error.text()}")
 	end 'size'
@@ -291,7 +303,7 @@ function build(tree String, compiler String, output String, log Log) returns Bui
 	let args = try compilers.Builder.make().selfBuildArgs(compiler, path: output, extra: StringArray.create(0))
 	var env = EnvMap.create()
 	env.upsert(selftouch.cacheVariable.clone(), value: "off")
-	var last = Build.make(0, peakResident: 0, busy: "")
+	var last = Build.make(0, busy: "")
 	for attempt in 1 upto try busyAttempts + 1 otherwise panic("selftime: too many attempts") 'attempts'
 		let bracket = try Bracket.open()
 		let start = sys.now()
@@ -300,7 +312,7 @@ function build(tree String, compiler String, output String, log Log) returns Bui
 		let busy = try bracket.verdict(elapsed)
 		if not out.succeeded then throw sys.fail("{compiler} build self: {out.ending}\n{out.output}")
 		if not File.exists(try sys.pathOf(output)) then throw sys.fail("{compiler} build self wrote no {output}")
-		last = Build.make(elapsed, peakResident: out.peakResident, busy: busy)
+		last = Build.measured(elapsed, usage: out.usage, busy: busy)
 		if busy == "" then return last
 		say(log, line: busyWords("the build of self/ by {compiler}", busy: busy, attempt: attempt))
 	end 'attempts'
@@ -341,7 +353,7 @@ function timedRebuilds(mutates copied selftouch.Copy, module String, times Count
 		say(said, line: "C2 rebuilds self/ with its cache after a touch of {module} in {rebuilt / sys.millisecond} ms (run {run} of {times})")
 		if run == 1 or rebuilt < best then best = rebuilt
 	end 'runs'
-	return Build.make(best, peakResident: 0, busy: busy)
+	return Build.make(best, busy: busy)
 end 'timedRebuilds'
 
 // countSelfLines is the lines of the tree's self/ that are not blank, which is what the rows have counted since the first.

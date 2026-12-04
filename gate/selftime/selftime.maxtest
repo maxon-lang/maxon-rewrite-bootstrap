@@ -68,6 +68,18 @@ test 'a row has every cell, the host and the watch among them, and a dash for wh
 	if r.row() != want then panic("the row is\n{r.row()}\nwant\n{want}")
 end 'a row has every cell, the host and the watch among them, and a dash for what was not measured'
 
+test 'the Peak MB and Commit MB cells are what the system measured of the build, and a dash where it gives no figure'
+	let windows = ProcessUse.create(Reading.unsupported, peakResident: Reading.value(524288000), peakCommit: Reading.value(734003200))
+	var r = recordOf(pc, date: "2026-12-01", commit: "abcdef12", lines: 190000, c2: 2500, cached: 600)
+	noteMemory(r, build: Build.measured(nanos(2500), usage: windows, busy: ""))
+	let measured = "| 2026-12-01 | abcdef12 | note abcdef12 | 190000 | 1000 | 1500 | 2500 | 4000000 | 500.0 | 700.0 | eric-pc x64-windows |  | 600 |"
+	if r.row() != measured then panic("the row is\n{r.row()}\nwant\n{measured}")
+	let elsewhere = ProcessUse.create(Reading.unsupported, peakResident: Reading.value(524288000), peakCommit: Reading.unsupported)
+	noteMemory(r, build: Build.measured(nanos(2500), usage: elsewhere, busy: ""))
+	let unmeasured = "| 2026-12-01 | abcdef12 | note abcdef12 | 190000 | 1000 | 1500 | 2500 | 4000000 | 500.0 | — | eric-pc x64-windows |  | 600 |"
+	if r.row() != unmeasured then panic("the row is\n{r.row()}\nwant\n{unmeasured}")
+end 'the Peak MB and Commit MB cells are what the system measured of the build, and a dash where it gives no figure'
+
 test 'a note with a bar or a line end is one cell'
 	var r = flat(2000)
 	r.note = "a | b\nc"

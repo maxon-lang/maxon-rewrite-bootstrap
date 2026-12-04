@@ -1,11 +1,12 @@
 // The library's Subprocess says what a child used, as the system measured it where the child was reaped: the most memory it held
-// resident and the processor time it spent (user and system), each a `Reading` that is absent, with the reason, where the
-// system gives none, and never 0. A child that touches 50 MiB and ends has a peak at least that and both times, for a run that is
-// collected (`MxCollectedOutput.usage`) and for a streaming child once it has been waited for (`StreamingSubprocess.usage`);
-// a streaming child whose handle was given back has none.
+// resident, the processor time it spent (user and system) and the most memory it had committed, each a `Reading` that is absent,
+// with the reason, where the system gives none, and never 0. A child that touches 50 MiB and ends has a peak at least that and both
+// times, for a run that is collected (`MxCollectedOutput.usage`) and for a streaming child once it has been waited for
+// (`StreamingSubprocess.usage`); its committed peak is at least that on Windows, and unsupported on Linux and macOS, which keep no
+// such figure of a child that has ended. A streaming child whose handle was given back has none.
 // native-only
-//> a collected child: peak=true cpu=true
-//> a streaming child: peak=true cpu=true
+//> a collected child: peak=true cpu=true commit=true
+//> a streaming child: peak=true cpu=true commit=true
 //> a released child: none=true
 
 // What the child touches: 50 MiB.
@@ -37,6 +38,12 @@ function peakIsAbsent(peak Reading with ByteCount) returns bool
 		ended gives false
 	end 'peak'
 end 'peakIsAbsent'
+
+// commitIsRight says whether the committed peak is at least what the child touched on Windows, and unsupported elsewhere.
+function commitIsRight(peak Reading with ByteCount) returns bool
+	if FilePath.separator() == "\\" then return peakIsEnough(peak)
+	return peakIsAbsent(peak)
+end 'commitIsRight'
 
 // cpuIsKnown says whether the processor time is a value whose total holds both of its parts.
 function cpuIsKnown(cpu Reading with CpuTime) returns bool
@@ -70,13 +77,13 @@ function main() returns ExitCode
 	let own = try Process.executablePath() otherwise return 1
 	let executable = MxExecutable.path(own)
 	let collected = try MxSubprocess.run(executable.clone(), arguments: childArguments()) otherwise return 2
-	print("a collected child: peak={peakIsEnough(collected.usage.peakResident)} cpu={cpuIsKnown(collected.usage.cpu)}\n")
+	print("a collected child: peak={peakIsEnough(collected.usage.peakResident)} cpu={cpuIsKnown(collected.usage.cpu)} commit={commitIsRight(collected.usage.peakCommit)}\n")
 	var streaming = try StreamingSubprocess.spawn(executable.clone(), arguments: childArguments()) otherwise return 3
 	_ = try streaming.wait() otherwise return 4
 	let use = streaming.usage()
-	print("a streaming child: peak={peakIsEnough(use.peakResident)} cpu={cpuIsKnown(use.cpu)}\n")
+	print("a streaming child: peak={peakIsEnough(use.peakResident)} cpu={cpuIsKnown(use.cpu)} commit={commitIsRight(use.peakCommit)}\n")
 	streaming.release()
 	let released = streaming.usage()
-	print("a released child: none={peakIsAbsent(released.peakResident) and cpuIsAbsent(released.cpu)}\n")
+	print("a released child: none={peakIsAbsent(released.peakResident) and cpuIsAbsent(released.cpu) and peakIsAbsent(released.peakCommit)}\n")
 	return 0
 end 'main'

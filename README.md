@@ -8773,9 +8773,10 @@ their rule).
   `denied` and `ended`, with the cause kept (so it is not an `Option`) and no cause standing for a 0; it is general (a later
   `FileCreatedTime` could be a `Reading with Timestamp`), and it is named `core.Reading` by the other modules of the library.
   `CpuTime` (`create`, `user`, `system` in `DurationNanos`, `total()`, which saturates at the largest duration) and `ProcessUse`
-  (`cpu`, a `Reading with CpuTime`, and `peakResident`, a `Reading with ByteCount`, `ByteCount` being a count of bytes) are in
-  `stdlib/system/process` (`ProcessUse.maxon`). The two figures are each a `Reading` because a host may give the memory and not the
-  times. `MxCollectedOutput.usage` and `StreamingSubprocess.usage()` give what the reap of the child measured (`wait4`, whose
+  (`cpu`, a `Reading with CpuTime`, and `peakResident` and `peakCommit`, each a `Reading with ByteCount`, `ByteCount` being a count
+  of bytes) are in `stdlib/system/process` (`ProcessUse.maxon`). The figures are each a `Reading` because a host may give the memory
+  and not the times, and the most committed memory (Windows' `PeakPagefileUsage`) is given only on Windows: Linux and macOS keep no
+  such figure of a child that has ended, so it is `unsupported` there. `MxCollectedOutput.usage` and `StreamingSubprocess.usage()` give what the reap of the child measured (`wait4`, whose
   `ru_maxrss` is in KiB on Linux and in bytes on macOS; `GetProcessTimes` and `PeakWorkingSetSize` on Windows), converted to
   bytes and nanoseconds: for a streaming child it is known once `wait`, `pollExit` or `pollTermination` has reaped it, and every
   figure is `unsupported` before that, after `release()`, and where the system gave none. The interpreter halts on the rows, so
