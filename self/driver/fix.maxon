@@ -1259,6 +1259,10 @@ function fixSpecTestPass(shared SharedRuntimes, libraries FixLibraries, home ast
 		fixSpecTest(libraries, home: home, test: test, text: text, display: display, skips: skips, expected: Option.some(pair.expected.clone()), result: result)
 		return result
 	end 'mismatched'
+	if stopsElsewhereInGrammar(test, text: text, display: display, found: found) 'grammar'
+		result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: positionsMovedLine))
+		return result
+	end 'grammar'
 	if isFixable(test, text: text) 'runs'
 		fixSpecTest(libraries, home: home, test: test, text: text, display: display, skips: skips, expected: Option.none, result: result)
 	end 'runs' else if isFixableBlock(test, text: text) and not passesAsRun(test, text: text, display: display, found: found) 'refused'
@@ -1275,6 +1279,19 @@ function passesAsRun(test SpecTest, text String, display String, found diag.Erro
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	return checkSpecError(test, expected: fence.unwrap(), stem: fileStem(display), errs: found, sections: splitSections(source)).outcome == TestOutcome.testPassed
 end 'passesAsRun'
+
+// stopsElsewhereInGrammar is whether a test that expects maxon's parser to refuse its source gets the syntax error it expects
+// from found, what the runner's compile of it reported, at another place: each parser stops where its own grammar does (README,
+// Where it differs from Maxon: A syntax error is the grammar's), so its positions are marked moved, and only where they differ.
+function stopsElsewhereInGrammar(test SpecTest, text String, display String, found diag.ErrorList) returns bool
+	if test.positionsMoved or found.count() == 0 or found.get(0).code != diag.errExpectedToken then return false
+	let expected = expectedFirstCode(test, text: text)
+	if not expected.isSome() or expected.unwrap() != diag.errExpectedToken then return false
+	if passesAsRun(test, text: text, display: display, found: found) then return false
+	var moved = test.clone()
+	moved.positionsMoved = true
+	return passesAsRun(moved, text: text, display: display, found: found)
+end 'stopsElsewhereInGrammar'
 
 // fixAroundExpected adds to edits the fixes, the missing tries and the language's other differences, of a test that expects a
 // compile error and that minimaxon refuses with the code it expects beside others, but for the errors the test expects (Kept).

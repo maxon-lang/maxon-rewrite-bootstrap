@@ -8140,6 +8140,7 @@ regions-syntax.md: capability-word-on-a-payload-union-parameter-and-result-runs
 regions-syntax.md: capability-word-on-a-value-type-refused
 regions-syntax.md: capability-words-as-names-and-operands-compile-and-run
 regions-syntax.md: mutable-tuple-item-refused
+regions-syntax.md: receiver-capability-on-a-static-function-refused @x64-windows,x64-linux
 regions-syntax.md: region-operator-word-before-a-spaced-parenthesis-is-the-operator
 regions-syntax.md: self-parameter-not-first-refused
 regions-tied.md: a-generic-callee-given-to-async-ties-its-promise

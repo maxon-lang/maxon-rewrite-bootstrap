@@ -359,6 +359,7 @@ error E2010: <fragment>:16:34: Expected 'a type' but got 'isolated'
 ```
 
 <!-- test: receiver-capability-on-a-static-function-refused -->
+<!-- positions: moved -->
 A static function has no receiver to qualify.
 
 ```maxon

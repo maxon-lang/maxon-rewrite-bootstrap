@@ -9224,7 +9224,9 @@ their rule).
   the line break and refuses what it finds on the next line, and the layout ends a block at its dedent, so a block whose
   `end` is missing is refused at the line that dedents, where maxon reads the lines after it into the block and refuses
   what it finds there. The spec tests that expect maxon's code for such a source, or that expect a later pass's code for
-  a form the grammar refuses, are skipped with this reason.
+  a form the grammar refuses, are skipped with this reason; one that expects maxon's `E2010` and gets it at another place, where
+  minimaxon's grammar stops, gets a `<!-- positions: moved -->` line from `fix` (`stopsElsewhereInGrammar`), so its code is
+  compared and its place is not.
 - **After the cutover: an enum whose cases are written as string or character literals.** maxon's `enum E` whose cases are
   `"North"` or `'N'` lines, a case named after its raw value, is not in the grammar, which wants a name per case, until after
   the cutover; an enum names its cases and gives a raw value with `= value`. Its spec tests are skipped with this reason.
